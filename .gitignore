@@ -42,3 +42,4 @@ example
 /ios
 /android
 .yarn/install-state.gz
+build
