@@ -1,0 +1,337 @@
+# Level Format
+
+**Status:** Canonical level schema
+**Version:** 1.0
+**Last updated:** 2026-11-29
+**Location:** `src/infrastructure/data/levels/*.json`
+
+Levels are data, not code. They are loaded by `JsonLevelRepository`, validated by the domain-level validator, and must never be hardcoded into UI components.
+
+---
+
+## 1. Design goals
+
+- Data-driven levels that can be added without changing the engine.
+- Static JSON imports so Metro can bundle levels without dynamic `require` calls.
+- Runtime validation with clear, testable error messages.
+- A schema that supports future category counts, foundation capacities, column counts, and required word counts.
+- Deterministic gameplay: a level definition plus a sequence of actions always produces the same result.
+
+---
+
+## 2. TypeScript schema
+
+The implementation uses branded string IDs and readonly types. The JSON shape is:
+
+```ts
+type CardId = string & { readonly __brand: 'CardId' };
+type CategoryId = string & { readonly __brand: 'CategoryId' };
+
+type WordCardDefinition = {
+  id: CardId;
+  type: 'word';
+  categoryId: CategoryId;
+  text: string;
+  faceUp: boolean;
+};
+
+type CategoryCardDefinition = {
+  id: CardId;
+  type: 'category';
+  categoryId: CategoryId;
+  name: string;
+  faceUp: boolean;
+};
+
+type CardDefinition = WordCardDefinition | CategoryCardDefinition;
+
+type CategoryDefinition = {
+  id: CategoryId;
+  name: string;
+  requiredCount: number;
+};
+
+type LevelDefinition = {
+  id: string;
+  name: string;
+  moves: number;
+  foundationSlots: number;
+  categories: CategoryDefinition[];
+  cards: CardDefinition[];
+  tableau: CardId[][];
+  drawPile: CardId[];
+};
+```
+
+`faceUp` is the card's **initial** face state. It is copied into the mutable runtime `GameState` and changes during play.
+
+The number of tableau columns is `tableau.length`. There is no separate `columns` field.
+
+---
+
+## 3. Complete JSON example
+
+This is a shortened example with two categories and `requiredCount: 2`. Shipped levels use four words per category.
+
+```json
+{
+  "id": "level-example",
+  "name": "Example Level",
+  "moves": 20,
+  "foundationSlots": 2,
+  "categories": [
+    {
+      "id": "flowers",
+      "name": "Flowers",
+      "requiredCount": 2
+    },
+    {
+      "id": "pets",
+      "name": "Pets",
+      "requiredCount": 2
+    }
+  ],
+  "cards": [
+    {
+      "id": "category-flowers",
+      "type": "category",
+      "categoryId": "flowers",
+      "name": "Flowers",
+      "faceUp": false
+    },
+    {
+      "id": "word-flowers-tulip",
+      "type": "word",
+      "categoryId": "flowers",
+      "text": "Tulip",
+      "faceUp": true
+    },
+    {
+      "id": "word-flowers-rose",
+      "type": "word",
+      "categoryId": "flowers",
+      "text": "Rose",
+      "faceUp": false
+    },
+    {
+      "id": "category-pets",
+      "type": "category",
+      "categoryId": "pets",
+      "name": "Pets",
+      "faceUp": true
+    },
+    {
+      "id": "word-pets-dog",
+      "type": "word",
+      "categoryId": "pets",
+      "text": "Dog",
+      "faceUp": false
+    },
+    {
+      "id": "word-pets-cat",
+      "type": "word",
+      "categoryId": "pets",
+      "text": "Cat",
+      "faceUp": true
+    }
+  ],
+  "tableau": [
+    ["category-flowers", "word-flowers-tulip"],
+    ["category-pets"],
+    ["word-pets-cat"]
+  ],
+  "drawPile": ["word-flowers-rose", "word-pets-dog"]
+}
+```
+
+Why this example is valid:
+
+- Each category has exactly `requiredCount` word cards.
+- Each category has exactly one category card.
+- Every card appears exactly once, either in the tableau or in the draw pile.
+- Every non-empty tableau column has a face-up top card.
+- Face-down tableau cards are below face-up cards.
+- Draw pile cards are face-down.
+- The foundation starts empty.
+- `foundationSlots` is positive and `moves` is positive.
+
+---
+
+## 4. Field reference
+
+### 4.1 Level fields
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Non-empty, unique among shipped levels. Use zero-padded IDs such as `level-001` so lexicographic order matches play order. |
+| `name` | string | Non-empty display name. |
+| `moves` | integer | Greater than zero. Initial move budget. |
+| `foundationSlots` | integer | Greater than zero. Number of foundation slots. Shipped levels use 3. |
+| `categories` | array | At least one category. |
+| `cards` | array | At least one card. Every card is defined here exactly once. |
+| `tableau` | array of arrays | At least one column. Each entry is an array of card IDs ordered bottom to top. Columns may be empty. |
+| `drawPile` | array | At least one card for shipped levels. Ordered bottom to next drawable. |
+
+### 4.2 Category fields
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Non-empty, unique, kebab-case recommended. |
+| `name` | string | Non-empty, unique within the level. Displayed on the category card and in the foundation. |
+| `requiredCount` | integer | Greater than zero. Shipped levels use 4. The category completes when this many words are assigned. |
+
+### 4.3 Card fields
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Non-empty and unique across the entire level. |
+| `type` | `"word"` or `"category"` | Selects the card variant. |
+| `categoryId` | string | Must reference an existing category. |
+| `text` | string | Required for word cards. Non-empty. |
+| `name` | string | Required for category cards. Non-empty and must equal the category's `name`. |
+| `faceUp` | boolean | Initial face state. See section 5.4. |
+
+---
+
+## 5. Validation rules
+
+The level loader must reject a level that violates any of these rules. Validation should produce structured issues, not just a boolean.
+
+### 5.1 Level-level validation
+
+- `id` is a non-empty string.
+- `name` is a non-empty string.
+- `moves` is an integer greater than zero.
+- `foundationSlots` is an integer greater than zero.
+- `categories` is a non-empty array.
+- `cards` is a non-empty array.
+- `tableau` is a non-empty array.
+- `drawPile` contains at least one card for shipped levels.
+- Level IDs are unique across the repository.
+
+### 5.2 Category validation
+
+- Category IDs are unique.
+- Category names are non-empty and unique within the level.
+- `requiredCount` is an integer greater than zero.
+- Each category has exactly one category card.
+- Each category has exactly `requiredCount` word cards.
+- No word card belongs to a missing category.
+
+### 5.3 Card validation
+
+- Card IDs are unique.
+- Every `categoryId` references an existing category.
+- Every word card has non-empty `text`.
+- Every category card has non-empty `name`.
+- A category card's `name` equals its category's `name`.
+- Word text is unique within a level, case-insensitively, to avoid ambiguous associations.
+- `type` is exactly `"word"` or `"category"`.
+
+### 5.4 Placement and face-state validation
+
+- Every card in `cards` appears exactly once across `tableau` and `drawPile`.
+- No card ID appears more than once in any location.
+- No placed card ID is missing from `cards`.
+- The waste pile and foundation are not part of the level file; they always start empty.
+- Every draw pile card has `faceUp: false`.
+- Every non-empty tableau column has a face-up top card.
+- In each tableau column, ordered bottom to top, face-down cards come before face-up cards. A face-up card must not be below a face-down card.
+
+### 5.5 Foundation and budget validation
+
+- `foundationSlots` is at least 1.
+- The number of categories may be less than, equal to, or greater than `foundationSlots`.
+- `moves` is at least 1.
+- The level must be solvable within its move budget. Solvability is proven by a scripted solution test, not by a static rule.
+
+### 5.6 Repository validation
+
+- All shipped levels are validated by a test that imports every level file.
+- `JsonLevelRepository` validates a level when it is loaded.
+- An invalid shipped level is a test failure and must not be silently skipped.
+- The app should show a clear error state if a level cannot be loaded at runtime.
+
+---
+
+## 6. ID and naming conventions
+
+Recommended conventions:
+
+- Level ID: `level-001`, `level-002`, ...
+- Category ID: `flowers`, `pets`, `colors`, ...
+- Category card ID: `category-<categoryId>`.
+- Word card ID: `word-<categoryId>-<slug>`.
+- Word text: plain English, one or two words, unambiguous.
+- Category name: plural noun, title case.
+
+Card IDs and category IDs are strings at runtime. The domain uses branded types (`CardId`, `CategoryId`) after validation; JSON is validated before casting.
+
+---
+
+## 7. Authoring workflow
+
+1. Choose 3–5 categories. Use four unambiguous words per category for shipped levels.
+2. Assign category IDs and card IDs using the conventions above.
+3. Create the category card and word cards.
+4. Distribute all cards between `tableau` and `drawPile`.
+5. Set initial `faceUp` values:
+   - Draw pile cards: `false`.
+   - Buried tableau cards: `false`.
+   - Top card of every non-empty tableau column: `true`.
+6. Add the JSON file to `src/infrastructure/data/levels/` and to the static level index.
+7. Run the shipped-level validation test.
+8. Write a scripted solution test that plays the level to `LEVEL_COMPLETED` within the move budget.
+9. Playtest on the iPhone. Adjust the distribution and move budget if needed.
+10. Keep the level deterministic. Do not introduce randomness into level definitions.
+
+---
+
+## 8. Shipped level lineup
+
+| Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `level-001` | 3 | 15 | 5 | 3 | 80 | 6 | 9 |
+| `level-002` | 4 | 20 | 6 | 3 | 100 | 8 | 12 |
+| `level-003` | 5 | 25 | 7 | 3 | 120 | 10 | 15 |
+
+Each category uses four words plus one category card. Levels 2 and 3 deliberately have more categories than foundation slots, so completing a category and reusing its slot is required.
+
+The move budgets are starting values. They are tuned after the scripted solution tests and device playtesting.
+
+---
+
+## 9. Runtime state versus level file
+
+The level file is an immutable initial configuration. The runtime `GameState` adds:
+
+- Mutable card face states.
+- Current tableau, draw pile, waste pile, and foundation locations.
+- Completed category IDs.
+- Removed card IDs.
+- Remaining moves.
+- Game status.
+
+Do not edit a level file to repair a save. If a saved game does not validate against the current level definition, discard the save and start the level fresh.
+
+Save files are separate from level files and use their own versioned envelope. See `docs/game-rules.md` and `docs/implementation-plan.md`.
+
+---
+
+## 10. Examples of invalid levels
+
+| Invalid configuration | Why |
+|---|---|
+| Two cards with the same ID | Card IDs must be unique. |
+| A word references `categoryId: "sports"` but no `sports` category exists | Category references must resolve. |
+| A category has 3 word cards but `requiredCount` is 4 | Word count must equal `requiredCount`. |
+| Two category cards for the same category | Exactly one category card per category. |
+| A top tableau card has `faceUp: false` | Every non-empty column must have a face-up top card. |
+| A draw pile card has `faceUp: true` | Draw pile cards start face-down. |
+| A card appears in both the tableau and the draw pile | Every card has exactly one initial location. |
+| A card is defined in `cards` but never placed | Every card must be placed. |
+| `moves` is 0 | The initial move budget must be positive. |
+| `foundationSlots` is 0 | At least one foundation slot is required. |
+| A category card's `name` differs from the category name | Category card names must match their category. |
+| Two word cards use the same text | Ambiguous associations are not allowed in a level. |
+| A face-down card sits above a face-up card in a column | Face-down cards must be below face-up cards. |

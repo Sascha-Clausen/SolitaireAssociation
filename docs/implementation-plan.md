@@ -1,0 +1,684 @@
+# Implementation Plan — Solitaire Associations
+
+**Status:** Phase 0 complete (design and documentation); Phase 1 next
+**Version:** 1.0
+**Last updated:** 2026-11-29
+**Related documents:**
+
+- `designDocument.md` — original product and design specification (v2.0).
+- `docs/game-rules.md` — canonical rules and resolved ambiguities.
+- `docs/level-format.md` — level JSON schema and validation rules.
+
+Update the status line and phase checkboxes at every phase gate.
+
+---
+
+## 1. Goal
+
+Build a playable, offline, level-based solitaire and word-association game for iPhone using Expo Go.
+
+The game engine must be fully playable through automated tests before the graphical interface is developed. The UI must remain a thin layer over the engine: it renders state, collects taps, and dispatches actions. It must not contain game rules.
+
+---
+
+## 2. Constraints
+
+- **Runtime:** Expo Go on a physical iPhone.
+- **Development machine:** Windows 11. There is no local iOS Simulator.
+- **Framework:** Expo SDK 58, React Native 0.88, React 19.3, Expo Router 58.
+- **Language:** TypeScript, strict mode.
+- **Package manager:** npm (`package-lock.json`; no `bun.lock`).
+- **Backend:** None.
+- **Persistence:** AsyncStorage on the device.
+- **Architecture:** Layered, dependency direction inward, SOLID.
+- **Methodology:** Test-Driven Development, bottom-up.
+- **Dependencies:** Prefer Expo modules and already-installed libraries. Do not add native modules that are not bundled in Expo Go without switching to a development build.
+
+---
+
+## 3. Current repository state
+
+- The repository is the stock Expo SDK 58 template.
+- Already installed:
+  - `expo` 58.1, `react-native` 0.88.1, `react` 19.3
+  - `expo-router` 58
+  - `@react-native-async-storage/async-storage` 2.2
+  - `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3
+  - `jest` 30.5, `jest-expo` 58, `@testing-library/react-native` 14.1, `fast-check` 4.11
+- Not yet configured:
+  - Jest config, test setup, and test scripts.
+  - ESLint and Prettier config.
+  - Domain, application, infrastructure, and presentation game code.
+- The template currently uses Expo Router native tabs with demo screens. These will be replaced by a Stack and game routes.
+- Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
+- Git history contains the stock template and the design document.
+
+---
+
+## 4. Locked decisions
+
+| Area | Decision |
+|---|---|
+| Recycle order | Standard solitaire: `drawPile = [...wastePile].reverse()`, all recycled cards face-down. The draw sequence repeats. |
+| Stack selection | Any face-up tableau card can start a stack; it moves with all cards above it. The whole stack must be face-up and one category. |
+| Single-card access | Category activation and word assignment only from the top of a tableau column or the top of the waste pile. |
+| Category cards | Uniform tableau rules: they can be stacked, moved, and covered. Only foundation interactions differ. |
+| Level flow | Level select plus three handcrafted levels, one active save, completion badges. |
+| Out-of-moves recovery | Demo **Get +5 moves** button. No advertising SDK in the MVP. |
+| Board width | Data-driven per level: level 1 uses 5 columns, level 2 uses 6, level 3 uses 7. |
+| Move costs | Valid actions cost 1. Invalid actions cost 0. Incorrect associations cost 1. Grant/restart cost 0. |
+| Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
+| Interaction | Tap-first. Drag-and-drop, undo, hints, ads, and sound are deferred. |
+| Persistence | Autosave after every applied action, plus an AppState flush. One active save. Progress is stored separately. |
+| UI style | Green felt, cream word cards, yellow category cards, blue patterned card backs. |
+
+Full rule details are in `docs/game-rules.md`.
+
+---
+
+## 5. Architecture
+
+### 5.1 Dependency direction
+
+```text
+Presentation  ──>  Application  ──>  Domain
+       │                               ▲
+       └──────────>  Infrastructure ───┘
+```
+
+- The domain layer must not import React, React Native, Expo, AsyncStorage, or any infrastructure module.
+- The application layer depends on domain types and repository ports. It must not import UI or concrete storage.
+- Infrastructure implements the application ports.
+- Presentation depends on application services and domain types. It must not access AsyncStorage directly.
+- `src/app` contains Expo Router route files only.
+
+### 5.2 Folder structure
+
+```text
+src/
+  app/
+    _layout.tsx                 Stack navigator
+    index.tsx                   Level select route
+    game/[levelId].tsx          Game route
+  domain/
+    entities/                   Card, Category, FoundationSlot
+    value-objects/              CardId, CategoryId, GameStatus, CardLocation
+    models/                     GameState, LevelDefinition, GameAction, results
+    rules/                      Accessibility, stack, tableau, foundation, completion
+    services/                   Game initializer, validator, reducer, move validator
+  application/
+    game-session.ts             Orchestrates load, dispatch, save, restart, progress
+    ports/                      LevelRepository, GameRepository, ProgressRepository
+    use-cases/                  Load level, restart, grant moves
+  infrastructure/
+    repositories/               JSON level repository, AsyncStorage repositories
+    data/levels/                level-001.json, level-002.json, level-003.json
+    services/                   Composition root and ServicesProvider
+  presentation/
+    screens/                    LevelSelectScreen, GameScreen
+    components/                 Header, foundation, tableau, cards, piles, modals
+    hooks/                      useGame, useLevelSelect
+    selectors/                  Domain state to view-model mapping
+    theme.ts                    Colors, spacing, radii, shadows
+    strings.ts                  User-facing text
+tests/
+  setup.ts
+  fixtures/                     Levels, cards, states, generators
+  fakes/                        In-memory repositories
+  unit/domain/
+  unit/application/
+  integration/gameplay/
+  integration/infrastructure/
+  integration/architecture/
+  components/
+docs/
+```
+
+File names use kebab-case. React components and types use PascalCase exports.
+
+### 5.3 Key model decisions
+
+- `GameAction` lives in `domain/models/game-action.ts`, not application. The domain reducer needs it.
+- `selectedCardId` is **not** in `GameState`. Selection is presentation state in `useGame`.
+- `GameState` includes:
+  - `levelId`
+  - `status`
+  - `categories`
+  - `cards`
+  - `tableau`
+  - `drawPile`
+  - `wastePile`
+  - `foundation`
+  - `completedCategoryIds`
+  - `removedCardIds`
+  - `movesRemaining`
+- `RestartLevel` is an application use case because it needs the immutable `LevelDefinition`.
+- `ProgressRepository` is separate from `GameRepository`, so a corrupted game save cannot erase completed-level progress.
+- Use readonly types, branded IDs, and pure functions. Do not add classes or a DI framework without a concrete need.
+- Dependencies are injected through constructors or the `ServicesProvider`.
+- Components receive view models and callbacks. They must not calculate legal moves or mutate game state.
+- The domain uses a two-step engine:
+  1. `MoveValidator` returns a `ValidatedAction` or a rejection.
+  2. `gameReducer` executes the validated action immutably.
+- Incorrect associations are a valid attempt: the reducer deducts a move, leaves the card in place, and returns a distinct outcome for UI feedback.
+
+---
+
+## 6. Delivery phases
+
+### Phase 1 — Tooling and test harness
+
+**Goal:** A reproducible development environment with a working test runner, linting, formatting, and Expo Go startup.
+
+Tasks:
+
+- [ ] Remove the stock demo routes/components. Prefer `npm run reset-project` and answer `n` (the template is preserved in git), or replace the routes manually.
+- [ ] Remove the now-unused `reset-project` script from `package.json`.
+- [ ] Run `npx expo lint` to install and configure ESLint.
+- [ ] Install Prettier and its ESLint integration on Windows:
+  `npx expo install prettier eslint-config-prettier eslint-plugin-prettier "--" --dev`
+- [ ] Add `.prettierrc` with the existing template style: single quotes, trailing commas, print width 100.
+- [ ] Add `eslint.config.js` with `eslint-config-expo/flat` and the Prettier recommended config.
+- [ ] Add `jest.config.js`:
+  - `preset: 'jest-expo'`
+  - `setupFiles: ['<rootDir>/tests/setup.ts']`
+  - `testMatch` for `tests/**/*.test.ts` and `tests/**/*.test.tsx`
+  - coverage collection and thresholds
+- [ ] Add `tests/setup.ts` with the official AsyncStorage Jest mock.
+- [ ] Add package scripts:
+  - `test`: `jest`
+  - `test:watch`: `jest --watch`
+  - `test:coverage`: `jest --coverage`
+  - `typecheck`: `tsc --noEmit`
+  - `format`: `prettier --write .`
+  - `format:check`: `prettier --check .`
+- [ ] Add `"types": ["jest"]` to `tsconfig.json`.
+- [ ] Add `coverage/` to `.gitignore`.
+- [ ] Create the `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` skeleton.
+- [ ] Add `src/presentation/theme.ts` with the game palette.
+- [ ] Write and pass a smoke test that proves Jest, TypeScript, and the `@/` path alias work.
+- [ ] Verify the app opens in Expo Go on the iPhone.
+
+**Deliverables:** working test runner, lint/format commands, folder skeleton, Expo Go startup.
+
+**Gate:**
+
+Run `npx expo start` once first so Expo generates `expo-env.d.ts` and `.expo/types`; open the app in Expo Go, then stop the server.
+
+```bash
+npm test
+npx tsc --noEmit
+npx expo lint
+npx expo-doctor
+```
+
+All must succeed, and the app must open in Expo Go.
+
+---
+
+### Phase 2 — Domain model and validation
+
+**Goal:** Complete, type-safe domain model with no gameplay implementation.
+
+Tasks:
+
+- [ ] Write failing tests for branded `CardId` and `CategoryId` constructors/parsers.
+- [ ] Implement `CardId`, `CategoryId`, and `GameStatus`.
+- [ ] Write failing tests for `WordCard`, `CategoryCard`, `Category`, `FoundationSlot`, and `CardLocation`.
+- [ ] Implement the `Card` discriminated union and supporting types.
+- [ ] Write failing tests for `LevelDefinition` validation.
+- [ ] Implement `LevelDefinition` and its validator.
+- [ ] Write failing tests for `GameState` invariants.
+- [ ] Implement `GameState` and `GameStateValidator`.
+- [ ] Write failing tests for `GameInitializer`.
+- [ ] Implement `GameInitializer`.
+- [ ] Add fixtures and `deepFreeze` helpers.
+- [ ] Add an architecture test that rejects React Native/Expo/AsyncStorage imports in `src/domain`.
+
+**Deliverables:** entities, value objects, models, level validator, state validator, initializer, unit tests.
+
+**Gate:**
+
+- Invalid level definitions are rejected with structured issues.
+- Card IDs are unique and category references resolve.
+- The initializer produces a valid state.
+- The domain has no UI or storage imports.
+- All domain tests pass.
+
+---
+
+### Phase 3 — Domain rules and game engine
+
+**Goal:** The complete game engine, fully playable through tests without a GUI.
+
+Implement in TDD slices:
+
+1. **Accessibility and locations**
+   - [ ] Find a card's active location.
+   - [ ] Identify top-of-column and waste-top cards.
+   - [ ] Build a movable tableau stack from any face-up card.
+   - [ ] Reject face-down cards and mixed-category stacks.
+
+2. **Tableau movement**
+   - [ ] Move a single card and a multi-card stack.
+   - [ ] Validate source and destination.
+   - [ ] Allow empty-column destinations.
+   - [ ] Reject same-column moves.
+   - [ ] Move and cover category cards like word cards.
+   - [ ] Flip a newly exposed face-down top card.
+
+3. **Draw, waste, and recycle**
+   - [ ] Draw one card and set it face-up.
+   - [ ] Move only the top waste card.
+   - [ ] Recycle only when the draw pile is empty.
+   - [ ] Reverse the waste array into the draw pile and set all cards face-down.
+   - [ ] Test the recycle order with A/B/C.
+
+4. **Foundation**
+   - [ ] Activate a category from the tableau.
+   - [ ] Activate a category from the waste.
+   - [ ] Reject activation when no slot is free or the card is covered.
+   - [ ] Reject assignment when the target slot is empty or the card is not accessible.
+   - [ ] Reject activating a word card or assigning a category card.
+   - [ ] Assign correct words from the tableau and from the waste.
+   - [ ] Treat incorrect associations as valid attempts that cost one move and leave the card in place.
+   - [ ] Complete a category and free its slot.
+   - [ ] Reuse a freed slot.
+   - [ ] Flip a newly exposed face-down card when activating or assigning from a tableau column.
+
+5. **Move budget**
+   - [ ] Deduct one move for every valid action.
+   - [ ] Deduct one move for incorrect associations.
+   - [ ] Reject normal actions at zero moves.
+   - [ ] Grant additional moves and return to `PLAYING`.
+   - [ ] Reject granting after `LEVEL_COMPLETED`.
+
+6. **Completion and status**
+   - [ ] Detect category completion.
+   - [ ] Detect level completion.
+   - [ ] Apply status precedence: completed wins over out-of-moves.
+   - [ ] Reject gameplay actions after `LEVEL_COMPLETED`.
+   - [ ] Remove completed category cards and words from all active locations.
+
+Cross-cutting tests:
+
+- [ ] Property tests with `fast-check`:
+  - No card is duplicated or lost.
+  - Moves never become negative.
+  - Invalid actions leave state unchanged.
+  - Completed categories have no active cards.
+  - Every generated state passes the validator.
+- [ ] Deep-freeze tests prove the reducer does not mutate its input.
+- [ ] Architecture test proves the domain has no React Native/Expo/AsyncStorage dependency.
+
+**Deliverables:** complete engine, rules, reducer, move validator, unit and property tests.
+
+**Gate:**
+
+- A complete level can be played in Jest from initialization to `LEVEL_COMPLETED`.
+- Every rule in `docs/game-rules.md` has a corresponding test.
+- 95% domain coverage target.
+- No invalid action can corrupt state.
+- No React Native dependency exists in the domain.
+
+---
+
+### Phase 4 — Application layer
+
+**Goal:** Coordinate domain logic through a single application service and repository ports.
+
+Tasks:
+
+- [ ] Define `LevelRepository`, `GameRepository`, and `ProgressRepository`.
+- [ ] Write failing tests for `GameSession.load`.
+- [ ] Implement loading, fresh-game creation, save restoration, and level-mismatch fallback.
+- [ ] Write failing tests for `GameSession.dispatch`.
+- [ ] Implement dispatch: validate, reduce, save applied actions, update progress on level completion.
+- [ ] Write failing tests for `restart`.
+- [ ] Implement restart from the immutable level definition.
+- [ ] Write failing tests for `grantAdditionalMoves`.
+- [ ] Implement granting and status transition.
+- [ ] Add in-memory fakes for all repositories.
+- [ ] Test storage failures: gameplay still applies, but the failure is surfaced/logged.
+- [ ] Test that rejected actions do not save.
+
+**Deliverables:** `GameSession`, ports, use cases, fakes, application tests.
+
+**Gate:**
+
+- All player actions go through `GameSession`.
+- The UI never mutates `GameState` directly.
+- Applied actions are persisted; rejected actions are not.
+- Corrupted or missing saves fall back to a fresh game.
+- All application tests pass.
+
+---
+
+### Phase 5 — Infrastructure and levels
+
+**Goal:** Real level loading and local persistence.
+
+Tasks:
+
+- [ ] Implement `JsonLevelRepository` with static JSON imports.
+- [ ] Add the static level index and validation on load.
+- [ ] Author `level-001.json` (3 categories, 5 columns, 3 slots, 80 moves).
+- [ ] Author `level-002.json` (4 categories, 6 columns, 3 slots, 100 moves).
+- [ ] Author `level-003.json` (5 categories, 7 columns, 3 slots, 120 moves).
+- [ ] Add a test that validates every shipped level.
+- [ ] Add a scripted solution test for each shipped level.
+- [ ] Implement `AsyncStorageGameRepository` with a versioned save envelope.
+- [ ] Implement `AsyncStorageProgressRepository` with a versioned envelope.
+- [ ] Handle missing data, corrupted JSON, and version mismatches.
+- [ ] Keep progress separate from the game save.
+- [ ] Add the composition root and `ServicesProvider`.
+- [ ] Test save/load round-trips, corruption, version mismatch, and progress isolation.
+
+**Deliverables:** level loading, three levels, save/restore, composition root, infrastructure tests.
+
+**Gate:**
+
+- Levels load independently of the UI.
+- Every shipped level validates.
+- Every shipped level has a scripted winning solution within its move budget.
+- Save/restore works.
+- Corrupted saves do not crash the app and do not erase completed-level progress.
+- Repository implementations satisfy their interfaces.
+
+---
+
+### Phase 6 — UI foundation
+
+**Goal:** A complete static game board that renders correctly on iPhone.
+
+Tasks:
+
+- [ ] Replace native tabs with a `Stack` in `src/app/_layout.tsx`.
+- [ ] Add `SafeAreaProvider` and a light status bar.
+- [ ] Build `LevelSelectScreen` with Continue, level list, completion badges, and How to play.
+- [ ] Build `GameScreen` as a thin container and a pure `GameView`.
+- [ ] Add the game theme: green felt, cream cards, yellow category cards, blue backs, gold selection.
+- [ ] Build `GameHeader` with level name and remaining moves.
+- [ ] Build `Foundation` and `FoundationSlotView` with category name, assigned words, and progress.
+- [ ] Build `Tableau` and `TableauColumnView` with responsive card sizing and vertical scrolling.
+- [ ] Build `WordCardView`, `CategoryCardView`, and `CardBack`.
+- [ ] Build `DrawPile` with remaining count and recycle affordance.
+- [ ] Build `WastePile` as a scrollable fan; only the top card is pressable.
+- [ ] Build `FeedbackBanner`, `MenuModal`, `RulesModal`, and the completion/out-of-moves overlays.
+- [ ] Add selectors that map `GameState` to view models.
+- [ ] Write component tests for rendering, progress, selection styles, and interactions.
+- [ ] Remove unused template components and assets.
+
+**Deliverables:** static board, responsive layout, reusable components, component tests.
+
+**Gate:**
+
+- The board renders correctly on the iPhone.
+- 5, 6, and 7 column layouts are usable.
+- Foundation slots adapt to the available space.
+- Waste cards overlap or scroll while only the top card is interactive.
+- Components contain no game rules.
+- Component tests pass.
+
+---
+
+### Phase 7 — Interaction and integration
+
+**Goal:** A fully playable game connected to the engine.
+
+Tasks:
+
+- [ ] Implement `useGame` with load/resume, selection, dispatch, feedback, busy guard, and AppState save.
+- [ ] Implement tap-to-select and tap-to-destination.
+- [ ] Implement tableau and stack movement.
+- [ ] Implement drawing and recycling.
+- [ ] Implement waste movement.
+- [ ] Implement category activation.
+- [ ] Implement word assignment.
+- [ ] Implement incorrect-association feedback.
+- [ ] Update the move counter after every applied action.
+- [ ] Implement the out-of-moves overlay and the +5 moves button.
+- [ ] Implement level completion, next level, and progress updates.
+- [ ] Implement restart with confirmation.
+- [ ] Autosave after every applied action.
+- [ ] Resume a saved game after app restart.
+- [ ] Add integration tests:
+  - Full scripted gameplay.
+  - Recycling.
+  - Category activation and completion.
+  - Slot reuse when categories exceed slots.
+  - Out-of-moves and granting moves.
+  - Restart.
+  - Save and resume.
+- [ ] Add navigation tests for level select to game.
+
+**Deliverables:** playable game, complete interaction flow, integration tests.
+
+**Gate:**
+
+- All documented mechanics work on the iPhone.
+- UI interactions produce the correct state transitions.
+- Invalid actions are handled gracefully and cost no moves.
+- The game can be completed without manually modifying state.
+- A saved game resumes correctly.
+
+---
+
+### Phase 8 — Polish and QA
+
+**Goal:** A stable MVP with documentation and a complete test suite.
+
+Tasks:
+
+- [ ] Add selection and valid-destination indicators.
+- [ ] Add category-completion animation.
+- [ ] Add simple card-enter animations.
+- [ ] Add optional haptics.
+- [ ] Improve touch targets and accessibility labels.
+- [ ] Test iPhone screen sizes, including small and large devices.
+- [ ] Test backgrounding and foregrounding.
+- [ ] Test save/restore across app restarts.
+- [ ] Test long gameplay sessions.
+- [ ] Fix discovered bugs.
+- [ ] Finalize coverage thresholds.
+- [ ] Write `docs/game-rules.md` updates and `docs/level-format.md` updates if behavior changed.
+- [ ] Update `README.md` with setup, commands, and architecture.
+- [ ] Verify the Definition of Done.
+
+**Deliverables:** stable MVP, complete automated suite, documented mechanics, release-ready source.
+
+**Gate:**
+
+- All tests pass.
+- `npx tsc --noEmit` passes.
+- `npx expo lint` reports no errors.
+- `npx expo-doctor` is clean.
+- The game has been tested on the physical iPhone.
+- The Definition of Done in section 12 is satisfied.
+
+---
+
+## 7. Level lineup
+
+| Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `level-001` | 3 | 15 | 5 | 3 | 80 | 6 | 9 |
+| `level-002` | 4 | 20 | 6 | 3 | 100 | 8 | 12 |
+| `level-003` | 5 | 25 | 7 | 3 | 120 | 10 | 15 |
+
+Each category uses four words plus one category card. Levels 2 and 3 have more categories than foundation slots, so slot reuse is required. Move budgets are tuned after scripted solution tests and device playtesting.
+
+---
+
+## 8. Testing strategy
+
+### 8.1 TDD cycle
+
+For every feature:
+
+1. Write a failing test describing the expected behavior.
+2. Run it and confirm it fails for the right reason.
+3. Implement the minimum required behavior.
+4. Run the test and confirm it passes.
+5. Refactor.
+6. Run the relevant suite again.
+
+Do not add tests retrospectively to reach a coverage number.
+
+### 8.2 Test layers
+
+| Layer | Tool | Coverage target | Focus |
+|---|---|---:|---|
+| Domain | Jest | 95% | Entities, rules, reducer, invariants, property tests |
+| Application | Jest + fakes | 90% | Session orchestration, persistence, progress |
+| Infrastructure | Jest + AsyncStorage mock | 85% | Repositories, level loading, corruption, versioning |
+| Presentation | React Native Testing Library 14 | 80% | Components, hook, navigation |
+| Overall | Jest | 85% | — |
+
+Coverage is an indicator, not a substitute for meaningful assertions.
+
+### 8.3 Test layout
+
+```text
+tests/
+  setup.ts
+  fixtures/
+  fakes/
+  unit/domain/
+  unit/application/
+  integration/gameplay/
+  integration/infrastructure/
+  integration/architecture/
+  components/
+```
+
+- Domain and application tests are pure Jest tests.
+- Component tests use `@testing-library/react-native` with `await render(...)` and `userEvent`.
+- Do not install `react-test-renderer`; RNTL 14 supports React 19 without it.
+- `jest-expo` automatically maps the `@/` TypeScript paths.
+- Use the official AsyncStorage Jest mock in `tests/setup.ts`.
+- Use `fast-check` for property tests after the basic engine works.
+- The architecture test scans `src/domain` for forbidden imports.
+
+### 8.4 Level quality tests
+
+- Every shipped level validates against `docs/level-format.md`.
+- Every shipped level has a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
+- The recycle order, incorrect-association preservation, and status precedence have dedicated tests.
+
+---
+
+## 9. Commands and quality gates
+
+Once Phase 1 is complete:
+
+```bash
+npm test
+npm run test:watch
+npm run test:coverage
+npx tsc --noEmit
+npx expo lint
+npx expo-doctor
+npx expo start
+```
+
+On a fresh checkout, run `npx expo start` once before `npx tsc --noEmit` so Expo generates `expo-env.d.ts` and `.expo/types`.
+
+Windows development dependency syntax:
+
+```bash
+npx expo install <package> "--" --dev
+```
+
+Always use `npx expo install` for dependencies so versions stay SDK-compatible. This project uses npm; there is no `bun.lock`.
+
+If LAN discovery fails on the iPhone:
+
+```bash
+npx expo start --tunnel
+```
+
+---
+
+## 10. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Ambiguous game rules | Resolved in `docs/game-rules.md`; lock behavior with tests. Update the doc if a rule changes. |
+| Small card text on 7-column levels | Card width is data-driven. Level 1 uses 5 columns; playtest on the device and adjust. |
+| Jest 30 / Expo 58 / React 19 incompatibility | Use the installed `jest-expo` 58, Jest 30, and RNTL 14 versions. Do not add `react-test-renderer`. |
+| AsyncStorage save races | `GameSession` saves after every applied action; flush on AppState background; test round-trips. |
+| Animation complexity | Tap-first MVP. Use simple Reanimated enter/fade animations; defer drag-and-drop and shared-element transitions. |
+| Node 26 vs SDK 58 | Run `npx expo-doctor`. If Metro fails, switch to Node 22 LTS. |
+| Expo Go SDK mismatch | Update Expo Go from the App Store. Use tunnel mode if the LAN connection fails. |
+| Typed route generation | Run `npx expo start` after adding routes so `.expo/types` is generated before typechecking. |
+| React Compiler surprises | Keep components simple and hooks conventional. If tests fail unexpectedly, check the compiler before changing game logic. |
+| Scope creep | Enforce the MVP/deferred list in section 11. |
+
+---
+
+## 11. MVP scope
+
+### Included
+
+- Three handcrafted levels.
+- Level select with Continue, completion badges, and How to play.
+- Tap-to-select and tap-to-destination interaction.
+- Tableau single-card and stack movement.
+- Draw, waste, and recycle.
+- Category activation and word assignment.
+- Correct and incorrect association feedback.
+- Move budget and out-of-moves overlay.
+- Demo +5 moves.
+- Level completion, next level, and progress.
+- Restart with confirmation.
+- Autosave and resume.
+- Basic animations and selection feedback.
+- Unit, property, integration, and component tests.
+- Game rules, level format, and implementation documentation.
+
+### Deferred
+
+- Drag-and-drop.
+- Undo.
+- Hints.
+- Rewarded advertisements.
+- Sound effects and music.
+- Daily challenges.
+- Statistics and achievements.
+- Level editor.
+- Cloud synchronization.
+- Localization.
+- Custom icon and artwork.
+- Web-specific polish.
+- EAS builds and store submission.
+
+---
+
+## 12. Definition of Done
+
+A feature is complete only when:
+
+- Requirements are documented.
+- Tests are written before implementation.
+- Tests pass.
+- `npx tsc --noEmit` succeeds.
+- `npx expo lint` reports no errors.
+- `npx expo-doctor` is clean.
+- SOLID principles and the dependency direction are respected.
+- The domain and UI remain separated.
+- Existing tests continue to pass.
+- The feature has been tested on the physical iPhone when applicable.
+- The relevant documentation is updated.
+
+A phase is complete only when its gate criteria are satisfied.
+
+---
+
+## 13. Start here
+
+1. Read `docs/game-rules.md` and `docs/level-format.md`.
+2. Start with the first unchecked task in Phase 1.
+3. Do not build the UI before the Phase 3 engine gate is met.
+4. Update this file's status line and checkboxes at every phase gate.
+5. When the active phase changes, update the **Current state** section of `AGENTS.md`.

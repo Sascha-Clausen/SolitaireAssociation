@@ -1,0 +1,512 @@
+# Solitaire Associations — Game Rules
+
+**Status:** Canonical implementation reference
+**Version:** 1.0
+**Last updated:** 2026-11-29
+**Source:** `designDocument.md` v2.0. This document resolves ambiguities in the source and is the canonical reference for implementation. If the two conflict, this document wins.
+
+---
+
+## 1. Objective
+
+Complete every category in a level.
+
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category.
+
+A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
+
+---
+
+## 2. Terminology
+
+| Term | Meaning |
+|---|---|
+| **Active location** | A tableau column, the draw pile, the waste pile, or a foundation slot. |
+| **Removed** | A card that has left the board because its category was completed. Removed cards are no longer in any active location. |
+| **Stack** | A selected face-up tableau card plus every card above it in the same column. |
+| **Stack start** | The card the player taps to begin selecting a stack. |
+| **Single-card operation** | Activating a category card or assigning a word card to a foundation slot. |
+| **Face-up** | The card's face is visible and the card can participate in moves. |
+| **Face-down** | The card's face is hidden and the card cannot be selected. |
+| **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
+| **Invalid action** | An action rejected by the engine. Invalid actions cost zero moves. |
+| **Incorrect association** | A valid word-assignment attempt where the word does not belong to the target category. It costs one move and the word stays where it was. |
+
+---
+
+## 3. Board
+
+### 3.1 Tableau
+
+The tableau contains one or more columns. Each column is an ordered list of cards.
+
+- Column arrays are ordered **bottom card to top card**.
+- The last element of a column is the top card.
+- Columns may be empty.
+- The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns.
+- A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
+
+### 3.2 Draw pile
+
+The draw pile contains cards that have not been drawn yet.
+
+- Draw pile arrays are ordered **bottom card to next drawable card**.
+- The last element is the next card drawn.
+- Draw pile cards are face-down.
+- Both word cards and category cards may be in the draw pile.
+
+### 3.3 Waste pile
+
+The waste pile contains cards that have been drawn and not yet moved.
+
+- Waste pile arrays are ordered **oldest drawn card to newest drawn card**.
+- The last element is the top card and the only accessible waste card.
+- Waste cards are face-up.
+- Every drawn card remains in the waste pile until it is moved or recycled. The UI may overlap or scroll them visually, but only the top card is interactive.
+
+### 3.4 Foundation
+
+The foundation contains a fixed number of slots defined by the level. Shipped levels use three slots.
+
+Each slot can contain:
+
+- At most one category card.
+- Zero up to the category's required number of assigned word cards.
+
+Category cards must be activated in a foundation slot before any words can be assigned to that category. The number of categories may exceed the number of foundation slots; the same slot is reused after a category completes.
+
+### 3.5 Move budget
+
+Every level starts with a move budget. The budget is reduced by valid actions as described in section 9. When it reaches zero, normal gameplay stops unless the level was completed by that same action.
+
+---
+
+## 4. Cards
+
+There are two card types. Both are movable cards and both have a unique card ID and a category ID.
+
+### 4.1 Word card
+
+A word card represents one word that belongs to a category.
+
+Properties:
+
+- Unique card ID.
+- Category ID.
+- Word text.
+- Face-up state.
+
+Example: `Tulip`, category `flowers`.
+
+### 4.2 Category card
+
+A category card represents a category that can be activated in a foundation slot.
+
+Properties:
+
+- Unique card ID.
+- Category ID.
+- Category name.
+- Face-up state.
+
+Example: `Flowers`, category `flowers`.
+
+### 4.3 Type-specific interactions
+
+- Only a **category card** can be activated in a foundation slot.
+- Only a **word card** can be assigned to an active category.
+- In the tableau, both card types follow the same movement rules. A stack may contain both types as long as every card belongs to the same category.
+- Foundation cards are not movable in the MVP.
+
+---
+
+## 5. Access and selection
+
+### 5.1 Face-down cards
+
+Face-down cards can never be selected or moved.
+
+### 5.2 Tableau stack access
+
+For a tableau move, **any face-up card** can be the start of a stack:
+
+- The selected card must be face-up.
+- Every card above it in the same column must be face-up.
+- Every card in the selected stack must belong to the same category.
+- Cards below the selected card stay in the column.
+- A top card is a one-card stack.
+
+If the selected stack contains a face-down card or cards from different categories, the move is invalid. The player must first move the cards above the problem card.
+
+This is the canonical interpretation of the design's rules: a face-up card can be moved individually when it is the top card; otherwise it moves together with the cards above it. A buried card cannot be moved out from under the cards above it.
+
+### 5.3 Single-card access
+
+For activating a category or assigning a word, the card must be:
+
+- The **top card** of its tableau column, or
+- The **top card** of the waste pile.
+
+A card that is covered by another card in a tableau column cannot be activated or assigned. It must be uncovered first.
+
+### 5.4 Foundation access
+
+Foundation cards are display-only in the MVP. They cannot be selected, moved back to the tableau, or reassigned.
+
+### 5.5 Exposing a face-down card
+
+Whenever one or more cards leave the top of a tableau column — by a tableau move, category activation, or word assignment — and the column's new top card is face-down, flip that card face-up. This flip costs no move.
+
+The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment.
+
+---
+
+## 6. Tableau movement
+
+A tableau move takes a stack from one column and places it on another column.
+
+### 6.1 Validation
+
+A tableau move is valid only when all of the following are true:
+
+1. The game status is `PLAYING`.
+2. At least one move remains.
+3. The source column exists.
+4. The selected card exists in the source column.
+5. The selected card is face-up.
+6. Every card in the selected stack is face-up.
+7. Every card in the selected stack belongs to the same category.
+8. The destination column exists.
+9. The destination column is not the source column.
+10. The destination is either empty, or its top card belongs to the same category as the stack.
+11. The destination top card is face-up.
+
+### 6.2 Execution
+
+- Remove the stack from the source column.
+- Append the stack to the destination column in the same order.
+- The moved cards remain face-up.
+- If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
+- Deduct one move.
+
+### 6.3 Category cards in the tableau
+
+Category cards follow the same tableau rules as word cards:
+
+- They can be placed in an empty column.
+- They can be placed on a same-category top card.
+- They can be covered by a same-category stack.
+- They can be part of a same-category stack.
+
+A covered category card cannot be activated until it is the top card of its column. Covering a category card is a legal player choice, but it can make the category temporarily inaccessible.
+
+### 6.4 Destinations that are not tableau moves
+
+The following are separate actions, not tableau moves:
+
+- Moving a card from the waste pile to the tableau.
+- Activating a category card in the foundation.
+- Assigning a word card to an active category.
+- Drawing a card.
+- Recycling the waste pile.
+
+A tableau move cannot target the waste pile or the foundation.
+
+---
+
+## 7. Draw pile, waste pile, and recycling
+
+### 7.1 Draw
+
+Drawing is valid only when:
+
+- The draw pile is not empty.
+- The game status is `PLAYING`.
+- At least one move remains.
+
+Execution:
+
+1. Remove the last card from `drawPile` (the top card).
+2. Set that card face-up.
+3. Append it to `wastePile`.
+4. Deduct one move.
+
+### 7.2 Moving a waste card
+
+Only the top waste card is accessible.
+
+A waste card can be moved to a tableau column when:
+
+- The waste pile is not empty.
+- The game status is `PLAYING`.
+- At least one move remains.
+- The destination is empty, or its top card belongs to the same category.
+- The destination top card is face-up.
+
+Execution:
+
+1. Remove the top card from `wastePile`.
+2. Append it to the destination column.
+3. Deduct one move.
+
+A waste card cannot be moved directly to the foundation with a tableau-style move. Category cards are activated and word cards are assigned through the foundation actions in section 8.
+
+### 7.3 Recycling
+
+Recycling is valid only when:
+
+- The draw pile is empty.
+- The waste pile is not empty.
+- The game status is `PLAYING`.
+- At least one move remains.
+
+Execution:
+
+1. Reverse the waste pile into the draw pile:
+   `drawPile = [...wastePile].reverse()`.
+2. Set every recycled card face-down.
+3. Clear the waste pile.
+4. Deduct one move.
+
+The reversal is intentional. The waste pile is ordered oldest to newest, while the draw pile is ordered bottom to next drawable. Reversing the waste array preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
+
+#### Recycle example
+
+Initial draw pile, bottom to top: `[A, B, C]`.
+
+1. Draw C, then B, then A.
+2. Waste pile, oldest to newest: `[C, B, A]`.
+3. Recycle.
+4. Draw pile becomes `[A, B, C]`, all face-down.
+5. The next draws are C, B, A again.
+
+This is the standard solitaire behavior and is covered by a dedicated test.
+
+### 7.4 Empty piles
+
+- If the draw pile is empty and the waste pile is empty, neither drawing nor recycling is possible.
+- If the draw pile is not empty, recycling is invalid. The player must draw until the draw pile is exhausted.
+- A draw or recycle that is invalid costs zero moves.
+
+---
+
+## 8. Foundation
+
+### 8.1 Activating a category
+
+Activating a category card is valid only when:
+
+- The selected card is a category card.
+- The card is the top card of its tableau column or the top card of the waste pile.
+- The target foundation slot is empty.
+- The game status is `PLAYING`.
+- At least one move remains.
+
+Execution:
+
+1. Remove the category card from its source location.
+2. If the card came from a tableau column, apply section 5.5.
+3. Place its card ID in the target slot's `categoryCardId`.
+4. Ensure the card is face-up.
+5. Deduct one move.
+
+A category card cannot be placed in an occupied slot. A word card cannot be activated. A category card that is already in a foundation slot cannot be activated again.
+
+### 8.2 Assigning a word
+
+Assigning a word card is valid only when:
+
+- The selected card is a word card.
+- The card is the top card of its tableau column or the top card of the waste pile.
+- The target foundation slot contains an active category card.
+- The game status is `PLAYING`.
+- At least one move remains.
+
+If the word's category matches the slot's category:
+
+1. Remove the word card from its source location.
+2. If the card came from a tableau column, apply section 5.5.
+3. Append its card ID to the slot's assigned words.
+4. Ensure the card is face-up.
+5. Deduct one move.
+6. Check for category completion.
+
+If the word's category does **not** match the slot's category:
+
+- This is an **incorrect association**, not an invalid action.
+- Deduct one move.
+- Leave the word card exactly where it was.
+- Return a structured result so the UI can show feedback such as "Tulip does not belong to Pets."
+- Check the out-of-moves status.
+
+If the target slot is empty, or the word is not accessible, or the card is not a word card, the action is invalid and costs zero moves.
+
+### 8.3 Category completion
+
+A category completes when the number of assigned words equals its `requiredCount`.
+
+Execution:
+
+1. Add the category ID to the completed categories.
+2. Remove the category card and all assigned word cards from the board.
+3. Mark those cards as removed.
+4. Clear the foundation slot so it can be reused.
+5. No extra move is deducted for completion.
+
+If every category is complete, the level is complete.
+
+### 8.4 Slot reuse
+
+A completed category frees its slot. A later category can be activated in that slot. This is required when the number of categories exceeds the number of foundation slots.
+
+### 8.5 Progress
+
+Category progress is derived from the number of assigned words:
+
+`progress = assignedWords.length / category.requiredCount`
+
+Progress is not stored as a separate mutable field.
+
+---
+
+## 9. Move costs
+
+| Action | Move cost |
+|---|---:|
+| Draw a card | 1 |
+| Recycle the waste pile | 1 |
+| Move a tableau card or stack | 1 |
+| Move the top waste card to the tableau | 1 |
+| Activate a category card | 1 |
+| Correct word assignment | 1 |
+| Incorrect word association | 1 |
+| Grant additional moves | 0 |
+| Restart the level | 0 |
+| Select or deselect a card | 0 |
+| Flip a newly exposed tableau card | 0 |
+| Invalid or rejected action | 0 |
+
+Only valid actions consume moves. An incorrect association is a valid attempt and consumes one move.
+
+---
+
+## 10. Game status
+
+### 10.1 States
+
+- `PLAYING` — normal gameplay.
+- `LEVEL_COMPLETED` — every category is complete.
+- `OUT_OF_MOVES` — the move budget reached zero before the level was completed.
+
+### 10.2 Status precedence
+
+After every applied action, resolve the status in this order:
+
+1. If every category is complete, the status is `LEVEL_COMPLETED`.
+2. Otherwise, if `movesRemaining === 0`, the status is `OUT_OF_MOVES`.
+3. Otherwise, the status is `PLAYING`.
+
+This guarantees that a winning move which uses the last move completes the level rather than showing the out-of-moves state.
+
+### 10.3 Actions by status
+
+| Status | Allowed actions |
+|---|---|
+| `PLAYING` | All gameplay actions, grant moves, restart. |
+| `OUT_OF_MOVES` | Grant moves, restart. Gameplay actions are rejected. |
+| `LEVEL_COMPLETED` | Restart/replay, navigation. Gameplay actions and granting moves are rejected. |
+
+### 10.4 Granting additional moves
+
+- The amount must be a positive integer.
+- Granting does not cost a move.
+- If the status is `OUT_OF_MOVES`, granting moves transitions the game back to `PLAYING` once the budget is greater than zero.
+- Granting while `PLAYING` is allowed by the engine, although the MVP UI only offers it from the out-of-moves overlay.
+- Granting after `LEVEL_COMPLETED` is rejected.
+- The MVP uses a demo **Get +5 moves** button. No advertising SDK is part of the MVP. A rewarded ad can later call the same grant use case.
+
+### 10.5 Restarting
+
+- Restart is an application-level operation, not a domain reducer action.
+- Restart reinitializes the level from its immutable `LevelDefinition`.
+- The move budget returns to the level's initial value.
+- The category and card state returns to the level's initial state.
+- Player progress, such as completed levels, is retained.
+- Restart costs zero moves.
+
+---
+
+## 11. Invariants
+
+The game-state validator must enforce these invariants after initialization and after every applied action.
+
+1. Every card in the card registry has exactly one active location, or is explicitly removed, but never both.
+2. No card ID appears more than once across all active locations.
+3. Every card references an existing category.
+4. Each category has exactly one category card and exactly `requiredCount` word cards in the level definition.
+5. A foundation slot contains at most one category card.
+6. Every assigned word in a foundation slot matches that slot's category, and a slot never contains more than its category's `requiredCount` words.
+7. Assigned word cards do not appear in the tableau, draw pile, or waste pile.
+8. Only valid face-up stacks can be moved.
+9. `movesRemaining` is never negative.
+10. Completed categories have no cards in any active location.
+11. A tableau column, ordered bottom to top, contains zero or more face-down cards followed by face-up cards. No face-up card is below a face-down card.
+12. Every non-empty tableau column has a face-up top card.
+13. Draw pile cards are face-down. Waste pile and foundation cards are face-up.
+14. The status is consistent with the category completion and move-budget rules in section 10.2.
+15. The foundation contains exactly the configured number of slots.
+
+---
+
+## 12. Worked examples
+
+### 12.1 Moving a stack
+
+A column, bottom to top: `[face-down X, face-up A, face-up B]`.
+
+- Tapping A selects `[A, B]`.
+- The move is valid if A and B are the same category and the destination is empty or its top card is the same category.
+- The move is invalid if A and B belong to different categories.
+- Tapping X is invalid because X is face-down.
+
+### 12.2 Incorrect association
+
+A word card `Tulip` (category `flowers`) is the top card of a column. The player taps `Tulip` and then the `Pets` foundation slot.
+
+- The attempt is valid but incorrect.
+- One move is deducted.
+- `Tulip` remains on top of its column.
+- The UI shows feedback.
+- If that was the last move, the status becomes `OUT_OF_MOVES`.
+
+### 12.3 Category completion
+
+The `Flowers` slot has three of four words assigned. The player assigns the fourth correct word.
+
+- One move is deducted for the assignment.
+- The `Flowers` category card and its four words are removed.
+- The foundation slot becomes empty.
+- If `Flowers` was the last incomplete category, the status becomes `LEVEL_COMPLETED`.
+
+### 12.4 Recycling
+
+See section 7.3. The draw order repeats after recycling.
+
+---
+
+## 13. Out of scope for the MVP
+
+The following are not part of the core rules or MVP implementation:
+
+- Drag-and-drop card movement.
+- Undo.
+- Hints.
+- Rewarded advertisements.
+- Sound effects or music.
+- Daily challenges.
+- Statistics and achievements.
+- Level editor.
+- Cloud synchronization.
+- Localization.
+
+Tap-based interaction is the MVP interaction model. The architecture should allow these features later without changing the core rules.
