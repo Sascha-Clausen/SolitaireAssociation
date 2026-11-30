@@ -43,3 +43,6 @@ example
 /android
 .yarn/install-state.gz
 build
+
+# Jest coverage output
+/coverage/
