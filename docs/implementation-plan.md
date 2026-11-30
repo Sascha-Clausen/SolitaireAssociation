@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 1 complete and verified in Expo Go on the iPhone; Phase 2 next
+**Status:** Phase 2 complete; Phase 3 (domain rules and game engine) next
 **Version:** 1.0
 **Last updated:** 2026-11-30
 **Related documents:**
@@ -53,8 +53,10 @@ The game engine must be fully playable through automated tests before the graphi
   - `.prettierrc` and `.prettierignore`.
   - Test, typecheck, lint, and format scripts.
   - The folder skeleton and `src/presentation/theme.ts`.
-- `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` exist. No game code has been written yet.
-- Automated checks pass: `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`.
+- `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` exist.
+- Phase 2 added the domain model and validation only: branded IDs, `GameStatus`, `CardLocation`, cards, categories, foundation slots, `LevelDefinition`, `GameState`, the level and state validators, and `initializeGameState`. There is no gameplay engine yet.
+- Tests include value objects, entities, level validation, state invariants, initializer behavior, fixtures, `deepFreeze`, and an architecture test that keeps `src/domain` free of React Native, Expo, AsyncStorage, and outer-layer imports.
+- Automated checks pass: `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Domain coverage is above the 95% target.
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
 - Git history contains the stock template, the design document, the project documentation, and the Phase 1 tooling setup.
@@ -230,18 +232,18 @@ All must succeed, and the app must open in Expo Go.
 
 Tasks:
 
-- [ ] Write failing tests for branded `CardId` and `CategoryId` constructors/parsers.
-- [ ] Implement `CardId`, `CategoryId`, and `GameStatus`.
-- [ ] Write failing tests for `WordCard`, `CategoryCard`, `Category`, `FoundationSlot`, and `CardLocation`.
-- [ ] Implement the `Card` discriminated union and supporting types.
-- [ ] Write failing tests for `LevelDefinition` validation.
-- [ ] Implement `LevelDefinition` and its validator.
-- [ ] Write failing tests for `GameState` invariants.
-- [ ] Implement `GameState` and `GameStateValidator`.
-- [ ] Write failing tests for `GameInitializer`.
-- [ ] Implement `GameInitializer`.
-- [ ] Add fixtures and `deepFreeze` helpers.
-- [ ] Add an architecture test that rejects React Native/Expo/AsyncStorage imports in `src/domain`.
+- [x] Write failing tests for branded `CardId` and `CategoryId` constructors/parsers.
+- [x] Implement `CardId`, `CategoryId`, and `GameStatus`.
+- [x] Write failing tests for `WordCard`, `CategoryCard`, `Category`, `FoundationSlot`, and `CardLocation`.
+- [x] Implement the `Card` discriminated union and supporting types.
+- [x] Write failing tests for `LevelDefinition` validation.
+- [x] Implement `LevelDefinition` and its validator.
+- [x] Write failing tests for `GameState` invariants.
+- [x] Implement `GameState` and `GameStateValidator`.
+- [x] Write failing tests for `GameInitializer`.
+- [x] Implement `GameInitializer`.
+- [x] Add fixtures and `deepFreeze` helpers.
+- [x] Add an architecture test that rejects React Native/Expo/AsyncStorage imports in `src/domain`.
 
 **Deliverables:** entities, value objects, models, level validator, state validator, initializer, unit tests.
 
@@ -252,6 +254,8 @@ Tasks:
 - The initializer produces a valid state.
 - The domain has no UI or storage imports.
 - All domain tests pass.
+
+**Met.** 248 tests pass across 15 suites. Level and state validators return structured issues, the initializer's output passes every state invariant, the domain architecture test passes, and domain coverage is above 95%.
 
 ---
 
