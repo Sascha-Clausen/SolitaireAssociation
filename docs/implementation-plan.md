@@ -1,8 +1,8 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 0 complete (design and documentation); Phase 1 next
+**Status:** Phase 1 complete and verified in Expo Go on the iPhone; Phase 2 next
 **Version:** 1.0
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 **Related documents:**
 
 - `designDocument.md` — original product and design specification (v2.0).
@@ -38,20 +38,26 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
-- The repository is the stock Expo SDK 58 template.
+- Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
+- `src/app` contains a blank Stack layout and a placeholder index screen.
 - Already installed:
   - `expo` 58.1, `react-native` 0.88.1, `react` 19.3
   - `expo-router` 58
   - `@react-native-async-storage/async-storage` 2.2
   - `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3
   - `jest` 30.5, `jest-expo` 58, `@testing-library/react-native` 14.1, `fast-check` 4.11
-- Not yet configured:
-  - Jest config, test setup, and test scripts.
-  - ESLint and Prettier config.
-  - Domain, application, infrastructure, and presentation game code.
-- The template currently uses Expo Router native tabs with demo screens. These will be replaced by a Stack and game routes.
+  - `eslint` 9, `eslint-config-expo` 58, `prettier` 3.10, `eslint-config-prettier` 10, `eslint-plugin-prettier` 5.5
+- Configured:
+  - `jest.config.js` with `jest-expo`, the AsyncStorage mock, and coverage thresholds.
+  - `eslint.config.js` with the Expo flat config and the Prettier recommended config.
+  - `.prettierrc` and `.prettierignore`.
+  - Test, typecheck, lint, and format scripts.
+  - The folder skeleton and `src/presentation/theme.ts`.
+- `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` exist. No game code has been written yet.
+- Automated checks pass: `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`.
+- `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
-- Git history contains the stock template and the design document.
+- Git history contains the stock template, the design document, the project documentation, and the Phase 1 tooling setup.
 
 ---
 
@@ -172,32 +178,32 @@ File names use kebab-case. React components and types use PascalCase exports.
 
 Tasks:
 
-- [ ] Remove the stock demo routes/components. Prefer `npm run reset-project` and answer `n` (the template is preserved in git), or replace the routes manually.
-- [ ] Remove the now-unused `reset-project` script from `package.json`.
-- [ ] Run `npx expo lint` to install and configure ESLint.
-- [ ] Install Prettier and its ESLint integration on Windows:
+- [x] Remove the stock demo routes/components. Done with the template reset script and answer `n` (the template is preserved in git).
+- [x] Remove the now-unused `reset-project` script from `package.json`.
+- [x] Run `npx expo lint` to install and configure ESLint.
+- [x] Install Prettier and its ESLint integration on Windows:
   `npx expo install prettier eslint-config-prettier eslint-plugin-prettier "--" --dev`
-- [ ] Add `.prettierrc` with the existing template style: single quotes, trailing commas, print width 100.
-- [ ] Add `eslint.config.js` with `eslint-config-expo/flat` and the Prettier recommended config.
-- [ ] Add `jest.config.js`:
+- [x] Add `.prettierrc` with the existing template style: single quotes, trailing commas, print width 100.
+- [x] Add `eslint.config.js` with `eslint-config-expo/flat` and the Prettier recommended config.
+- [x] Add `jest.config.js`:
   - `preset: 'jest-expo'`
   - `setupFiles: ['<rootDir>/tests/setup.ts']`
   - `testMatch` for `tests/**/*.test.ts` and `tests/**/*.test.tsx`
   - coverage collection and thresholds
-- [ ] Add `tests/setup.ts` with the official AsyncStorage Jest mock.
-- [ ] Add package scripts:
+- [x] Add `tests/setup.ts` with the official AsyncStorage Jest mock.
+- [x] Add package scripts:
   - `test`: `jest`
   - `test:watch`: `jest --watch`
   - `test:coverage`: `jest --coverage`
   - `typecheck`: `tsc --noEmit`
   - `format`: `prettier --write .`
   - `format:check`: `prettier --check .`
-- [ ] Add `"types": ["jest"]` to `tsconfig.json`.
-- [ ] Add `coverage/` to `.gitignore`.
-- [ ] Create the `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` skeleton.
-- [ ] Add `src/presentation/theme.ts` with the game palette.
-- [ ] Write and pass a smoke test that proves Jest, TypeScript, and the `@/` path alias work.
-- [ ] Verify the app opens in Expo Go on the iPhone.
+- [x] Add `"types": ["jest"]` to `tsconfig.json`.
+- [x] Add `coverage/` to `.gitignore`.
+- [x] Create the `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` skeleton.
+- [x] Add `src/presentation/theme.ts` with the game palette.
+- [x] Write and pass a smoke test that proves Jest, TypeScript, and the `@/` path alias work.
+- [x] Verify the app opens in Expo Go on the iPhone.
 
 **Deliverables:** working test runner, lint/format commands, folder skeleton, Expo Go startup.
 
@@ -213,6 +219,8 @@ npx expo-doctor
 ```
 
 All must succeed, and the app must open in Expo Go.
+
+**Met.** All automated checks pass, and the app loads in Expo Go on the physical iPhone.
 
 ---
 
@@ -570,7 +578,7 @@ tests/
 
 ## 9. Commands and quality gates
 
-Once Phase 1 is complete:
+With Phase 1 tooling in place:
 
 ```bash
 npm test
@@ -678,7 +686,7 @@ A phase is complete only when its gate criteria are satisfied.
 ## 13. Start here
 
 1. Read `docs/game-rules.md` and `docs/level-format.md`.
-2. Start with the first unchecked task in Phase 1.
+2. Start with the first unchecked task in the current phase (Phase 2).
 3. Do not build the UI before the Phase 3 engine gate is met.
 4. Update this file's status line and checkboxes at every phase gate.
 5. When the active phase changes, update the **Current state** section of `AGENTS.md`.
