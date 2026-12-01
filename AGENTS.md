@@ -17,12 +17,14 @@ Update the relevant document when behavior changes, then update the tests, then 
 
 ## Current state
 
-- **Phase 3 (domain rules and game engine) is complete.** **Phase 4 (application layer) is next.**
+- **Phase 4 (application layer) is complete.** **Phase 5 (infrastructure and levels) is next.**
 - The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed. `src/app` contains a blank Stack layout and a placeholder index screen.
-- Jest 30 + `jest-expo`, ESLint 9 + `eslint-config-expo`, Prettier, and the test/typecheck/format scripts are configured. `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor` pass.
+- Jest 30 + `jest-expo`, ESLint 9 + `eslint-config-expo`, Prettier, and the test/typecheck/format scripts are configured. `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor` pass; the suite currently has 389 tests across 29 suites.
 - `src/domain` now holds the branded IDs, `GameStatus`, `CardLocation`, card/category/foundation entities, `LevelDefinition`, `GameState`, the level and state validators, `initializeGameState`, the rule modules (`accessibility`, `stack`, `tableau`, `foundation`, `completion`), `validateGameAction`/`isGameActionValid`, and `gameReducer`. `tests/` holds the domain unit tests, integration gameplay tests, property tests, deep-freeze tests, fixtures, and an architecture test that keeps the domain free of React Native, Expo, AsyncStorage, and outer-layer imports.
 - The engine is fully playable through tests: tableau stack moves, draw/recycle, foundation activation and assignment (including incorrect associations), move costs, category/level completion, status precedence, and move grants. A scripted level reaches `LEVEL_COMPLETED`, and domain coverage is above 95%.
-- There is no application layer or UI yet. `GameSession`, repository ports, persistence, and screens are Phase 4 and later.
+- `src/application` now holds `createGameSession`, the `GameSession` type, the `LevelRepository`, `GameRepository`, and `ProgressRepository` ports, load/restart/grant/apply use cases, persistence helpers, and session result types. In-memory repository fakes live in `tests/fakes`, and an architecture test keeps the application layer free of UI, Expo, AsyncStorage, infrastructure, and presentation imports.
+- Every player action is orchestrated through `GameSession`: applied actions are persisted, rejected actions are not, level completion updates progress separately, and storage failures are surfaced and logged without discarding the in-memory state. Missing, corrupt, or level-mismatched saves fall back to a fresh game. Application coverage is above the 90% target.
+- There is no infrastructure implementation or UI yet. JSON level loading, AsyncStorage repositories, the composition root, and screens are Phase 5 and later.
 - `src/presentation/theme.ts` holds the game palette, and `tests/unit/smoke.test.ts` proves Jest, TypeScript, and the `@/` alias.
 - `npx expo export --platform ios` bundles successfully, and `npx expo start` serves the app, which loads in Expo Go on the iPhone.
 

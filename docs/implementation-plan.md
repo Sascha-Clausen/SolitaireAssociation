@@ -1,8 +1,8 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 3 complete; Phase 4 (application layer) next
-**Version:** 1.0
-**Last updated:** 2026-11-30
+**Status:** Phase 4 complete; Phase 5 (infrastructure and levels) next
+**Version:** 1.1
+**Last updated:** 2026-12-01
 **Related documents:**
 
 - `designDocument.md` — original product and design specification (v2.0).
@@ -54,9 +54,12 @@ The game engine must be fully playable through automated tests before the graphi
   - Test, typecheck, lint, and format scripts.
   - The folder skeleton and `src/presentation/theme.ts`.
 - `src/domain`, `src/application`, `src/infrastructure`, `src/presentation`, and `tests` exist.
-- Phase 2 added the domain model and validation only: branded IDs, `GameStatus`, `CardLocation`, cards, categories, foundation slots, `LevelDefinition`, `GameState`, the level and state validators, and `initializeGameState`. There is no gameplay engine yet.
-- Tests include value objects, entities, level validation, state invariants, initializer behavior, fixtures, `deepFreeze`, and an architecture test that keeps `src/domain` free of React Native, Expo, AsyncStorage, and outer-layer imports.
-- Automated checks pass: `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Domain coverage is above the 95% target.
+- Phase 2 added the domain model and validation: branded IDs, `GameStatus`, `CardLocation`, cards, categories, foundation slots, `LevelDefinition`, `GameState`, the level and state validators, and `initializeGameState`.
+- Phase 3 added the complete game engine: accessibility, stack and tableau rules, foundation activation and assignment, draw/recycle, move budget, completion/status precedence, `validateGameAction`/`isGameActionValid`, and `gameReducer`. A scripted level reaches `LEVEL_COMPLETED` entirely in Jest.
+- Phase 4 added the application layer: `GameSession`, the `LevelRepository`, `GameRepository`, and `ProgressRepository` ports, load/restart/grant/apply use cases, persistence helpers, session result types, and in-memory repository fakes. Missing, corrupt, and level-mismatched saves fall back to a fresh game; applied actions are saved, rejected actions are not; level completion updates separate progress; storage failures are surfaced and logged.
+- Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
+- Automated checks pass: `npm test` (389 tests across 29 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Domain coverage is above 95% and application coverage is above 90%.
+- There is no infrastructure implementation or UI yet. JSON level loading, AsyncStorage repositories, the composition root, and screens are Phase 5 and later.
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
 - Git history contains the stock template, the design document, the project documentation, and the Phase 1 tooling setup.
@@ -116,8 +119,11 @@ src/
     services/                   Game initializer, validator, reducer, move validator
   application/
     game-session.ts             Orchestrates load, dispatch, save, restart, progress
+    game-session-types.ts       Result, persistence-failure, and logger types
+    errors.ts                   LevelNotFoundError, GameSessionNotLoadedError
+    persistence.ts              Save and failure-reporting helpers
     ports/                      LevelRepository, GameRepository, ProgressRepository
-    use-cases/                  Load level, restart, grant moves
+    use-cases/                  Load level, apply action, restart, grant moves
   infrastructure/
     repositories/               JSON level repository, AsyncStorage repositories
     data/levels/                level-001.json, level-002.json, level-003.json
@@ -343,18 +349,18 @@ Cross-cutting tests:
 
 Tasks:
 
-- [ ] Define `LevelRepository`, `GameRepository`, and `ProgressRepository`.
-- [ ] Write failing tests for `GameSession.load`.
-- [ ] Implement loading, fresh-game creation, save restoration, and level-mismatch fallback.
-- [ ] Write failing tests for `GameSession.dispatch`.
-- [ ] Implement dispatch: validate, reduce, save applied actions, update progress on level completion.
-- [ ] Write failing tests for `restart`.
-- [ ] Implement restart from the immutable level definition.
-- [ ] Write failing tests for `grantAdditionalMoves`.
-- [ ] Implement granting and status transition.
-- [ ] Add in-memory fakes for all repositories.
-- [ ] Test storage failures: gameplay still applies, but the failure is surfaced/logged.
-- [ ] Test that rejected actions do not save.
+- [x] Define `LevelRepository`, `GameRepository`, and `ProgressRepository`.
+- [x] Write failing tests for `GameSession.load`.
+- [x] Implement loading, fresh-game creation, save restoration, and level-mismatch fallback.
+- [x] Write failing tests for `GameSession.dispatch`.
+- [x] Implement dispatch: validate, reduce, save applied actions, update progress on level completion.
+- [x] Write failing tests for `restart`.
+- [x] Implement restart from the immutable level definition.
+- [x] Write failing tests for `grantAdditionalMoves`.
+- [x] Implement granting and status transition.
+- [x] Add in-memory fakes for all repositories.
+- [x] Test storage failures: gameplay still applies, but the failure is surfaced/logged.
+- [x] Test that rejected actions do not save.
 
 **Deliverables:** `GameSession`, ports, use cases, fakes, application tests.
 
@@ -365,6 +371,8 @@ Tasks:
 - Applied actions are persisted; rejected actions are not.
 - Corrupted or missing saves fall back to a fresh game.
 - All application tests pass.
+
+**Met.** 389 tests pass across 29 suites. `GameSession` owns load/restore/fallback, dispatch, restart, and move grants; applied actions are persisted, rejected actions are not, level completion updates separate progress, storage failures are surfaced and logged, and application coverage is above 90%.
 
 ---
 
@@ -692,7 +700,7 @@ A phase is complete only when its gate criteria are satisfied.
 ## 13. Start here
 
 1. Read `docs/game-rules.md` and `docs/level-format.md`.
-2. Start with the first unchecked task in the current phase (Phase 2).
-3. Do not build the UI before the Phase 3 engine gate is met.
+2. Start with the first unchecked task in the current phase (Phase 5).
+3. Follow the phase gates. Do not start Phase 6 UI work before the Phase 5 infrastructure gate is met.
 4. Update this file's status line and checkboxes at every phase gate.
 5. When the active phase changes, update the **Current state** section of `AGENTS.md`.
