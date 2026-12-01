@@ -1,7 +1,7 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 4 complete; Phase 5 (infrastructure and levels) next
-**Version:** 1.1
+**Status:** Phase 5 complete; Phase 6 (UI foundation) next
+**Version:** 1.2
 **Last updated:** 2026-12-01
 **Related documents:**
 
@@ -57,12 +57,13 @@ The game engine must be fully playable through automated tests before the graphi
 - Phase 2 added the domain model and validation: branded IDs, `GameStatus`, `CardLocation`, cards, categories, foundation slots, `LevelDefinition`, `GameState`, the level and state validators, and `initializeGameState`.
 - Phase 3 added the complete game engine: accessibility, stack and tableau rules, foundation activation and assignment, draw/recycle, move budget, completion/status precedence, `validateGameAction`/`isGameActionValid`, and `gameReducer`. A scripted level reaches `LEVEL_COMPLETED` entirely in Jest.
 - Phase 4 added the application layer: `GameSession`, the `LevelRepository`, `GameRepository`, and `ProgressRepository` ports, load/restart/grant/apply use cases, persistence helpers, session result types, and in-memory repository fakes. Missing, corrupt, and level-mismatched saves fall back to a fresh game; applied actions are saved, rejected actions are not; level completion updates separate progress; storage failures are surfaced and logged.
-- Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
-- Automated checks pass: `npm test` (389 tests across 29 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Domain coverage is above 95% and application coverage is above 90%.
-- There is no infrastructure implementation or UI yet. JSON level loading, AsyncStorage repositories, the composition root, and screens are Phase 5 and later.
+- Phase 5 added infrastructure: `JsonLevelRepository` with the static level index and validation on load, the three shipped levels (`level-001`, `level-002`, `level-003`), `AsyncStorageGameRepository` and `AsyncStorageProgressRepository` behind versioned envelopes with separate storage keys, a storage adapter, the composition root, and `ServicesProvider`. Corrupt, missing, and version-mismatched saves fall back safely, and progress survives game-save corruption.
+- Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, infrastructure repositories, shipped-level validation and scripted solutions, composition-root wiring, the services provider, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
+- Automated checks pass: `npm test` (443 tests across 36 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 99% for statements and 98% for branches; domain, application, and infrastructure coverage all exceed their targets.
+- There is no UI yet. The level-select and game screens, selectors, and interaction hooks are Phase 6 and later. The root layout now wraps the router in `ServicesProvider`.
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
-- Git history contains the stock template, the design document, the project documentation, and the Phase 1 tooling setup.
+- Git history contains the stock template, the design document, the project documentation, and the Phase 1–5 work.
 
 ---
 
@@ -382,19 +383,19 @@ Tasks:
 
 Tasks:
 
-- [ ] Implement `JsonLevelRepository` with static JSON imports.
-- [ ] Add the static level index and validation on load.
-- [ ] Author `level-001.json` (3 categories, 5 columns, 3 slots, 80 moves).
-- [ ] Author `level-002.json` (4 categories, 6 columns, 3 slots, 100 moves).
-- [ ] Author `level-003.json` (5 categories, 7 columns, 3 slots, 120 moves).
-- [ ] Add a test that validates every shipped level.
-- [ ] Add a scripted solution test for each shipped level.
-- [ ] Implement `AsyncStorageGameRepository` with a versioned save envelope.
-- [ ] Implement `AsyncStorageProgressRepository` with a versioned envelope.
-- [ ] Handle missing data, corrupted JSON, and version mismatches.
-- [ ] Keep progress separate from the game save.
-- [ ] Add the composition root and `ServicesProvider`.
-- [ ] Test save/load round-trips, corruption, version mismatch, and progress isolation.
+- [x] Implement `JsonLevelRepository` with static JSON imports.
+- [x] Add the static level index and validation on load.
+- [x] Author `level-001.json` (3 categories, 5 columns, 3 slots, 80 moves).
+- [x] Author `level-002.json` (4 categories, 6 columns, 3 slots, 100 moves).
+- [x] Author `level-003.json` (5 categories, 7 columns, 3 slots, 120 moves).
+- [x] Add a test that validates every shipped level.
+- [x] Add a scripted solution test for each shipped level.
+- [x] Implement `AsyncStorageGameRepository` with a versioned save envelope.
+- [x] Implement `AsyncStorageProgressRepository` with a versioned envelope.
+- [x] Handle missing data, corrupted JSON, and version mismatches.
+- [x] Keep progress separate from the game save.
+- [x] Add the composition root and `ServicesProvider`.
+- [x] Test save/load round-trips, corruption, version mismatch, and progress isolation.
 
 **Deliverables:** level loading, three levels, save/restore, composition root, infrastructure tests.
 
@@ -406,6 +407,8 @@ Tasks:
 - Save/restore works.
 - Corrupted saves do not crash the app and do not erase completed-level progress.
 - Repository implementations satisfy their interfaces.
+
+**Met.** 442 tests pass across 36 suites. The three shipped levels validate and each has a scripted winning solution (21, 28, and 35 moves within budgets of 80, 100, and 120). `JsonLevelRepository` validates on load and rejects duplicate IDs; the AsyncStorage repositories round-trip through versioned envelopes, treat missing/corrupt/mismatched data as absent, and keep progress isolated from the game save. The composition root and `ServicesProvider` wire the application session, and overall coverage is above 99% for statements and 98% for branches.
 
 ---
 

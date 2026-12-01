@@ -1,0 +1,231 @@
+{
+  "id": "level-003",
+  "name": "World Tour",
+  "moves": 120,
+  "foundationSlots": 3,
+  "categories": [
+    {
+      "id": "animals",
+      "name": "Animals",
+      "requiredCount": 4
+    },
+    {
+      "id": "countries",
+      "name": "Countries",
+      "requiredCount": 4
+    },
+    {
+      "id": "sports",
+      "name": "Sports",
+      "requiredCount": 4
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture",
+      "requiredCount": 4
+    },
+    {
+      "id": "planets",
+      "name": "Planets",
+      "requiredCount": 4
+    }
+  ],
+  "cards": [
+    {
+      "id": "category-animals",
+      "type": "category",
+      "categoryId": "animals",
+      "name": "Animals",
+      "faceUp": true
+    },
+    {
+      "id": "word-animals-lion",
+      "type": "word",
+      "categoryId": "animals",
+      "text": "Lion",
+      "faceUp": false
+    },
+    {
+      "id": "word-animals-tiger",
+      "type": "word",
+      "categoryId": "animals",
+      "text": "Tiger",
+      "faceUp": false
+    },
+    {
+      "id": "word-animals-bear",
+      "type": "word",
+      "categoryId": "animals",
+      "text": "Bear",
+      "faceUp": false
+    },
+    {
+      "id": "word-animals-wolf",
+      "type": "word",
+      "categoryId": "animals",
+      "text": "Wolf",
+      "faceUp": false
+    },
+    {
+      "id": "category-countries",
+      "type": "category",
+      "categoryId": "countries",
+      "name": "Countries",
+      "faceUp": true
+    },
+    {
+      "id": "word-countries-france",
+      "type": "word",
+      "categoryId": "countries",
+      "text": "France",
+      "faceUp": false
+    },
+    {
+      "id": "word-countries-japan",
+      "type": "word",
+      "categoryId": "countries",
+      "text": "Japan",
+      "faceUp": false
+    },
+    {
+      "id": "word-countries-brazil",
+      "type": "word",
+      "categoryId": "countries",
+      "text": "Brazil",
+      "faceUp": false
+    },
+    {
+      "id": "word-countries-egypt",
+      "type": "word",
+      "categoryId": "countries",
+      "text": "Egypt",
+      "faceUp": false
+    },
+    {
+      "id": "category-sports",
+      "type": "category",
+      "categoryId": "sports",
+      "name": "Sports",
+      "faceUp": true
+    },
+    {
+      "id": "word-sports-tennis",
+      "type": "word",
+      "categoryId": "sports",
+      "text": "Tennis",
+      "faceUp": false
+    },
+    {
+      "id": "word-sports-soccer",
+      "type": "word",
+      "categoryId": "sports",
+      "text": "Soccer",
+      "faceUp": false
+    },
+    {
+      "id": "word-sports-golf",
+      "type": "word",
+      "categoryId": "sports",
+      "text": "Golf",
+      "faceUp": false
+    },
+    {
+      "id": "word-sports-boxing",
+      "type": "word",
+      "categoryId": "sports",
+      "text": "Boxing",
+      "faceUp": false
+    },
+    {
+      "id": "category-furniture",
+      "type": "category",
+      "categoryId": "furniture",
+      "name": "Furniture",
+      "faceUp": true
+    },
+    {
+      "id": "word-furniture-chair",
+      "type": "word",
+      "categoryId": "furniture",
+      "text": "Chair",
+      "faceUp": false
+    },
+    {
+      "id": "word-furniture-table",
+      "type": "word",
+      "categoryId": "furniture",
+      "text": "Table",
+      "faceUp": false
+    },
+    {
+      "id": "word-furniture-sofa",
+      "type": "word",
+      "categoryId": "furniture",
+      "text": "Sofa",
+      "faceUp": false
+    },
+    {
+      "id": "word-furniture-lamp",
+      "type": "word",
+      "categoryId": "furniture",
+      "text": "Lamp",
+      "faceUp": false
+    },
+    {
+      "id": "category-planets",
+      "type": "category",
+      "categoryId": "planets",
+      "name": "Planets",
+      "faceUp": true
+    },
+    {
+      "id": "word-planets-mars",
+      "type": "word",
+      "categoryId": "planets",
+      "text": "Mars",
+      "faceUp": false
+    },
+    {
+      "id": "word-planets-venus",
+      "type": "word",
+      "categoryId": "planets",
+      "text": "Venus",
+      "faceUp": false
+    },
+    {
+      "id": "word-planets-saturn",
+      "type": "word",
+      "categoryId": "planets",
+      "text": "Saturn",
+      "faceUp": false
+    },
+    {
+      "id": "word-planets-jupiter",
+      "type": "word",
+      "categoryId": "planets",
+      "text": "Jupiter",
+      "faceUp": false
+    }
+  ],
+  "tableau": [
+    ["word-animals-lion", "word-animals-tiger", "category-animals"],
+    ["word-countries-france", "word-countries-japan", "category-countries"],
+    ["word-sports-tennis", "word-sports-soccer", "category-sports"],
+    ["word-furniture-chair", "word-furniture-table", "category-furniture"],
+    ["word-planets-mars", "word-planets-venus", "category-planets"],
+    [],
+    []
+  ],
+  "drawPile": [
+    "word-planets-jupiter",
+    "word-planets-saturn",
+    "word-furniture-lamp",
+    "word-furniture-sofa",
+    "word-sports-boxing",
+    "word-sports-golf",
+    "word-countries-egypt",
+    "word-countries-brazil",
+    "word-animals-wolf",
+    "word-animals-bear"
+  ]
+}
