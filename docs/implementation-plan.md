@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 2 complete; Phase 3 (domain rules and game engine) next
+**Status:** Phase 3 complete; Phase 4 (application layer) next
 **Version:** 1.0
 **Last updated:** 2026-11-30
 **Related documents:**
@@ -266,62 +266,62 @@ Tasks:
 Implement in TDD slices:
 
 1. **Accessibility and locations**
-   - [ ] Find a card's active location.
-   - [ ] Identify top-of-column and waste-top cards.
-   - [ ] Build a movable tableau stack from any face-up card.
-   - [ ] Reject face-down cards and mixed-category stacks.
+   - [x] Find a card's active location.
+   - [x] Identify top-of-column and waste-top cards.
+   - [x] Build a movable tableau stack from any face-up card.
+   - [x] Reject face-down cards and mixed-category stacks.
 
 2. **Tableau movement**
-   - [ ] Move a single card and a multi-card stack.
-   - [ ] Validate source and destination.
-   - [ ] Allow empty-column destinations.
-   - [ ] Reject same-column moves.
-   - [ ] Move and cover category cards like word cards.
-   - [ ] Flip a newly exposed face-down top card.
+   - [x] Move a single card and a multi-card stack.
+   - [x] Validate source and destination.
+   - [x] Allow empty-column destinations.
+   - [x] Reject same-column moves.
+   - [x] Move and cover category cards like word cards.
+   - [x] Flip a newly exposed face-down top card.
 
 3. **Draw, waste, and recycle**
-   - [ ] Draw one card and set it face-up.
-   - [ ] Move only the top waste card.
-   - [ ] Recycle only when the draw pile is empty.
-   - [ ] Reverse the waste array into the draw pile and set all cards face-down.
-   - [ ] Test the recycle order with A/B/C.
+   - [x] Draw one card and set it face-up.
+   - [x] Move only the top waste card.
+   - [x] Recycle only when the draw pile is empty.
+   - [x] Reverse the waste array into the draw pile and set all cards face-down.
+   - [x] Test the recycle order with A/B/C.
 
 4. **Foundation**
-   - [ ] Activate a category from the tableau.
-   - [ ] Activate a category from the waste.
-   - [ ] Reject activation when no slot is free or the card is covered.
-   - [ ] Reject assignment when the target slot is empty or the card is not accessible.
-   - [ ] Reject activating a word card or assigning a category card.
-   - [ ] Assign correct words from the tableau and from the waste.
-   - [ ] Treat incorrect associations as valid attempts that cost one move and leave the card in place.
-   - [ ] Complete a category and free its slot.
-   - [ ] Reuse a freed slot.
-   - [ ] Flip a newly exposed face-down card when activating or assigning from a tableau column.
+   - [x] Activate a category from the tableau.
+   - [x] Activate a category from the waste.
+   - [x] Reject activation when no slot is free or the card is covered.
+   - [x] Reject assignment when the target slot is empty or the card is not accessible.
+   - [x] Reject activating a word card or assigning a category card.
+   - [x] Assign correct words from the tableau and from the waste.
+   - [x] Treat incorrect associations as valid attempts that cost one move and leave the card in place.
+   - [x] Complete a category and free its slot.
+   - [x] Reuse a freed slot.
+   - [x] Flip a newly exposed face-down card when activating or assigning from a tableau column.
 
 5. **Move budget**
-   - [ ] Deduct one move for every valid action.
-   - [ ] Deduct one move for incorrect associations.
-   - [ ] Reject normal actions at zero moves.
-   - [ ] Grant additional moves and return to `PLAYING`.
-   - [ ] Reject granting after `LEVEL_COMPLETED`.
+   - [x] Deduct one move for every valid action.
+   - [x] Deduct one move for incorrect associations.
+   - [x] Reject normal actions at zero moves.
+   - [x] Grant additional moves and return to `PLAYING`.
+   - [x] Reject granting after `LEVEL_COMPLETED`.
 
 6. **Completion and status**
-   - [ ] Detect category completion.
-   - [ ] Detect level completion.
-   - [ ] Apply status precedence: completed wins over out-of-moves.
-   - [ ] Reject gameplay actions after `LEVEL_COMPLETED`.
-   - [ ] Remove completed category cards and words from all active locations.
+   - [x] Detect category completion.
+   - [x] Detect level completion.
+   - [x] Apply status precedence: completed wins over out-of-moves.
+   - [x] Reject gameplay actions after `LEVEL_COMPLETED`.
+   - [x] Remove completed category cards and words from all active locations.
 
 Cross-cutting tests:
 
-- [ ] Property tests with `fast-check`:
+- [x] Property tests with `fast-check`:
   - No card is duplicated or lost.
   - Moves never become negative.
   - Invalid actions leave state unchanged.
   - Completed categories have no active cards.
   - Every generated state passes the validator.
-- [ ] Deep-freeze tests prove the reducer does not mutate its input.
-- [ ] Architecture test proves the domain has no React Native/Expo/AsyncStorage dependency.
+- [x] Deep-freeze tests prove the reducer does not mutate its input.
+- [x] Architecture test proves the domain has no React Native/Expo/AsyncStorage dependency.
 
 **Deliverables:** complete engine, rules, reducer, move validator, unit and property tests.
 
@@ -332,6 +332,8 @@ Cross-cutting tests:
 - 95% domain coverage target.
 - No invalid action can corrupt state.
 - No React Native dependency exists in the domain.
+
+**Met.** 359 tests pass across 26 suites. A scripted level reaches `LEVEL_COMPLETED`, recycle order is asserted A/B/C, property and deep-freeze tests pass, the domain architecture test passes, and domain coverage is above 95%.
 
 ---
 

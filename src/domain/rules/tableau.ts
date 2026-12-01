@@ -1,0 +1,66 @@
+import type { GameState } from '../models/game-state';
+import type { CategoryId } from '../value-objects/category-id';
+
+export type TableauDestinationRejectionCode =
+  | 'COLUMN_NOT_FOUND'
+  | 'SAME_COLUMN'
+  | 'DESTINATION_TOP_FACE_DOWN'
+  | 'DESTINATION_CATEGORY_MISMATCH'
+  | 'CARD_UNKNOWN';
+
+export type TableauDestinationResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly code: TableauDestinationRejectionCode;
+      readonly message: string;
+    };
+
+function reject(code: TableauDestinationRejectionCode, message: string): TableauDestinationResult {
+  return { ok: false, code, message };
+}
+
+/**
+ * Validates a tableau destination for a stack or waste card of `categoryId`.
+ *
+ * The destination must exist, differ from the source column, and be either empty or topped by a
+ * face-up card of the same category.
+ */
+export function validateTableauDestination(
+  state: GameState,
+  destinationColumnIndex: number,
+  categoryId: CategoryId,
+  sourceColumnIndex: number | null,
+): TableauDestinationResult {
+  const column = state.tableau[destinationColumnIndex];
+  if (!column) {
+    return reject('COLUMN_NOT_FOUND', 'The destination column does not exist.');
+  }
+
+  if (sourceColumnIndex !== null && destinationColumnIndex === sourceColumnIndex) {
+    return reject('SAME_COLUMN', 'A stack cannot be moved to its own column.');
+  }
+
+  if (column.length === 0) {
+    return { ok: true };
+  }
+
+  const topCardId = column[column.length - 1];
+  const topCard = state.cards[topCardId];
+  if (!topCard) {
+    return reject('CARD_UNKNOWN', 'The destination top card is not in the card registry.');
+  }
+
+  if (!topCard.faceUp) {
+    return reject('DESTINATION_TOP_FACE_DOWN', 'The destination top card is face-down.');
+  }
+
+  if (topCard.categoryId !== categoryId) {
+    return reject(
+      'DESTINATION_CATEGORY_MISMATCH',
+      'The destination top card belongs to a different category.',
+    );
+  }
+
+  return { ok: true };
+}

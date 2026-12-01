@@ -17,11 +17,12 @@ Update the relevant document when behavior changes, then update the tests, then 
 
 ## Current state
 
-- **Phase 2 (domain model and validation) is complete.** **Phase 3 (domain rules and game engine) is next.**
+- **Phase 3 (domain rules and game engine) is complete.** **Phase 4 (application layer) is next.**
 - The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed. `src/app` contains a blank Stack layout and a placeholder index screen.
 - Jest 30 + `jest-expo`, ESLint 9 + `eslint-config-expo`, Prettier, and the test/typecheck/format scripts are configured. `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor` pass.
-- `src/domain` now holds the branded IDs, `GameStatus`, `CardLocation`, card/category/foundation entities, `LevelDefinition`, `GameState`, the level and state validators, and `initializeGameState`. `tests/` holds the domain unit tests, fixtures, `deepFreeze`, and an architecture test that keeps the domain free of React Native, Expo, AsyncStorage, and outer-layer imports.
-- There is no gameplay engine yet. Tableau movement, draw/recycle, foundation actions, move costs, completion, and status transitions are Phase 3.
+- `src/domain` now holds the branded IDs, `GameStatus`, `CardLocation`, card/category/foundation entities, `LevelDefinition`, `GameState`, the level and state validators, `initializeGameState`, the rule modules (`accessibility`, `stack`, `tableau`, `foundation`, `completion`), `validateGameAction`/`isGameActionValid`, and `gameReducer`. `tests/` holds the domain unit tests, integration gameplay tests, property tests, deep-freeze tests, fixtures, and an architecture test that keeps the domain free of React Native, Expo, AsyncStorage, and outer-layer imports.
+- The engine is fully playable through tests: tableau stack moves, draw/recycle, foundation activation and assignment (including incorrect associations), move costs, category/level completion, status precedence, and move grants. A scripted level reaches `LEVEL_COMPLETED`, and domain coverage is above 95%.
+- There is no application layer or UI yet. `GameSession`, repository ports, persistence, and screens are Phase 4 and later.
 - `src/presentation/theme.ts` holds the game palette, and `tests/unit/smoke.test.ts` proves Jest, TypeScript, and the `@/` alias.
 - `npx expo export --platform ios` bundles successfully, and `npx expo start` serves the app, which loads in Expo Go on the iPhone.
 
