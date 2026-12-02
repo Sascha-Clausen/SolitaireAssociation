@@ -501,7 +501,7 @@ Tasks:
 Tasks:
 
 - [x] Add selection and valid-destination indicators.
-- [ ] Add category-completion animation.
+- [x] Add category-completion animation.
 - [x] Add simple card-enter animations.
 - [ ] Add optional haptics.
 - [ ] Improve touch targets and accessibility labels.

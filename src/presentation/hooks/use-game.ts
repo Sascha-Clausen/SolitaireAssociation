@@ -8,6 +8,7 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
+import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { locateSelection, type Selection } from '../models/selection';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
@@ -23,6 +24,8 @@ export type UseGameResult = {
   readonly error: Error | null;
   readonly selectedCardId: CardId | null;
   readonly feedback: FeedbackViewModel | null;
+  /** Set briefly when a category completes; cleared after 1.2 s. */
+  readonly celebration: CategoryCelebrationViewModel | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly nextLevelId: string | null;
@@ -136,6 +139,8 @@ export function useGame(levelId: string): UseGameResult {
   const selectionRef = useRef<Selection | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
+  const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
+  const celebrationIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [nextLevelId, setNextLevelId] = useState<string | null>(null);
@@ -160,6 +165,7 @@ export function useGame(levelId: string): UseGameResult {
     setSelection(null);
     setBusy(false);
     setFeedback(null);
+    setCelebration(null);
     setNextLevelId(null);
   }
 
@@ -171,6 +177,15 @@ export function useGame(levelId: string): UseGameResult {
     const timer = setTimeout(() => setFeedback(null), 2500);
     return () => clearTimeout(timer);
   }, [feedback]);
+
+  useEffect(() => {
+    if (celebration === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => setCelebration(null), 1200);
+    return () => clearTimeout(timer);
+  }, [celebration]);
 
   useEffect(() => {
     let cancelled = false;
@@ -252,6 +267,7 @@ export function useGame(levelId: string): UseGameResult {
   const reload = useCallback(() => {
     setLoaded(null);
     setError(null);
+    setCelebration(null);
     setNextLevelId(null);
     setReloadToken((token) => token + 1);
   }, []);
@@ -279,6 +295,14 @@ export function useGame(levelId: string): UseGameResult {
         }
         setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
         setError(null);
+        const outcome = result.outcome;
+        if (outcome?.kind === 'CATEGORY_COMPLETED') {
+          celebrationIdRef.current += 1;
+          const categoryName =
+            result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
+            strings.game.categoryCard;
+          setCelebration({ id: celebrationIdRef.current, categoryName });
+        }
         setFeedback(toFeedback(result));
       } catch (cause: unknown) {
         if (isCurrent()) {
@@ -420,7 +444,10 @@ export function useGame(levelId: string): UseGameResult {
   const grantMoves = useCallback(() => {
     void runOperation((session) => session.grantAdditionalMoves(5));
   }, [runOperation]);
-  const restart = useCallback(() => runOperation((session) => session.restart()), [runOperation]);
+  const restart = useCallback(() => {
+    setCelebration(null);
+    return runOperation((session) => session.restart());
+  }, [runOperation]);
 
   const isCurrentLevel = loaded !== null && loaded.levelId === levelId;
   const phase: UseGamePhase = error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading';
@@ -442,6 +469,7 @@ export function useGame(levelId: string): UseGameResult {
       error,
       selectedCardId: selection?.cardId ?? null,
       feedback,
+      celebration,
       busy,
       nextLevelId,
       draw,
@@ -461,6 +489,7 @@ export function useGame(levelId: string): UseGameResult {
       error,
       selection,
       feedback,
+      celebration,
       busy,
       nextLevelId,
       draw,

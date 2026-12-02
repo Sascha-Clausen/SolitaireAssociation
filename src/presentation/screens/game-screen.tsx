@@ -32,6 +32,7 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
     pressColumn,
     pressFoundationSlot,
     nextLevelId,
+    celebration,
   } = useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
@@ -124,6 +125,7 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         hasNextLevel={nextLevelId !== null}
         onNextLevel={handleNextLevel}
         feedback={feedback}
+        celebration={celebration}
         onDraw={draw}
         onRecycle={recycle}
         onGrantMoves={grantMoves}

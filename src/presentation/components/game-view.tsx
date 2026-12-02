@@ -4,6 +4,7 @@ import { colors, spacing } from '../theme';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { DrawPile } from './draw-pile';
+import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
 import { Foundation } from './foundation';
 import { GameHeader } from './game-header';
@@ -17,6 +18,7 @@ import { WastePile } from './waste-pile';
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
   readonly feedback?: FeedbackViewModel | null;
+  readonly celebration?: CategoryCelebrationViewModel | null;
   readonly hasNextLevel?: boolean;
   readonly menuVisible?: boolean;
   readonly rulesVisible?: boolean;
@@ -62,6 +64,7 @@ export function GameView({
   onCardPress,
   onColumnPress,
   onFoundationSlotPress,
+  celebration,
 }: GameViewProps) {
   const { width: windowWidth } = useWindowDimensions();
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
@@ -122,6 +125,7 @@ export function GameView({
         </View>
       </View>
 
+      <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
       <MenuModal
         visible={menuVisible}
         onClose={onCloseMenu ?? (() => undefined)}
