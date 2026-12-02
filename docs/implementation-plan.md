@@ -1,8 +1,8 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 6 complete; Phase 7 (interaction and integration) next
-**Version:** 1.2
-**Last updated:** 2026-12-02
+**Status:** Phase 7 complete; Phase 8 (polish and QA) next
+**Version:** 1.3
+**Last updated:** 2026-12-03
 **Related documents:**
 
 - `designDocument.md` — original product and design specification (v2.0).
@@ -60,11 +60,11 @@ The game engine must be fully playable through automated tests before the graphi
 - Phase 5 added infrastructure: `JsonLevelRepository` with the static level index and validation on load, the three shipped levels (`level-001`, `level-002`, `level-003`), `AsyncStorageGameRepository` and `AsyncStorageProgressRepository` behind versioned envelopes with separate storage keys, a storage adapter, the composition root, and `ServicesProvider`. Corrupt, missing, and version-mismatched saves fall back safely, and progress survives game-save corruption.
 - Phase 6 added the UI foundation: a `Stack` root layout with `SafeAreaProvider` and a light status bar, `LevelSelectScreen`, a thin `GameScreen`, and a pure `GameView`. The board renders the felt theme, header, foundation slots with category/word progress, responsive tableau columns, word/category cards, card backs, draw pile with recycle affordance, a fanned waste pile where only the top card is interactive, feedback banner, menu and rules modals, and completion/out-of-moves overlays. Selectors map `GameState` and level-select data to view models; `useLevelSelect` and the display half of `useGame` load through the application services. Routes live in `src/app/index.tsx` and `src/app/game/[levelId].tsx`.
 - Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, infrastructure repositories, shipped-level validation and scripted solutions, composition-root wiring, the services provider, view-model selectors, card and board components, level-select and game screens, hooks, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
-- Automated checks pass: `npm test` (509 tests across 46 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 98% for statements and 96% for branches; domain, application, infrastructure, and presentation coverage all exceed their targets.
-- The UI foundation is in place. Tap-to-select, tap-to-destination dispatch, feedback, the +5 moves action, next-level navigation, restart confirmation, and AppState saves are Phase 7 work.
-- `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone. The Phase 6 board still needs the final visual confirmation on the device.
+- Phase 7 connected the UI to the engine: `useGame` handles load/resume, tap-to-select and tap-to-destination, dispatch through `GameSession` with a busy guard, association feedback, the +5 moves action, completion with next-level navigation and progress refresh, restart confirmation, autosave after every applied action, and a flush when the app goes to the background. A full-game component test replays the level 1 solution through taps and reaches the completion overlay.
+- Automated checks pass: `npm test` (579 tests across 57 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 98% for statements and 96% for branches; domain, application, infrastructure, and presentation coverage all exceed their targets.
+- `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app is fully playable in Expo Go on the physical iPhone. The Phase 7 device checklist passed.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
-- Git history contains the stock template, the design document, the project documentation, and the Phase 1–6 work.
+- Git history contains the stock template, the design document, the project documentation, and the Phase 1–7 work.
 
 ---
 
@@ -456,21 +456,21 @@ Tasks:
 
 Tasks:
 
-- [ ] Implement `useGame` with load/resume, selection, dispatch, feedback, busy guard, and AppState save.
-- [ ] Implement tap-to-select and tap-to-destination.
-- [ ] Implement tableau and stack movement.
-- [ ] Implement drawing and recycling.
-- [ ] Implement waste movement.
-- [ ] Implement category activation.
-- [ ] Implement word assignment.
-- [ ] Implement incorrect-association feedback.
-- [ ] Update the move counter after every applied action.
-- [ ] Implement the out-of-moves overlay and the +5 moves button.
-- [ ] Implement level completion, next level, and progress updates.
-- [ ] Implement restart with confirmation.
-- [ ] Autosave after every applied action.
-- [ ] Resume a saved game after app restart.
-- [ ] Add integration tests:
+- [x] Implement `useGame` with load/resume, selection, dispatch, feedback, busy guard, and AppState save.
+- [x] Implement tap-to-select and tap-to-destination.
+- [x] Implement tableau and stack movement.
+- [x] Implement drawing and recycling.
+- [x] Implement waste movement.
+- [x] Implement category activation.
+- [x] Implement word assignment.
+- [x] Implement incorrect-association feedback.
+- [x] Update the move counter after every applied action.
+- [x] Implement the out-of-moves overlay and the +5 moves button.
+- [x] Implement level completion, next level, and progress updates.
+- [x] Implement restart with confirmation.
+- [x] Autosave after every applied action.
+- [x] Resume a saved game after app restart.
+- [x] Add integration tests:
   - Full scripted gameplay.
   - Recycling.
   - Category activation and completion.
@@ -478,7 +478,7 @@ Tasks:
   - Out-of-moves and granting moves.
   - Restart.
   - Save and resume.
-- [ ] Add navigation tests for level select to game.
+- [x] Add navigation tests for level select to game.
 
 **Deliverables:** playable game, complete interaction flow, integration tests.
 
@@ -489,6 +489,8 @@ Tasks:
 - Invalid actions are handled gracefully and cost no moves.
 - The game can be completed without manually modifying state.
 - A saved game resumes correctly.
+
+**Met.** 579 tests pass across 57 suites, with overall coverage above 98% for statements and 96% for branches. A full-game component test plays level 1 through taps to the completion overlay and confirms that level select then lists it as completed. `npm run typecheck`, `npm run lint`, and `npx expo-doctor` pass after aligning `expo`, `expo-router`, and `@expo/ui` with the SDK's expected versions. The 15-step manual checklist passed on the physical iPhone in Expo Go: selection and deselection, stack and empty-column moves, draw and recycle, waste moves, activation and assignment, incorrect-association feedback, the move counter, out-of-moves and +5 moves, completion, next level, the completed badge, restart confirmation, and resume after backgrounding.
 
 ---
 
@@ -706,7 +708,7 @@ A phase is complete only when its gate criteria are satisfied.
 ## 13. Start here
 
 1. Read `docs/game-rules.md` and `docs/level-format.md`.
-2. Start with the first unchecked task in the current phase (Phase 7).
-3. Follow the phase gates. Do not start Phase 8 polish before the Phase 7 interaction gate is met.
+2. Start with the first unchecked task in the current phase (Phase 8).
+3. Follow the phase gates.
 4. Update this file's status line and checkboxes at every phase gate.
 5. When the active phase changes, update the **Current state** section of `AGENTS.md`.
