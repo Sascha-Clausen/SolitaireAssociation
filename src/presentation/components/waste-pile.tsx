@@ -3,6 +3,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { WastePileViewModel } from '../selectors/game-view-model';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
+import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 
 export type WastePileProps = {
@@ -51,14 +52,16 @@ export function WastePile({
               key={card.id}
               style={{ marginLeft: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
             >
-              <CardView
-                card={card}
-                width={cardWidth}
-                height={cardHeight}
-                disabled={!card.isTop}
-                onPress={card.isTop ? onCardPress : undefined}
-                testID={`waste-card-${card.id}`}
-              />
+              <CardEnter animate={card.isTop}>
+                <CardView
+                  card={card}
+                  width={cardWidth}
+                  height={cardHeight}
+                  disabled={!card.isTop}
+                  onPress={card.isTop ? onCardPress : undefined}
+                  testID={`waste-card-${card.id}`}
+                />
+              </CardEnter>
             </View>
           ))}
         </ScrollView>

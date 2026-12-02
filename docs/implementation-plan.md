@@ -502,7 +502,7 @@ Tasks:
 
 - [x] Add selection and valid-destination indicators.
 - [ ] Add category-completion animation.
-- [ ] Add simple card-enter animations.
+- [x] Add simple card-enter animations.
 - [ ] Add optional haptics.
 - [ ] Improve touch targets and accessibility labels.
 - [ ] Test iPhone screen sizes, including small and large devices.

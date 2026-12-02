@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { colors, radii } from '../theme';
+import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 
 export type TableauColumnViewProps = {
@@ -66,14 +67,16 @@ export function TableauColumnView({
             marginTop: index === 0 ? 0 : -cardOffset(cardHeight, card.faceUp),
           }}
         >
-          <CardView
-            card={card}
-            width={cardWidth}
-            height={cardHeight}
-            disabled={!card.faceUp}
-            onPress={onCardPress}
-            testID={`tableau-card-${card.id}`}
-          />
+          <CardEnter>
+            <CardView
+              card={card}
+              width={cardWidth}
+              height={cardHeight}
+              disabled={!card.faceUp}
+              onPress={onCardPress}
+              testID={`tableau-card-${card.id}`}
+            />
+          </CardEnter>
         </View>
       ))}
       {column.validDestination ? (

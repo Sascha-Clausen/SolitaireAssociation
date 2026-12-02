@@ -1,0 +1,131 @@
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { CardEnter } from '@/presentation/components/card-enter';
+import { TableauColumnView } from '@/presentation/components/tableau-column-view';
+import { WastePile } from '@/presentation/components/waste-pile';
+import { useReducedMotion } from '@/presentation/hooks/use-reduced-motion';
+import type {
+  TableauColumnViewModel,
+  WastePileViewModel,
+} from '@/presentation/selectors/game-view-model';
+import { cardId } from '../../fixtures/engine';
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('CardEnter', () => {
+  it('renders its children', async () => {
+    await render(
+      <CardEnter>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    expect(screen.getByText('Card')).toBeOnTheScreen();
+  });
+
+  it('starts a timing animation on mount', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(
+      <CardEnter>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    expect(timing).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the animation when animate is false', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(
+      <CardEnter animate={false}>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReducedMotion', () => {
+  it('reads the OS reduce-motion setting', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() } as never);
+
+    const { result } = await renderHook(() => useReducedMotion());
+
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it('reacts to reduce-motion changes', async () => {
+    let listener: ((enabled: boolean) => void) | undefined;
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
+      _event: string,
+      handler: (enabled: boolean) => void,
+    ) => {
+      listener = handler;
+      return { remove: jest.fn() };
+    }) as never);
+
+    const { result } = await renderHook(() => useReducedMotion());
+    await act(async () => listener?.(true));
+
+    expect(result.current).toBe(true);
+  });
+});
+
+describe('board card animations', () => {
+  it('animates every card in a tableau column', async () => {
+    const column: TableauColumnViewModel = {
+      columnIndex: 0,
+      cards: [
+        { id: cardId('word-a'), kind: 'word', label: 'Rose', faceUp: true, selected: false },
+        { id: cardId('word-b'), kind: 'word', label: 'Tulip', faceUp: true, selected: false },
+      ],
+      isEmpty: false,
+      topCardId: cardId('word-b'),
+      validDestination: false,
+    };
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(<TableauColumnView column={column} cardWidth={60} cardHeight={84} />);
+
+    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
+  it('animates only the top waste card', async () => {
+    const wastePile: WastePileViewModel = {
+      cards: [
+        {
+          id: cardId('word-a'),
+          kind: 'word',
+          label: 'Rose',
+          faceUp: true,
+          selected: false,
+          isTop: false,
+        },
+        {
+          id: cardId('word-b'),
+          kind: 'word',
+          label: 'Tulip',
+          faceUp: true,
+          selected: false,
+          isTop: true,
+        },
+      ],
+      isEmpty: false,
+      topCardId: cardId('word-b'),
+    };
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(<WastePile wastePile={wastePile} cardWidth={60} cardHeight={84} />);
+
+    expect(timing).toHaveBeenCalledTimes(1);
+  });
+});
