@@ -11,13 +11,20 @@ export type TableauProps = {
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onCardPress?: (cardId: CardId) => void;
+  readonly onColumnPress?: (columnIndex: number) => void;
 };
 
 /**
  * The tableau is a horizontal strip of columns. Seven-column levels can scroll sideways on the
  * smallest phones instead of squeezing the cards into unreadable slivers.
  */
-export function Tableau({ columns, cardWidth, cardHeight, onCardPress }: TableauProps) {
+export function Tableau({
+  columns,
+  cardWidth,
+  cardHeight,
+  onCardPress,
+  onColumnPress,
+}: TableauProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>{strings.game.tableau}</Text>
@@ -33,6 +40,7 @@ export function Tableau({ columns, cardWidth, cardHeight, onCardPress }: Tableau
             cardWidth={cardWidth}
             cardHeight={cardHeight}
             onCardPress={onCardPress}
+            onColumnPress={onColumnPress}
           />
         ))}
       </ScrollView>

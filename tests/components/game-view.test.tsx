@@ -118,7 +118,9 @@ describe('GameView', () => {
     const onCardPress = jest.fn();
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
-    const firstCard = viewModel.tableauColumns[0].cards[0];
+    const firstColumnCards = viewModel.tableauColumns[0].cards;
+    const firstCard = firstColumnCards[firstColumnCards.length - 1];
+    expect(firstCard.faceUp).toBe(true);
 
     await render(
       <GameView

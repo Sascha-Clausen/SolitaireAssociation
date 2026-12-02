@@ -33,6 +33,7 @@ export type GameViewProps = {
   readonly onDraw?: () => void;
   readonly onRecycle?: () => void;
   readonly onCardPress?: (cardId: CardId) => void;
+  readonly onColumnPress?: (columnIndex: number) => void;
   readonly onFoundationSlotPress?: (slotIndex: number) => void;
 };
 
@@ -59,6 +60,7 @@ export function GameView({
   onDraw,
   onRecycle,
   onCardPress,
+  onColumnPress,
   onFoundationSlotPress,
 }: GameViewProps) {
   const { width: windowWidth } = useWindowDimensions();
@@ -96,6 +98,7 @@ export function GameView({
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           onCardPress={onCardPress}
+          onColumnPress={onColumnPress}
         />
       </ScrollView>
 
