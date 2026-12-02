@@ -100,4 +100,10 @@ export const strings = {
     grantMoves: 'Get +5 moves',
     restart: 'Restart level',
   },
+  confirm: {
+    restartTitle: 'Restart level?',
+    restartBody: 'Your progress in this level will be lost.',
+    restartConfirm: 'Restart',
+    restartCancel: 'Keep playing',
+  },
 } as const;

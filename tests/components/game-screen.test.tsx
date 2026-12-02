@@ -65,8 +65,10 @@ describe('GameScreen', () => {
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByTestId('menu-restart-button'));
-
     expect(screen.queryByTestId('menu-modal')).toBeNull();
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(screen.queryByTestId('restart-confirm-modal')).toBeNull();
     expect(await screen.findByText('First Bloom')).toBeTruthy();
   });
 

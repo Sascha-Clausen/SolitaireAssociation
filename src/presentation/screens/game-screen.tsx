@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
+import { ConfirmModal } from '../components/confirm-modal';
 import { GameView } from '../components/game-view';
 import { useGame } from '../hooks/use-game';
 
@@ -34,9 +35,23 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
   } = useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
+  const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
 
-  const handleRestart = () => {
+  /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
+  const requestRestart = () => {
     setMenuVisible(false);
+    setRestartConfirmVisible(true);
+  };
+
+  const cancelRestart = () => setRestartConfirmVisible(false);
+
+  const confirmRestart = () => {
+    setRestartConfirmVisible(false);
+    void restart();
+  };
+
+  /** Replay after completion has nothing left to lose, so it restarts immediately. */
+  const handleReplay = () => {
     void restart();
   };
 
@@ -102,8 +117,8 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onCloseMenu={() => setMenuVisible(false)}
         onShowRules={handleShowRules}
         onCloseRules={() => setRulesVisible(false)}
-        onRestart={handleRestart}
-        onReplay={handleRestart}
+        onRestart={requestRestart}
+        onReplay={handleReplay}
         onExit={onExit}
         onLevelSelect={onExit}
         hasNextLevel={nextLevelId !== null}
@@ -115,6 +130,16 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onCardPress={pressCard}
         onColumnPress={pressColumn}
         onFoundationSlotPress={pressFoundationSlot}
+      />
+      <ConfirmModal
+        visible={restartConfirmVisible}
+        title={strings.confirm.restartTitle}
+        body={strings.confirm.restartBody}
+        confirmLabel={strings.confirm.restartConfirm}
+        cancelLabel={strings.confirm.restartCancel}
+        onConfirm={confirmRestart}
+        onCancel={cancelRestart}
+        testID="restart-confirm-modal"
       />
     </SafeAreaView>
   );
