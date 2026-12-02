@@ -3,7 +3,15 @@ import { validateGameAction } from '@/domain/services/move-validator';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { cardId, createEngineFixture, engineSolution } from '../../fixtures/engine';
+import {
+  cardId,
+  categoryCardId,
+  createEngineFixture,
+  createFixture,
+  engineSolution,
+  wordCardId,
+} from '../../fixtures/engine';
+import type { Selection } from '@/presentation/models/selection';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 
 function apply(state: GameState, action: GameAction): GameState {
@@ -129,5 +137,103 @@ describe('selectGameViewModel', () => {
     expect(viewModel.isOutOfMoves).toBe(true);
     expect(viewModel.drawPile.canDraw).toBe(false);
     expect(viewModel.drawPile.canRecycle).toBe(false);
+  });
+});
+
+describe('selectGameViewModel valid destinations', () => {
+  function createDestinationFixture() {
+    return createFixture({
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+        { id: 'trees', name: 'Trees', words: ['Oak'] },
+      ],
+      tableau: [
+        [wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
+        [wordCardId('flowers', 'Tulip')],
+        [],
+      ],
+      drawPile: [wordCardId('trees', 'Oak'), categoryCardId('trees')],
+    });
+  }
+
+  const flowersSelection: Selection = {
+    kind: 'tableau',
+    cardId: cardId(categoryCardId('flowers')),
+    columnIndex: 0,
+  };
+
+  it('marks a matching tableau column as a valid destination', () => {
+    const { level, state } = createDestinationFixture();
+
+    const viewModel = selectGameViewModel(state, level, { selection: flowersSelection });
+
+    expect(viewModel.tableauColumns[1].validDestination).toBe(true);
+    expect(viewModel.tableauColumns[0].validDestination).toBe(false);
+  });
+
+  it('marks an empty column as a valid destination', () => {
+    const { level, state } = createDestinationFixture();
+
+    const viewModel = selectGameViewModel(state, level, { selection: flowersSelection });
+
+    expect(viewModel.tableauColumns[2].validDestination).toBe(true);
+  });
+
+  it('marks no destinations without a selection', () => {
+    const { level, state } = createDestinationFixture();
+
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(viewModel.tableauColumns.every((column) => !column.validDestination)).toBe(true);
+    expect(viewModel.foundationSlots.every((slot) => !slot.validDestination)).toBe(true);
+  });
+
+  it('marks an empty slot as valid for a selected category card', () => {
+    const { level, state } = createFixture({
+      categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
+      tableau: [[categoryCardId('flowers')], [wordCardId('flowers', 'Tulip')]],
+      drawPile: [wordCardId('flowers', 'Rose')],
+    });
+
+    const viewModel = selectGameViewModel(state, level, { selection: flowersSelection });
+
+    expect(viewModel.foundationSlots[0].validDestination).toBe(true);
+  });
+
+  it('marks an active slot as valid for a selected word', () => {
+    const { level, state } = createFixture({
+      categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
+      tableau: [[categoryCardId('flowers')], [wordCardId('flowers', 'Tulip')]],
+      drawPile: [wordCardId('flowers', 'Rose')],
+    });
+    const activated = apply(state, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: cardId(categoryCardId('flowers')),
+      slotIndex: 0,
+    });
+
+    const viewModel = selectGameViewModel(activated, level, {
+      selection: {
+        kind: 'tableau',
+        cardId: cardId(wordCardId('flowers', 'Tulip')),
+        columnIndex: 1,
+      },
+    });
+
+    expect(viewModel.foundationSlots[0].validDestination).toBe(true);
+  });
+
+  it('marks no destinations when out of moves', () => {
+    const { level, state } = createDestinationFixture();
+    const outOfMoves: GameState = {
+      ...state,
+      status: GAME_STATUS.OUT_OF_MOVES,
+      movesRemaining: 0,
+    };
+
+    const viewModel = selectGameViewModel(outOfMoves, level, { selection: flowersSelection });
+
+    expect(viewModel.tableauColumns.every((column) => !column.validDestination)).toBe(true);
+    expect(viewModel.foundationSlots.every((slot) => !slot.validDestination)).toBe(true);
   });
 });

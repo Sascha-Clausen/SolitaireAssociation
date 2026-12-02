@@ -1,9 +1,12 @@
 import type { Card } from '@/domain/entities/card';
+import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryId } from '@/domain/value-objects/category-id';
+import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
+import { locateSelection, type Selection } from '../models/selection';
 
 export type CardKind = 'word' | 'category';
 
@@ -20,6 +23,8 @@ export type TableauColumnViewModel = {
   readonly cards: readonly CardViewModel[];
   readonly isEmpty: boolean;
   readonly topCardId: CardId | null;
+  /** True when the selected card or stack can legally move onto this column. */
+  readonly validDestination: boolean;
 };
 
 export type WasteCardViewModel = CardViewModel & {
@@ -43,6 +48,8 @@ export type FoundationSlotViewModel = {
   readonly requiredCount: number;
   readonly progress: number;
   readonly progressLabel: string;
+  /** True when the selected card can legally go to this slot, including a mismatched word. */
+  readonly validDestination: boolean;
 };
 
 export type DrawPileViewModel = {
@@ -70,8 +77,60 @@ export type GameViewModel = {
 };
 
 export type SelectGameViewOptions = {
+  /** Phase 7 compatibility; prefer `selection`. */
   readonly selectedCardId?: CardId | null;
+  readonly selection?: Selection | null;
 };
+
+type Destination =
+  | { readonly kind: 'tableau'; readonly columnIndex: number }
+  | { readonly kind: 'foundation'; readonly slotIndex: number };
+
+function destinationAction(
+  state: GameState,
+  selection: Selection,
+  destination: Destination,
+): GameAction | null {
+  if (destination.kind === 'tableau') {
+    if (selection.kind === 'tableau') {
+      if (selection.columnIndex === destination.columnIndex) {
+        return null;
+      }
+
+      return {
+        type: 'MOVE_TABLEAU_STACK',
+        fromColumnIndex: selection.columnIndex,
+        cardId: selection.cardId,
+        toColumnIndex: destination.columnIndex,
+      };
+    }
+
+    return { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: destination.columnIndex };
+  }
+
+  const card = state.cards[selection.cardId];
+  if (!card) {
+    return null;
+  }
+
+  return card.type === 'category'
+    ? { type: 'ACTIVATE_CATEGORY', cardId: selection.cardId, slotIndex: destination.slotIndex }
+    : { type: 'ASSIGN_WORD', cardId: selection.cardId, slotIndex: destination.slotIndex };
+}
+
+/** Asks the domain validator whether the selection can move to the destination. */
+function isValidDestination(
+  state: GameState,
+  selection: Selection | null,
+  destination: Destination,
+): boolean {
+  if (selection === null) {
+    return false;
+  }
+
+  const action = destinationAction(state, selection, destination);
+  return action !== null && isGameActionValid(state, action);
+}
 
 const NO_CARDS: readonly CardViewModel[] = [];
 
@@ -104,6 +163,7 @@ function selectFoundationSlot(
   state: GameState,
   slotIndex: number,
   selectedCardId: CardId | null,
+  selection: Selection | null,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -131,6 +191,7 @@ function selectFoundationSlot(
     requiredCount,
     progress: requiredCount > 0 ? Math.min(1, assignedCount / requiredCount) : 0,
     progressLabel: requiredCount > 0 ? `${assignedCount} / ${requiredCount}` : 'Empty',
+    validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
   };
 }
 
@@ -145,7 +206,10 @@ export function selectGameViewModel(
   level: LevelDefinition,
   options: SelectGameViewOptions = {},
 ): GameViewModel {
-  const selectedCardId = options.selectedCardId ?? null;
+  const selection =
+    options.selection ??
+    (options.selectedCardId ? locateSelection(state, options.selectedCardId) : null);
+  const selectedCardId = selection?.cardId ?? options.selectedCardId ?? null;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
 
@@ -159,6 +223,7 @@ export function selectGameViewModel(
       cards,
       isEmpty: cards.length === 0,
       topCardId: cards.length > 0 ? cards[cards.length - 1].id : null,
+      validDestination: isValidDestination(state, selection, { kind: 'tableau', columnIndex }),
     };
   });
 
@@ -189,7 +254,7 @@ export function selectGameViewModel(
     remainingCategoryNames,
     tableauColumns,
     foundationSlots: state.foundation.map((_, slotIndex) =>
-      selectFoundationSlot(state, slotIndex, selectedCardId),
+      selectFoundationSlot(state, slotIndex, selectedCardId, selection),
     ),
     drawPile: {
       remainingCount: state.drawPile.length,

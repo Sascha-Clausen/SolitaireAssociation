@@ -41,6 +41,13 @@ export function FoundationSlotView({
       >
         <Text style={styles.emptyPlus}>+</Text>
         <Text style={styles.emptyLabel}>{strings.game.emptySlot}</Text>
+        {slot.validDestination ? (
+          <View
+            pointerEvents="none"
+            testID={`foundation-destination-${slot.slotIndex}`}
+            style={styles.destination}
+          />
+        ) : null}
       </View>
     );
 
@@ -91,17 +98,26 @@ export function FoundationSlotView({
           </View>
         ))}
       </View>
+      {slot.validDestination ? (
+        <View
+          pointerEvents="none"
+          testID={`foundation-destination-${slot.slotIndex}`}
+          style={styles.destination}
+        />
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   slot: {
+    position: 'relative',
     alignItems: 'center',
     gap: spacing.xs,
     paddingVertical: spacing.xs,
   },
   empty: {
+    position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -123,6 +139,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  destination: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    bottom: -2,
+    left: -2,
+    borderWidth: 2,
+    borderColor: colors.gold,
+    borderRadius: radii.md,
   },
   progressRow: {
     flexDirection: 'row',

@@ -28,6 +28,7 @@ const EMPTY_COLUMN: TableauColumnViewModel = {
   cards: [],
   isEmpty: true,
   topCardId: null,
+  validDestination: false,
 };
 
 describe('tableau column view', () => {
@@ -57,6 +58,7 @@ describe('tableau column view', () => {
       ],
       isEmpty: false,
       topCardId: cardId('word-b'),
+      validDestination: false,
     };
     await render(
       <TableauColumnView

@@ -500,7 +500,7 @@ Tasks:
 
 Tasks:
 
-- [ ] Add selection and valid-destination indicators.
+- [x] Add selection and valid-destination indicators.
 - [ ] Add category-completion animation.
 - [ ] Add simple card-enter animations.
 - [ ] Add optional haptics.

@@ -9,14 +9,11 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
 import type { FeedbackViewModel } from '../components/feedback-banner';
+import { locateSelection, type Selection } from '../models/selection';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
-
-type Selection =
-  | { readonly kind: 'tableau'; readonly cardId: CardId; readonly columnIndex: number }
-  | { readonly kind: 'waste'; readonly cardId: CardId };
 
 export type UseGameResult = {
   readonly phase: UseGamePhase;
@@ -120,21 +117,6 @@ function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
 function columnOfCard(state: GameState, cardId: CardId): number | null {
   const index = state.tableau.findIndex((column) => column.includes(cardId));
   return index === -1 ? null : index;
-}
-
-function locateCard(state: GameState, cardId: CardId): Selection | null {
-  const topWaste = state.wastePile[state.wastePile.length - 1];
-  if (topWaste === cardId) {
-    return { kind: 'waste', cardId };
-  }
-
-  for (let columnIndex = 0; columnIndex < state.tableau.length; columnIndex += 1) {
-    if (state.tableau[columnIndex].includes(cardId)) {
-      return { kind: 'tableau', cardId, columnIndex };
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -340,7 +322,7 @@ export function useGame(levelId: string): UseGameResult {
 
       const current = selectionRef.current;
       if (current === null) {
-        const located = locateCard(state, cardId);
+        const located = locateSelection(state, cardId);
         if (located !== null) {
           setSelectionBoth(located);
         }
@@ -447,9 +429,7 @@ export function useGame(levelId: string): UseGameResult {
 
   const viewModel = useMemo(
     () =>
-      level !== null && state !== null
-        ? selectGameViewModel(state, level, { selectedCardId: selection?.cardId ?? null })
-        : null,
+      level !== null && state !== null ? selectGameViewModel(state, level, { selection }) : null,
     [level, state, selection],
   );
 

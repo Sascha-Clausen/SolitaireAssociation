@@ -46,6 +46,8 @@ export function CategoryCardView({
           borderRadius: radius,
           borderColor: selected ? colors.gold : colors.categoryCardMuted,
           borderWidth: selected ? 3 : 1,
+          zIndex: selected ? 1 : 0,
+          transform: selected ? [{ scale: 1.04 }] : undefined,
         },
       ]}
     >
