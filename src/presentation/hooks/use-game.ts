@@ -308,7 +308,15 @@ export function useGame(levelId: string): UseGameResult {
           cardId: current.cardId,
           toColumnIndex: targetColumn,
         });
+        return;
       }
+
+      const targetColumn = columnOfCard(state, cardId);
+      if (targetColumn === null) {
+        return;
+      }
+
+      runAction({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: targetColumn });
     },
     [runAction, setSelectionBoth],
   );
@@ -332,8 +340,10 @@ export function useGame(levelId: string): UseGameResult {
           cardId: current.cardId,
           toColumnIndex: columnIndex,
         });
+        return;
       }
-      // Waste-to-tableau movement is added in WP 5.
+
+      runAction({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: columnIndex });
     },
     [runAction, setSelectionBoth],
   );
