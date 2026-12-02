@@ -1,0 +1,216 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+import { gameReducer } from '@/domain/services/game-reducer';
+import { validateGameAction } from '@/domain/services/move-validator';
+import type { GameAction } from '@/domain/models/game-action';
+import type { GameState } from '@/domain/models/game-state';
+import { initializeGameState } from '@/domain/services/game-initializer';
+import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { DrawPile } from '@/presentation/components/draw-pile';
+import { FeedbackBanner } from '@/presentation/components/feedback-banner';
+import { Foundation } from '@/presentation/components/foundation';
+import { GameHeader } from '@/presentation/components/game-header';
+import { WastePile } from '@/presentation/components/waste-pile';
+import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { unsafeCardId } from '@/domain/value-objects/card-id';
+
+const repository = new JsonLevelRepository();
+
+async function loadLevel(levelId: string) {
+  const level = await repository.load(levelId);
+  if (!level) {
+    throw new Error(`Missing test level ${levelId}`);
+  }
+  return { level, state: initializeGameState(level) };
+}
+
+function apply(state: GameState, action: GameAction): GameState {
+  const validation = validateGameAction(state, action);
+  if (!validation.ok) {
+    throw new Error(`Fixture action was rejected: ${validation.rejection.message}`);
+  }
+  return gameReducer(state, validation.action).state;
+}
+
+describe('game board components', () => {
+  it('renders the header with level name, progress, and remaining moves', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={72}
+        completedCategories={1}
+        totalCategories={3}
+      />,
+    );
+
+    expect(screen.getByText('First Bloom')).toBeTruthy();
+    expect(screen.getByText('1 / 3 categories')).toBeTruthy();
+    expect(screen.getByText('72')).toBeTruthy();
+    expect(screen.getByText('Moves left')).toBeTruthy();
+  });
+
+  it('highlights the move counter when moves are low', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={4}
+        completedCategories={0}
+        totalCategories={3}
+      />,
+    );
+
+    expect(screen.getByText('4')).toHaveStyle({ color: '#FFFFFF' });
+  });
+
+  it('renders an active foundation slot with its category, words, and progress', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const activated = apply(state, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: unsafeCardId('category-flowers'),
+      slotIndex: 0,
+    });
+    const assigned = apply(activated, {
+      type: 'ASSIGN_WORD',
+      cardId: unsafeCardId('word-flowers-rose'),
+      slotIndex: 0,
+    });
+    const viewModel = selectGameViewModel(assigned, level);
+
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        boardWidth={360}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+
+    expect(screen.getByText('Foundation')).toBeTruthy();
+    expect(screen.getAllByText('Flowers').length).toBeGreaterThan(0);
+    expect(screen.getByText('1 / 4')).toBeTruthy();
+    expect(screen.getByText('Rose')).toBeTruthy();
+    expect(screen.getAllByText('+')).toHaveLength(2);
+  });
+
+  it('renders empty foundation slots with an invite affordance', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        boardWidth={360}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+
+    expect(screen.getAllByText('Empty')).toHaveLength(3);
+  });
+
+  it('shows the remaining draw cards and only enables recycle when appropriate', async () => {
+    const user = userEvent.setup();
+    const onDraw = jest.fn();
+    const onRecycle = jest.fn();
+
+    await render(
+      <DrawPile
+        remainingCount={3}
+        canDraw
+        canRecycle={false}
+        cardWidth={60}
+        cardHeight={84}
+        onDraw={onDraw}
+        onRecycle={onRecycle}
+      />,
+    );
+
+    expect(screen.getByText('3 left')).toBeTruthy();
+    await user.press(screen.getByTestId('draw-pile-button'));
+    expect(onDraw).toHaveBeenCalledTimes(1);
+    expect(onRecycle).not.toHaveBeenCalled();
+  });
+
+  it('offers recycle when the draw pile is empty', async () => {
+    const user = userEvent.setup();
+    const onRecycle = jest.fn();
+
+    await render(
+      <DrawPile
+        remainingCount={0}
+        canDraw={false}
+        canRecycle
+        cardWidth={60}
+        cardHeight={84}
+        onRecycle={onRecycle}
+      />,
+    );
+
+    expect(screen.getByText('Empty')).toBeTruthy();
+    await user.press(screen.getByTestId('recycle-button'));
+    expect(onRecycle).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes only the top waste card pressable', async () => {
+    const user = userEvent.setup();
+    const onCardPress = jest.fn();
+    const { level, state } = await loadLevel('level-001');
+    const once = apply(state, { type: 'DRAW_CARD' });
+    const twice = apply(once, { type: 'DRAW_CARD' });
+    const viewModel = selectGameViewModel(twice, level);
+    const cards = viewModel.wastePile.cards;
+
+    expect(cards).toHaveLength(2);
+
+    await render(
+      <WastePile
+        wastePile={viewModel.wastePile}
+        cardWidth={60}
+        cardHeight={84}
+        onCardPress={onCardPress}
+      />,
+    );
+
+    await user.press(screen.getByTestId(`waste-card-${cards[0].id}`));
+    expect(onCardPress).not.toHaveBeenCalled();
+
+    await user.press(screen.getByTestId(`waste-card-${cards[1].id}`));
+    expect(onCardPress).toHaveBeenCalledWith(cards[1].id);
+  });
+
+  it('renders the feedback banner only when there is feedback', async () => {
+    const { rerender } = await render(<FeedbackBanner feedback={null} />);
+    expect(screen.queryByTestId('feedback-banner')).toBeNull();
+
+    await rerender(
+      <FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }} />,
+    );
+    expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
+  });
+
+  it('renders a status hint when the out-of-moves status is projected', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const outOfMoves: GameState = {
+      ...state,
+      status: GAME_STATUS.OUT_OF_MOVES,
+      movesRemaining: 0,
+    };
+    const viewModel = selectGameViewModel(outOfMoves, level);
+
+    expect(viewModel.isOutOfMoves).toBe(true);
+    expect(viewModel.movesRemaining).toBe(0);
+    expect(viewModel.completedCategoryNames).toEqual([]);
+  });
+
+  it('maps category and word labels from the level data', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    const labels = viewModel.tableauColumns.flatMap((column) =>
+      column.cards.map((card) => card.label),
+    );
+
+    expect(labels).toEqual(
+      expect.arrayContaining(['Tulip', 'Rose', 'Flowers', 'Dog', 'Cat', 'Pets']),
+    );
+  });
+});

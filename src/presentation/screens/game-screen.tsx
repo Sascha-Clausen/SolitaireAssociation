@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, radii, spacing } from '../theme';
+import { strings } from '../strings';
+import { GameView } from '../components/game-view';
+import { useGame } from '../hooks/use-game';
+
+export type GameScreenProps = {
+  readonly levelId: string;
+  readonly onExit?: () => void;
+  readonly onNextLevel?: () => void;
+};
+
+/**
+ * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
+ * the level through the application session, and hands a pure view model to `GameView`.
+ */
+export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
+  const { phase, viewModel, error, reload, restart } = useGame(levelId);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [rulesVisible, setRulesVisible] = useState(false);
+
+  const handleRestart = () => {
+    setMenuVisible(false);
+    void restart();
+  };
+
+  const handleShowRules = () => {
+    setMenuVisible(false);
+    setRulesVisible(true);
+  };
+
+  if (phase === 'loading' || (phase === 'ready' && viewModel === null)) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <View style={styles.stateBox} testID="game-loading">
+          <ActivityIndicator color={colors.gold} size="large" />
+          <Text style={styles.stateText}>{strings.game.loading}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (phase === 'error' || viewModel === null) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <View style={styles.stateBox} testID="game-error">
+          <Text style={styles.errorTitle}>{strings.game.errorTitle}</Text>
+          <Text style={styles.errorBody}>{error?.message ?? strings.game.missingLevel}</Text>
+          <View style={styles.errorActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={reload}
+              testID="game-retry"
+              style={styles.primaryButton}
+            >
+              <Text style={styles.primaryText}>{strings.game.retry}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onExit}
+              disabled={!onExit}
+              testID="game-error-exit"
+              style={styles.secondaryButton}
+            >
+              <Text style={styles.secondaryText}>{strings.game.back}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <GameView
+        viewModel={viewModel}
+        menuVisible={menuVisible}
+        rulesVisible={rulesVisible}
+        onMenuPress={() => setMenuVisible(true)}
+        onCloseMenu={() => setMenuVisible(false)}
+        onShowRules={handleShowRules}
+        onCloseRules={() => setRulesVisible(false)}
+        onRestart={handleRestart}
+        onReplay={handleRestart}
+        onExit={onExit}
+        onLevelSelect={onExit}
+        onNextLevel={onNextLevel}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.felt,
+  },
+  stateBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.xl,
+  },
+  stateText: {
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: 15,
+  },
+  errorTitle: {
+    color: colors.textOnDark,
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  errorBody: {
+    color: 'rgba(255, 255, 255, 0.72)',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  errorActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  primaryButton: {
+    borderRadius: radii.md,
+    backgroundColor: colors.gold,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  primaryText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  secondaryText: {
+    color: colors.textOnDark,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});

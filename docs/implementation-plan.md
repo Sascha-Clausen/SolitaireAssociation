@@ -1,8 +1,8 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 5 complete; Phase 6 (UI foundation) next
+**Status:** Phase 6 complete; Phase 7 (interaction and integration) next
 **Version:** 1.2
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 **Related documents:**
 
 - `designDocument.md` — original product and design specification (v2.0).
@@ -58,12 +58,13 @@ The game engine must be fully playable through automated tests before the graphi
 - Phase 3 added the complete game engine: accessibility, stack and tableau rules, foundation activation and assignment, draw/recycle, move budget, completion/status precedence, `validateGameAction`/`isGameActionValid`, and `gameReducer`. A scripted level reaches `LEVEL_COMPLETED` entirely in Jest.
 - Phase 4 added the application layer: `GameSession`, the `LevelRepository`, `GameRepository`, and `ProgressRepository` ports, load/restart/grant/apply use cases, persistence helpers, session result types, and in-memory repository fakes. Missing, corrupt, and level-mismatched saves fall back to a fresh game; applied actions are saved, rejected actions are not; level completion updates separate progress; storage failures are surfaced and logged.
 - Phase 5 added infrastructure: `JsonLevelRepository` with the static level index and validation on load, the three shipped levels (`level-001`, `level-002`, `level-003`), `AsyncStorageGameRepository` and `AsyncStorageProgressRepository` behind versioned envelopes with separate storage keys, a storage adapter, the composition root, and `ServicesProvider`. Corrupt, missing, and version-mismatched saves fall back safely, and progress survives game-save corruption.
-- Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, infrastructure repositories, shipped-level validation and scripted solutions, composition-root wiring, the services provider, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
-- Automated checks pass: `npm test` (443 tests across 36 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 99% for statements and 98% for branches; domain, application, and infrastructure coverage all exceed their targets.
-- There is no UI yet. The level-select and game screens, selectors, and interaction hooks are Phase 6 and later. The root layout now wraps the router in `ServicesProvider`.
-- `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone.
+- Phase 6 added the UI foundation: a `Stack` root layout with `SafeAreaProvider` and a light status bar, `LevelSelectScreen`, a thin `GameScreen`, and a pure `GameView`. The board renders the felt theme, header, foundation slots with category/word progress, responsive tableau columns, word/category cards, card backs, draw pile with recycle affordance, a fanned waste pile where only the top card is interactive, feedback banner, menu and rules modals, and completion/out-of-moves overlays. Selectors map `GameState` and level-select data to view models; `useLevelSelect` and the display half of `useGame` load through the application services. Routes live in `src/app/index.tsx` and `src/app/game/[levelId].tsx`.
+- Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, infrastructure repositories, shipped-level validation and scripted solutions, composition-root wiring, the services provider, view-model selectors, card and board components, level-select and game screens, hooks, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
+- Automated checks pass: `npm test` (509 tests across 46 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 98% for statements and 96% for branches; domain, application, infrastructure, and presentation coverage all exceed their targets.
+- The UI foundation is in place. Tap-to-select, tap-to-destination dispatch, feedback, the +5 moves action, next-level navigation, restart confirmation, and AppState saves are Phase 7 work.
+- `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app opens in Expo Go on the physical iPhone. The Phase 6 board still needs the final visual confirmation on the device.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
-- Git history contains the stock template, the design document, the project documentation, and the Phase 1–5 work.
+- Git history contains the stock template, the design document, the project documentation, and the Phase 1–6 work.
 
 ---
 
@@ -418,21 +419,21 @@ Tasks:
 
 Tasks:
 
-- [ ] Replace native tabs with a `Stack` in `src/app/_layout.tsx`.
-- [ ] Add `SafeAreaProvider` and a light status bar.
-- [ ] Build `LevelSelectScreen` with Continue, level list, completion badges, and How to play.
-- [ ] Build `GameScreen` as a thin container and a pure `GameView`.
-- [ ] Add the game theme: green felt, cream cards, yellow category cards, blue backs, gold selection.
-- [ ] Build `GameHeader` with level name and remaining moves.
-- [ ] Build `Foundation` and `FoundationSlotView` with category name, assigned words, and progress.
-- [ ] Build `Tableau` and `TableauColumnView` with responsive card sizing and vertical scrolling.
-- [ ] Build `WordCardView`, `CategoryCardView`, and `CardBack`.
-- [ ] Build `DrawPile` with remaining count and recycle affordance.
-- [ ] Build `WastePile` as a scrollable fan; only the top card is pressable.
-- [ ] Build `FeedbackBanner`, `MenuModal`, `RulesModal`, and the completion/out-of-moves overlays.
-- [ ] Add selectors that map `GameState` to view models.
-- [ ] Write component tests for rendering, progress, selection styles, and interactions.
-- [ ] Remove unused template components and assets.
+- [x] Replace native tabs with a `Stack` in `src/app/_layout.tsx`.
+- [x] Add `SafeAreaProvider` and a light status bar.
+- [x] Build `LevelSelectScreen` with Continue, level list, completion badges, and How to play.
+- [x] Build `GameScreen` as a thin container and a pure `GameView`.
+- [x] Add the game theme: green felt, cream cards, yellow category cards, blue backs, gold selection.
+- [x] Build `GameHeader` with level name and remaining moves.
+- [x] Build `Foundation` and `FoundationSlotView` with category name, assigned words, and progress.
+- [x] Build `Tableau` and `TableauColumnView` with responsive card sizing and vertical scrolling.
+- [x] Build `WordCardView`, `CategoryCardView`, and `CardBack`.
+- [x] Build `DrawPile` with remaining count and recycle affordance.
+- [x] Build `WastePile` as a scrollable fan; only the top card is pressable.
+- [x] Build `FeedbackBanner`, `MenuModal`, `RulesModal`, and the completion/out-of-moves overlays.
+- [x] Add selectors that map `GameState` to view models.
+- [x] Write component tests for rendering, progress, selection styles, and interactions.
+- [x] Remove unused template components and assets.
 
 **Deliverables:** static board, responsive layout, reusable components, component tests.
 
@@ -444,6 +445,8 @@ Tasks:
 - Waste cards overlap or scroll while only the top card is interactive.
 - Components contain no game rules.
 - Component tests pass.
+
+**Met for the automated gate.** 509 tests pass across 46 suites. The root layout uses a `Stack` with `SafeAreaProvider` and a light status bar; level select and game routes are wired. `GameView` renders all three shipped levels (5, 6, and 7 columns), computes card sizes from the window width, and keeps only the top waste card interactive. Foundation slots share the available width and show category, assigned words, and progress. Components receive view models and callbacks only, so no game rules live in the UI. Presentation coverage is above the 80% target (components, screens, and hooks all above 90% aggregate). `npx expo export --platform ios` bundles successfully. The remaining manual step is the visual check on the physical iPhone before Phase 7 interaction work.
 
 ---
 
@@ -703,7 +706,7 @@ A phase is complete only when its gate criteria are satisfied.
 ## 13. Start here
 
 1. Read `docs/game-rules.md` and `docs/level-format.md`.
-2. Start with the first unchecked task in the current phase (Phase 5).
-3. Follow the phase gates. Do not start Phase 6 UI work before the Phase 5 infrastructure gate is met.
+2. Start with the first unchecked task in the current phase (Phase 7).
+3. Follow the phase gates. Do not start Phase 8 polish before the Phase 7 interaction gate is met.
 4. Update this file's status line and checkboxes at every phase gate.
 5. When the active phase changes, update the **Current state** section of `AGENTS.md`.

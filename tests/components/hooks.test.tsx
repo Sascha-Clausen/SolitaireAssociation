@@ -1,0 +1,139 @@
+import type { ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { LevelRepository } from '@/application/ports/level-repository';
+import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { createAppServices } from '@/infrastructure/services/composition-root';
+import { useGame } from '@/presentation/hooks/use-game';
+import { useLevelSelect } from '@/presentation/hooks/use-level-select';
+import { createValidLevel } from '../fixtures/levels';
+import {
+  InMemoryGameRepository,
+  InMemoryLevelRepository,
+  InMemoryProgressRepository,
+} from '../fakes/in-memory-repositories';
+import { MemoryStorage } from '../fakes/memory-storage';
+
+function makeWrapper(services: AppServices) {
+  return function Wrapper({ children }: { readonly children: ReactNode }) {
+    return <ServicesProvider services={services}>{children}</ServicesProvider>;
+  };
+}
+
+function createLevelSelectServices(
+  levels: LevelRepository,
+  options: { saved?: unknown; completedLevelIds?: readonly string[] } = {},
+): AppServices {
+  return {
+    levels,
+    games: new InMemoryGameRepository(options.saved ?? null),
+    progress: new InMemoryProgressRepository({
+      completedLevelIds: options.completedLevelIds ?? [],
+    }),
+    createSession: () => {
+      throw new Error('createSession is not used by the level-select hook.');
+    },
+  };
+}
+
+describe('useLevelSelect', () => {
+  it('loads levels, progress, and the continue level', async () => {
+    const level = createValidLevel();
+    const services = createLevelSelectServices(new InMemoryLevelRepository([level]), {
+      saved: { levelId: level.id },
+    });
+
+    const { result } = await renderHook(() => useLevelSelect(), {
+      wrapper: makeWrapper(services),
+    });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.viewModel?.items).toHaveLength(1);
+    expect(result.current.viewModel?.continueItem?.id).toBe(level.id);
+    expect(result.current.viewModel?.completedCount).toBe(0);
+  });
+
+  it('reports a load failure and can retry', async () => {
+    const failingLevels: LevelRepository = {
+      list: async () => {
+        throw new Error('storage down');
+      },
+      load: async () => null,
+    };
+    const services = createLevelSelectServices(failingLevels);
+
+    const { result } = await renderHook(() => useLevelSelect(), {
+      wrapper: makeWrapper(services),
+    });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBe('storage down');
+    expect(result.current.viewModel).toBeNull();
+
+    await act(async () => {
+      result.current.reload();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe('storage down'));
+    expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('useGame', () => {
+  function createGameServices() {
+    return createAppServices({ storage: new MemoryStorage() });
+  }
+
+  it('loads a level and projects the board', async () => {
+    const services = createGameServices();
+
+    const { result } = await renderHook(() => useGame('level-001'), {
+      wrapper: makeWrapper(services),
+    });
+
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+    expect(result.current.level?.name).toBe('First Bloom');
+    expect(result.current.state?.levelId).toBe('level-001');
+    expect(result.current.viewModel?.levelName).toBe('First Bloom');
+    expect(result.current.viewModel?.tableauColumns).toHaveLength(5);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('reports a missing level and reloads it', async () => {
+    const services = createGameServices();
+
+    const { result } = await renderHook(() => useGame('level-missing'), {
+      wrapper: makeWrapper(services),
+    });
+
+    await waitFor(() => expect(result.current.phase).toBe('error'));
+    expect(result.current.error?.message).toMatch(/level-missing/);
+
+    await act(async () => {
+      result.current.reload();
+    });
+
+    await waitFor(() => expect(result.current.phase).toBe('error'));
+    expect(result.current.viewModel).toBeNull();
+  });
+
+  it('restarts the loaded level', async () => {
+    const services = createGameServices();
+
+    const { result } = await renderHook(() => useGame('level-001'), {
+      wrapper: makeWrapper(services),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+    await act(async () => {
+      await result.current.restart();
+    });
+
+    expect(result.current.phase).toBe('ready');
+    expect(result.current.viewModel?.movesRemaining).toBe(80);
+    expect(result.current.error).toBeNull();
+  });
+});

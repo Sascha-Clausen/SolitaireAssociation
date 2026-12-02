@@ -1,0 +1,99 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radii, shadows } from '../theme';
+import { CardBack } from './card-back';
+
+export type WordCardViewProps = {
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+  readonly faceUp?: boolean;
+  readonly selected?: boolean;
+  readonly disabled?: boolean;
+  readonly onPress?: () => void;
+  readonly testID?: string;
+  readonly accessibilityLabel?: string;
+};
+
+/**
+ * A cream word card. Face-down cards render the shared card back instead of the word.
+ */
+export function WordCardView({
+  label,
+  width,
+  height,
+  faceUp = true,
+  selected = false,
+  disabled = false,
+  onPress,
+  testID,
+  accessibilityLabel,
+}: WordCardViewProps) {
+  const radius = Math.max(radii.sm, Math.round(width * 0.12));
+
+  if (!faceUp) {
+    return (
+      <Pressable
+        testID={testID}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole={onPress ? 'button' : undefined}
+        disabled={disabled || !onPress}
+        onPress={onPress}
+        style={{ width, height }}
+      >
+        <CardBack width={width} height={height} />
+      </Pressable>
+    );
+  }
+
+  const fontSize = Math.max(9, Math.round(width / 4.6));
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityState={{ selected, disabled: disabled || !onPress }}
+      disabled={disabled || !onPress}
+      onPress={onPress}
+      style={[
+        styles.card,
+        shadows.card,
+        {
+          width,
+          height,
+          borderRadius: radius,
+          borderColor: selected ? colors.gold : colors.cardFaceMuted,
+          borderWidth: selected ? 3 : 1,
+        },
+      ]}
+    >
+      <View style={styles.content}>
+        <Text
+          numberOfLines={3}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={[styles.label, { fontSize }]}
+        >
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.cardFace,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  label: {
+    color: colors.text,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+});

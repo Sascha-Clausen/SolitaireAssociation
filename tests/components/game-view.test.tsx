@@ -1,0 +1,152 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+import { initializeGameState } from '@/domain/services/game-initializer';
+import type { GameState } from '@/domain/models/game-state';
+import type { LevelDefinition } from '@/domain/models/level-definition';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { unsafeCardId } from '@/domain/value-objects/card-id';
+import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
+import { GameView } from '@/presentation/components/game-view';
+import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { colors } from '@/presentation/theme';
+
+const repository = new JsonLevelRepository();
+
+async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; state: GameState }> {
+  const level = await repository.load(levelId);
+  if (!level) {
+    throw new Error(`Missing test level ${levelId}`);
+  }
+  return { level, state: initializeGameState(level) };
+}
+
+describe('GameView', () => {
+  it.each(['level-001', 'level-002', 'level-003'])(
+    'renders every tableau column for %s',
+    async (levelId) => {
+      const { level, state } = await loadLevel(levelId);
+      const viewModel = selectGameViewModel(state, level);
+
+      await render(<GameView viewModel={viewModel} />);
+
+      expect(screen.getByText(level.name)).toBeTruthy();
+      expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(
+        viewModel.tableauColumns.length,
+      );
+      expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
+    },
+  );
+
+  it('applies the gold selection style to the selected card', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const selected = unsafeCardId('category-flowers');
+    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+
+    await render(<GameView viewModel={viewModel} />);
+
+    expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
+      borderColor: colors.gold,
+      borderWidth: 3,
+    });
+  });
+
+  it('shows association feedback above the board', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+
+    await render(
+      <GameView
+        viewModel={viewModel}
+        feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }}
+      />,
+    );
+
+    expect(screen.getByTestId('feedback-banner')).toBeTruthy();
+    expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
+  });
+
+  it('shows the completion overlay with a next-level action', async () => {
+    const user = userEvent.setup();
+    const onNextLevel = jest.fn();
+    const { level, state } = await loadLevel('level-001');
+    const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
+    const viewModel = selectGameViewModel(completed, level);
+
+    await render(<GameView viewModel={viewModel} hasNextLevel onNextLevel={onNextLevel} />);
+
+    expect(screen.getByTestId('level-completed-overlay')).toBeTruthy();
+    await user.press(screen.getByTestId('completion-next-button'));
+    expect(onNextLevel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the out-of-moves overlay and forwards the grant action', async () => {
+    const user = userEvent.setup();
+    const onGrantMoves = jest.fn();
+    const { level, state } = await loadLevel('level-001');
+    const outOfMoves: GameState = {
+      ...state,
+      status: GAME_STATUS.OUT_OF_MOVES,
+      movesRemaining: 0,
+    };
+    const viewModel = selectGameViewModel(outOfMoves, level);
+
+    await render(<GameView viewModel={viewModel} onGrantMoves={onGrantMoves} />);
+
+    expect(screen.getByTestId('out-of-moves-overlay')).toBeTruthy();
+    await user.press(screen.getByTestId('grant-moves-button'));
+    expect(onGrantMoves).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the menu and the rules reference', async () => {
+    const user = userEvent.setup();
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    const { rerender } = await render(<GameView viewModel={viewModel} menuVisible />);
+
+    expect(screen.getByTestId('menu-modal')).toBeTruthy();
+
+    await rerender(<GameView viewModel={viewModel} rulesVisible />);
+
+    expect(screen.getByTestId('rules-modal')).toBeTruthy();
+    expect(screen.getByText('How to play')).toBeTruthy();
+    expect(screen.getByText('The goal')).toBeTruthy();
+  });
+
+  it('forwards taps from the header, draw pile, and tableau cards', async () => {
+    const user = userEvent.setup();
+    const onMenuPress = jest.fn();
+    const onDraw = jest.fn();
+    const onCardPress = jest.fn();
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    const firstCard = viewModel.tableauColumns[0].cards[0];
+
+    await render(
+      <GameView
+        viewModel={viewModel}
+        onMenuPress={onMenuPress}
+        onDraw={onDraw}
+        onCardPress={onCardPress}
+      />,
+    );
+
+    await user.press(screen.getByTestId('game-menu-button'));
+    expect(onMenuPress).toHaveBeenCalledTimes(1);
+
+    await user.press(screen.getByTestId('draw-pile-button'));
+    expect(onDraw).toHaveBeenCalledTimes(1);
+
+    await user.press(screen.getByTestId(`tableau-card-${firstCard.id}`));
+    expect(onCardPress).toHaveBeenCalledWith(firstCard.id);
+  });
+
+  it('does not enable draw or recycle after completion', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
+    const viewModel = selectGameViewModel(completed, level);
+
+    await render(<GameView viewModel={viewModel} />);
+
+    expect(viewModel.drawPile.canDraw).toBe(false);
+    expect(viewModel.drawPile.canRecycle).toBe(false);
+  });
+});

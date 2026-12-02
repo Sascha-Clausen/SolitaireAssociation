@@ -1,17 +1,29 @@
-import { Text, View, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { useLevelSelect } from '@/presentation/hooks/use-level-select';
+import { LevelSelectScreen } from '@/presentation/screens/level-select-screen';
+import { RulesModal } from '@/presentation/components/rules-modal';
 
-export default function Index() {
+export default function LevelSelectRoute() {
+  const { viewModel, loading, error, reload } = useLevelSelect();
+  const [rulesVisible, setRulesVisible] = useState(false);
+
+  const openLevel = (levelId: string) => {
+    router.push({ pathname: '/game/[levelId]', params: { levelId } });
+  };
+
   return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
+    <>
+      <LevelSelectScreen
+        viewModel={viewModel}
+        loading={loading}
+        error={error}
+        onOpenLevel={openLevel}
+        onContinue={openLevel}
+        onHowToPlay={() => setRulesVisible(true)}
+        onRetry={reload}
+      />
+      <RulesModal visible={rulesVisible} onClose={() => setRulesVisible(false)} />
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

@@ -1,0 +1,81 @@
+import { StyleSheet, Text, View } from 'react-native';
+import type { CardId } from '@/domain/value-objects/card-id';
+import type { TableauColumnViewModel } from '../selectors/game-view-model';
+import { radii } from '../theme';
+import { CardView } from './card-view';
+
+export type TableauColumnViewProps = {
+  readonly column: TableauColumnViewModel;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly onCardPress?: (cardId: CardId) => void;
+  readonly testID?: string;
+};
+
+function cardOffset(cardHeight: number, faceUp: boolean): number {
+  return Math.round(cardHeight * (faceUp ? 0.34 : 0.2));
+}
+
+/**
+ * One tableau column. Cards overlap from bottom to top; the height grows with the column and
+ * the board scrolls vertically when a column gets tall.
+ */
+export function TableauColumnView({
+  column,
+  cardWidth,
+  cardHeight,
+  onCardPress,
+  testID,
+}: TableauColumnViewProps) {
+  if (column.isEmpty) {
+    return (
+      <View
+        testID={testID ?? `tableau-column-${column.columnIndex}`}
+        accessibilityLabel={`Empty tableau column ${column.columnIndex + 1}`}
+        style={[
+          styles.empty,
+          { width: cardWidth, height: Math.round(cardHeight * 0.8), borderRadius: radii.md },
+        ]}
+      >
+        <Text style={styles.emptyText}>+</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View testID={testID ?? `tableau-column-${column.columnIndex}`} style={{ width: cardWidth }}>
+      {column.cards.map((card, index) => (
+        <View
+          key={card.id}
+          style={{
+            marginTop: index === 0 ? 0 : -cardOffset(cardHeight, card.faceUp),
+          }}
+        >
+          <CardView
+            card={card}
+            width={cardWidth}
+            height={cardHeight}
+            onPress={onCardPress}
+            testID={`tableau-card-${card.id}`}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 255, 255, 0.32)',
+    backgroundColor: 'rgba(0, 0, 0, 0.10)',
+  },
+  emptyText: {
+    color: 'rgba(255, 255, 255, 0.55)',
+    fontSize: 22,
+    fontWeight: '700',
+  },
+});

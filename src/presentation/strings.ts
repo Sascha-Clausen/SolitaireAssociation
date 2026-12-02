@@ -1,0 +1,103 @@
+/**
+ * User-facing text. Keeping it central makes the screens easy to scan and leaves room for
+ * localization later without touching component structure.
+ */
+export const strings = {
+  appName: 'Solitaire Associations',
+  levelSelect: {
+    title: 'Choose a Level',
+    subtitle: 'Complete every category to win.',
+    completedCount: (completed: number, total: number) => `${completed} of ${total} complete`,
+    continue: 'Continue',
+    continueHint: (name: string) => `Resume ${name}`,
+    play: 'Play',
+    replay: 'Replay',
+    completed: 'Completed',
+    notStarted: 'Not started',
+    moves: (moves: number) => `${moves} moves`,
+    categories: (count: number) => `${count} ${count === 1 ? 'category' : 'categories'}`,
+    howToPlay: 'How to play',
+    loading: 'Loading levels…',
+    errorTitle: 'Levels could not be loaded',
+    retry: 'Try again',
+  },
+  game: {
+    level: (name: string) => name,
+    categories: (completed: number, total: number) => `${completed} / ${total} categories`,
+    moves: (moves: number) => `${moves} ${moves === 1 ? 'move' : 'moves'}`,
+    movesLeft: 'Moves left',
+    menu: 'Menu',
+    back: 'Back',
+    foundation: 'Foundation',
+    tableau: 'Tableau',
+    drawPile: 'Draw pile',
+    wastePile: 'Waste pile',
+    draw: 'Draw',
+    recycle: 'Recycle',
+    recycleWaste: 'Recycle waste',
+    cardsLeft: (count: number) => `${count} left`,
+    emptyDraw: 'Empty',
+    emptyWaste: 'Waste empty',
+    emptySlot: 'Empty',
+    categoryCard: 'Category',
+    wordCard: 'Word',
+    loading: 'Loading game…',
+    errorTitle: 'The game could not be loaded',
+    retry: 'Try again',
+    missingLevel: 'No level was selected.',
+  },
+  menu: {
+    title: 'Menu',
+    resume: 'Resume',
+    restart: 'Restart level',
+    howToPlay: 'How to play',
+    exit: 'Back to levels',
+    close: 'Close',
+  },
+  rules: {
+    title: 'How to play',
+    close: 'Got it',
+    sections: [
+      {
+        heading: 'The goal',
+        body: 'Complete every category. A category is complete when its category card is in a foundation slot and all of its words have been assigned.',
+      },
+      {
+        heading: 'Moving cards',
+        body: 'Tap a face-up tableau card to pick it up, then tap another column to move it. Cards above the selected card travel with it, and every card in the stack must share a category.',
+      },
+      {
+        heading: 'Drawing',
+        body: 'Draw one card at a time from the draw pile. When the draw pile is empty, recycle the waste pile to draw through the cards again.',
+      },
+      {
+        heading: 'The foundation',
+        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category; word cards join a matching category.',
+      },
+      {
+        heading: 'Moves',
+        body: 'Every valid move costs one move. Invalid moves are free. An incorrect association still costs a move, so choose carefully.',
+      },
+    ],
+  },
+  feedback: {
+    incorrectAssociation: (word: string, category: string) =>
+      `${word} does not belong to ${category}.`,
+    movesGranted: (amount: number) => `+${amount} moves added.`,
+    categoryCompleted: (name: string) => `${name} complete!`,
+    invalidMove: 'That move is not allowed.',
+    levelCompleted: 'Level complete!',
+    outOfMoves: 'Out of moves',
+  },
+  overlays: {
+    completedTitle: 'Level complete!',
+    completedBody: (name: string) => `You finished ${name}.`,
+    nextLevel: 'Next level',
+    replay: 'Play again',
+    levelSelect: 'Level select',
+    outOfMovesTitle: 'Out of moves',
+    outOfMovesBody: 'You have used every move. Add five more to keep playing.',
+    grantMoves: 'Get +5 moves',
+    restart: 'Restart level',
+  },
+} as const;

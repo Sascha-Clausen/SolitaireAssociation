@@ -1,0 +1,163 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { FoundationSlotViewModel } from '../selectors/game-view-model';
+import { colors, radii, spacing, typography } from '../theme';
+import { CategoryCardView } from './category-card-view';
+import { strings } from '../strings';
+
+export type FoundationSlotViewProps = {
+  readonly slot: FoundationSlotViewModel;
+  readonly slotWidth: number;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly onPress?: (slotIndex: number) => void;
+  readonly testID?: string;
+};
+
+/**
+ * One foundation slot. Empty slots invite a category card; active slots show the category, its
+ * assigned words, and a progress bar. It renders data only and never validates an assignment.
+ */
+export function FoundationSlotView({
+  slot,
+  slotWidth,
+  cardWidth,
+  cardHeight,
+  onPress,
+  testID,
+}: FoundationSlotViewProps) {
+  const innerCardWidth = Math.max(32, Math.min(cardWidth, slotWidth - spacing.sm));
+  const innerCardHeight = Math.max(
+    34,
+    Math.round(Math.min(cardHeight * 0.74, innerCardWidth * 1.15)),
+  );
+  const categoryCardHeight = Math.min(innerCardHeight, Math.round(innerCardWidth * 1.2));
+
+  if (slot.isEmpty) {
+    const emptyContent = (
+      <View
+        testID={testID ?? `foundation-slot-${slot.slotIndex}`}
+        accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
+        style={[styles.empty, { width: slotWidth, minHeight: innerCardHeight }]}
+      >
+        <Text style={styles.emptyPlus}>+</Text>
+        <Text style={styles.emptyLabel}>{strings.game.emptySlot}</Text>
+      </View>
+    );
+
+    return onPress ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
+        onPress={() => onPress(slot.slotIndex)}
+      >
+        {emptyContent}
+      </Pressable>
+    ) : (
+      emptyContent
+    );
+  }
+
+  return (
+    <Pressable
+      testID={testID ?? `foundation-slot-${slot.slotIndex}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}
+      onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
+      style={[styles.slot, { width: slotWidth }]}
+    >
+      <CategoryCardView
+        label={slot.categoryName ?? ''}
+        width={innerCardWidth}
+        height={categoryCardHeight}
+        disabled
+      />
+      <View style={styles.progressRow}>
+        <Text style={styles.progressLabel}>{slot.progressLabel}</Text>
+      </View>
+      <View style={[styles.progressTrack, { width: innerCardWidth }]}>
+        <View
+          style={[
+            styles.progressFill,
+            { width: `${Math.round(slot.progress * 100)}%` as `${number}%` },
+          ]}
+        />
+      </View>
+      <View style={styles.words}>
+        {slot.words.map((word) => (
+          <View key={word.id} style={styles.wordChip}>
+            <Text numberOfLines={1} style={styles.wordChipText}>
+              {word.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  slot: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderRadius: radii.md,
+    backgroundColor: 'rgba(0, 0, 0, 0.10)',
+    gap: 2,
+  },
+  emptyPlus: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 22,
+  },
+  emptyLabel: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 9,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  progressLabel: {
+    color: colors.textOnDark,
+    fontSize: typography.caption.fontSize,
+    fontWeight: '600',
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(0, 0, 0, 0.28)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 4,
+    backgroundColor: colors.gold,
+  },
+  words: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 2,
+  },
+  wordChip: {
+    maxWidth: '100%',
+    backgroundColor: colors.cardFaceMuted,
+    borderRadius: radii.sm,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  wordChipText: {
+    color: colors.text,
+    fontSize: 9,
+    fontWeight: '600',
+  },
+});

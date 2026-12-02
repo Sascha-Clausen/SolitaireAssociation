@@ -1,0 +1,81 @@
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { colors, radii, spacing } from '../theme';
+
+export type DialogButtonTone = 'primary' | 'secondary' | 'danger';
+
+export type DialogButtonProps = {
+  readonly label: string;
+  readonly onPress?: () => void;
+  readonly tone?: DialogButtonTone;
+  readonly testID?: string;
+};
+
+export function DialogButton({ label, onPress, tone = 'secondary', testID }: DialogButtonProps) {
+  const toneStyle =
+    tone === 'primary' ? styles.primary : tone === 'danger' ? styles.danger : styles.secondary;
+  const textStyle =
+    tone === 'primary'
+      ? styles.primaryText
+      : tone === 'danger'
+        ? styles.dangerText
+        : styles.secondaryText;
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [
+        styles.button,
+        toneStyle,
+        pressed ? styles.pressed : null,
+        !onPress ? styles.disabled : null,
+      ]}
+    >
+      <Text style={[styles.text, textStyle]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  primary: {
+    backgroundColor: colors.gold,
+  },
+  secondary: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  danger: {
+    backgroundColor: colors.danger,
+  },
+  text: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  primaryText: {
+    color: colors.text,
+  },
+  secondaryText: {
+    color: colors.textOnDark,
+  },
+  dangerText: {
+    color: colors.textOnDark,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+});
