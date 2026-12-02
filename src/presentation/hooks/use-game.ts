@@ -26,6 +26,8 @@ export type UseGameResult = {
   readonly selectedCardId: CardId | null;
   readonly feedback: FeedbackViewModel | null;
   readonly busy: boolean;
+  /** The level after this one in the level index, or `null` on the last level. */
+  readonly nextLevelId: string | null;
   readonly draw: () => void;
   readonly recycle: () => void;
   readonly grantMoves: () => void;
@@ -152,6 +154,7 @@ export function useGame(levelId: string): UseGameResult {
   const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const [nextLevelId, setNextLevelId] = useState<string | null>(null);
 
   const setSelectionBoth = useCallback((next: Selection | null) => {
     selectionRef.current = next;
@@ -173,6 +176,7 @@ export function useGame(levelId: string): UseGameResult {
     setSelection(null);
     setBusy(false);
     setFeedback(null);
+    setNextLevelId(null);
   }
 
   useEffect(() => {
@@ -194,6 +198,21 @@ export function useGame(levelId: string): UseGameResult {
     selectionRef.current = null;
     busyRef.current = false;
 
+    // A failing level index only hides the next-level button; it never fails the game.
+    const findNextLevelId = async () => {
+      try {
+        const summaries = await services.levels.list();
+        if (!cancelled) {
+          const index = summaries.findIndex((summary) => summary.id === levelId);
+          setNextLevelId(index >= 0 ? (summaries[index + 1]?.id ?? null) : null);
+        }
+      } catch {
+        if (!cancelled) {
+          setNextLevelId(null);
+        }
+      }
+    };
+
     session
       .load(levelId)
       .then((result) => {
@@ -202,6 +221,7 @@ export function useGame(levelId: string): UseGameResult {
         }
         setLoaded({ levelId, level: result.level, state: result.state });
         setError(null);
+        return findNextLevelId();
       })
       .catch((cause: unknown) => {
         if (cancelled) {
@@ -218,6 +238,7 @@ export function useGame(levelId: string): UseGameResult {
   const reload = useCallback(() => {
     setLoaded(null);
     setError(null);
+    setNextLevelId(null);
     setReloadToken((token) => token + 1);
   }, []);
 
@@ -410,6 +431,7 @@ export function useGame(levelId: string): UseGameResult {
       selectedCardId: selection?.cardId ?? null,
       feedback,
       busy,
+      nextLevelId,
       draw,
       recycle,
       grantMoves,
@@ -428,6 +450,7 @@ export function useGame(levelId: string): UseGameResult {
       selection,
       feedback,
       busy,
+      nextLevelId,
       draw,
       recycle,
       grantMoves,

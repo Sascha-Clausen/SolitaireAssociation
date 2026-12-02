@@ -27,7 +27,13 @@ export default function GameRoute() {
     );
   }
 
-  return <GameScreen levelId={levelId} onExit={exitToLevels} />;
+  // `replace` keeps one game screen on the stack, so Back from the next level returns to the
+  // level select rather than to the finished level.
+  const openNextLevel = (nextLevelId: string) => {
+    router.replace({ pathname: '/game/[levelId]', params: { levelId: nextLevelId } });
+  };
+
+  return <GameScreen levelId={levelId} onExit={exitToLevels} onNextLevel={openNextLevel} />;
 }
 
 const styles = StyleSheet.create({

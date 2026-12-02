@@ -9,7 +9,7 @@ import { useGame } from '../hooks/use-game';
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
-  readonly onNextLevel?: () => void;
+  readonly onNextLevel?: (nextLevelId: string) => void;
 };
 
 /**
@@ -30,6 +30,7 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
     pressCard,
     pressColumn,
     pressFoundationSlot,
+    nextLevelId,
   } = useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
@@ -37,6 +38,12 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
   const handleRestart = () => {
     setMenuVisible(false);
     void restart();
+  };
+
+  const handleNextLevel = () => {
+    if (nextLevelId !== null) {
+      onNextLevel?.(nextLevelId);
+    }
   };
 
   const handleShowRules = () => {
@@ -99,7 +106,8 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onReplay={handleRestart}
         onExit={onExit}
         onLevelSelect={onExit}
-        onNextLevel={onNextLevel}
+        hasNextLevel={nextLevelId !== null}
+        onNextLevel={handleNextLevel}
         feedback={feedback}
         onDraw={draw}
         onRecycle={recycle}

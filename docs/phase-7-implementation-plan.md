@@ -1,6 +1,6 @@
 # Phase 7 Implementation Plan — Index
 
-**Status:** WP 0–7 are complete (session flush, selection state, action runner with busy guard and feedback, tableau moves and empty-column destinations, waste-to-tableau moves, foundation activation and assignment, out-of-moves overlay with the demo +5 grant). `GameScreen` forwards card, column, foundation-slot, and grant taps to `useGame`, and the hook ignores selection while the game is not playing. WP 8 (completion and navigation) is next.
+**Status:** WP 0–8 are complete (session flush, selection state, action runner with busy guard and feedback, tableau moves and empty-column destinations, waste-to-tableau moves, foundation activation and assignment, out-of-moves overlay with the demo +5 grant, completion overlay with next level via `router.replace` and level-select progress refresh on focus). `GameScreen` forwards card, column, foundation-slot, and grant taps to `useGame`, and the hook ignores selection while the game is not playing. WP 9 (restart confirmation) is next.
 
 **Goal:** Make the existing board fully playable by wiring taps to the engine, then prove it with tests.
 
