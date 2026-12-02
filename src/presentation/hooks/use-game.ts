@@ -5,6 +5,7 @@ import type { ActionRejectionCode, GameAction } from '@/domain/models/game-actio
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
@@ -273,6 +274,12 @@ export function useGame(levelId: string): UseGameResult {
       }
 
       const state = session.getState();
+      // Out of moves or completed: the board is behind an overlay and nothing can be selected.
+      if (state.status !== GAME_STATUS.PLAYING) {
+        setSelectionBoth(null);
+        return;
+      }
+
       const card = state.cards[cardId];
       if (!card || !card.faceUp) {
         return;
