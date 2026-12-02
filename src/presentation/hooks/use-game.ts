@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSession } from '@/application/game-session';
-import { useServices } from '@/infrastructure/services/services-provider';
+import type { GameSessionActionResult } from '@/application/game-session-types';
+import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
-import type { GameSessionActionResult } from '@/application/game-session-types';
-import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
+import { useServices } from '@/infrastructure/services/services-provider';
 import type { FeedbackViewModel } from '../components/feedback-banner';
-import { strings } from '../strings';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
+import { strings } from '../strings';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
 
@@ -129,8 +129,9 @@ function locateCard(state: GameState, cardId: CardId): Selection | null {
 /**
  * Loads one level through `GameSession` and projects it into a view model.
  *
- * Phase 6 uses this for display only. Tap handling, dispatch, feedback, and AppState saves are
- * layered onto the same hook in Phase 7.
+ * It also owns presentation-only state: card selection, the busy guard, and transient feedback.
+ * Tableau, waste, and foundation moves and the AppState flush are added in later Phase 7 work
+ * packages.
  */
 export function useGame(levelId: string): UseGameResult {
   const services = useServices();
@@ -139,7 +140,6 @@ export function useGame(levelId: string): UseGameResult {
   const [error, setError] = useState<Error | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const selectionRef = useRef<Selection | null>(null);
-  const [selectionLevelId, setSelectionLevelId] = useState(levelId);
   const [reloadToken, setReloadToken] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,14 +150,22 @@ export function useGame(levelId: string): UseGameResult {
     setSelection(next);
   }, []);
 
-  if (selectionLevelId !== levelId) {
-    setSelectionLevelId(levelId);
-    setSelection(null);
-  }
+  const setBusyBoth = useCallback((next: boolean) => {
+    busyRef.current = next;
+    setBusy(next);
+  }, []);
 
-  useEffect(() => {
-    selectionRef.current = selection;
-  }, [selection]);
+  // Each level load or reload creates a new session, which starts with no selection, no
+  // feedback, and nothing in flight. The state is reset here during render; the refs are
+  // reset in the load effect.
+  const sessionKey = `${levelId}:${reloadToken}`;
+  const [stateSessionKey, setStateSessionKey] = useState(sessionKey);
+  if (stateSessionKey !== sessionKey) {
+    setStateSessionKey(sessionKey);
+    setSelection(null);
+    setBusy(false);
+    setFeedback(null);
+  }
 
   useEffect(() => {
     if (feedback === null) {
@@ -172,6 +180,11 @@ export function useGame(levelId: string): UseGameResult {
     let cancelled = false;
     const session = services.createSession();
     sessionRef.current = session;
+
+    // Any operation still running against the previous session is dropped by the session
+    // check in `runOperation`, so the new session must not inherit its busy flag.
+    selectionRef.current = null;
+    busyRef.current = false;
 
     session
       .load(levelId)
@@ -195,16 +208,15 @@ export function useGame(levelId: string): UseGameResult {
   }, [services, levelId, reloadToken]);
 
   const reload = useCallback(() => {
-    setSelectionBoth(null);
     setLoaded(null);
     setError(null);
     setReloadToken((token) => token + 1);
-  }, [setSelectionBoth]);
+  }, []);
 
   const pressCard = useCallback(
     (cardId: CardId) => {
       const session = sessionRef.current;
-      if (!session) {
+      if (!session || busyRef.current) {
         return;
       }
 
@@ -230,25 +242,10 @@ export function useGame(levelId: string): UseGameResult {
     [setSelectionBoth],
   );
 
-  const restart = useCallback(async () => {
-    const session = sessionRef.current;
-    if (!session) {
-      return;
-    }
-
-    try {
-      const result = await session.restart();
-      setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
-      setError(null);
-    } catch (cause: unknown) {
-      setError(toError(cause));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-      setSelectionBoth(null);
-    }
-  }, []);
-
+  /**
+   * The single path for every session call. It ignores calls while another operation is in
+   * flight, and drops a result whose session was replaced by a reload or a level change.
+   */
   const runOperation = useCallback(
     async (operation: (session: GameSession) => Promise<GameSessionActionResult>) => {
       const session = sessionRef.current;
@@ -256,23 +253,31 @@ export function useGame(levelId: string): UseGameResult {
         return;
       }
 
-      busyRef.current = true;
-      setBusy(true);
+      const isCurrent = () => sessionRef.current === session;
+
+      setBusyBoth(true);
       setFeedback(null);
 
       try {
         const result = await operation(session);
+        if (!isCurrent()) {
+          return;
+        }
         setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
+        setError(null);
         setFeedback(toFeedback(result));
       } catch (cause: unknown) {
-        setError(toError(cause));
+        if (isCurrent()) {
+          setError(toError(cause));
+        }
       } finally {
-        busyRef.current = false;
-        setBusy(false);
-        setSelectionBoth(null);
+        if (isCurrent()) {
+          setBusyBoth(false);
+          setSelectionBoth(null);
+        }
       }
     },
-    [setSelectionBoth],
+    [setBusyBoth, setSelectionBoth],
   );
 
   const runAction = useCallback(
@@ -287,6 +292,7 @@ export function useGame(levelId: string): UseGameResult {
   const grantMoves = useCallback(() => {
     void runOperation((session) => session.grantAdditionalMoves(5));
   }, [runOperation]);
+  const restart = useCallback(() => runOperation((session) => session.restart()), [runOperation]);
 
   const isCurrentLevel = loaded !== null && loaded.levelId === levelId;
   const phase: UseGamePhase = error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading';

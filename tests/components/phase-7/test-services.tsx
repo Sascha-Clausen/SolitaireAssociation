@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { createGameSession } from '@/application/game-session';
+import { createGameSession, type GameSession } from '@/application/game-session';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -12,6 +12,7 @@ import {
 export function makeServices(
   levels: readonly LevelDefinition[],
   saved: unknown = null,
+  wrapSession: (session: GameSession) => GameSession = (session) => session,
 ): AppServices {
   const levelRepository = new InMemoryLevelRepository(levels);
   const games = new InMemoryGameRepository(saved);
@@ -21,7 +22,8 @@ export function makeServices(
     levels: levelRepository,
     games,
     progress,
-    createSession: () => createGameSession({ levels: levelRepository, games, progress }),
+    createSession: () =>
+      wrapSession(createGameSession({ levels: levelRepository, games, progress })),
   };
 }
 
