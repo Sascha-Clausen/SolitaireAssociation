@@ -479,3 +479,32 @@ describe('GameSession.flush', () => {
     await expect(session.flush()).rejects.toBeInstanceOf(GameSessionNotLoadedError);
   });
 });
+
+describe('GameSession.flush concurrency', () => {
+  it('does not overwrite a state applied while the flush save is in flight', async () => {
+    const { session, level, games } = createTestSession();
+    await session.load(level.id);
+
+    let releaseFirstSave: () => void = () => undefined;
+    const firstSaveGate = new Promise<void>((resolve) => {
+      releaseFirstSave = resolve;
+    });
+    const originalSave = games.save.bind(games);
+    let saveCalls = 0;
+    games.save = async (state) => {
+      saveCalls += 1;
+      if (saveCalls === 1) {
+        await firstSaveGate;
+      }
+      return originalSave(state);
+    };
+
+    const flushPromise = session.flush();
+    const dispatched = await session.dispatch({ type: 'DRAW_CARD' });
+    releaseFirstSave();
+    await flushPromise;
+
+    expect(dispatched.rejection).toBeNull();
+    expect(session.getState()).toBe(dispatched.state);
+  });
+});

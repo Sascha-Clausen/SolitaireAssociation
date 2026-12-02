@@ -82,11 +82,10 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
-  const flush = async (): Promise<GameSessionActionResult> => {
-    const result = await flushGame(dependencies, requireState());
-    state = result.state;
-    return result;
-  };
+  // Flush only saves. It must not write its snapshot back, or an action applied while the
+  // save is in flight would be silently reverted.
+  const flush = async (): Promise<GameSessionActionResult> =>
+    flushGame(dependencies, requireState());
 
   return {
     load,

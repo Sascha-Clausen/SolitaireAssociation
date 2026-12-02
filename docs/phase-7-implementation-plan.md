@@ -1,6 +1,6 @@
 # Phase 7 Implementation Plan — Index
 
-**Status:** WP 1 (application session flush) is implemented. WP 2 onward is not started.
+**Status:** WP 0–3 are complete (session flush, selection state, action runner with busy guard and feedback). WP 4 (tableau moves) is next.
 
 **Goal:** Make the existing board fully playable by wiring taps to the engine, then prove it with tests.
 
