@@ -1,6 +1,6 @@
 # Phase 7 Implementation Plan — Index
 
-**Status:** Planning only. No Phase 7 functionality or tests have been implemented.
+**Status:** WP 1 (application session flush) is implemented. WP 2 onward is not started.
 
 **Goal:** Make the existing board fully playable by wiring taps to the engine, then prove it with tests.
 

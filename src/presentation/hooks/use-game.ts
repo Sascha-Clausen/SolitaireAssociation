@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSession } from '@/application/game-session';
+import { useServices } from '@/infrastructure/services/services-provider';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
-import { useServices } from '@/infrastructure/services/services-provider';
+import type { CardId } from '@/domain/value-objects/card-id';
+import type { GameSessionActionResult } from '@/application/game-session-types';
+import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
+import type { FeedbackViewModel } from '../components/feedback-banner';
+import { strings } from '../strings';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
+
+type Selection =
+  | { readonly kind: 'tableau'; readonly cardId: CardId; readonly columnIndex: number }
+  | { readonly kind: 'waste'; readonly cardId: CardId };
 
 export type UseGameResult = {
   readonly phase: UseGamePhase;
@@ -13,6 +22,13 @@ export type UseGameResult = {
   readonly state: GameState | null;
   readonly viewModel: GameViewModel | null;
   readonly error: Error | null;
+  readonly selectedCardId: CardId | null;
+  readonly feedback: FeedbackViewModel | null;
+  readonly busy: boolean;
+  readonly draw: () => void;
+  readonly recycle: () => void;
+  readonly grantMoves: () => void;
+  readonly pressCard: (cardId: CardId) => void;
   readonly reload: () => void;
   readonly restart: () => Promise<void>;
 };
@@ -27,6 +43,89 @@ function toError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
 
+const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
+  'COLUMN_NOT_FOUND',
+  'CARD_UNKNOWN',
+  'CARD_NOT_IN_COLUMN',
+  'CARD_NOT_FACE_UP',
+  'STACK_HAS_FACE_DOWN_CARD',
+  'STACK_MIXED_CATEGORIES',
+  'SAME_COLUMN',
+  'DESTINATION_TOP_FACE_DOWN',
+  'DESTINATION_CATEGORY_MISMATCH',
+  'DRAW_PILE_EMPTY',
+  'DRAW_PILE_NOT_EMPTY',
+  'WASTE_PILE_EMPTY',
+  'CARD_NOT_ACCESSIBLE',
+  'CARD_NOT_CATEGORY',
+  'CARD_NOT_WORD',
+  'SLOT_NOT_FOUND',
+  'SLOT_OCCUPIED',
+  'SLOT_EMPTY',
+  'CATEGORY_ALREADY_COMPLETED',
+  'CATEGORY_ALREADY_FULL',
+]);
+
+function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
+  if (result.rejection !== null) {
+    return MOVE_REJECTION_CODES.has(result.rejection.code)
+      ? { message: strings.feedback.invalidMove, tone: 'info' }
+      : null;
+  }
+
+  const outcome = result.outcome;
+  if (outcome === null) {
+    return null;
+  }
+
+  if (outcome.kind === 'INCORRECT_ASSOCIATION') {
+    const word = result.state.cards[outcome.cardId];
+    const category = result.state.categories.find(
+      (candidate) => candidate.id === outcome.slotCategoryId,
+    );
+
+    return {
+      message: strings.feedback.incorrectAssociation(
+        word?.type === 'word' ? word.text : 'That word',
+        category?.name ?? 'that category',
+      ),
+      tone: 'error',
+    };
+  }
+
+  if (outcome.kind === 'CATEGORY_COMPLETED') {
+    const category = result.state.categories.find(
+      (candidate) => candidate.id === outcome.categoryId,
+    );
+
+    return {
+      message: strings.feedback.categoryCompleted(category?.name ?? 'Category'),
+      tone: 'success',
+    };
+  }
+
+  if (outcome.kind === 'MOVES_GRANTED') {
+    return { message: strings.feedback.movesGranted(outcome.amount), tone: 'info' };
+  }
+
+  return null;
+}
+
+function locateCard(state: GameState, cardId: CardId): Selection | null {
+  const topWaste = state.wastePile[state.wastePile.length - 1];
+  if (topWaste === cardId) {
+    return { kind: 'waste', cardId };
+  }
+
+  for (let columnIndex = 0; columnIndex < state.tableau.length; columnIndex += 1) {
+    if (state.tableau[columnIndex].includes(cardId)) {
+      return { kind: 'tableau', cardId, columnIndex };
+    }
+  }
+
+  return null;
+}
+
 /**
  * Loads one level through `GameSession` and projects it into a view model.
  *
@@ -38,7 +137,36 @@ export function useGame(levelId: string): UseGameResult {
   const sessionRef = useRef<GameSession | null>(null);
   const [loaded, setLoaded] = useState<LoadedGame | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selectionRef = useRef<Selection | null>(null);
+  const [selectionLevelId, setSelectionLevelId] = useState(levelId);
   const [reloadToken, setReloadToken] = useState(0);
+  const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+
+  const setSelectionBoth = useCallback((next: Selection | null) => {
+    selectionRef.current = next;
+    setSelection(next);
+  }, []);
+
+  if (selectionLevelId !== levelId) {
+    setSelectionLevelId(levelId);
+    setSelection(null);
+  }
+
+  useEffect(() => {
+    selectionRef.current = selection;
+  }, [selection]);
+
+  useEffect(() => {
+    if (feedback === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => setFeedback(null), 2500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,10 +195,40 @@ export function useGame(levelId: string): UseGameResult {
   }, [services, levelId, reloadToken]);
 
   const reload = useCallback(() => {
+    setSelectionBoth(null);
     setLoaded(null);
     setError(null);
     setReloadToken((token) => token + 1);
-  }, []);
+  }, [setSelectionBoth]);
+
+  const pressCard = useCallback(
+    (cardId: CardId) => {
+      const session = sessionRef.current;
+      if (!session) {
+        return;
+      }
+
+      const state = session.getState();
+      const card = state.cards[cardId];
+      if (!card || !card.faceUp) {
+        return;
+      }
+
+      const current = selectionRef.current;
+      if (current === null) {
+        const located = locateCard(state, cardId);
+        if (located !== null) {
+          setSelectionBoth(located);
+        }
+        return;
+      }
+
+      if (current.cardId === cardId) {
+        setSelectionBoth(null);
+      }
+    },
+    [setSelectionBoth],
+  );
 
   const restart = useCallback(async () => {
     const session = sessionRef.current;
@@ -84,8 +242,51 @@ export function useGame(levelId: string): UseGameResult {
       setError(null);
     } catch (cause: unknown) {
       setError(toError(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setSelectionBoth(null);
     }
   }, []);
+
+  const runOperation = useCallback(
+    async (operation: (session: GameSession) => Promise<GameSessionActionResult>) => {
+      const session = sessionRef.current;
+      if (!session || busyRef.current) {
+        return;
+      }
+
+      busyRef.current = true;
+      setBusy(true);
+      setFeedback(null);
+
+      try {
+        const result = await operation(session);
+        setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
+        setFeedback(toFeedback(result));
+      } catch (cause: unknown) {
+        setError(toError(cause));
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+        setSelectionBoth(null);
+      }
+    },
+    [setSelectionBoth],
+  );
+
+  const runAction = useCallback(
+    (action: GameAction) => {
+      void runOperation((session) => session.dispatch(action));
+    },
+    [runOperation],
+  );
+
+  const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
+  const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
+  const grantMoves = useCallback(() => {
+    void runOperation((session) => session.grantAdditionalMoves(5));
+  }, [runOperation]);
 
   const isCurrentLevel = loaded !== null && loaded.levelId === levelId;
   const phase: UseGamePhase = error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading';
@@ -93,12 +294,45 @@ export function useGame(levelId: string): UseGameResult {
   const state = loaded !== null && loaded.levelId === levelId ? loaded.state : null;
 
   const viewModel = useMemo(
-    () => (level !== null && state !== null ? selectGameViewModel(state, level) : null),
-    [level, state],
+    () =>
+      level !== null && state !== null
+        ? selectGameViewModel(state, level, { selectedCardId: selection?.cardId ?? null })
+        : null,
+    [level, state, selection],
   );
 
   return useMemo(
-    () => ({ phase, level, state, viewModel, error, reload, restart }),
-    [phase, level, state, viewModel, error, reload, restart],
+    () => ({
+      phase,
+      level,
+      state,
+      viewModel,
+      error,
+      selectedCardId: selection?.cardId ?? null,
+      feedback,
+      busy,
+      draw,
+      recycle,
+      grantMoves,
+      pressCard,
+      reload,
+      restart,
+    }),
+    [
+      phase,
+      level,
+      state,
+      viewModel,
+      error,
+      selection,
+      feedback,
+      busy,
+      draw,
+      recycle,
+      grantMoves,
+      pressCard,
+      reload,
+      restart,
+    ],
   );
 }

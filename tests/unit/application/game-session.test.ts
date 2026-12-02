@@ -458,3 +458,24 @@ describe('GameSession.grantAdditionalMoves', () => {
     await expect(session.grantAdditionalMoves(5)).rejects.toBeInstanceOf(GameSessionNotLoadedError);
   });
 });
+
+describe('GameSession.flush', () => {
+  it('saves its current state', async () => {
+    const { session, level, games } = createTestSession();
+    await session.load(level.id);
+    const saveCountBefore = games.saveCount;
+    const state = session.getState();
+
+    const result = await session.flush();
+
+    expect(result.failures).toHaveLength(0);
+    expect(games.saveCount).toBe(saveCountBefore + 1);
+    expect(games.saved).toBe(state);
+  });
+
+  it('rejects before load', async () => {
+    const { session } = createTestSession();
+
+    await expect(session.flush()).rejects.toBeInstanceOf(GameSessionNotLoadedError);
+  });
+});

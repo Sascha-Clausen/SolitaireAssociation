@@ -11,6 +11,7 @@ import type { GameRepository } from './ports/game-repository';
 import type { LevelRepository } from './ports/level-repository';
 import type { ProgressRepository } from './ports/progress-repository';
 import { applyGameAction } from './use-cases/apply-game-action';
+import { flushGame } from './use-cases/flush-game';
 import { grantAdditionalMoves } from './use-cases/grant-moves';
 import { loadLevel } from './use-cases/load-level';
 import { restartLevel } from './use-cases/restart-level';
@@ -35,6 +36,7 @@ export type GameSession = {
   dispatch(action: GameAction): Promise<GameSessionActionResult>;
   restart(): Promise<GameSessionActionResult>;
   grantAdditionalMoves(amount: number): Promise<GameSessionActionResult>;
+  flush(): Promise<GameSessionActionResult>;
 };
 
 export function createGameSession(dependencies: GameSessionDependencies): GameSession {
@@ -80,6 +82,12 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
+  const flush = async (): Promise<GameSessionActionResult> => {
+    const result = await flushGame(dependencies, requireState());
+    state = result.state;
+    return result;
+  };
+
   return {
     load,
     getLevel: requireLevel,
@@ -87,5 +95,6 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     dispatch,
     restart,
     grantAdditionalMoves: grantMoves,
+    flush,
   };
 }

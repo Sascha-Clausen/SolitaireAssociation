@@ -98,6 +98,8 @@ Import `AppState` from `react-native`.
 
 Do not add a new save path. Autosave is already inside `applyGameAction`.
 
+Treat the flush itself as a busy operation: set `busyRef`/`busy` around the awaited `flush()` and clear them in a `finally`. The busy checks above then prevent a flush from starting during a dispatch and a dispatch from starting during a flush, so two saves cannot race and an older state cannot overwrite a newer one. Skipping a flush while busy loses nothing, because the in-flight dispatch saves on completion.
+
 ## Test spy pattern
 
 ```ts

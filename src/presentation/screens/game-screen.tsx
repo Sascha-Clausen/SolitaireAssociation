@@ -17,7 +17,8 @@ export type GameScreenProps = {
  * the level through the application session, and hands a pure view model to `GameView`.
  */
 export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
-  const { phase, viewModel, error, reload, restart } = useGame(levelId);
+  const { phase, viewModel, error, reload, restart, feedback, draw, recycle, grantMoves } =
+    useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
 
@@ -87,6 +88,10 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onExit={onExit}
         onLevelSelect={onExit}
         onNextLevel={onNextLevel}
+        feedback={feedback}
+        onDraw={draw}
+        onRecycle={recycle}
+        onGrantMoves={grantMoves}
       />
     </SafeAreaView>
   );
