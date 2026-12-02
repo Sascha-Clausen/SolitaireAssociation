@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { GameSession } from '@/application/game-session';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
@@ -141,7 +142,8 @@ function locateCard(state: GameState, cardId: CardId): Selection | null {
  *
  * It also owns presentation-only state: card selection, the busy guard, and transient feedback.
  * Taps on cards, empty columns, and foundation slots become engine actions; the engine decides
- * whether they are legal. The AppState flush is added in a later Phase 7 work package.
+ * whether they are legal. When the app leaves the foreground, the current state is flushed to
+ * storage through the session.
  */
 export function useGame(levelId: string): UseGameResult {
   const services = useServices();
@@ -234,6 +236,36 @@ export function useGame(levelId: string): UseGameResult {
       cancelled = true;
     };
   }, [services, levelId, reloadToken]);
+
+  // Autosave already runs after every applied action; this flush covers the app being
+  // backgrounded or killed. The flush counts as a busy operation, so it never races a dispatch
+  // and a dispatch never starts during it. Skipping a flush while busy loses nothing, because
+  // the in-flight operation saves when it completes.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        return;
+      }
+
+      const session = sessionRef.current;
+      if (!session || busyRef.current) {
+        return;
+      }
+
+      const isCurrent = () => sessionRef.current === session;
+      setBusyBoth(true);
+      session
+        .flush()
+        .catch(() => undefined)
+        .finally(() => {
+          if (isCurrent()) {
+            setBusyBoth(false);
+          }
+        });
+    });
+
+    return () => subscription.remove();
+  }, [setBusyBoth]);
 
   const reload = useCallback(() => {
     setLoaded(null);
