@@ -10,6 +10,7 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
+import { haptics } from '../haptics';
 import { locateSelection, type Selection } from '../models/selection';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
@@ -304,6 +305,18 @@ export function useGame(levelId: string): UseGameResult {
           setCelebration({ id: celebrationIdRef.current, categoryName });
         }
         setFeedback(toFeedback(result));
+
+        // Status rejections (out of moves, level complete) stay silent; the overlay explains them.
+        if (
+          (result.rejection !== null && MOVE_REJECTION_CODES.has(result.rejection.code)) ||
+          result.outcome?.kind === 'INCORRECT_ASSOCIATION'
+        ) {
+          haptics.warning();
+        }
+
+        if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
+          haptics.success();
+        }
       } catch (cause: unknown) {
         if (isCurrent()) {
           setError(toError(cause));
@@ -349,6 +362,7 @@ export function useGame(levelId: string): UseGameResult {
         const located = locateSelection(state, cardId);
         if (located !== null) {
           setSelectionBoth(located);
+          haptics.select();
         }
         return;
       }
