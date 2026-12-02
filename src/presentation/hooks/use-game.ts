@@ -30,6 +30,7 @@ export type UseGameResult = {
   readonly grantMoves: () => void;
   readonly pressCard: (cardId: CardId) => void;
   readonly pressColumn: (columnIndex: number) => void;
+  readonly pressFoundationSlot: (slotIndex: number) => void;
   readonly reload: () => void;
   readonly restart: () => Promise<void>;
 };
@@ -136,8 +137,8 @@ function locateCard(state: GameState, cardId: CardId): Selection | null {
  * Loads one level through `GameSession` and projects it into a view model.
  *
  * It also owns presentation-only state: card selection, the busy guard, and transient feedback.
- * Tableau, waste, and foundation moves and the AppState flush are added in later Phase 7 work
- * packages.
+ * Taps on cards, empty columns, and foundation slots become engine actions; the engine decides
+ * whether they are legal. The AppState flush is added in a later Phase 7 work package.
  */
 export function useGame(levelId: string): UseGameResult {
   const services = useServices();
@@ -348,6 +349,30 @@ export function useGame(levelId: string): UseGameResult {
     [runAction, setSelectionBoth],
   );
 
+  const pressFoundationSlot = useCallback(
+    (slotIndex: number) => {
+      const session = sessionRef.current;
+      const current = selectionRef.current;
+      if (!session || current === null || busyRef.current) {
+        return;
+      }
+
+      const card = session.getState().cards[current.cardId];
+      if (!card) {
+        setSelectionBoth(null);
+        return;
+      }
+
+      if (card.type === 'category') {
+        runAction({ type: 'ACTIVATE_CATEGORY', cardId: current.cardId, slotIndex });
+        return;
+      }
+
+      runAction({ type: 'ASSIGN_WORD', cardId: current.cardId, slotIndex });
+    },
+    [runAction, setSelectionBoth],
+  );
+
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
@@ -383,6 +408,7 @@ export function useGame(levelId: string): UseGameResult {
       grantMoves,
       pressCard,
       pressColumn,
+      pressFoundationSlot,
       reload,
       restart,
     }),
@@ -400,6 +426,7 @@ export function useGame(levelId: string): UseGameResult {
       grantMoves,
       pressCard,
       pressColumn,
+      pressFoundationSlot,
       reload,
       restart,
     ],

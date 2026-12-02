@@ -1,6 +1,6 @@
 # Phase 7 Implementation Plan — Index
 
-**Status:** WP 0–5 are complete (session flush, selection state, action runner with busy guard and feedback, tableau moves and empty-column destinations, waste-to-tableau moves). `GameScreen` forwards card and column taps to `useGame`. WP 6 (foundation) is next.
+**Status:** WP 0–6 are complete (session flush, selection state, action runner with busy guard and feedback, tableau moves and empty-column destinations, waste-to-tableau moves, foundation activation and assignment). `GameScreen` forwards card, column, and foundation-slot taps to `useGame`. WP 7 (out of moves) is next.
 
 **Goal:** Make the existing board fully playable by wiring taps to the engine, then prove it with tests.
 

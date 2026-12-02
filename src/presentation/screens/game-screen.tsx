@@ -29,6 +29,7 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
     grantMoves,
     pressCard,
     pressColumn,
+    pressFoundationSlot,
   } = useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
@@ -105,6 +106,7 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onGrantMoves={grantMoves}
         onCardPress={pressCard}
         onColumnPress={pressColumn}
+        onFoundationSlotPress={pressFoundationSlot}
       />
     </SafeAreaView>
   );

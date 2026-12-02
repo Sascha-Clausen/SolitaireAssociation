@@ -1,0 +1,191 @@
+import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { GameState } from '@/domain/models/game-state';
+import { GameScreen } from '@/presentation/screens/game-screen';
+import { TestSafeArea } from '../test-utils';
+import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
+import { strings } from '@/presentation/strings';
+import {
+  cardId,
+  categoryCardId,
+  createLevelFromSpec,
+  wordCardId,
+  type LevelSpec,
+} from '../../fixtures/engine';
+import { makeServices, makeWrapper } from './test-services';
+
+const FLOWERS = categoryCardId('flowers');
+const TULIP = wordCardId('flowers', 'Tulip');
+const ROSE = wordCardId('flowers', 'Rose');
+const DOG = wordCardId('pets', 'Dog');
+const CAT = wordCardId('pets', 'Cat');
+
+/**
+ * The flowers category card sits on a face-down Tulip in column 0. Rose is the first card drawn.
+ * Two foundation slots start empty.
+ */
+const FOUNDATION_SPEC: LevelSpec = {
+  id: 'level-foundation',
+  name: 'Foundation Level',
+  moves: 20,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+  ],
+  tableau: [[TULIP, FLOWERS], [DOG], [CAT]],
+  drawPile: [categoryCardId('pets'), ROSE],
+};
+
+type GameResult = { readonly current: UseGameResult };
+
+async function renderFoundationGame() {
+  const level = createLevelFromSpec(FOUNDATION_SPEC);
+  const services = makeServices([level]);
+  const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
+  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  return rendered;
+}
+
+function currentState(result: GameResult): GameState {
+  const state = result.current.state;
+  if (state === null) {
+    throw new Error('Expected a loaded game state.');
+  }
+  return state;
+}
+
+async function settle(result: GameResult, run: () => void) {
+  await act(async () => {
+    run();
+  });
+  await waitFor(() => expect(result.current.busy).toBe(false));
+}
+
+async function placeInSlot(result: GameResult, id: string, slotIndex: number) {
+  await settle(result, () => result.current.pressCard(cardId(id)));
+  expect(result.current.selectedCardId).toBe(id);
+  await settle(result, () => result.current.pressFoundationSlot(slotIndex));
+}
+
+describe('useGame foundation', () => {
+  it('activate a category from the tableau', async () => {
+    const { result } = await renderFoundationGame();
+    const before = currentState(result);
+
+    await placeInSlot(result, FLOWERS, 0);
+
+    const after = currentState(result);
+    expect(after.foundation[0].categoryCardId).toBe(FLOWERS);
+    expect(after.movesRemaining).toBe(before.movesRemaining - 1);
+    expect(result.current.selectedCardId).toBeNull();
+  });
+
+  it('assign a correct word', async () => {
+    const { result } = await renderFoundationGame();
+    await placeInSlot(result, FLOWERS, 0);
+    const before = currentState(result);
+
+    await placeInSlot(result, TULIP, 0);
+
+    const after = currentState(result);
+    expect(after.foundation[0].assignedWordIds).toHaveLength(
+      before.foundation[0].assignedWordIds.length + 1,
+    );
+    expect(after.foundation[0].assignedWordIds).toContain(TULIP);
+    expect(after.movesRemaining).toBe(before.movesRemaining - 1);
+    expect(result.current.selectedCardId).toBeNull();
+  });
+
+  it('assign from the waste', async () => {
+    const { result } = await renderFoundationGame();
+    await placeInSlot(result, FLOWERS, 0);
+    await settle(result, () => result.current.draw());
+    const before = currentState(result);
+    expect(before.wastePile).toEqual([ROSE]);
+
+    await placeInSlot(result, ROSE, 0);
+
+    const after = currentState(result);
+    expect(after.wastePile).toEqual([]);
+    expect(after.foundation[0].assignedWordIds).toEqual([ROSE]);
+    expect(after.movesRemaining).toBe(before.movesRemaining - 1);
+  });
+
+  it('incorrect association', async () => {
+    const { result } = await renderFoundationGame();
+    await placeInSlot(result, FLOWERS, 0);
+    const before = currentState(result);
+
+    await placeInSlot(result, DOG, 0);
+
+    const after = currentState(result);
+    expect(after.movesRemaining).toBe(before.movesRemaining - 1);
+    expect(after.tableau[1]).toEqual([DOG]);
+    expect(after.foundation[0].assignedWordIds).toEqual([]);
+    expect(result.current.feedback?.message).toContain('does not belong to');
+    expect(result.current.feedback?.message).toBe('Dog does not belong to Flowers.');
+    expect(result.current.selectedCardId).toBeNull();
+  });
+
+  it('category completion frees the slot', async () => {
+    const { result } = await renderFoundationGame();
+    await placeInSlot(result, FLOWERS, 0);
+    await placeInSlot(result, TULIP, 0);
+    await settle(result, () => result.current.draw());
+    await placeInSlot(result, ROSE, 0);
+
+    const after = currentState(result);
+    expect(after.completedCategoryIds).toContain('flowers');
+    expect(after.foundation[0].categoryCardId).toBeNull();
+    expect(after.foundation[0].assignedWordIds).toEqual([]);
+    expect(result.current.feedback?.message).toContain('complete!');
+  });
+
+  it('no selection is a no-op', async () => {
+    const { result } = await renderFoundationGame();
+    const before = currentState(result);
+
+    await settle(result, () => result.current.pressFoundationSlot(0));
+
+    expect(currentState(result)).toBe(before);
+    expect(result.current.feedback).toBeNull();
+  });
+
+  it('invalid slot target costs zero moves', async () => {
+    const { result } = await renderFoundationGame();
+    const before = currentState(result);
+
+    await placeInSlot(result, DOG, 1);
+
+    const after = currentState(result);
+    expect(after.movesRemaining).toBe(before.movesRemaining);
+    expect(after.tableau).toEqual(before.tableau);
+    expect(after.foundation).toEqual(before.foundation);
+    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.selectedCardId).toBeNull();
+  });
+});
+
+describe('GameScreen foundation taps', () => {
+  it('taps activate a category and show incorrect-association feedback', async () => {
+    const user = userEvent.setup();
+    const level = createLevelFromSpec(FOUNDATION_SPEC);
+    const Wrapper = makeWrapper(makeServices([level]));
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={level.id} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    await screen.findByText('Foundation Level');
+
+    await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    expect(await screen.findByText('0 / 2')).toBeTruthy();
+
+    await user.press(screen.getByTestId(`tableau-card-${DOG}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    expect(await screen.findByText('Dog does not belong to Flowers.')).toBeTruthy();
+  });
+});
