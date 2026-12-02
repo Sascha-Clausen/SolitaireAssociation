@@ -29,6 +29,7 @@ export type UseGameResult = {
   readonly recycle: () => void;
   readonly grantMoves: () => void;
   readonly pressCard: (cardId: CardId) => void;
+  readonly pressColumn: (columnIndex: number) => void;
   readonly reload: () => void;
   readonly restart: () => Promise<void>;
 };
@@ -109,6 +110,11 @@ function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
   }
 
   return null;
+}
+
+function columnOfCard(state: GameState, cardId: CardId): number | null {
+  const index = state.tableau.findIndex((column) => column.includes(cardId));
+  return index === -1 ? null : index;
 }
 
 function locateCard(state: GameState, cardId: CardId): Selection | null {
@@ -213,35 +219,6 @@ export function useGame(levelId: string): UseGameResult {
     setReloadToken((token) => token + 1);
   }, []);
 
-  const pressCard = useCallback(
-    (cardId: CardId) => {
-      const session = sessionRef.current;
-      if (!session || busyRef.current) {
-        return;
-      }
-
-      const state = session.getState();
-      const card = state.cards[cardId];
-      if (!card || !card.faceUp) {
-        return;
-      }
-
-      const current = selectionRef.current;
-      if (current === null) {
-        const located = locateCard(state, cardId);
-        if (located !== null) {
-          setSelectionBoth(located);
-        }
-        return;
-      }
-
-      if (current.cardId === cardId) {
-        setSelectionBoth(null);
-      }
-    },
-    [setSelectionBoth],
-  );
-
   /**
    * The single path for every session call. It ignores calls while another operation is in
    * flight, and drops a result whose session was replaced by a reload or a level change.
@@ -287,6 +264,80 @@ export function useGame(levelId: string): UseGameResult {
     [runOperation],
   );
 
+  const pressCard = useCallback(
+    (cardId: CardId) => {
+      const session = sessionRef.current;
+      if (!session || busyRef.current) {
+        return;
+      }
+
+      const state = session.getState();
+      const card = state.cards[cardId];
+      if (!card || !card.faceUp) {
+        return;
+      }
+
+      const current = selectionRef.current;
+      if (current === null) {
+        const located = locateCard(state, cardId);
+        if (located !== null) {
+          setSelectionBoth(located);
+        }
+        return;
+      }
+
+      if (current.cardId === cardId) {
+        setSelectionBoth(null);
+        return;
+      }
+
+      if (current.kind === 'tableau') {
+        const targetColumn = columnOfCard(state, cardId);
+        if (targetColumn === null) {
+          return;
+        }
+
+        if (targetColumn === current.columnIndex) {
+          setSelectionBoth({ kind: 'tableau', cardId, columnIndex: targetColumn });
+          return;
+        }
+
+        runAction({
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: current.columnIndex,
+          cardId: current.cardId,
+          toColumnIndex: targetColumn,
+        });
+      }
+    },
+    [runAction, setSelectionBoth],
+  );
+
+  const pressColumn = useCallback(
+    (columnIndex: number) => {
+      const current = selectionRef.current;
+      if (current === null || busyRef.current) {
+        return;
+      }
+
+      if (current.kind === 'tableau') {
+        if (current.columnIndex === columnIndex) {
+          setSelectionBoth(null);
+          return;
+        }
+
+        runAction({
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: current.columnIndex,
+          cardId: current.cardId,
+          toColumnIndex: columnIndex,
+        });
+      }
+      // Waste-to-tableau movement is added in WP 5.
+    },
+    [runAction, setSelectionBoth],
+  );
+
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
@@ -321,6 +372,7 @@ export function useGame(levelId: string): UseGameResult {
       recycle,
       grantMoves,
       pressCard,
+      pressColumn,
       reload,
       restart,
     }),
@@ -337,6 +389,7 @@ export function useGame(levelId: string): UseGameResult {
       recycle,
       grantMoves,
       pressCard,
+      pressColumn,
       reload,
       restart,
     ],

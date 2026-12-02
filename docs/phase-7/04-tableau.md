@@ -170,7 +170,7 @@ readonly pressColumn: (columnIndex: number) => void;
 
 `game-screen.tsx`:
 
-- Pass `pressColumn` from `useGame`.
+- Pass `pressCard` and `pressColumn` from `useGame` as `onCardPress` and `onColumnPress`. No earlier work package wired `pressCard`, so without it taps on the board did nothing. A `GameScreen` test in `tableau.test.tsx` covers this.
 
 ## Do not
 
