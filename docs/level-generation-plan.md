@@ -191,6 +191,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 ### WP1: Seeded random number generator (TDD)
 
 - `src/domain/generation/random.ts`: a small seeded generator (for example mulberry32) with `nextInt(min, max)`, `pick`, `shuffle` and `chance(p)`. Pure: it returns the next generator state rather than mutating hidden state, or is created per call from the seed.
+- API: `createRandom(seed: number): Random` (mulberry32), created per call from the seed. A `Random` keeps its own position in the sequence; there is no module-level state. `nextInt(min, max)` takes integers and includes both ends. `pick(items)` returns one element and throws on an empty list. `shuffle(items)` returns a new array and leaves the input unchanged. `chance(p)` is true with probability `p`: never for 0, always for 1.
 - Tests in `tests/unit/domain/generation/`: same seed gives the same sequence; different seeds differ; `nextInt` stays in range (fast-check); `shuffle` is a permutation (fast-check).
 
 ### WP2: Word bank (TDD), then draft and review
