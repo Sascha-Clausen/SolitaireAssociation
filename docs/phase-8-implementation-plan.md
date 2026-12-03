@@ -1,6 +1,6 @@
 # Phase 8 Implementation Plan — Index
 
-**Status:** Planning only. Phase 8 starts **after** the Phase 7 interaction gate is met.
+**Status:** Complete. All work packages WP 0–8 are done; see the Phase 8 section of `docs/implementation-plan.md`.
 
 **Goal:** Turn the playable Phase 7 build into a stable, accessible, documented MVP.
 

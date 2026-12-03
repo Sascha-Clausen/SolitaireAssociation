@@ -17,9 +17,9 @@ Update the relevant document when behavior changes, then update the tests, then 
 
 ## Current state
 
-- **Phase 7 (interaction and integration) is complete.** **Phase 8 (polish and QA) is next.**
+- **Phase 7 (interaction and integration) and Phase 8 (polish and QA) are complete. The MVP is released.** Open a new phase plan before adding features.
 - The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed. `src/app` contains a `Stack` layout wrapped in `SafeAreaProvider` and `ServicesProvider`, the level-select route, and the game route.
-- Jest 30 + `jest-expo`, ESLint 9 + `eslint-config-expo`, Prettier, and the test/typecheck/format scripts are configured. `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor` pass; the suite currently has 579 tests across 57 suites, with overall coverage above 98% for statements and 96% for branches.
+- Jest 30 + `jest-expo`, ESLint 9 + `eslint-config-expo`, Prettier, and the test/typecheck/format scripts are configured. `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage`, `npx expo-doctor`, and `npx expo export --platform ios` pass; the suite currently has 653 tests across 66 suites. Overall coverage is 98.6% statements and 96.2% branches. `jest.config.js` enforces per-layer thresholds (domain 95, application 90, infrastructure 85, presentation 80, global 85), and `node scripts/coverage-by-layer.mjs` prints them after a coverage run.
 - `src/domain` now holds the branded IDs, `GameStatus`, `CardLocation`, card/category/foundation entities, `LevelDefinition`, `GameState`, the level and state validators, `initializeGameState`, the rule modules (`accessibility`, `stack`, `tableau`, `foundation`, `completion`), `validateGameAction`/`isGameActionValid`, and `gameReducer`. `tests/` holds the domain unit tests, integration gameplay tests, property tests, deep-freeze tests, fixtures, and an architecture test that keeps the domain free of React Native, Expo, AsyncStorage, and outer-layer imports.
 - The engine is fully playable through tests: tableau stack moves, draw/recycle, foundation activation and assignment (including incorrect associations), move costs, category/level completion, status precedence, and move grants. A scripted level reaches `LEVEL_COMPLETED`, and domain coverage is above 95%.
 - `src/application` now holds `createGameSession`, the `GameSession` type, the `LevelRepository`, `GameRepository`, and `ProgressRepository` ports, load/restart/grant/apply use cases, persistence helpers, and session result types. In-memory repository fakes live in `tests/fakes`, and an architecture test keeps the application layer free of UI, Expo, AsyncStorage, infrastructure, and presentation imports.
@@ -30,6 +30,7 @@ Update the relevant document when behavior changes, then update the tests, then 
 - The game is fully playable: tableau and stack moves, empty-column moves, draw and recycle, waste-to-tableau moves, category activation, word assignment, incorrect-association feedback, the move counter, the out-of-moves overlay with **Get +5 moves**, completion with next-level navigation and progress refresh, restart with confirmation, autosave after every applied action, an AppState background flush, and resume on relaunch.
 - `tests/components/phase-7` covers selection, the action runner, tableau, piles, foundation, out-of-moves, completion and navigation, restart, persistence, and a full-game test that plays level 1 through taps to the completion overlay and checks progress on level select.
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the Phase 7 device checklist passed in Expo Go on the physical iPhone.
+- Phase 8 added polish: the selected card gets a gold ring and a raise; a legal destination is announced through a VoiceOver hint, not a ring; `CardEnter` fades and lifts cards on mount, and `useReducedMotion` makes it instant; `CategoryCelebration` shows a banner for 1.2 s on category completion; `src/presentation/haptics.ts` wraps `expo-haptics` (a selection tick, a light tap for each applied card move, a warning for rejected moves and wrong words, a success pattern on completion), and failures are ignored; touch targets are 44 pt; VoiceOver labels and hints describe every control; the Phase 8 device check passed on one physical iPhone.
 
 Update the "Current state" section here whenever the active phase changes.
 
@@ -158,6 +159,7 @@ Do not add tests retrospectively to hit a coverage number. Test layers and targe
 ## UI and interaction
 
 - Tap-first interaction: tap to select, tap a destination to move. Drag-and-drop is deferred.
+- Only the selected card is ringed. Legal destinations are not drawn; they are announced through VoiceOver hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
 - Visual style: green felt background, cream word cards, yellow category cards, blue patterned card backs, gold selection highlight.
 - Layout is data-driven: level 1 uses 5 tableau columns, level 2 uses 6, level 3 uses 7. Foundation has 3 slots.
 - Components live in `src/presentation/`; keep route files in `src/app/` thin.

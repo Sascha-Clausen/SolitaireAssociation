@@ -1,5 +1,7 @@
 # WP 8 — Documentation, Device Check, and Release Gate
 
+**Status:** Complete. Erik ran the device check on a physical iPhone in Expo Go on 2026-12-03; fixes from it are in `bdf7d3d`, `b2619a0`, and `3d1f2a9`. Screen sizes were checked on that one device only.
+
 **Context budget:** Read only the files listed. This package adds no features.
 
 ## Goal
