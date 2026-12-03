@@ -200,7 +200,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 - Tests: fewer than 6 words; duplicate word text across categories, ignoring case; duplicate category IDs or names; `neverTogether` naming a missing category; an empty bank.
 - `WordBankRepository` port, `JsonWordBankRepository`, and an in-memory fake in `tests/fakes/`.
 - Draft `src/infrastructure/data/word-bank.json` (about 30 × 8) and `tests/integration/infrastructure/word-bank.test.ts`.
-- **Stop here for the user to review the word bank before WP3.** (The user asked not to stop: the draft is committed and **awaits the user's review**.)
+- **Stop here for the user to review the word bank before WP3.** (The user asked not to stop, so the draft was committed first. The user approved the word bank on 2026-12-04.)
 
 ### WP3: Generator (TDD)
 
