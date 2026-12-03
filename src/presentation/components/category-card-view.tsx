@@ -50,8 +50,8 @@ export function CategoryCardView({
           borderColor: selected ? colors.gold : colors.categoryCardMuted,
           borderWidth: selected ? 3 : 1,
           zIndex: selected ? 1 : 0,
-          transform: selected ? [{ scale: 1.04 }] : undefined,
         },
+        selected ? styles.selected : null,
       ]}
     >
       <View style={styles.content}>
@@ -74,6 +74,9 @@ export function CategoryCardView({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.categoryCard,
+  },
+  selected: {
+    transform: [{ scale: 1.04 }],
   },
   content: {
     flex: 1,

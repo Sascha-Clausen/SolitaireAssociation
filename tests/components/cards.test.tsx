@@ -1,8 +1,19 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { CardBack } from '@/presentation/components/card-back';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
 import { colors } from '@/presentation/theme';
+
+/**
+ * React Native's Fabric attribute diff turns an explicit `undefined` style value into `null`
+ * and then runs the style processor on it. `processTransform(null)` throws
+ * `Cannot read property 'forEach' of null` in development, so no card style may carry an
+ * undefined value when the selection is cleared.
+ */
+function flattenedStyle(testID: string): Record<string, unknown> {
+  return StyleSheet.flatten(screen.getByTestId(testID).props.style) as Record<string, unknown>;
+}
 
 describe('card views', () => {
   it('renders a blue patterned card back at the requested size', async () => {
@@ -35,6 +46,17 @@ describe('card views', () => {
     });
   });
 
+  it('clears the selection transform of a word card without leaving undefined styles', async () => {
+    const { rerender } = await render(
+      <WordCardView label="Rose" width={60} height={84} selected testID="word-card" />,
+    );
+    await rerender(<WordCardView label="Rose" width={60} height={84} testID="word-card" />);
+
+    const style = flattenedStyle('word-card');
+    expect(style).not.toHaveProperty('transform');
+    expect(Object.values(style)).not.toContain(undefined);
+  });
+
   it('renders the card back for a face-down word card', async () => {
     await render(
       <WordCardView label="Rose" width={60} height={84} faceUp={false} testID="word-card" />,
@@ -54,6 +76,19 @@ describe('card views', () => {
     expect(screen.getByTestId('category-card')).toHaveStyle({
       backgroundColor: colors.categoryCard,
     });
+  });
+
+  it('clears the selection transform of a category card without leaving undefined styles', async () => {
+    const { rerender } = await render(
+      <CategoryCardView label="Flowers" width={60} height={84} selected testID="category-card" />,
+    );
+    await rerender(
+      <CategoryCardView label="Flowers" width={60} height={84} testID="category-card" />,
+    );
+
+    const style = flattenedStyle('category-card');
+    expect(style).not.toHaveProperty('transform');
+    expect(Object.values(style)).not.toContain(undefined);
   });
 
   it('forwards presses with the card id', async () => {
