@@ -13,7 +13,11 @@ export type CardViewProps = {
   readonly testID?: string;
   /** Overrides the default select hint, for example on a valid destination. */
   readonly accessibilityHint?: string;
+  /** Keeps the card's layout slot but makes it invisible, for example while it is being dragged. */
+  readonly hidden?: boolean;
 };
+
+const hiddenStyle = { opacity: 0 } as const;
 
 /**
  * Renders the right card face for a view-model card. It only forwards taps; it never decides
@@ -27,7 +31,9 @@ export function CardView({
   onPress,
   testID,
   accessibilityHint: hint,
+  hidden = false,
 }: CardViewProps) {
+  const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
   // A face-down card never reveals its word to VoiceOver.
   const accessibilityLabel = card.faceUp
@@ -49,6 +55,7 @@ export function CardView({
         testID={testID ?? `card-${card.id}`}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
+        style={style}
       />
     );
   }
@@ -65,6 +72,7 @@ export function CardView({
       testID={testID ?? `card-${card.id}`}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      style={style}
     />
   );
 }

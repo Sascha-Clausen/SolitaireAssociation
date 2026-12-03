@@ -1,0 +1,70 @@
+import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { CardViewModel } from '@/presentation/selectors/game-view-model';
+import { dragConfig } from './drag-config';
+import { useDrag } from './drag-context';
+
+type Props = {
+  readonly card: CardViewModel;
+  readonly stackCards: readonly CardViewModel[];
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly children: ReactNode;
+};
+
+export function DraggableCard({ card, stackCards, cardWidth, cardHeight, children }: Props) {
+  const { isEnabled, startDrag, finishDrag, cancelDrag, translationX, translationY } = useDrag();
+  const sourceRef = useRef<ComponentRef<typeof View>>(null);
+  const started = useRef(false);
+
+  const handleActivate = () => {
+    started.current = startDrag({ cards: stackCards, sourceRef, cardWidth, cardHeight });
+  };
+
+  const handleRelease = (x: number, y: number) => {
+    if (!started.current) return;
+    started.current = false;
+    void finishDrag({ x, y });
+  };
+
+  const handleCancel = () => {
+    if (!started.current) return;
+    started.current = false;
+    cancelDrag();
+  };
+
+  const pan = usePanGesture({
+    testID: `drag-card-${card.id}`,
+    minDistance: dragConfig.minDistance,
+    enabled: card.draggable,
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(handleActivate);
+    },
+    onUpdate: (event) => {
+      'worklet';
+      translationX.set(event.translationX);
+      translationY.set(event.translationY);
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (!event.canceled) scheduleOnRN(handleRelease, event.translationX, event.translationY);
+    },
+    onFinalize: (event) => {
+      'worklet';
+      if (event.canceled) scheduleOnRN(handleCancel);
+    },
+  });
+
+  if (!isEnabled) return children;
+
+  return (
+    <GestureDetector gesture={pan}>
+      <View ref={sourceRef} collapsable={false}>
+        {children}
+      </View>
+    </GestureDetector>
+  );
+}

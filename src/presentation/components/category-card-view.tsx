@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, shadows } from '../theme';
 
 export type CategoryCardViewProps = {
@@ -11,6 +11,7 @@ export type CategoryCardViewProps = {
   readonly testID?: string;
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
+  readonly style?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -27,6 +28,7 @@ export function CategoryCardView({
   testID,
   accessibilityLabel,
   accessibilityHint,
+  style,
 }: CategoryCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
   const fontSize = Math.max(9, Math.round(width / 4.8));
@@ -52,6 +54,7 @@ export function CategoryCardView({
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
+        style,
       ]}
     >
       <View style={styles.content}>

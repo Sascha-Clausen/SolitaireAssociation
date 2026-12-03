@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, shadows } from '../theme';
 import { CardBack } from './card-back';
 
@@ -13,6 +13,7 @@ export type WordCardViewProps = {
   readonly testID?: string;
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
+  readonly style?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -29,6 +30,7 @@ export function WordCardView({
   testID,
   accessibilityLabel,
   accessibilityHint,
+  style,
 }: WordCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
 
@@ -71,6 +73,7 @@ export function WordCardView({
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
+        style,
       ]}
     >
       <View style={styles.content}>

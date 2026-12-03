@@ -5,19 +5,22 @@ import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { GameView } from '../components/game-view';
+import type { ViewRef } from '../drag/drag-context';
+import type { Rect } from '../drag/drop-zones';
 import { useGame } from '../hooks/use-game';
 
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
   readonly onNextLevel?: (nextLevelId: string) => void;
+  readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };
 
 /**
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
  * the level through the application session, and hands a pure view model to `GameView`.
  */
-export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
+export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameScreenProps) {
   const {
     phase,
     viewModel,
@@ -31,6 +34,9 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
     pressCard,
     pressColumn,
     pressFoundationSlot,
+    beginDrag,
+    dropCard,
+    cancelDrag,
     nextLevelId,
     celebration,
   } = useGame(levelId);
@@ -132,6 +138,10 @@ export function GameScreen({ levelId, onExit, onNextLevel }: GameScreenProps) {
         onCardPress={pressCard}
         onColumnPress={pressColumn}
         onFoundationSlotPress={pressFoundationSlot}
+        onCardDragStart={beginDrag}
+        onCardDrop={dropCard}
+        onCardDragCancel={cancelDrag}
+        dragMeasure={dragMeasure}
       />
       <ConfirmModal
         visible={restartConfirmVisible}

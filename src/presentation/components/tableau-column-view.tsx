@@ -1,5 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { DraggableCard } from '../drag/draggable-card';
+import { useDrag, type ViewRef } from '../drag/drag-context';
+import { useDropZone } from '../drag/use-drop-zone';
+import { stackCardOffset } from '../layout/card-layout';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
 import { radii } from '../theme';
@@ -13,11 +17,9 @@ export type TableauColumnViewProps = {
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly testID?: string;
+  /** The scroll view that clips this column; drops outside it do not count. */
+  readonly clipRef?: ViewRef;
 };
-
-function cardOffset(cardHeight: number, faceUp: boolean): number {
-  return Math.round(cardHeight * (faceUp ? 0.34 : 0.2));
-}
 
 /**
  * One tableau column. Cards overlap from bottom to top; the height grows with the column and
@@ -30,10 +32,18 @@ export function TableauColumnView({
   onCardPress,
   onColumnPress,
   testID,
+  clipRef,
 }: TableauColumnViewProps) {
+  const { isCarried, isLanded } = useDrag();
+  const dropRef = useDropZone(
+    { kind: 'tableau', columnIndex: column.columnIndex },
+    { clipRef, extendToClipBottom: true },
+  );
+
   if (column.isEmpty) {
     return (
       <Pressable
+        ref={dropRef}
         testID={testID ?? `tableau-column-${column.columnIndex}`}
         accessibilityLabel={`Empty tableau column ${column.columnIndex + 1}`}
         accessibilityRole={onColumnPress ? 'button' : undefined}
@@ -51,15 +61,14 @@ export function TableauColumnView({
   }
 
   return (
-    <View testID={testID ?? `tableau-column-${column.columnIndex}`} style={{ width: cardWidth }}>
-      {column.cards.map((card, index) => (
-        <View
-          key={card.id}
-          style={{
-            marginTop: index === 0 ? 0 : -cardOffset(cardHeight, card.faceUp),
-          }}
-        >
-          <CardEnter>
+    <View
+      ref={dropRef}
+      testID={testID ?? `tableau-column-${column.columnIndex}`}
+      style={{ width: cardWidth }}
+    >
+      {column.cards.map((card, index) => {
+        const content = (
+          <CardEnter animate={!isLanded(card.id)}>
             <CardView
               card={card}
               width={cardWidth}
@@ -68,10 +77,32 @@ export function TableauColumnView({
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
               accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
+              hidden={isCarried(card.id)}
             />
           </CardEnter>
-        </View>
-      ))}
+        );
+        return (
+          <View
+            key={card.id}
+            style={{
+              marginTop: index === 0 ? 0 : -stackCardOffset(cardHeight, card.faceUp),
+            }}
+          >
+            {card.draggable ? (
+              <DraggableCard
+                card={card}
+                stackCards={column.cards.slice(index)}
+                cardWidth={cardWidth}
+                cardHeight={cardHeight}
+              >
+                {content}
+              </DraggableCard>
+            ) : (
+              content
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }

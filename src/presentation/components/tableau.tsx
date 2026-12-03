@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
+import { useDrag, type ScrollRef } from '../drag/drag-context';
 import { cardLayout } from '../layout/card-layout';
 import { spacing, typography } from '../theme';
 import { strings } from '../strings';
@@ -12,6 +13,7 @@ export type TableauProps = {
   readonly cardHeight: number;
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
+  readonly scrollRef?: ScrollRef;
 };
 
 /**
@@ -24,12 +26,16 @@ export function Tableau({
   cardHeight,
   onCardPress,
   onColumnPress,
+  scrollRef,
 }: TableauProps) {
+  const { isDragging } = useDrag();
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>{strings.game.tableau}</Text>
       <ScrollView
+        ref={scrollRef}
         testID="tableau-scroll"
+        scrollEnabled={!isDragging}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
@@ -42,6 +48,7 @@ export function Tableau({
             cardHeight={cardHeight}
             onCardPress={onCardPress}
             onColumnPress={onColumnPress}
+            clipRef={scrollRef}
           />
         ))}
       </ScrollView>

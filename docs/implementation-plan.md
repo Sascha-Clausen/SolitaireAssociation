@@ -547,7 +547,7 @@ Tasks:
 - [ ] WP2: share `Destination` and `destinationAction`.
 - [ ] WP3: pure drop-zone hit-testing.
 - [ ] WP4: draggable selector fields and `useGame` drag API.
-- [ ] WP5: drag runtime (zones, draggable card, drag layer).
+- [x] WP5: drag runtime (zones, draggable card, drag layer). Tunables (`minDistance` 7, `snapBackMs` 180, `ghostScale` 1.05) live in `src/presentation/drag/drag-config.ts`; tune them after the iPhone test.
 - [ ] WP6: edge cases (background, overlays, one drag at a time).
 - [ ] WP7: component tests and QA gate.
 

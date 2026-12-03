@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { spacing, typography } from '../theme';
 import { strings } from '../strings';
@@ -10,6 +11,7 @@ export type FoundationProps = {
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onSlotPress?: (slotIndex: number) => void;
+  readonly scrollRef?: ScrollRef;
 };
 
 const slotGap = spacing.sm;
@@ -24,7 +26,9 @@ export function Foundation({
   cardWidth,
   cardHeight,
   onSlotPress,
+  scrollRef,
 }: FoundationProps) {
+  const { isDragging } = useDrag();
   const slotWidth = Math.max(
     48,
     Math.floor((boardWidth - slotGap * Math.max(0, slots.length - 1)) / Math.max(1, slots.length)),
@@ -34,7 +38,9 @@ export function Foundation({
     <View style={styles.container}>
       <Text style={styles.heading}>{strings.game.foundation}</Text>
       <ScrollView
+        ref={scrollRef}
         testID="foundation-scroll"
+        scrollEnabled={!isDragging}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
@@ -47,6 +53,7 @@ export function Foundation({
             cardWidth={cardWidth}
             cardHeight={cardHeight}
             onPress={onSlotPress}
+            clipRef={scrollRef}
           />
         ))}
       </ScrollView>

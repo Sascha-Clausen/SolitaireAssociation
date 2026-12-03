@@ -1,5 +1,11 @@
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useRef } from 'react';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
+import { DragLayer } from '../drag/drag-layer';
+import type { Rect } from '../drag/drop-zones';
+import type { DropResult } from '../hooks/use-game';
+import type { Destination } from '../models/destination';
 import { colors, spacing } from '../theme';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
@@ -37,13 +43,44 @@ export type GameViewProps = {
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly onFoundationSlotPress?: (slotIndex: number) => void;
+  readonly onCardDragStart?: (cardId: CardId) => readonly CardId[] | null;
+  readonly onCardDrop?: (destination: Destination | null) => Promise<DropResult>;
+  readonly onCardDragCancel?: () => void;
+  readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };
 
 /**
- * The pure game board. It renders a view model and forwards taps; it holds no rules and no
- * domain state. All sizing is derived from the current window and the level's column count.
+ * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
+ * and no domain state. Dragging is only active when the drag callbacks are provided.
  */
 export function GameView({
+  onCardDragStart,
+  onCardDrop,
+  onCardDragCancel,
+  dragMeasure,
+  ...boardProps
+}: GameViewProps) {
+  if (!onCardDragStart || !onCardDrop) return <GameBoard {...boardProps} />;
+  return (
+    <DragProvider
+      onDragStart={onCardDragStart}
+      onDrop={onCardDrop}
+      onDragCancel={onCardDragCancel}
+      measure={dragMeasure}
+    >
+      <GameBoard {...boardProps} withDragLayer />
+    </DragProvider>
+  );
+}
+
+type GameBoardProps = Omit<
+  GameViewProps,
+  'onCardDragStart' | 'onCardDrop' | 'onCardDragCancel' | 'dragMeasure'
+> & { readonly withDragLayer?: boolean };
+
+/** All sizing is derived from the current window and the level's column count. */
+function GameBoard({
+  withDragLayer = false,
   viewModel,
   feedback = null,
   hasNextLevel = false,
@@ -65,7 +102,10 @@ export function GameView({
   onColumnPress,
   onFoundationSlotPress,
   celebration,
-}: GameViewProps) {
+}: GameBoardProps) {
+  const { isDragging, boardClipRef } = useDrag();
+  const foundationScrollRef: ScrollRef = useRef(null);
+  const tableauScrollRef: ScrollRef = useRef(null);
   const { width: windowWidth } = useWindowDimensions();
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
   const boardWidth = windowWidth - cardLayout.boardPadding * 2;
@@ -85,6 +125,9 @@ export function GameView({
       <FeedbackBanner feedback={feedback} />
 
       <ScrollView
+        ref={boardClipRef}
+        testID="board-scroll"
+        scrollEnabled={!isDragging}
         style={styles.board}
         contentContainerStyle={styles.boardContent}
         showsVerticalScrollIndicator={false}
@@ -95,6 +138,7 @@ export function GameView({
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           onSlotPress={onFoundationSlotPress}
+          scrollRef={foundationScrollRef}
         />
         <Tableau
           columns={viewModel.tableauColumns}
@@ -102,6 +146,7 @@ export function GameView({
           cardHeight={cardSize.height}
           onCardPress={onCardPress}
           onColumnPress={onColumnPress}
+          scrollRef={tableauScrollRef}
         />
       </ScrollView>
 
@@ -148,6 +193,7 @@ export function GameView({
         onRestart={onRestart}
         onLevelSelect={onLevelSelect}
       />
+      {withDragLayer ? <DragLayer /> : null}
     </View>
   );
 }

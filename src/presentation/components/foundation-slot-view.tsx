@@ -1,4 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ViewRef } from '../drag/drag-context';
+import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { colors, radii, spacing, typography } from '../theme';
 import { CategoryCardView } from './category-card-view';
@@ -11,6 +13,8 @@ export type FoundationSlotViewProps = {
   readonly cardHeight: number;
   readonly onPress?: (slotIndex: number) => void;
   readonly testID?: string;
+  /** The scroll view that clips this slot; drops outside it do not count. */
+  readonly clipRef?: ViewRef;
 };
 
 /**
@@ -24,7 +28,9 @@ export function FoundationSlotView({
   cardHeight,
   onPress,
   testID,
+  clipRef,
 }: FoundationSlotViewProps) {
+  const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
   const innerCardWidth = Math.max(32, Math.min(cardWidth, slotWidth - spacing.sm));
   const innerCardHeight = Math.max(
     34,
@@ -51,6 +57,7 @@ export function FoundationSlotView({
     // The Pressable always renders so the slot keeps one stable, labelled node.
     return (
       <Pressable
+        ref={dropRef}
         testID={testID ?? `foundation-slot-${slot.slotIndex}`}
         accessibilityRole="button"
         accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
@@ -66,6 +73,7 @@ export function FoundationSlotView({
 
   return (
     <Pressable
+      ref={dropRef}
       testID={testID ?? `foundation-slot-${slot.slotIndex}`}
       accessibilityRole="button"
       accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}

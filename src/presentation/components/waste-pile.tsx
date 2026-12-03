@@ -1,6 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { WastePileViewModel } from '../selectors/game-view-model';
+import { DraggableCard } from '../drag/draggable-card';
+import { useDrag } from '../drag/drag-context';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
 import { CardEnter } from './card-enter';
@@ -25,6 +27,7 @@ export function WastePile({
   onCardPress,
   testID,
 }: WastePileProps) {
+  const { isDragging, isCarried } = useDrag();
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
       <Text style={styles.label}>{strings.game.wastePile}</Text>
@@ -43,15 +46,14 @@ export function WastePile({
         </View>
       ) : (
         <ScrollView
+          testID="waste-scroll"
+          scrollEnabled={!isDragging}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
         >
-          {wastePile.cards.map((card, index) => (
-            <View
-              key={card.id}
-              style={{ marginLeft: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
-            >
+          {wastePile.cards.map((card, index) => {
+            const content = (
               <CardEnter animate={card.isTop}>
                 <CardView
                   card={card}
@@ -60,10 +62,30 @@ export function WastePile({
                   disabled={!card.isTop}
                   onPress={card.isTop ? onCardPress : undefined}
                   testID={`waste-card-${card.id}`}
+                  hidden={isCarried(card.id)}
                 />
               </CardEnter>
-            </View>
-          ))}
+            );
+            return (
+              <View
+                key={card.id}
+                style={{ marginLeft: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
+              >
+                {card.draggable ? (
+                  <DraggableCard
+                    card={card}
+                    stackCards={[card]}
+                    cardWidth={cardWidth}
+                    cardHeight={cardHeight}
+                  >
+                    {content}
+                  </DraggableCard>
+                ) : (
+                  content
+                )}
+              </View>
+            );
+          })}
         </ScrollView>
       )}
     </View>

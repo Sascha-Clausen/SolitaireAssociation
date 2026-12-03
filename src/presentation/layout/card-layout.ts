@@ -35,6 +35,10 @@ export function calculateCardWidth(
   return Math.floor(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
 }
 
+export function stackCardOffset(cardHeight: number, faceUp: boolean): number {
+  return Math.round(cardHeight * (faceUp ? 0.34 : 0.2));
+}
+
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {
   const width = calculateCardWidth(windowWidth, columnCount);
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };
