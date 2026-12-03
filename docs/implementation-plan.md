@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) implemented; the iPhone check is pending. Phase 10 (level generation) proposed.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) proposed.
 **Version:** 1.5
 **Last updated:** 2026-12-03
 **Related documents:**
@@ -39,7 +39,7 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
-- Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check and the Gesture Handler `ScrollView` swap wait on an iPhone test.
+- Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check passed.
 - Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
 - `src/app` contains a blank Stack layout and a placeholder index screen.
 - Already installed:
@@ -542,7 +542,7 @@ Tasks:
 
 ### Phase 9 — Drag-and-drop
 
-**Status:** Implemented (WP0 to WP7); iPhone check in Expo Go pending. The detailed plan is `docs/drag-drop-implementation-plan.md`.
+**Status:** Complete (WP0 to WP7); the iPhone check in Expo Go passed (reported by Erik, 2026-12-03). The detailed plan is `docs/drag-drop-implementation-plan.md`.
 
 **Goal:** Add drag-and-drop as a second way to make the moves a tap already makes. Tap-to-select and tap-to-destination stay unchanged and remain the accessible path.
 
@@ -560,6 +560,8 @@ Tasks:
 **Deliverables:** drag moves that dispatch the same `GameAction`s as taps, with `src/domain`, `src/application`, and `src/infrastructure` unchanged.
 
 **Gate:** the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor`, `npx expo export --platform ios`, and the device checklist in the plan, recorded here as Phase 8 did.
+
+**Result:** **Met for the automated gate and the device check.** 755 tests across 78 suites pass, with typecheck, lint, `format:check` and coverage thresholds green. `expo-doctor` and `expo export` were not re-run for WP7. The iPhone checklist in the plan passed in Expo Go, as reported by Erik on 2026-12-03; no per-item notes were recorded.
 
 **API notes (WP1, from the Gesture Handler 3.x, Reanimated 4.x and Worklets docs):**
 

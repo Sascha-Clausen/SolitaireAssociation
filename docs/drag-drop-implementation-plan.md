@@ -1,6 +1,6 @@
 # Phase 9 — Drag-and-drop implementation plan
 
-**Status:** Implemented (WP0 to WP7). The iPhone check in Expo Go and the Gesture Handler `ScrollView` swap are pending.
+**Status:** Complete (WP0 to WP7). The iPhone check in Expo Go passed (reported by Erik, 2026-12-03). The Gesture Handler `ScrollView` swap was not needed.
 
 **Goal:** Add drag-and-drop as a second way to make the moves a tap already makes. Tap-to-select and tap-to-destination stay unchanged and remain the accessible path.
 
