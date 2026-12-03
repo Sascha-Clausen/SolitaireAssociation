@@ -11,6 +11,7 @@ import { useServices } from '@/infrastructure/services/services-provider';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { haptics } from '../haptics';
+import { destinationAction } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
@@ -424,22 +425,23 @@ export function useGame(levelId: string): UseGameResult {
         return;
       }
 
-      if (current.kind === 'tableau') {
-        if (current.columnIndex === columnIndex) {
-          setSelectionBoth(null);
-          return;
-        }
-
-        runAction({
-          type: 'MOVE_TABLEAU_STACK',
-          fromColumnIndex: current.columnIndex,
-          cardId: current.cardId,
-          toColumnIndex: columnIndex,
-        });
+      if (current.kind === 'tableau' && current.columnIndex === columnIndex) {
+        setSelectionBoth(null);
         return;
       }
 
-      runAction({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: columnIndex });
+      const session = sessionRef.current;
+      if (!session) {
+        return;
+      }
+
+      const action = destinationAction(session.getState(), current, {
+        kind: 'tableau',
+        columnIndex,
+      });
+      if (action !== null) {
+        runAction(action);
+      }
     },
     [runAction, setSelectionBoth],
   );
@@ -452,18 +454,16 @@ export function useGame(levelId: string): UseGameResult {
         return;
       }
 
-      const card = session.getState().cards[current.cardId];
-      if (!card) {
+      const action = destinationAction(session.getState(), current, {
+        kind: 'foundation',
+        slotIndex,
+      });
+      if (action === null) {
         setSelectionBoth(null);
         return;
       }
 
-      if (card.type === 'category') {
-        runAction({ type: 'ACTIVATE_CATEGORY', cardId: current.cardId, slotIndex });
-        return;
-      }
-
-      runAction({ type: 'ASSIGN_WORD', cardId: current.cardId, slotIndex });
+      runAction(action);
     },
     [runAction, setSelectionBoth],
   );
