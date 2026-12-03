@@ -12,5 +12,30 @@ module.exports = {
       lines: 85,
       statements: 85,
     },
+    // Trailing-slash keys group every file under a directory into one layer total.
+    './src/domain/': {
+      branches: 95,
+      functions: 95,
+      lines: 95,
+      statements: 95,
+    },
+    './src/application/': {
+      branches: 90,
+      functions: 90,
+      lines: 90,
+      statements: 90,
+    },
+    './src/infrastructure/': {
+      branches: 85,
+      functions: 85,
+      lines: 85,
+      statements: 85,
+    },
+    './src/presentation/': {
+      branches: 80,
+      functions: 80,
+      lines: 80,
+      statements: 80,
+    },
   },
 };

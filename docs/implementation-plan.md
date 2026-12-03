@@ -510,7 +510,7 @@ Tasks:
 - [x] Test save/restore across app restarts.
 - [x] Test long gameplay sessions.
 - [ ] Fix discovered bugs.
-- [ ] Finalize coverage thresholds.
+- [x] Finalize coverage thresholds.
 - [ ] Write `docs/game-rules.md` updates and `docs/level-format.md` updates if behavior changed.
 - [ ] Update `README.md` with setup, commands, and architecture.
 - [ ] Verify the Definition of Done.
