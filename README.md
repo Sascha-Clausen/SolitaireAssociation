@@ -63,8 +63,8 @@ Presentation ──> Application ──> Domain
 
 ## How to play
 
-- Tap a card to select it.
-- Tap a column or a foundation slot to move it there. Only the selected card is highlighted.
+- Tap a card to select it, then tap a column or a foundation slot to move it there. Only the selected card is highlighted.
+- Or drag a face-up card (with the cards above it) onto a column or a foundation slot. Letting go anywhere else puts it back.
 - Complete every category: activate its category card, then assign its words.
 - Moves are limited. When you run out, you can take five more.
 

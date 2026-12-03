@@ -158,6 +158,15 @@ Whenever one or more cards leave the top of a tableau column — by a tableau mo
 
 The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment.
 
+### 5.6 Input
+
+Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, celebration, and autosave are identical.
+
+- **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries the cards above it. Face-down, foundation, and draw-pile cards cannot be lifted.
+- **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
+- **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
+- **No target:** releasing over no target, or over the source column, snaps the card back and costs 0.
+
 ---
 
 ## 6. Tableau movement
@@ -497,7 +506,6 @@ See section 7.3. The draw order repeats after recycling.
 
 The following are not part of the core rules or MVP implementation:
 
-- Drag-and-drop card movement.
 - Undo.
 - Hints.
 - Rewarded advertisements.

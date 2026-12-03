@@ -94,7 +94,7 @@ Key decisions:
 
 ## UI and navigation
 
-- Tap-first: tap to select, tap a destination to move. Drag-and-drop is deferred.
+- Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.5.
 - Only the selected card is ringed. Legal destinations are not drawn; they are announced through VoiceOver hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
 - Visual style: green felt, cream word cards, yellow category cards, blue patterned card backs, gold selection highlight.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
@@ -128,7 +128,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:components` | `tests/components/` | presentation UI only | rendering, interaction, accessibility, motion |
 | `test:fast` | `tests/unit/`, `tests/integration/` | all logic layers | first check after shared edits |
 
-- `tests/components/phase-7/` covers full-game UI flows; `tests/components/phase-8/` covers destinations, celebration, accessibility, motion, haptics, and QA.
+- `tests/components/phase-7/` covers full-game UI flows; `tests/components/phase-8/` covers destinations, celebration, accessibility, motion, haptics, and QA; `tests/components/phase-9/` covers drag-and-drop (hook, component, and full-game flows); `tests/unit/presentation/drag/` covers pure drag logic such as drop-zone hit-testing.
 - `tests/fixtures/`, `tests/fakes/`, and `tests/setup.ts` are shared helpers, not suites. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/integration/architecture`.
 - `npx jest --findRelatedTests src/domain/rules/tableau.ts` is useful for ordinary source-to-test mapping.

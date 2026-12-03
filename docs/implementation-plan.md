@@ -81,7 +81,7 @@ The game engine must be fully playable through automated tests before the graphi
 | Board width | Data-driven per level: level 1 uses 5 columns, level 2 uses 6, level 3 uses 7. |
 | Move costs | Valid actions cost 1. Invalid actions cost 0. Incorrect associations cost 1. Grant/restart cost 0. |
 | Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
-| Interaction | Tap-first. Drag-and-drop, undo, hints, ads, and sound are deferred. |
+| Interaction | Tap-first, plus drag-and-drop (Phase 9). Undo, hints, ads, and sound are deferred. |
 | Persistence | Autosave after every applied action, plus an AppState flush. One active save. Progress is stored separately. |
 | UI style | Green felt, cream word cards, yellow category cards, blue patterned card backs. |
 
@@ -534,6 +534,29 @@ Tasks:
 
 ---
 
+### Phase 9 — Drag-and-drop
+
+**Status:** Proposed. Not started. The detailed plan is `docs/drag-drop-implementation-plan.md`.
+
+**Goal:** Add drag-and-drop as a second way to make the moves a tap already makes. Tap-to-select and tap-to-destination stay unchanged and remain the accessible path.
+
+Tasks:
+
+- [ ] WP0: update docs.
+- [ ] WP1: set up Gesture Handler and Reanimated in Jest, prototype on the iPhone.
+- [ ] WP2: share `Destination` and `destinationAction`.
+- [ ] WP3: pure drop-zone hit-testing.
+- [ ] WP4: draggable selector fields and `useGame` drag API.
+- [ ] WP5: drag runtime (zones, draggable card, drag layer).
+- [ ] WP6: edge cases (background, overlays, one drag at a time).
+- [ ] WP7: component tests and QA gate.
+
+**Deliverables:** drag moves that dispatch the same `GameAction`s as taps, with `src/domain`, `src/application`, and `src/infrastructure` unchanged.
+
+**Gate:** the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor`, `npx expo export --platform ios`, and the device checklist in the plan, recorded here as Phase 8 did.
+
+---
+
 ## 7. Level lineup
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
@@ -675,7 +698,7 @@ npx expo start --tunnel
 | Small card text on 7-column levels | Card width is data-driven. Level 1 uses 5 columns; playtest on the device and adjust. |
 | Jest 30 / Expo 58 / React 19 incompatibility | Use the installed `jest-expo` 58, Jest 30, and RNTL 14 versions. Do not add `react-test-renderer`. |
 | AsyncStorage save races | `GameSession` saves after every applied action; flush on AppState background; test round-trips. |
-| Animation complexity | Tap-first MVP. Use simple Reanimated enter/fade animations; defer drag-and-drop and shared-element transitions. |
+| Animation complexity | Enter and celebration animations use RN `Animated`; drag uses Gesture Handler and Reanimated (Phase 9). Shared-element transitions are deferred. |
 | Node 26 vs SDK 58 | Run `npx expo-doctor`. If Metro fails, switch to Node 22 LTS. |
 | Expo Go SDK mismatch | Update Expo Go from the App Store. Use tunnel mode if the LAN connection fails. |
 | Typed route generation | Run `npx expo start` after adding routes so `.expo/types` is generated before typechecking. |
@@ -706,7 +729,7 @@ npx expo start --tunnel
 
 ### Deferred
 
-- Drag-and-drop.
+- Drag-and-drop (planned as Phase 9, see `docs/drag-drop-implementation-plan.md`).
 - Undo.
 - Hints.
 - Rewarded advertisements.
