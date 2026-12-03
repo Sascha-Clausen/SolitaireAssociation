@@ -506,9 +506,9 @@ Tasks:
 - [x] Add optional haptics.
 - [x] Improve touch targets and accessibility labels.
 - [ ] Test iPhone screen sizes, including small and large devices.
-- [ ] Test backgrounding and foregrounding.
-- [ ] Test save/restore across app restarts.
-- [ ] Test long gameplay sessions.
+- [x] Test backgrounding and foregrounding.
+- [x] Test save/restore across app restarts.
+- [x] Test long gameplay sessions.
 - [ ] Fix discovered bugs.
 - [ ] Finalize coverage thresholds.
 - [ ] Write `docs/game-rules.md` updates and `docs/level-format.md` updates if behavior changed.
