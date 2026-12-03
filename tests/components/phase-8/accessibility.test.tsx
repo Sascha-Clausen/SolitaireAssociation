@@ -26,6 +26,8 @@ const WORD: CardViewModel = {
   label: 'Tulip',
   faceUp: true,
   selected: false,
+  draggable: false,
+  dragStackCardIds: [],
 };
 
 const COLUMN: TableauColumnViewModel = {

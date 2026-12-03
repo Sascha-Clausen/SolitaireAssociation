@@ -142,6 +142,8 @@ describe('waste pile view', () => {
           label: 'Blue',
           faceUp: true,
           selected: false,
+          draggable: false,
+          dragStackCardIds: [],
           isTop: false,
         },
         {
@@ -150,6 +152,8 @@ describe('waste pile view', () => {
           label: 'Rose',
           faceUp: true,
           selected: false,
+          draggable: false,
+          dragStackCardIds: [],
           isTop: true,
         },
       ],

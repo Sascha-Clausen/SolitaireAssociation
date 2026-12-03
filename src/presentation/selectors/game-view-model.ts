@@ -3,6 +3,7 @@ import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryId } from '@/domain/value-objects/category-id';
+import { getMovableTableauStack } from '@/domain/rules/stack';
 import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
@@ -16,6 +17,9 @@ export type CardViewModel = {
   readonly label: string;
   readonly faceUp: boolean;
   readonly selected: boolean;
+  readonly draggable: boolean;
+  /** Cards that move together when this card is dragged; empty when not draggable. */
+  readonly dragStackCardIds: readonly CardId[];
 };
 
 export type TableauColumnViewModel = {
@@ -97,10 +101,12 @@ function isValidDestination(
 }
 
 const NO_CARDS: readonly CardViewModel[] = [];
+const NO_IDS: readonly CardId[] = [];
 
 function cardToViewModel(
   card: Card | undefined,
   selectedCardId: CardId | null,
+  dragStackCardIds: readonly CardId[] = [],
 ): CardViewModel | null {
   if (!card) {
     return null;
@@ -112,6 +118,8 @@ function cardToViewModel(
     label: card.type === 'word' ? card.text : card.name,
     faceUp: card.faceUp,
     selected: card.id === selectedCardId,
+    draggable: dragStackCardIds.length > 0,
+    dragStackCardIds,
   };
 }
 
@@ -179,7 +187,14 @@ export function selectGameViewModel(
 
   const tableauColumns: TableauColumnViewModel[] = state.tableau.map((column, columnIndex) => {
     const cards = column
-      .map((cardId) => cardToViewModel(state.cards[cardId], selectedCardId))
+      .map((cardId) => {
+        const stack = isPlaying ? getMovableTableauStack(state, columnIndex, cardId) : null;
+        return cardToViewModel(
+          state.cards[cardId],
+          selectedCardId,
+          stack?.ok ? stack.stack : NO_IDS,
+        );
+      })
       .filter((card): card is CardViewModel => card !== null);
 
     return {
@@ -192,9 +207,16 @@ export function selectGameViewModel(
   });
 
   const wasteCards: WasteCardViewModel[] = state.wastePile
-    .map((cardId) => cardToViewModel(state.cards[cardId], selectedCardId))
-    .filter((card): card is CardViewModel => card !== null)
-    .map((card, index, all) => ({ ...card, isTop: index === all.length - 1 }));
+    .map((cardId, index, all) => {
+      const isTop = index === all.length - 1;
+      const card = cardToViewModel(
+        state.cards[cardId],
+        selectedCardId,
+        isPlaying && isTop && state.cards[cardId]?.faceUp ? [cardId] : NO_IDS,
+      );
+      return card ? { ...card, isTop } : null;
+    })
+    .filter((card): card is WasteCardViewModel => card !== null);
 
   const completedCategoryNames = state.completedCategoryIds
     .map((categoryId) => categoryName(state, categoryId))

@@ -11,7 +11,17 @@ import { cardId } from '../../fixtures/engine';
 
 const COLUMN: TableauColumnViewModel = {
   columnIndex: 1,
-  cards: [{ id: cardId('word-a'), kind: 'word', label: 'Tulip', faceUp: true, selected: false }],
+  cards: [
+    {
+      id: cardId('word-a'),
+      kind: 'word',
+      label: 'Tulip',
+      faceUp: true,
+      selected: false,
+      draggable: false,
+      dragStackCardIds: [],
+    },
+  ],
   isEmpty: false,
   topCardId: cardId('word-a'),
   validDestination: true,

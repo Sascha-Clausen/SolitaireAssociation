@@ -53,8 +53,24 @@ describe('tableau column view', () => {
     const column: TableauColumnViewModel = {
       columnIndex: 1,
       cards: [
-        { id: cardId('word-a'), kind: 'word', label: 'Hidden', faceUp: false, selected: false },
-        { id: cardId('word-b'), kind: 'word', label: 'Shown', faceUp: true, selected: false },
+        {
+          id: cardId('word-a'),
+          kind: 'word',
+          label: 'Hidden',
+          faceUp: false,
+          selected: false,
+          draggable: false,
+          dragStackCardIds: [],
+        },
+        {
+          id: cardId('word-b'),
+          kind: 'word',
+          label: 'Shown',
+          faceUp: true,
+          selected: false,
+          draggable: false,
+          dragStackCardIds: [],
+        },
       ],
       isEmpty: false,
       topCardId: cardId('word-b'),
