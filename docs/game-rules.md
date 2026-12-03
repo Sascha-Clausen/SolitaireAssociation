@@ -3,7 +3,6 @@
 **Status:** Canonical implementation reference
 **Version:** 1.0
 **Last updated:** 2026-11-29
-**Source:** `designDocument.md` v2.0. This document resolves ambiguities in the source and is the canonical reference for implementation. If the two conflict, this document wins.
 
 ---
 

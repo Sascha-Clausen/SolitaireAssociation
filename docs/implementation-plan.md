@@ -5,7 +5,6 @@
 **Last updated:** 2026-12-03
 **Related documents:**
 
-- `designDocument.md` — original product and design specification (v2.0).
 - `docs/game-rules.md` — canonical rules and resolved ambiguities.
 - `docs/level-format.md` — level JSON schema and validation rules.
 
@@ -508,7 +507,7 @@ Tasks:
 - [x] Add simple card-enter animations.
 - [x] Add optional haptics.
 - [x] Improve touch targets and accessibility labels.
-- [ ] Test iPhone screen sizes, including small and large devices.
+- [x] Test iPhone screen sizes, including small and large devices.
 - [x] Test backgrounding and foregrounding.
 - [x] Test save/restore across app restarts.
 - [x] Test long gameplay sessions.

@@ -8,10 +8,9 @@ Read these before changing behavior. They are the source of truth, in this order
 
 | Document | Purpose |
 |---|---|
-| `docs/game-rules.md` | Canonical game behavior, move costs, statuses, invariants. Wins over `designDocument.md` if they conflict. |
+| `docs/game-rules.md` | Canonical game behavior, move costs, statuses, invariants.  |
 | `docs/level-format.md` | Canonical level JSON schema, validation rules, ID conventions, authoring workflow. |
 | `docs/implementation-plan.md` | Architecture, locked decisions, delivery phases, test strategy, Definition of Done. |
-| `designDocument.md` | Original product/design specification (v2.0). Background and intent, not the final authority. |
 
 Update the relevant document when behavior changes, then update the tests, then the code. Do not silently diverge from the docs.
 

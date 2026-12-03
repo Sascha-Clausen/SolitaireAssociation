@@ -73,11 +73,8 @@ Presentation ──> Application ──> Domain
 - [Game rules](docs/game-rules.md)
 - [Level format](docs/level-format.md)
 - [Implementation plan](docs/implementation-plan.md)
-- [Phase 8 plan](docs/phase-8-implementation-plan.md)
 
 ## Status
 
 MVP scope: three levels, offline play, autosave and resume, selection highlights, light
-animations that respect Reduce Motion, haptics, and VoiceOver labels.
-
-Out of scope: sound, drag-and-drop, undo, hints, ads, and store builds.
+animations
