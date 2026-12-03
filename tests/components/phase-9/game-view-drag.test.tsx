@@ -60,7 +60,7 @@ async function setup(state: GameState = initializeGameState(level), keepDragging
   );
   const onCardDragCancel = jest.fn();
   const viewModel = selectGameViewModel(state, level);
-  await render(
+  const ui = (menuVisible: boolean) => (
     <TestSafeArea>
       <GameView
         viewModel={viewModel}
@@ -68,10 +68,15 @@ async function setup(state: GameState = initializeGameState(level), keepDragging
         onCardDrop={onCardDrop}
         onCardDragCancel={onCardDragCancel}
         dragMeasure={dragMeasure}
+        menuVisible={menuVisible}
       />
-    </TestSafeArea>,
+    </TestSafeArea>
   );
-  return { state, onCardDragStart, onCardDrop, onCardDragCancel };
+  const { rerender } = await render(ui(false));
+  const openMenu = async () => {
+    await rerender(ui(true));
+  };
+  return { state, onCardDragStart, onCardDrop, onCardDragCancel, openMenu };
 }
 
 const lift = { oldState: 0, state: 2 } as const;
@@ -175,6 +180,18 @@ describe('GameView drag wiring', () => {
         expect(screen.getByTestId(id).props.scrollEnabled).not.toBe(false);
       }
       expect(screen.getByTestId('board-scroll').props.scrollEnabled).not.toBe(false);
+    });
+
+    it('cancels the drag when the menu opens mid-drag', async () => {
+      const t = await setup(undefined, true);
+      await dragCard(tulip, 20, 20, false);
+      expect(screen.getByTestId('board-scroll').props.scrollEnabled).toBe(false);
+
+      await t.openMenu();
+
+      expect(t.onCardDragCancel).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('board-scroll').props.scrollEnabled).not.toBe(false);
+      expect(screen.getByTestId(`tableau-card-${tulip}`)).not.toHaveStyle({ opacity: 0 });
     });
 
     it('disables the waste scroll view while dragging the waste top card', async () => {

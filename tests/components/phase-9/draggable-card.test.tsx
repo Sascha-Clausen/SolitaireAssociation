@@ -49,7 +49,10 @@ async function setup(options?: {
     options?.pendingDrop ? new Promise<'moved'>(() => {}) : Promise.resolve('moved' as const),
   );
   const onDragCancel = jest.fn();
-  const measure = async (ref: ViewRef) => rects.get(ref) ?? null;
+  // Unregistered refs (the card's own source ref, the board clip) get a huge rect
+  // centred on (25, 35): the source is measurable and the board clip never clips a zone.
+  const fallback: Rect = { x: -975, y: -965, width: 2000, height: 2000 };
+  const measure = async (ref: ViewRef) => rects.get(ref) ?? fallback;
   const card = makeCard(options?.draggable ?? true);
   await render(
     <TestSafeArea>

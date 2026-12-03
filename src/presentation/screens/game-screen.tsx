@@ -118,6 +118,8 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
         viewModel={viewModel}
+        dragResetKey={levelId}
+        dragBlocked={restartConfirmVisible}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         onMenuPress={() => setMenuVisible(true)}

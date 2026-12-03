@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { createRef, type ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import { dragConfig } from '@/presentation/drag/drag-config';
@@ -35,6 +36,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   const onDrop = jest.fn(async (_d: Destination | null) => options?.dropResult ?? 'moved');
   const onDragCancel = jest.fn();
   const measure = jest.fn(async (ref: ViewRef) => rects.get(ref) ?? null);
+  const providerProps: { blocked?: boolean; resetKey?: string } = {};
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TestSafeArea>
       <DragProvider
@@ -42,6 +44,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
         onDrop={onDrop}
         onDragCancel={onDragCancel}
         measure={measure}
+        {...providerProps}
       >
         {children}
       </DragProvider>
@@ -49,7 +52,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   );
   const sourceRef = createRef<ViewRef['current']>();
   rects.set(sourceRef, SOURCE);
-  return { rects, onDragStart, onDrop, onDragCancel, wrapper, sourceRef };
+  return { rects, onDragStart, onDrop, onDragCancel, wrapper, sourceRef, providerProps };
 }
 
 const startInput = (sourceRef: ViewRef) => ({
@@ -274,6 +277,54 @@ describe('DragProvider', () => {
     },
   );
 
+  it('cancels the drop without calling onDrop when the source cannot be measured', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone0 = createRef<ViewRef['current']>();
+    t.rects.set(zone0, { x: 0, y: 0, width: 200, height: 300 });
+    t.rects.delete(t.sourceRef);
+    await act(async () => {
+      result.current.registerZone({ destination: COL_0, ref: zone0 });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    let outcome: DropResult = 'moved';
+    await act(async () => {
+      outcome = await result.current.finishDrag({ x: 10, y: 10 });
+    });
+
+    expect(outcome).toBe('cancelled');
+    expect(t.onDrop).not.toHaveBeenCalled();
+    expect(result.current.activeDrag?.phase).toBe('returning');
+
+    await act(async () => result.current.endReturn());
+
+    expect(result.current.activeDrag).toBeNull();
+  });
+
+  it('excludes a zone that cannot be measured from hit-testing', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const unmeasured = createRef<ViewRef['current']>();
+    const zone1 = createRef<ViewRef['current']>();
+    t.rects.set(zone1, { x: 100, y: 100, width: 100, height: 100 });
+    await act(async () => {
+      result.current.registerZone({ destination: COL_0, ref: unmeasured });
+      result.current.registerZone({ destination: COL_1, ref: zone1 });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    await act(async () => {
+      await result.current.finishDrag({ x: 0, y: 0 });
+    });
+
+    expect(t.onDrop).toHaveBeenCalledWith(COL_1);
+  });
+
   it('returns cancelled without calling onDrop when no drag is active', async () => {
     const t = setup();
     const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
@@ -300,5 +351,159 @@ describe('DragProvider', () => {
     expect(t.onDrop).not.toHaveBeenCalled();
     expect(result.current.activeDrag).toBeNull();
     expect(result.current.isDragging).toBe(false);
+  });
+});
+
+describe('DragProvider blocked and resetKey', () => {
+  it('cancels an active drag when blocked flips to true', async () => {
+    const t = setup();
+    const { result, rerender } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    expect(result.current.isDragging).toBe(true);
+
+    t.providerProps.blocked = true;
+    await rerender(undefined);
+
+    expect(t.onDragCancel).toHaveBeenCalledTimes(1);
+    expect(t.onDrop).not.toHaveBeenCalled();
+    expect(result.current.activeDrag).toBeNull();
+    expect(result.current.isDragging).toBe(false);
+  });
+
+  it('does not cancel when blocked flips to true with no active drag', async () => {
+    const t = setup();
+    const { rerender } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+
+    t.providerProps.blocked = true;
+    await rerender(undefined);
+
+    expect(t.onDragCancel).not.toHaveBeenCalled();
+  });
+
+  it('refuses to start while blocked and starts again once unblocked', async () => {
+    const t = setup();
+    t.providerProps.blocked = true;
+    const { result, rerender } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+
+    let started = true;
+    await act(async () => {
+      started = result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    expect(started).toBe(false);
+    expect(t.onDragStart).not.toHaveBeenCalled();
+    expect(result.current.isDragging).toBe(false);
+
+    t.providerProps.blocked = false;
+    await rerender(undefined);
+    await act(async () => {
+      started = result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    expect(started).toBe(true);
+    expect(t.onDragStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels an active drag when resetKey changes', async () => {
+    const t = setup();
+    t.providerProps.resetKey = 'level-1';
+    const { result, rerender } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    t.providerProps.resetKey = 'level-2';
+    await rerender(undefined);
+
+    expect(t.onDragCancel).toHaveBeenCalledTimes(1);
+    expect(result.current.activeDrag).toBeNull();
+    expect(result.current.isDragging).toBe(false);
+  });
+
+  it('keeps an active drag when a rerender leaves resetKey unchanged', async () => {
+    const t = setup();
+    t.providerProps.resetKey = 'level-1';
+    const { result, rerender } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    await rerender(undefined);
+
+    expect(t.onDragCancel).not.toHaveBeenCalled();
+    expect(result.current.isDragging).toBe(true);
+  });
+});
+
+describe('DragProvider AppState', () => {
+  let handlers: ((status: AppStateStatus) => void)[];
+  let remove: jest.Mock;
+
+  beforeEach(() => {
+    handlers = [];
+    remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _event: string,
+      handler: (status: AppStateStatus) => void,
+    ) => {
+      handlers.push(handler);
+      return { remove };
+    }) as never);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const emit = async (status: AppStateStatus) => {
+    await act(async () => {
+      handlers.forEach((handler) => handler(status));
+    });
+  };
+
+  it.each(['background', 'inactive'] as const)(
+    'cancels an active drag when the app becomes %s',
+    async (status) => {
+      const t = setup();
+      const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+      await act(async () => {
+        result.current.startDrag(startInput(t.sourceRef));
+      });
+
+      await emit(status);
+
+      expect(t.onDragCancel).toHaveBeenCalledTimes(1);
+      expect(t.onDrop).not.toHaveBeenCalled();
+      expect(result.current.activeDrag).toBeNull();
+      expect(result.current.isDragging).toBe(false);
+    },
+  );
+
+  it('does nothing when no drag is active or the app becomes active', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+
+    await emit('background');
+    expect(t.onDragCancel).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await emit('active');
+
+    expect(t.onDragCancel).not.toHaveBeenCalled();
+    expect(result.current.isDragging).toBe(true);
+  });
+
+  it('removes the AppState listener on unmount', async () => {
+    const t = setup();
+    const { unmount } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    expect(handlers.length).toBeGreaterThan(0);
+
+    await unmount();
+
+    expect(remove).toHaveBeenCalled();
   });
 });

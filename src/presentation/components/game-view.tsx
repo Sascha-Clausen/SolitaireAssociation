@@ -47,6 +47,8 @@ export type GameViewProps = {
   readonly onCardDrop?: (destination: Destination | null) => Promise<DropResult>;
   readonly onCardDragCancel?: () => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
+  readonly dragResetKey?: string;
+  readonly dragBlocked?: boolean;
 };
 
 /**
@@ -58,15 +60,25 @@ export function GameView({
   onCardDrop,
   onCardDragCancel,
   dragMeasure,
+  dragResetKey,
+  dragBlocked = false,
   ...boardProps
 }: GameViewProps) {
   if (!onCardDragStart || !onCardDrop) return <GameBoard {...boardProps} />;
+  const blocked =
+    dragBlocked ||
+    !!boardProps.menuVisible ||
+    !!boardProps.rulesVisible ||
+    boardProps.viewModel.isLevelCompleted ||
+    boardProps.viewModel.isOutOfMoves;
   return (
     <DragProvider
       onDragStart={onCardDragStart}
       onDrop={onCardDrop}
       onDragCancel={onCardDragCancel}
       measure={dragMeasure}
+      blocked={blocked}
+      resetKey={dragResetKey}
     >
       <GameBoard {...boardProps} withDragLayer />
     </DragProvider>

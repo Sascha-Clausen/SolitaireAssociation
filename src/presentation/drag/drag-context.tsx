@@ -3,6 +3,7 @@ import {
   createRef,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { DropResult } from '@/presentation/hooks/use-game';
@@ -116,6 +117,8 @@ type Props = {
   readonly onDrop: (destination: Destination | null) => Promise<DropResult>;
   readonly onDragCancel?: () => void;
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
+  readonly blocked?: boolean;
+  readonly resetKey?: string;
 };
 
 export function DragProvider({
@@ -124,6 +127,8 @@ export function DragProvider({
   onDrop,
   onDragCancel,
   measure = defaultMeasure,
+  blocked = false,
+  resetKey,
 }: Props) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [landedIds, setLandedIds] = useState<readonly CardId[]>([]);
@@ -169,7 +174,7 @@ export function DragProvider({
 
   const startDrag = useCallback(
     (input: StartDragInput): boolean => {
-      if (activeRef.current) return false;
+      if (blocked || activeRef.current) return false;
       const carriedIds = onDragStart(input.cards[0].id);
       if (!carriedIds) return false;
       translationX.set(0);
@@ -194,7 +199,7 @@ export function DragProvider({
       });
       return true;
     },
-    [onDragStart, takeSnapshot, translationX, translationY, update],
+    [blocked, onDragStart, takeSnapshot, translationX, translationY, update],
   );
 
   const finishDrag = useCallback(
@@ -203,12 +208,14 @@ export function DragProvider({
       const pending = snapshotRef.current;
       if (!drag || !pending) return 'cancelled';
       const { source, zones } = await pending;
-      const point = source
-        ? {
-            x: source.x + source.width / 2 + translation.x,
-            y: source.y + source.height / 2 + translation.y,
-          }
-        : translation;
+      if (!source) {
+        update({ ...drag, origin: source, phase: 'returning' });
+        return 'cancelled';
+      }
+      const point = {
+        x: source.x + source.width / 2 + translation.x,
+        y: source.y + source.height / 2 + translation.y,
+      };
       const result = await onDrop(findDropTarget(point, zones));
       if (result === 'moved') {
         setLandedIds(drag.carriedIds);
@@ -227,6 +234,20 @@ export function DragProvider({
     onDragCancel?.();
     update(null);
   }, [onDragCancel, update]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (status) => {
+      if (status !== 'active' && activeRef.current) cancelDrag();
+    });
+    return () => sub.remove();
+  }, [cancelDrag]);
+
+  const mountedKey = useRef(resetKey);
+  useEffect(() => {
+    const keyChanged = mountedKey.current !== resetKey;
+    mountedKey.current = resetKey;
+    if ((blocked || keyChanged) && activeRef.current) cancelDrag();
+  }, [blocked, resetKey, cancelDrag]);
 
   const isCarried = useCallback(
     (id: CardId) => activeDrag?.carriedIds.includes(id) ?? false,
