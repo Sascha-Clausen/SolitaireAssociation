@@ -1,0 +1,35 @@
+---
+name: tdd
+description: Run one or more red-green-refactor cycles with the tdd-red, tdd-green and tdd-refactor subagents. Use when implementing a behavior or a TDD work package, or when the user types /tdd.
+---
+
+# Red-green-refactor with subagents
+
+You orchestrate; the subagents write. Never write the test or the implementation yourself during a cycle.
+
+## Before the first cycle
+
+1. Split the request into behaviors, one per cycle, in an order where each builds on the last. A work package's test bullets usually map to one cycle each.
+2. Check that each behavior is stated in `docs/`. If it is new or changed, update the doc first (AGENTS.md workflow) and tell the user.
+3. Pick the layer for each behavior: domain, application, infrastructure or presentation.
+
+## Each cycle
+
+1. `node scripts/tdd-gate.mjs start --layer <layer> --behavior "<one line>"`. A red baseline stops the cycle: report it.
+2. Delegate to `tdd-red` with: the behavior, the doc reference, the layer, a suggested test file, and constraints. Then run `node scripts/tdd-gate.mjs status --expect red`.
+   - "already green": drop the cycle and tell the user; do not keep the test.
+   - Gate failure: resume the same agent once with the output.
+3. Delegate to `tdd-green` with the whole RED REPORT. Then `status --expect green`.
+   - "blocked": go back to Red with the reason, or ask the user for a dependency or config change.
+4. Delegate to `tdd-refactor` with the changed files (from `status`) and the GREEN REPORT's shortcuts. Then `status --expect refactor`.
+5. Summarise the cycle for the user in two lines: behavior, files changed. Commit only if the user asked for per-cycle commits.
+
+Two failed attempts at one phase: stop and ask the user, with the last gate output.
+
+## Refactor-only work
+
+`start`, then `tdd-refactor`, then `status --expect refactor`. No red or green step.
+
+## After the last cycle
+
+Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:coverage` once.
