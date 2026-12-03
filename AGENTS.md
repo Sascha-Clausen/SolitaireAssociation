@@ -89,6 +89,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/presentation/` — screens, components, hooks, selectors, theme, strings.
 - `src/app/` — Expo Router route files **only**. Screens are thin wrappers around `src/presentation/screens/`.
 - `tests/` — `unit/`, `integration/`, `components/`, plus `fixtures/`, `fakes/`, and `setup.ts`.
+- `node_modules/` — Here are the expo go modules stored. Ignore folder and do **not** read these files.
 
 Key decisions:
 

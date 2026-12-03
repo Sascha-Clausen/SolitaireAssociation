@@ -123,6 +123,13 @@ function columnOfCard(state: GameState, cardId: CardId): number | null {
   return index === -1 ? null : index;
 }
 
+/** Card moves get the move cue. Draws, recycles and grants are not card moves. */
+function isCardMove(action: GameAction): boolean {
+  return (
+    action.type !== 'DRAW_CARD' && action.type !== 'RECYCLE_WASTE' && action.type !== 'GRANT_MOVES'
+  );
+}
+
 /**
  * Loads one level through `GameSession` and projects it into a view model.
  *
@@ -278,7 +285,10 @@ export function useGame(levelId: string): UseGameResult {
    * flight, and drops a result whose session was replaced by a reload or a level change.
    */
   const runOperation = useCallback(
-    async (operation: (session: GameSession) => Promise<GameSessionActionResult>) => {
+    async (
+      operation: (session: GameSession) => Promise<GameSessionActionResult>,
+      cardMove: boolean,
+    ) => {
       const session = sessionRef.current;
       if (!session || busyRef.current) {
         return;
@@ -314,6 +324,11 @@ export function useGame(levelId: string): UseGameResult {
           haptics.warning();
         }
 
+        // A valid card move is an applied action. Category completion keeps only the success cue.
+        if (cardMove && result.rejection === null && result.outcome?.kind === 'APPLIED') {
+          haptics.move();
+        }
+
         if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
           haptics.success();
         }
@@ -333,7 +348,7 @@ export function useGame(levelId: string): UseGameResult {
 
   const runAction = useCallback(
     (action: GameAction) => {
-      void runOperation((session) => session.dispatch(action));
+      void runOperation((session) => session.dispatch(action), isCardMove(action));
     },
     [runOperation],
   );
@@ -456,11 +471,11 @@ export function useGame(levelId: string): UseGameResult {
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
-    void runOperation((session) => session.grantAdditionalMoves(5));
+    void runOperation((session) => session.grantAdditionalMoves(5), false);
   }, [runOperation]);
   const restart = useCallback(() => {
     setCelebration(null);
-    return runOperation((session) => session.restart());
+    return runOperation((session) => session.restart(), false);
   }, [runOperation]);
 
   const isCurrentLevel = loaded !== null && loaded.levelId === levelId;

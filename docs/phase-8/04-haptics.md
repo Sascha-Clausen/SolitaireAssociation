@@ -4,7 +4,9 @@
 
 ## Goal
 
-Add light haptic feedback for selection, invalid moves, and category completion. Haptics must never block or break gameplay.
+Add light haptic feedback for selection, valid moves, invalid moves, and category completion. Haptics must never block or break gameplay.
+
+Cue mapping: selection → `select` (selection tick), valid move → `move` (light impact, not on category completion), invalid move → `warning`, category completion → `success`.
 
 ## Read first
 
@@ -64,7 +66,7 @@ Test files:
 
    ```ts
    jest.mock('@/presentation/haptics', () => ({
-     haptics: { select: jest.fn(), success: jest.fn(), warning: jest.fn() },
+     haptics: { select: jest.fn(), move: jest.fn(), success: jest.fn(), warning: jest.fn() },
    }));
    ```
 
@@ -146,6 +148,7 @@ import * as Haptics from 'expo-haptics';
 
 export type HapticsController = {
   readonly select: () => void;
+  readonly move: () => void;
   readonly success: () => void;
   readonly warning: () => void;
 };
@@ -160,6 +163,7 @@ function ignoreFailure(promise: Promise<void>): void {
  */
 export const haptics: HapticsController = {
   select: () => ignoreFailure(Haptics.selectionAsync()),
+  move: () => ignoreFailure(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   success: () =>
     ignoreFailure(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
   warning: () =>
@@ -189,6 +193,12 @@ if (
   result.outcome?.kind === 'INCORRECT_ASSOCIATION'
 ) {
   haptics.warning();
+}
+
+// `cardMove` is true only for card moves (tableau, waste, foundation), never for draws,
+// recycles, or grants. Applied card moves fire `move`; category completion is excluded.
+if (cardMove && result.rejection === null && result.outcome?.kind === 'APPLIED') {
+  haptics.move();
 }
 
 if (result.outcome?.kind === 'CATEGORY_COMPLETED') {

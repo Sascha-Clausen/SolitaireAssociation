@@ -13,15 +13,17 @@ import {
 import { makeServices, makeWrapper } from '../phase-7/test-services';
 
 jest.mock('@/presentation/haptics', () => ({
-  haptics: { select: jest.fn(), success: jest.fn(), warning: jest.fn() },
+  haptics: { select: jest.fn(), move: jest.fn(), success: jest.fn(), warning: jest.fn() },
 }));
 
 const select = haptics.select as jest.Mock;
+const move = haptics.move as jest.Mock;
 const success = haptics.success as jest.Mock;
 const warning = haptics.warning as jest.Mock;
 
 beforeEach(() => {
   select.mockClear();
+  move.mockClear();
   success.mockClear();
   warning.mockClear();
 });
@@ -56,6 +58,41 @@ describe('useGame haptics', () => {
 
     expect(result.current.selectedCardId).toBeNull();
     expect(select).toHaveBeenCalledTimes(1);
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('fires the move haptic once for a valid card move', async () => {
+    const { result } = await renderGame(createEngineFixture().level);
+
+    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it('does not fire the move haptic for a draw', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+
+    await act(async () => result.current.draw());
+    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('does not fire the move haptic for an invalid move', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+
+    await act(async () => result.current.draw());
+    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+    await act(async () => result.current.draw());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(move).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledTimes(1);
   });
 
   it('fires the warning haptic for an invalid move', async () => {
@@ -94,9 +131,11 @@ describe('useGame haptics', () => {
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
     await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Rose'))));
+    move.mockClear();
     await act(async () => result.current.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.state?.completedCategoryIds).toHaveLength(1));
 
     expect(success).toHaveBeenCalledTimes(1);
+    expect(move).not.toHaveBeenCalled();
   });
 });
