@@ -549,7 +549,7 @@ Tasks:
 Tasks:
 
 - [x] WP0: update docs.
-- [~] WP1: Jest setup and `GestureHandlerRootView` done; the on-device prototype is pending (see API notes below).
+- [x] WP1: Jest setup and `GestureHandlerRootView` done; on-device prototype checked by Erik and looks good (see API notes below).
 - [x] WP2: share `Destination` and `destinationAction`.
 - [x] WP3: pure drop-zone hit-testing.
 - [x] WP4: draggable selector fields and `useGame` drag API.
