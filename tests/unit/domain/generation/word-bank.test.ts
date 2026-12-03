@@ -1,5 +1,6 @@
 import {
   validateWordBank,
+  wordSlug,
   type WordBank,
   type WordBankCategory,
 } from '@/domain/generation/word-bank';
@@ -357,5 +358,19 @@ describe('validateWordBank', () => {
     });
 
     expect(result).toEqual(rejectionWith('WORD_BANK_NEVER_TOGETHER_INVALID', 'neverTogether[1]'));
+  });
+});
+
+describe('wordSlug', () => {
+  it('lower-cases a one-word text', () => {
+    expect(wordSlug('Apple')).toBe('apple');
+  });
+
+  it('joins two words with a hyphen', () => {
+    expect(wordSlug('Ice Cream')).toBe('ice-cream');
+  });
+
+  it('keeps an existing hyphen', () => {
+    expect(wordSlug('Yo-Yo')).toBe('yo-yo');
   });
 });

@@ -1,0 +1,177 @@
+import fc from 'fast-check';
+import { createRandom } from '@/domain/generation/random';
+import { selectWords, type SelectWordsOptions } from '@/domain/generation/select-words';
+import type { WordBank, WordBankCategory } from '@/domain/generation/word-bank';
+
+function category(id: string, name: string, words: readonly string[]): WordBankCategory {
+  return { id, name, words };
+}
+
+const CATEGORIES: readonly WordBankCategory[] = [
+  category('fruits', 'Fruits', ['Apple', 'Banana', 'Mango', 'Pear', 'Kiwi', 'Grape']),
+  category('animals', 'Animals', ['Dog', 'Cat', 'Horse', 'Sheep', 'Goat', 'Rabbit']),
+  category('tools', 'Tools', ['Hammer', 'Saw', 'Drill', 'Wrench', 'Chisel', 'Pliers']),
+  category('vehicles', 'Vehicles', ['Car', 'Bus', 'Train', 'Truck', 'Bicycle', 'Tram']),
+  category('instruments', 'Instruments', ['Piano', 'Violin', 'Flute', 'Drum', 'Harp', 'Tuba']),
+  category('desserts', 'Desserts', ['Ice Cream', 'Pie', 'Cake', 'Tart', 'Fudge', 'Mousse']),
+  category('colors', 'Colors', ['Red', 'Blue', 'Green', 'Purple', 'Yellow', 'White']),
+];
+
+const BANK: WordBank = { version: 1, categories: CATEGORIES, neverTogether: [] };
+
+const OPTIONS: SelectWordsOptions = { count: 4, wordsPerCategory: 4, avoid: [] };
+
+const seeds = fc.integer({ min: 0, max: 2 ** 32 - 1 });
+
+function pickedIds(seed: number, bank: WordBank = BANK, options = OPTIONS): string[] {
+  const selection = selectWords(bank, options, createRandom(seed));
+  if (selection === null) {
+    throw new Error('Expected a selection.');
+  }
+
+  return selection.categories.map((picked) => picked.id);
+}
+
+describe('selectWords', () => {
+  it('picks the requested number of distinct categories, each needing every word picked', () => {
+    fc.assert(
+      fc.property(seeds, (seed) => {
+        const selection = selectWords(BANK, OPTIONS, createRandom(seed));
+
+        expect(selection?.categories).toHaveLength(4);
+        expect(new Set(selection?.categories.map((picked) => picked.id)).size).toBe(4);
+        for (const picked of selection?.categories ?? []) {
+          const source = CATEGORIES.find((candidate) => candidate.id === picked.id);
+          expect(picked).toEqual({ id: picked.id, name: source?.name, requiredCount: 4 });
+        }
+      }),
+    );
+  });
+
+  it('picks distinct words of each chosen category from the bank', () => {
+    fc.assert(
+      fc.property(seeds, (seed) => {
+        const selection = selectWords(BANK, OPTIONS, createRandom(seed));
+
+        for (const picked of selection?.categories ?? []) {
+          const words = (selection?.cards ?? [])
+            .filter((card) => card.type === 'word' && card.categoryId === picked.id)
+            .map((card) => (card.type === 'word' ? card.text : ''));
+          const source = CATEGORIES.find((candidate) => candidate.id === picked.id);
+
+          expect(words).toHaveLength(4);
+          expect(new Set(words).size).toBe(4);
+          for (const word of words) {
+            expect(source?.words).toContain(word);
+          }
+        }
+      }),
+    );
+  });
+
+  it('builds one face-up category card and word cards with the section 6 IDs', () => {
+    const selection = selectWords(
+      { version: 1, categories: [CATEGORIES[5]], neverTogether: [] },
+      { count: 1, wordsPerCategory: 6, avoid: [] },
+      createRandom(1),
+    );
+
+    expect(selection?.cards).toEqual(
+      expect.arrayContaining([
+        {
+          id: 'category-desserts',
+          type: 'category',
+          categoryId: 'desserts',
+          name: 'Desserts',
+          faceUp: true,
+        },
+        {
+          id: 'word-desserts-ice-cream',
+          type: 'word',
+          categoryId: 'desserts',
+          text: 'Ice Cream',
+          faceUp: true,
+        },
+      ]),
+    );
+    expect(selection?.cards).toHaveLength(7);
+  });
+
+  it('gives the same selection for the same seed', () => {
+    fc.assert(
+      fc.property(seeds, (seed) => {
+        expect(selectWords(BANK, OPTIONS, createRandom(seed))).toEqual(
+          selectWords(BANK, OPTIONS, createRandom(seed)),
+        );
+      }),
+    );
+  });
+
+  it('never picks two categories marked never together', () => {
+    const bank: WordBank = {
+      ...BANK,
+      neverTogether: [
+        ['fruits', 'desserts'],
+        ['colors', 'fruits'],
+        ['tools', 'vehicles'],
+      ],
+    };
+
+    fc.assert(
+      fc.property(seeds, (seed) => {
+        const ids = pickedIds(seed, bank);
+
+        for (const [first, second] of bank.neverTogether) {
+          expect(ids.includes(first) && ids.includes(second)).toBe(false);
+        }
+      }),
+    );
+  });
+
+  it('skips the avoided categories when enough others remain', () => {
+    const avoid = ['fruits', 'animals', 'tools'];
+
+    fc.assert(
+      fc.property(seeds, (seed) => {
+        const ids = pickedIds(seed, BANK, { ...OPTIONS, avoid });
+
+        expect(ids.filter((id) => avoid.includes(id))).toEqual([]);
+      }),
+    );
+  });
+
+  it('ignores the avoided categories when too few others remain', () => {
+    const avoid = ['fruits', 'animals', 'tools', 'vehicles'];
+
+    expect(pickedIds(7, BANK, { ...OPTIONS, avoid })).toHaveLength(4);
+  });
+
+  it('ignores the avoided categories when the others cannot be picked together', () => {
+    const bank: WordBank = {
+      ...BANK,
+      neverTogether: [
+        ['instruments', 'desserts'],
+        ['instruments', 'colors'],
+        ['desserts', 'colors'],
+      ],
+    };
+
+    expect(
+      pickedIds(3, bank, {
+        ...OPTIONS,
+        count: 2,
+        avoid: ['fruits', 'animals', 'tools', 'vehicles'],
+      }),
+    ).toHaveLength(2);
+  });
+
+  it('returns null when no compatible set can be picked', () => {
+    const bank: WordBank = {
+      version: 1,
+      categories: CATEGORIES.slice(0, 2),
+      neverTogether: [['fruits', 'animals']],
+    };
+
+    expect(selectWords(bank, { ...OPTIONS, count: 2 }, createRandom(1))).toBeNull();
+  });
+});

@@ -18,7 +18,7 @@ No new dependency and no development build are needed. Everything runs in Expo G
 | Determinism | A small seeded random number generator in the domain. The same `(seed, difficulty, wordBank, generatorVersion)` always gives the same level. The domain never calls `Math.random`. |
 | Seed | A random 32-bit integer from `Math.random`, drawn in the application layer through an injected `SeedSource`. Stored in the save, not shown to the player. |
 | Proof of solvability | The generator builds each level from a winning sequence (reverse construction, below). The level is accepted only if replaying that sequence through `initializeGameState`, `validateGameAction` and `gameReducer` reaches `LEVEL_COMPLETED` with `movesUsed <= moves`. |
-| Failed attempts | Up to **50 seeds** per request. If all 50 fail, the screen shows the existing "level could not be loaded" error. |
+| Failed attempts | Each seed gets up to **5 construction attempts** (`ATTEMPTS_PER_SEED`), which continue the seed's random sequence, so a seed still always gives the same level. A seed fails only if all 5 attempts miss a band. Up to **50 seeds** per request. If all 50 fail, the screen shows the existing "level could not be loaded" error. |
 | Move budget | `moves = ceil(solutionLength × (1 + slack))`. |
 | Solution quality | The generator adds no pointless moves. A test checks every solution stays within the difficulty's `maxExtraMoves` of the lower bound (see "Move budget"). No solver. |
 | Difficulty | Three levels, player-chosen. Six knobs, all in one config object (`difficulty-config.ts`) so they can be tuned after playtesting. |
@@ -67,12 +67,12 @@ Easy, Medium and Hard are roughly the size of levels 001, 002 and 003, with much
 
 ## How generation works
 
-`generateLevel(seed, difficulty, wordBank): GenerationResult` is pure. On success it returns `{ level: LevelDefinition, solution: readonly GameAction[] }`; on failure it returns a reason (for tests and logging).
+`generateLevel(seed, difficulty, wordBank, options?): GenerationResult` is pure. On success it returns `{ ok: true, level: LevelDefinition, solution: readonly GameAction[] }`; on failure it returns `{ ok: false, reason }` (for tests and logging), and for `KNOBS_OUT_OF_BAND` also the `knobs` that missed their band. `options.avoid` is the `avoid` set below; `options.config` replaces the difficulty's config, for tuning and tests. The seed is read as an unsigned 32-bit integer (`seed >>> 0`), and that value goes into the ID.
 
 ### 1. Pick the words
 
 1. Start from every bank category. Remove the previous level's categories (the `avoid` set). If fewer than the difficulty needs remain, ignore `avoid`.
-2. Pick categories one at a time with the seeded random number generator, skipping any that are marked "never together" with one already picked.
+2. Pick categories one at a time with the seeded random number generator, skipping any that are marked "never together" with one already picked. If this leaves too few categories, `avoid` is ignored and the picking runs again over the whole bank. If that also leaves too few, the seed fails with `NO_COMPATIBLE_CATEGORIES`.
 3. Pick 4 words from each chosen category.
 4. Build the cards using the ID conventions in `docs/level-format.md` §6: `category-<categoryId>` and `word-<categoryId>-<slug>`.
 
@@ -94,6 +94,16 @@ Rules that apply to every step that puts a card on a column:
 
 - **Face-down cards.** When a card lands on a column whose top is face-up and every card below that top is face-down, the generator may turn the old top face-down. Forward, removing the card then exposes it and flips it, at no cost (`docs/game-rules.md` §5.5). Otherwise the old top stays face-up. This keeps invariant 11 (face-down below face-up) and keeps each column under the difficulty's face-down limit.
 - **Slots.** At most 3 slots are occupied at any time. The slot index used in the inverse step becomes the forward action's `slotIndex`.
+- **Completion order.** Un-complete always undoes the most recently completed category, so the solved end state fixes the forward completion order (the order of the picked categories).
+
+How the generator steers (`src/domain/generation/generate-level.ts`):
+
+- **Draw pile size.** It picks the size from the band first. Each card leaving the foundation goes to the waste with probability `wasteLeft / placementsLeft`, so exactly that many cards reach the waste, and every one ends in the draw pile.
+- **Recycles.** It picks the number of recycles from the band (Hard: 1 or 2), and splits the waste placements into that many plus one non-empty groups. Between two groups it un-draws the whole waste and un-recycles. So every pass of the draw pile holds a card the solution uses.
+- **Columns.** Empty columns are filled before the tableau runs out of cards, so every column of a generated level starts with at least one card.
+- **Mixing.** Each card for the tableau lands on a top of the same or another category, whichever brings the mixing closer to its target. The card and the column are chosen together, among the cards that can leave the foundation now.
+- **Extra moves.** An un-move has a purpose in the forward solution: un-move stack only onto a column whose top it turns face-down (the forward move reveals that card), and un-move waste only right after a card went to the waste (the forward move uncovers the waste card the next action uses). Neither empties a column, and each must keep the mixing at least as close to its target. They stop at `maxExtraMoves`.
+- **Steering chances.** How often a step is an extra move, a draw, or turns an old top face-down are in the config's `steering` field. They are tuning values, not measured knobs.
 
 The construction ends when every card is in the tableau or the draw pile, the waste is empty and the foundation is empty. The waste is emptied with un-draws. The difficulty knobs steer the random choices: how often cards go to the waste rather than a column, how often an old top is turned face-down, which column a card lands on (same or different category), and when to un-recycle.
 
@@ -107,7 +117,8 @@ The construction ends when every card is in the tableau or the draw pile, the wa
 
 1. `validateLevelDefinition(level)` must pass.
 2. `replaySolution(level, solution)` runs the solution from `initializeGameState(level)`. Every action must validate, and the final status must be `LEVEL_COMPLETED` with `movesUsed <= level.moves`.
-3. If any check fails, the application use case tries the next seed, up to 50.
+3. If a band check fails, `generateLevel` makes another construction attempt from the same random sequence, up to `ATTEMPTS_PER_SEED` (5). Steps 1 and 2 pass by construction; they guard against a generator bug.
+4. If the seed fails, the application use case tries the next seed, up to 50.
 
 ## Move budget
 
@@ -119,7 +130,9 @@ lowerBound = categories × 5      (1 activation + 4 assignments each)
            + recycles in the solution
 ```
 
-Every forward action beyond that is a tableau move or a waste-to-tableau move. The generator never adds a step that has no purpose. Each difficulty has a `maxExtraMoves` (a starting value, tuned with the rest of the config). Every level must have `solutionLength - lowerBound <= maxExtraMoves`. This keeps the witness close to the shortest solution, so Hard's slack stays tight in practice.
+Every forward action beyond that is a tableau move or a waste-to-tableau move. The generator never adds a step that has no purpose. Each difficulty has a `maxExtraMoves` (starting values: Easy 2, Medium 3, Hard 4, tuned with the rest of the config). Every level must have `solutionLength - lowerBound <= maxExtraMoves`. This keeps the witness close to the shortest solution, so Hard's slack stays tight in practice.
+
+For category counts other than 4 words, the general form of the first term is `Σ (1 + requiredCount)`. `replaySolution` rejects a solution that contains `GRANT_MOVES`, so the engine's own move check keeps `movesUsed <= moves`.
 
 ## Word bank
 
@@ -205,7 +218,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 ### WP3: Generator (TDD)
 
 - `src/domain/generation/difficulty-config.ts`: the knob table, `slack` and `maxExtraMoves` per difficulty, and `GENERATOR_VERSION`.
-- `src/domain/generation/select-words.ts`: category and word selection with `avoid` and `neverTogether`.
+- `src/domain/generation/select-words.ts`: category and word selection with `avoid` and `neverTogether`. Card IDs use `wordSlug` from `word-bank.ts`, the same slug helper as the word bank validator.
 - `src/domain/generation/reverse-construction.ts`: the inverse steps, one TDD cycle per step, each tested against its forward counterpart (apply the inverse, then the forward action through `validateGameAction` and `gameReducer`, and get the original state back).
 - `src/domain/generation/generate-level.ts`: assembly, budget, knob measurement.
 - `src/domain/generation/replay-solution.ts`: the replay check.

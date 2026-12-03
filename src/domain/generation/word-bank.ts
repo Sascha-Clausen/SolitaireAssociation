@@ -33,6 +33,25 @@ const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** ASCII letters, one or two words joined by a single space or hyphen. */
 const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
 
+/**
+ * A word's slug, as used in its card ID `word-<categoryId>-<slug>`: the text in lower case with
+ * the space replaced by a hyphen (`Ice Cream` → `ice-cream`).
+ */
+export function wordSlug(text: string): string {
+  return text.toLowerCase().replace(' ', '-');
+}
+
+/** True when the pair of category IDs is marked never together, in either order. */
+export function isNeverTogether(
+  neverTogether: WordBank['neverTogether'],
+  a: string,
+  b: string,
+): boolean {
+  return neverTogether.some(
+    ([first, second]) => (first === a && second === b) || (first === b && second === a),
+  );
+}
+
 export function validateWordBank(raw: unknown): WordBankValidationResult {
   if (!isRecord(raw)) {
     return rejected([
@@ -237,7 +256,7 @@ function findDuplicateWords(categories: readonly WordBankCategory[]): Validation
     category.words.forEach((word, wordIndex) => {
       const path = `categories[${categoryIndex}].words[${wordIndex}]`;
       const text = word.toLowerCase();
-      const slug = text.replace(' ', '-');
+      const slug = wordSlug(word);
 
       if (texts.has(text)) {
         issues.push(
@@ -292,10 +311,7 @@ function findInvalidNeverTogether({ categories, neverTogether }: WordBank): Vali
 
 /** `neverTogether` still allows `MIN_CATEGORIES` categories to be picked together. */
 function findNoCompatibleSet({ categories, neverTogether }: WordBank): ValidationIssue[] {
-  const conflicts = (a: string, b: string) =>
-    neverTogether.some(
-      ([first, second]) => (first === a && second === b) || (first === b && second === a),
-    );
+  const conflicts = (a: string, b: string) => isNeverTogether(neverTogether, a, b);
 
   // Backtracking: either pick the first candidate and drop those it conflicts with, or skip it.
   const canPick = (count: number, candidates: readonly string[]): boolean => {

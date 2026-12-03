@@ -379,15 +379,17 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | Recycles in the solution | 0 | 0–1 | ≥ 1 |
 | Category mixing (adjacent tableau pairs of different categories) | ~30% | ~55% | ~80% |
 | Slack over the solution length | +60% | +35% | +15% |
+| Max extra moves over the lower bound (`maxExtraMoves`) | 2 | 3 | 4 |
 
-The values live in one config object in `src/domain/generation/` and are tuned after playtesting. Change this table when the config changes.
+The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The config also holds the generator's steering chances, which are not measured on the level (see `docs/level-generation-plan.md`).
 
 ### 11.3 Solvability
 
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
 - The solution stays within the difficulty's `maxExtraMoves` of the lower bound `categories × 5 + draws + recycles`.
-- Up to 50 seeds are tried per request. If none is accepted, the app shows the "level could not be loaded" error.
+- Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. If none is accepted, the app shows the "level could not be loaded" error.
+- Every tableau column of a generated level starts with at least one card.
 
 ### 11.4 Rules
 
