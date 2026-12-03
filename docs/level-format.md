@@ -1,11 +1,16 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Version:** 1.0
-**Last updated:** 2026-11-29
-**Location:** `src/infrastructure/data/levels/*.json`
+**Version:** 1.1
+**Last updated:** 2026-12-03
+**Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
 
-Levels are data, not code. They are loaded by `JsonLevelRepository`, validated by the domain-level validator, and must never be hardcoded into UI components.
+Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
+
+- **Shipped levels** (`level-001` to `level-003`): hand-written JSON, loaded by `JsonLevelRepository`. From Phase 10 they are **dormant**: kept, wired and tested, but not shown in the app. See section 8.
+- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12, and `docs/level-generation-plan.md`.
+
+Levels must never be hardcoded into UI components.
 
 ---
 
@@ -16,6 +21,7 @@ Levels are data, not code. They are loaded by `JsonLevelRepository`, validated b
 - Runtime validation with clear, testable error messages.
 - A schema that supports future category counts, foundation capacities, column counts, and required word counts.
 - Deterministic gameplay: a level definition plus a sequence of actions always produces the same result.
+- Deterministic generation: the same seed, difficulty, word bank and generator version always produce the same generated level.
 
 ---
 
@@ -163,7 +169,7 @@ Why this example is valid:
 
 | Field | Type | Rules |
 |---|---|---|
-| `id` | string | Non-empty, unique among shipped levels. Use zero-padded IDs such as `level-001` so lexicographic order matches play order. |
+| `id` | string | Non-empty, unique among shipped levels. Use zero-padded IDs such as `level-001` so lexicographic order matches play order. Generated levels use `gen-<difficulty>-<seed>` (section 11). |
 | `name` | string | Non-empty display name. |
 | `moves` | integer | Greater than zero. Initial move budget. |
 | `foundationSlots` | integer | Greater than zero. Number of foundation slots. Shipped levels use 3. |
@@ -243,7 +249,9 @@ The level loader must reject a level that violates any of these rules. Validatio
 - `foundationSlots` is at least 1.
 - The number of categories may be less than, equal to, or greater than `foundationSlots`.
 - `moves` is at least 1.
-- The level must be solvable within its move budget. Solvability is proven by a scripted solution test, not by a static rule.
+- The level must be solvable within its move budget. Solvability is proven by replaying a solution, not by a static rule:
+  - Shipped levels: a scripted solution test.
+  - Generated levels: the generator's own solution, replayed through the engine before the level is accepted (section 11.3).
 
 ### 5.6 Repository validation
 
@@ -271,6 +279,8 @@ Card IDs and category IDs are strings at runtime. The domain uses branded types 
 
 ## 7. Authoring workflow
 
+This workflow is for shipped levels. Generated levels are not authored by hand; see section 11.
+
 1. Choose 3–5 categories. Use four unambiguous words per category for shipped levels.
 2. Assign category IDs and card IDs using the conventions above.
 3. Create the category card and word cards.
@@ -283,11 +293,13 @@ Card IDs and category IDs are strings at runtime. The domain uses branded types 
 7. Run the shipped-level validation test.
 8. Write a scripted solution test that plays the level to `LEVEL_COMPLETED` within the move budget.
 9. Playtest on the iPhone. Adjust the distribution and move budget if needed.
-10. Keep the level deterministic. Do not introduce randomness into level definitions.
+10. Keep the level deterministic. Do not introduce randomness into shipped level definitions. (Generated levels use a seeded random number generator, so they are deterministic too; see section 11.)
 
 ---
 
 ## 8. Shipped level lineup
+
+**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests. The phase-7 and phase-9 component tests use level 1.
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -316,6 +328,8 @@ Do not edit a level file to repair a save. If a saved game does not validate aga
 
 Save files are separate from level files and use their own versioned envelope. See `docs/game-rules.md` and `docs/implementation-plan.md`.
 
+From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata (seed, difficulty, generator version) for a generated level. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. Version-1 saves are discarded. See `docs/level-generation-plan.md`.
+
 ---
 
 ## 10. Examples of invalid levels
@@ -335,3 +349,103 @@ Save files are separate from level files and use their own versioned envelope. S
 | A category card's `name` differs from the category name | Category card names must match their category. |
 | Two word cards use the same text | Ambiguous associations are not allowed in a level. |
 | A face-down card sits above a face-up card in a column | Face-down cards must be below face-up cards. |
+
+---
+
+## 11. Generated levels (Phase 10)
+
+A generated level is a normal `LevelDefinition`. It must pass every rule in section 5, plus the rules below. The algorithm is in `docs/level-generation-plan.md`.
+
+### 11.1 Fields
+
+| Field | Generated value |
+|---|---|
+| `id` | `gen-<difficulty>-<seed>`, e.g. `gen-hard-2847193`. `<difficulty>` is `easy`, `medium` or `hard`; `<seed>` is a non-negative 32-bit integer in decimal. The ID alone is enough to rebuild the level with the same generator version. |
+| `name` | `Easy`, `Medium` or `Hard`. |
+| `moves` | `ceil(solutionLength × (1 + slack))` for the difficulty. |
+| `foundationSlots` | 3. |
+| `categories` | Chosen from the word bank; `requiredCount` is 4. |
+| `cards` | IDs follow section 6: `category-<categoryId>` and `word-<categoryId>-<slug>`. |
+| `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. |
+
+### 11.2 Difficulty
+
+| Knob | Easy | Medium | Hard |
+|---|---|---|---|
+| Categories | 3 | 4 | 5 |
+| Tableau columns | 5 | 6 | 7 |
+| Max face-down cards per column | 1 | 2 | 3 |
+| Draw pile size | 4–6 | 7–9 | 10–12 |
+| Recycles in the solution | 0 | 0–1 | ≥ 1 |
+| Category mixing (adjacent tableau pairs of different categories) | ~30% | ~55% | ~80% |
+| Slack over the solution length | +60% | +35% | +15% |
+
+The values live in one config object in `src/domain/generation/` and are tuned after playtesting. Change this table when the config changes.
+
+### 11.3 Solvability
+
+- The generator returns a solution with every level.
+- A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
+- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `categories × 5 + draws + recycles`.
+- Up to 50 seeds are tried per request. If none is accepted, the app shows the "level could not be loaded" error.
+
+### 11.4 Rules
+
+- Generated levels are never written to `src/infrastructure/data/levels/`. They exist in memory and in the save envelope only.
+- The same seed, difficulty, word bank and generator version always give the same level. The domain never calls `Math.random`; the seed comes from the application layer.
+- A generated level never combines two categories marked `neverTogether` in the word bank.
+
+---
+
+## 12. Word bank (Phase 10)
+
+**Location:** `src/infrastructure/data/word-bank.json`, loaded by `JsonWordBankRepository` and validated on load.
+
+### 12.1 Schema
+
+```ts
+type WordBankCategory = {
+  id: string;        // kebab-case, becomes the CategoryId
+  name: string;      // plural noun, title case
+  words: string[];   // at least 6; aim for 8
+};
+
+type WordBank = {
+  version: number;
+  categories: WordBankCategory[];
+  neverTogether: [string, string][];  // pairs of category IDs
+};
+```
+
+### 12.2 Example
+
+```json
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "fruits",
+      "name": "Fruits",
+      "words": ["Apple", "Banana", "Cherry", "Mango", "Pear", "Plum", "Kiwi", "Grape"]
+    },
+    {
+      "id": "colors",
+      "name": "Colors",
+      "words": ["Red", "Blue", "Green", "Purple", "Yellow", "White", "Black", "Pink"]
+    }
+  ],
+  "neverTogether": [["fruits", "colors"]]
+}
+```
+
+`Orange` and `Lime` are left out of both categories: each is both a fruit and a color. The pair is still marked `neverTogether` because `Cherry` and `Plum` are also color names.
+
+### 12.3 Validation
+
+- `categories` has at least as many entries as the hardest difficulty needs (5), and the bank aims for about 30.
+- Category IDs are unique, non-empty and kebab-case. Category names are unique and non-empty.
+- Every category has at least 6 words. Each word is non-empty plain English, one or two words.
+- Word text is unique **across the whole bank**, ignoring case. A word slug (`word-<categoryId>-<slug>`) is unique within its category.
+- Every `neverTogether` entry names two different existing categories.
+- After applying `neverTogether`, the bank still allows at least 5 categories to be picked together.
+- Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.

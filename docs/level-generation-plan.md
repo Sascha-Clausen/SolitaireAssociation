@@ -1,0 +1,270 @@
+# Phase 10 — Level generation implementation plan
+
+**Status:** Proposed. Not started. Comes after Phase 9 (drag-and-drop).
+
+**Goal:** Replace the fixed level list with **quick play**. The player picks Easy, Medium or Hard and gets a new level, built on the device. Every level comes with a proof: a full list of moves that the real engine replays to `LEVEL_COMPLETED` within the level's move budget.
+
+The game rules do not change. A generated level is an ordinary `LevelDefinition`: it passes `validateLevelDefinition`, is played by the same `GameSession`, and uses the same moves, costs, statuses and invariants.
+
+No new dependency and no development build are needed. Everything runs in Expo Go.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| How players get levels | Quick play only. The home screen is a difficulty picker. Each "New level" generates a new level at the chosen difficulty. |
+| Shipped levels 001–003 | Removed from the screens, kept in `src/infrastructure/data/levels/`. They are **dormant**: see "Dormant parts". |
+| Where generation runs | On the device, at runtime, in a pure domain module `src/domain/generation/`. |
+| Determinism | A small seeded random number generator in the domain. The same `(seed, difficulty, wordBank, generatorVersion)` always gives the same level. The domain never calls `Math.random`. |
+| Seed | A random 32-bit integer from `Math.random`, drawn in the application layer through an injected `SeedSource`. Stored in the save, not shown to the player. |
+| Proof of solvability | The generator builds each level from a winning sequence (reverse construction, below). The level is accepted only if replaying that sequence through `initializeGameState`, `validateGameAction` and `gameReducer` reaches `LEVEL_COMPLETED` with `movesUsed <= moves`. |
+| Failed attempts | Up to **50 seeds** per request. If all 50 fail, the screen shows the existing "level could not be loaded" error. |
+| Move budget | `moves = ceil(solutionLength × (1 + slack))`. |
+| Solution quality | The generator adds no pointless moves. A test checks every solution stays within the difficulty's `maxExtraMoves` of the lower bound (see "Move budget"). No solver. |
+| Difficulty | Three levels, player-chosen. Six knobs, all in one config object (`difficulty-config.ts`) so they can be tuned after playtesting. |
+| Tricky words | Not used. Words stay unambiguous; meaning-based difficulty is out of scope. |
+| Words | A bundled word bank (`src/infrastructure/data/word-bank.json`), about 30 categories × 8 words, loaded through a new `WordBankRepository` port. Claude drafts it; the user reviews it before it is merged. |
+| Repeats | A new level avoids the categories of the previous level when the bank has enough left over. "Previous" is read from the save. There is no separate history store. |
+| Level ID and name | ID `gen-<difficulty>-<seed>` (e.g. `gen-hard-2847193`). Name is the difficulty: *Easy*, *Medium* or *Hard*, shown in the game header. |
+| Save | One save slot. The envelope moves to **version 2** and holds the full `LevelDefinition`, the generation metadata (seed, difficulty, generator version) and the `GameState`. Version-1 saves are discarded quietly. |
+| Progress | Completing a generated level writes no progress. There are no stats or win counters. |
+| Routes | `index.tsx` is the difficulty picker. `game/[levelId].tsx` stays; for a `gen-` ID it restores the save if the IDs match and otherwise rebuilds the level from the seed and difficulty in the ID. |
+| In-game actions | **Restart** replays the same level. **New level** (win overlay and game menu) generates a new level at the same difficulty and asks for confirmation if a game is in progress. **Get +5 moves** is unchanged. |
+
+## Dormant parts
+
+These stay in the code, stay wired, and keep their tests, but no screen uses them from Phase 10 on. They are kept for a future campaign.
+
+- `LevelRepository`, `JsonLevelRepository`, the static level index `src/infrastructure/data/levels/index.ts`, and `level-001.json` to `level-003.json`.
+- `ProgressRepository` and `AsyncStorageProgressRepository`. The progress storage key is left alone and never read.
+- `LevelSelectScreen`, `useLevelSelect` and `loadLevelSelect`.
+- All of these stay in the composition root and `ServicesProvider`. A future campaign only has to route a screen to them again.
+
+The three shipped levels keep their scripted solution tests (`tests/integration/infrastructure/shipped-levels.test.ts`). They are an independent check on the engine: generator tests use the generator's own output, so they cannot catch a bug the generator and the engine share. The phase-7 and phase-9 component tests keep using level 1.
+
+## Difficulty
+
+Every difficulty uses 3 foundation slots and 4 words per category. Seven columns is the most the iPhone layout has been checked with.
+
+| Knob | Easy | Medium | Hard |
+|---|---|---|---|
+| Categories | 3 | 4 | 5 |
+| Tableau columns | 5 | 6 | 7 |
+| Max face-down cards per column | 1 | 2 | 3 |
+| Draw pile size | 4–6 | 7–9 | 10–12 |
+| Recycles in the solution | 0 | 0–1 | ≥ 1 |
+| Category mixing | ~30% | ~55% | ~80% |
+| Slack over the solution length | +60% | +35% | +15% |
+
+Definitions, so the generator and its tests measure the same thing:
+
+- **Face-down per column:** the number of `faceUp: false` cards in one column of the initial tableau.
+- **Recycles in the solution:** the number of `RECYCLE_WASTE` actions in the witness solution. This shapes the level; it does not prove that every solution needs a recycle.
+- **Category mixing:** of all vertically adjacent pairs in the initial tableau (face-down cards included), the share whose two cards belong to different categories. A level is accepted when it is within ±15 percentage points of the target.
+- **Slack:** see "Move budget".
+
+Easy, Medium and Hard are roughly the size of levels 001, 002 and 003, with much tighter budgets than their 80, 100 and 120 moves.
+
+## How generation works
+
+`generateLevel(seed, difficulty, wordBank): GenerationResult` is pure. On success it returns `{ level: LevelDefinition, solution: readonly GameAction[] }`; on failure it returns a reason (for tests and logging).
+
+### 1. Pick the words
+
+1. Start from every bank category. Remove the previous level's categories (the `avoid` set). If fewer than the difficulty needs remain, ignore `avoid`.
+2. Pick categories one at a time with the seeded random number generator, skipping any that are marked "never together" with one already picked.
+3. Pick 4 words from each chosen category.
+4. Build the cards using the ID conventions in `docs/level-format.md` §6: `category-<categoryId>` and `word-<categoryId>-<slug>`.
+
+### 2. Reverse construction
+
+Start from the solved end state: every category complete, every card removed, the foundation, tableau, draw pile and waste pile empty. Then apply **inverse steps** until every card is back on the board. Each inverse step undoes one forward action, so the forward solution is the list of those actions in reverse order.
+
+| Inverse step | Undoes | Allowed when (so that the forward action is legal) |
+|---|---|---|
+| Un-complete + un-assign | The `ASSIGN_WORD` that completed a category | A foundation slot is free. The category card and 4 words go into the slot, and one word immediately leaves it (to a column top or the waste top). The two always happen together, so no intermediate state has 4 words in an incomplete slot. |
+| Un-assign | `ASSIGN_WORD` | The slot holds 1–3 words. The word goes to the top of any column or to the waste top. |
+| Un-activate | `ACTIVATE_CATEGORY` | The slot holds the category card and no words. The card goes to the top of any column or to the waste top. |
+| Un-move stack | `MOVE_TABLEAU_STACK` | A face-up single-category run is taken from the top of column A and put on column B. After it leaves, A is empty or its new top is face-up and the same category (the forward destination rule). |
+| Un-move waste | `MOVE_WASTE_TO_TABLEAU` | The top card of column A goes to the waste top. After it leaves, A is empty or its new top is face-up and the same category. |
+| Un-draw | `DRAW_CARD` | The waste top goes face-down on top of the draw pile. |
+| Un-recycle | `RECYCLE_WASTE` | The waste is empty and the draw pile is not. `wastePile = [...drawPile].reverse()`, all face-up; the draw pile becomes empty. |
+
+Rules that apply to every step that puts a card on a column:
+
+- **Face-down cards.** When a card lands on a column whose top is face-up and every card below that top is face-down, the generator may turn the old top face-down. Forward, removing the card then exposes it and flips it, at no cost (`docs/game-rules.md` §5.5). Otherwise the old top stays face-up. This keeps invariant 11 (face-down below face-up) and keeps each column under the difficulty's face-down limit.
+- **Slots.** At most 3 slots are occupied at any time. The slot index used in the inverse step becomes the forward action's `slotIndex`.
+
+The construction ends when every card is in the tableau or the draw pile, the waste is empty and the foundation is empty. The waste is emptied with un-draws. The difficulty knobs steer the random choices: how often cards go to the waste rather than a column, how often an old top is turned face-down, which column a card lands on (same or different category), and when to un-recycle.
+
+### 3. Set the budget and check the knobs
+
+1. `solutionLength` = the number of forward actions. `moves = ceil(solutionLength × (1 + slack))`.
+2. Measure the knobs on the result. A level outside any band in the difficulty table is rejected.
+3. Check the solution quality (below).
+
+### 4. Accept or retry
+
+1. `validateLevelDefinition(level)` must pass.
+2. `replaySolution(level, solution)` runs the solution from `initializeGameState(level)`. Every action must validate, and the final status must be `LEVEL_COMPLETED` with `movesUsed <= level.moves`.
+3. If any check fails, the application use case tries the next seed, up to 50.
+
+## Move budget
+
+The lower bound on any solution is:
+
+```text
+lowerBound = categories × 5      (1 activation + 4 assignments each)
+           + draws in the solution
+           + recycles in the solution
+```
+
+Every forward action beyond that is a tableau move or a waste-to-tableau move. The generator never adds a step that has no purpose. Each difficulty has a `maxExtraMoves` (a starting value, tuned with the rest of the config). Every level must have `solutionLength - lowerBound <= maxExtraMoves`. This keeps the witness close to the shortest solution, so Hard's slack stays tight in practice.
+
+## Word bank
+
+`src/infrastructure/data/word-bank.json`, schema in `docs/level-format.md` §12:
+
+- About 30 categories, at least 6 words each (aim for 8).
+- Word text is unique across the whole bank, ignoring case, so any mix of categories is unambiguous.
+- `neverTogether` lists pairs of categories that overlap in meaning (e.g. Fruits / Colors, Birds / Animals). The generator never puts a pair in the same level.
+- A domain validator checks all of this. The infrastructure test validates the shipped bank. An invalid bank is a test failure.
+
+## Application and persistence
+
+### Use cases and session
+
+- `SeedSource` (application type): `() => number`. The composition root passes a `Math.random`-based source; tests pass a fixed sequence.
+- `WordBankRepository` (port): `load(): Promise<WordBank>`. Implemented by `JsonWordBankRepository` with a static JSON import, validated on load.
+- `createGeneratedGame(difficulty)` use case:
+  1. Read the save to get the previous level's categories (the `avoid` set).
+  2. Up to 50 times: draw a seed, call `generateLevel`, then validate and replay.
+  3. On success, save a fresh game (version 2) and return the level ID. On failure, throw `LevelGenerationFailedError`.
+- `GameSession.load(levelId)`:
+  - `gen-` IDs: restore the save if its level ID matches and its state validates against the saved definition. Otherwise rebuild from the seed and difficulty in the ID (one attempt, no retries, the same checks). If that fails, report "level could not be loaded".
+  - Other IDs: the dormant `LevelRepository` path, unchanged.
+- `applyGameAction` writes progress on completion only for non-generated levels.
+- Restart uses the loaded definition, as it does now.
+
+### Save envelope version 2
+
+```ts
+type GameSaveV2 = {
+  level: LevelDefinition;            // the full definition, generated or shipped
+  generation: {
+    seed: number;
+    difficulty: 'easy' | 'medium' | 'hard';
+    generatorVersion: number;
+  } | null;                          // null for a dormant shipped level
+  state: GameState;
+};
+```
+
+- `GAME_SAVE_VERSION` becomes 2. `decodeSaveEnvelope` already returns `null` on a version mismatch, so a version-1 save falls back to "no save" and the player sees the picker.
+- The saved `level` is validated with `validateLevelDefinition`, and `state` with `validateGameState(state, level)`. Either failing means "no save".
+- Because the definition is stored, a game in progress still works after an update changes the generator or the word bank.
+- `GameRepository.save` takes the whole `GameSaveV2` instead of a bare `GameState`.
+
+## Screens and routes
+
+- **Difficulty picker** (`DifficultyPickerScreen`, routed from `src/app/index.tsx`):
+  - **Continue (Easy/Medium/Hard)** when a game is in progress (a valid save whose status is `PLAYING` or `OUT_OF_MOVES`).
+  - **Easy**, **Medium**, **Hard** buttons. If a game is in progress, a confirmation asks before replacing it.
+  - **How to play**, as on the current level select.
+  - While a level is being generated, the buttons are disabled and show a busy state.
+- **Game screen:** the header shows the difficulty name. The win overlay's "Next level" becomes **New level**. The game menu gains **New level**. Both ask for confirmation if the game is in progress, then generate and `router.replace` to the new ID.
+- Strings live in `src/presentation/strings.ts`. Components receive view models and callbacks; the use case decides.
+
+## Work packages
+
+Docs first, then tests, then code (AGENTS.md workflow). Each package is built with `/tdd` cycles and ends green on its suite.
+
+### WP0: Docs
+
+- [x] This plan.
+- [x] `docs/level-format.md`: scope the "no randomness" rule to shipped levels; add generated levels (§11) and the word-bank schema (§12); mark the lineup dormant.
+- [x] `docs/game-rules.md`: replace "shipped levels" wording with wording that covers generated levels.
+- [x] `docs/implementation-plan.md`: Phase 10 entry; locked decisions; dormant parts.
+- [x] `AGENTS.md`: status, routes, persistence, testing rules, test-suite table.
+- [ ] `README.md`: "How to play" and the architecture summary (WP7, when the UI changes).
+
+### WP1: Seeded random number generator (TDD)
+
+- `src/domain/generation/random.ts`: a small seeded generator (for example mulberry32) with `nextInt(min, max)`, `pick`, `shuffle` and `chance(p)`. Pure: it returns the next generator state rather than mutating hidden state, or is created per call from the seed.
+- Tests in `tests/unit/domain/generation/`: same seed gives the same sequence; different seeds differ; `nextInt` stays in range (fast-check); `shuffle` is a permutation (fast-check).
+
+### WP2: Word bank (TDD), then draft and review
+
+- `src/domain/generation/word-bank.ts`: the `WordBank` type and `validateWordBank`, returning structured issues like the level validator.
+- Tests: fewer than 6 words; duplicate word text across categories, ignoring case; duplicate category IDs or names; `neverTogether` naming a missing category; an empty bank.
+- `WordBankRepository` port, `JsonWordBankRepository`, and an in-memory fake in `tests/fakes/`.
+- Draft `src/infrastructure/data/word-bank.json` (about 30 × 8) and `tests/integration/infrastructure/word-bank.test.ts`.
+- **Stop here for the user to review the word bank before WP3.**
+
+### WP3: Generator (TDD)
+
+- `src/domain/generation/difficulty-config.ts`: the knob table, `slack` and `maxExtraMoves` per difficulty, and `GENERATOR_VERSION`.
+- `src/domain/generation/select-words.ts`: category and word selection with `avoid` and `neverTogether`.
+- `src/domain/generation/reverse-construction.ts`: the inverse steps, one TDD cycle per step, each tested against its forward counterpart (apply the inverse, then the forward action through `validateGameAction` and `gameReducer`, and get the original state back).
+- `src/domain/generation/generate-level.ts`: assembly, budget, knob measurement.
+- `src/domain/generation/replay-solution.ts`: the replay check.
+- Unit tests in `tests/unit/domain/generation/`, including a fast property test over 50 seeds per difficulty: the level validates, the replay passes, the knobs are within their bands, and the solution is within `maxExtraMoves` of the lower bound.
+
+### WP4: Generation sweep
+
+- `tests/integration/generation/generation-sweep.test.ts`: **500 seeds per difficulty**. For each, generation with up to 50 attempts succeeds, the level validates, the replay passes, the knobs are within their bands, and each level takes **under about 100 ms** to generate in Node.
+- Add `npm run test:generation` (`tests/integration/generation/`). It is also part of `npm test`.
+
+### WP5: Application (TDD)
+
+- `SeedSource`, `createGeneratedGame`, `LevelGenerationFailedError`, and the `GameSession.load` branch for `gen-` IDs.
+- `applyGameAction`: no progress write for generated levels.
+- Tests in `tests/unit/application/` with the in-memory fakes and a fixed seed sequence: success on the first seed; retry after a failing seed; failure after 50; `avoid` taken from the save; restore when IDs match; rebuild from the ID when they do not; a failed rebuild; restart replays the same level; no progress write.
+
+### WP6: Persistence (TDD)
+
+- `GAME_SAVE_VERSION = 2`, `GameSaveV2`, `GameRepository.save(save)`, and `AsyncStorageGameRepository`.
+- Tests in `tests/integration/infrastructure/`: round trip; a version-1 save reads as no save; a saved definition that fails validation reads as no save; the dormant progress key is untouched.
+- Composition root: add `wordBank` and `seedSource`; keep `levels` and `progress`.
+
+### WP7: UI (TDD)
+
+- `DifficultyPickerScreen`, `useDifficultyPicker`, and its selector. Route `src/app/index.tsx` to it.
+- Game screen: **New level** on the win overlay and in the menu, with confirmation; header name.
+- Strings and the How-to-play text.
+- Component tests in `tests/components/phase-10/`: Continue shown only with a game in progress; each difficulty starts a game; confirmation before replacing a game in progress; busy state while generating; the generation error state; New level from the win overlay and the menu; restart keeps the same level; a version-1 save lands on the picker.
+- Selector unit tests in `tests/unit/presentation/`.
+- Update `README.md`.
+
+### WP8: QA gate
+
+- Update the Phase 10 status in `docs/implementation-plan.md` (header status and §3 "Current repository state").
+- Record the device check below in the Phase 10 section.
+
+## Verification
+
+- **During development:** the narrowest suite. `npm run test:domain` for the generator, `npm run test:generation` for the sweep, `npm run test:application`, `npm run test:infrastructure`, `npm run test:presentation`. After changing `tests/fakes/` or `tests/fixtures/`: `npm run test:fast`.
+- **At the end, once:** `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage` (domain ≥ 95, application ≥ 90, infrastructure ≥ 85, presentation ≥ 80), `npx expo-doctor`, `npx expo export --platform ios`.
+- **iPhone in Expo Go:**
+  - play one level to completion at each difficulty;
+  - generation feels instant (no visible wait on Easy; under half a second on Hard);
+  - New level from the win overlay and the menu, with and without a game in progress;
+  - Continue after killing and relaunching the app;
+  - an existing version-1 save from the MVP lands on the picker without a crash;
+  - 7-column Hard boards fit;
+  - VoiceOver labels on the picker.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| Reverse construction gets stuck or produces levels outside the knob bands | Bands are tunable in one config. The sweep test catches exhausted retries before release. |
+| The witness is much longer than the shortest solution, so Hard is easy | `maxExtraMoves` against the lower bound, checked in every test. |
+| Generation is slow on the device (Hermes) | Under 100 ms in Node in the sweep; a busy state on the picker; device check. |
+| A generator update changes what a seed produces | The save stores the full definition. Only a route rebuild (no matching save) uses the new generator, and it is validated and replayed like any new level. |
+| An ambiguous word slips into the bank | Bank-wide uniqueness, `neverTogether`, and the user's review in WP2. |
+| Dormant code rots | It stays wired, tested and covered by the thresholds. |
+
+## Out of scope
+
+Meaning-based difficulty (tricky words), a solver, showing or sharing seeds, daily challenges, statistics and win counters, a campaign mode, and a level editor.

@@ -1,12 +1,14 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released
-**Version:** 1.4
+**Status:** Phase 8 complete; MVP released. Phase 10 (level generation) proposed.
+**Version:** 1.5
 **Last updated:** 2026-12-03
 **Related documents:**
 
 - `docs/game-rules.md` — canonical rules and resolved ambiguities.
-- `docs/level-format.md` — level JSON schema and validation rules.
+- `docs/level-format.md` — level JSON schema, validation rules, generated levels and the word bank.
+- `docs/drag-drop-implementation-plan.md` — Phase 9 plan.
+- `docs/level-generation-plan.md` — Phase 10 plan.
 
 Update the status line and phase checkboxes at every phase gate.
 
@@ -76,13 +78,13 @@ The game engine must be fully playable through automated tests before the graphi
 | Stack selection | Any face-up tableau card can start a stack; it moves with all cards above it. The whole stack must be face-up and one category. |
 | Single-card access | Category activation and word assignment only from the top of a tableau column or the top of the waste pile. |
 | Category cards | Uniform tableau rules: they can be stacked, moved, and covered. Only foundation interactions differ. |
-| Level flow | Level select plus three handcrafted levels, one active save, completion badges. |
+| Level flow | MVP: level select plus three handcrafted levels, one active save, completion badges. From Phase 10: quick play. A difficulty picker (Easy, Medium, Hard) generates a new level on the device; every level is proven solvable by replaying its solution. The handcrafted levels, level select and progress are dormant (kept, wired and tested, not shown). |
 | Out-of-moves recovery | Demo **Get +5 moves** button. No advertising SDK in the MVP. |
-| Board width | Data-driven per level: level 1 uses 5 columns, level 2 uses 6, level 3 uses 7. |
+| Board width | Data-driven per level: level 1 uses 5 columns, level 2 uses 6, level 3 uses 7. Generated levels: Easy 5, Medium 6, Hard 7. |
 | Move costs | Valid actions cost 1. Invalid actions cost 0. Incorrect associations cost 1. Grant/restart cost 0. |
 | Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
 | Interaction | Tap-first, plus drag-and-drop (Phase 9). Undo, hints, ads, and sound are deferred. |
-| Persistence | Autosave after every applied action, plus an AppState flush. One active save. Progress is stored separately. |
+| Persistence | Autosave after every applied action, plus an AppState flush. One active save. Progress is stored separately. From Phase 10 the save envelope is version 2 and stores the full `LevelDefinition`; version-1 saves are discarded; progress is dormant. |
 | UI style | Green felt, cream word cards, yellow category cards, blue patterned card backs. |
 
 Full rule details are in `docs/game-rules.md`.
@@ -119,16 +121,18 @@ src/
     models/                     GameState, LevelDefinition, GameAction, results
     rules/                      Accessibility, stack, tableau, foundation, completion
     services/                   Game initializer, validator, reducer, move validator
+    generation/                 Phase 10: seeded RNG, word bank, difficulty config, generator, replay
   application/
     game-session.ts             Orchestrates load, dispatch, save, restart, progress
     game-session-types.ts       Result, persistence-failure, and logger types
     errors.ts                   LevelNotFoundError, GameSessionNotLoadedError
     persistence.ts              Save and failure-reporting helpers
-    ports/                      LevelRepository, GameRepository, ProgressRepository
+    ports/                      LevelRepository, GameRepository, ProgressRepository; WordBankRepository (Phase 10)
     use-cases/                  Load level, apply action, restart, grant moves
   infrastructure/
     repositories/               JSON level repository, AsyncStorage repositories
-    data/levels/                level-001.json, level-002.json, level-003.json
+    data/levels/                level-001.json, level-002.json, level-003.json (dormant from Phase 10)
+    data/word-bank.json         Phase 10: categories and words for generated levels
     services/                   Composition root and ServicesProvider
   presentation/
     screens/                    LevelSelectScreen, GameScreen
@@ -169,7 +173,8 @@ File names use kebab-case. React components and types use PascalCase exports.
   - `removedCardIds`
   - `movesRemaining`
 - `RestartLevel` is an application use case because it needs the immutable `LevelDefinition`.
-- `ProgressRepository` is separate from `GameRepository`, so a corrupted game save cannot erase completed-level progress.
+- `ProgressRepository` is separate from `GameRepository`, so a corrupted game save cannot erase completed-level progress. From Phase 10 it is dormant: generated levels write no progress.
+- From Phase 10, level generation is pure domain code in `domain/generation/`, driven by a seed the application layer supplies. `LevelRepository` and `JsonLevelRepository` are dormant; the new `WordBankRepository` port feeds the generator.
 - Use readonly types, branded IDs, and pure functions. Do not add classes or a DI framework without a concrete need.
 - Dependencies are injected through constructors or the `ServicesProvider`.
 - Components receive view models and callbacks. They must not calculate legal moves or mutate game state.
@@ -565,7 +570,33 @@ Tasks:
 
 ---
 
+### Phase 10 — Level generation
+
+**Status:** Proposed. Not started. Comes after Phase 9. The detailed plan is `docs/level-generation-plan.md`.
+
+**Goal:** Quick play. The player picks Easy, Medium or Hard and gets a new level generated on the device. Every level is proven solvable within its move budget by replaying the generator's solution through the real engine.
+
+Tasks:
+
+- [x] WP0: update docs (README follows in WP7).
+- [ ] WP1: seeded random number generator.
+- [ ] WP2: word bank validator, port and repository; draft the bank; **user review**.
+- [ ] WP3: generator (word selection, reverse construction, budget, knob checks, replay).
+- [ ] WP4: 500-seed sweep per difficulty (`npm run test:generation`).
+- [ ] WP5: application (`SeedSource`, `createGeneratedGame`, `gen-` load path, no progress for generated levels).
+- [ ] WP6: save envelope version 2.
+- [ ] WP7: difficulty picker, New level, strings, README.
+- [ ] WP8: QA gate and device check.
+
+**Deliverables:** on-device level generation at three difficulties, a reviewed word bank, save envelope version 2, the difficulty picker, and dormant (still tested) shipped levels, level select and progress.
+
+**Gate:** every generated level in the sweep validates and replays to `LEVEL_COMPLETED` within its budget; the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` pass; the device checklist in the plan is recorded here, as Phase 8 did.
+
+---
+
 ## 7. Level lineup
+
+**From Phase 10 the app plays generated levels** (difficulty table in `docs/level-format.md` §11.2). The shipped levels below are dormant: kept, validated and covered by their scripted solution tests, but not shown.
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -631,7 +662,9 @@ tests/
 ### 8.4 Level quality tests
 
 - Every shipped level validates against `docs/level-format.md`.
-- Every shipped level has a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
+- Every shipped level has a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget. These stay after Phase 10 as independent engine tests.
+- Phase 10: every generated level validates and replays its own solution to `LEVEL_COMPLETED` within its budget. A fast property test covers 50 seeds per difficulty (`tests/unit/domain/generation/`); a sweep covers 500 seeds per difficulty (`tests/integration/generation/`).
+- Phase 10: the shipped word bank validates (`tests/integration/infrastructure/word-bank.test.ts`).
 - The recycle order, incorrect-association preservation, and status precedence have dedicated tests.
 
 ### 8.5 Running subsets
@@ -648,6 +681,7 @@ Jest is one project; suites are selected by path. Use the narrowest suite while 
 | `npm run test:components` | `tests/components/` |
 | `npm run test:unit` | `tests/unit/` |
 | `npm run test:integration` | `tests/integration/` |
+| `npm run test:generation` | `tests/integration/generation/` (Phase 10; script added in WP4) |
 | `npm test` | everything |
 | `npm run test:coverage` | everything + thresholds |
 
@@ -712,6 +746,7 @@ npx expo start --tunnel
 | Typed route generation | Run `npx expo start` after adding routes so `.expo/types` is generated before typechecking. |
 | React Compiler surprises | Keep components simple and hooks conventional. If tests fail unexpectedly, check the compiler before changing game logic. |
 | Scope creep | Enforce the MVP/deferred list in section 11. |
+| Generated level unsolvable or too easy | Phase 10: each level is built from its solution and replayed before use; `maxExtraMoves` keeps the solution near the lower bound; a 500-seed sweep per difficulty. See `docs/level-generation-plan.md`. |
 
 ---
 
@@ -738,6 +773,7 @@ npx expo start --tunnel
 ### Deferred
 
 - Drag-and-drop (planned as Phase 9, see `docs/drag-drop-implementation-plan.md`).
+- Generated levels and quick play (planned as Phase 10, see `docs/level-generation-plan.md`).
 - Undo.
 - Hints.
 - Rewarded advertisements.

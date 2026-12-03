@@ -6,9 +6,11 @@
 
 The MVP is complete and released. `docs/implementation-plan.md` holds the architecture, locked decisions, test strategy, MVP scope, and Definition of Done. Open a new phase plan before adding features.
 
+Next phases: Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`), then Phase 10 level generation (`docs/level-generation-plan.md`, proposed, not started). Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). Until Phase 10 lands, the app still runs the MVP flow described below.
+
 ## Project documents
 
-Source of truth, in this order: `docs/game-rules.md` (game behavior, move costs, statuses, invariants), `docs/level-format.md` (level JSON schema, validation, IDs, authoring, shipped lineup), `docs/implementation-plan.md`.
+Source of truth, in this order: `docs/game-rules.md` (game behavior, move costs, statuses, invariants), `docs/level-format.md` (level JSON schema, validation, IDs, authoring, shipped lineup, generated levels, word bank), `docs/implementation-plan.md`. Phase plans: `docs/drag-drop-implementation-plan.md` (Phase 9), `docs/level-generation-plan.md` (Phase 10).
 
 Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
@@ -63,11 +65,11 @@ Presentation  ──>  Application  ──>  Domain
        └──────────>  Infrastructure ───┘
 ```
 
-- `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators. **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here.**
-- `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`. No UI or concrete storage imports.
-- `src/infrastructure/` — JSON level repository, AsyncStorage repositories, level JSON files, composition root and `ServicesProvider`.
+- `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators. From Phase 10 also `generation/` (seeded random number generator, word bank validator, difficulty config, generator, solution replay). **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here, and never call `Math.random`.**
+- `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`; from Phase 10 `WordBankRepository`, `SeedSource` and `createGeneratedGame`. No UI or concrete storage imports.
+- `src/infrastructure/` — JSON level repository, AsyncStorage repositories, level JSON files, composition root and `ServicesProvider`; from Phase 10 the word bank (`data/word-bank.json`) and its repository.
 - `src/presentation/` — screens, components, hooks, selectors, theme, strings. No game rules in components; no direct AsyncStorage access.
-- `src/app/` — Expo Router route files **only** (`index.tsx` level select, `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` level select, or the difficulty picker from Phase 10; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — `unit/`, `integration/`, `components/`, plus `fixtures/`, `fakes/` (in-memory repositories), and `setup.ts`.
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -77,6 +79,8 @@ Key decisions:
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
+- Dormant parts (from Phase 10): `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. They stay in the composition root and keep their tests, for a future campaign. Do not delete them, and do not route a screen to them without a phase plan.
+- Generated levels (Phase 10) are ordinary `LevelDefinition`s with ID `gen-<difficulty>-<seed>`. The game rules do not change for them.
 - Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
 - Incorrect word associations are a **valid attempt**: they cost one move, leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.
@@ -89,8 +93,9 @@ Key decisions:
 - AsyncStorage only; no backend.
 - Autosave after every applied action, plus a flush on AppState background.
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
-- Completed-level progress is stored separately from the game save.
+- Completed-level progress is stored separately from the game save. From Phase 10 it is dormant: generated levels write none.
 - Save envelopes are versioned. Never edit a level file to repair a save.
+- From Phase 10 the game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
 
 ## UI and navigation
 
@@ -113,7 +118,8 @@ Engine behavior is proven by tests before UI is built on it. For every feature:
 - Use `fast-check` for property tests.
 - `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`.
 - Keep the architecture tests passing (they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`).
-- Every shipped level must validate and have a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
+- Every shipped level must validate and have a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget. These tests stay while the levels are dormant: they check the engine independently of the generator.
+- Every generated level (Phase 10) must validate and replay its own solution to `LEVEL_COMPLETED` within its budget. The generator is checked by a 50-seed property test per difficulty and a 500-seed sweep per difficulty. The shipped word bank must validate.
 
 ### Test suites
 
@@ -126,9 +132,11 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:infrastructure` | `tests/integration/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, composition root |
 | `test:presentation` | `tests/unit/presentation/`, `tests/components/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
 | `test:components` | `tests/components/` | presentation UI only | rendering, interaction, accessibility, motion |
+| `test:generation` (Phase 10, added in WP4) | `tests/integration/generation/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
 | `test:fast` | `tests/unit/`, `tests/integration/` | all logic layers | first check after shared edits |
 
 - `tests/components/phase-7/` covers full-game UI flows; `tests/components/phase-8/` covers destinations, celebration, accessibility, motion, haptics, and QA; `tests/components/phase-9/` covers drag-and-drop (hook, component, and full-game flows); `tests/unit/presentation/drag/` covers pure drag logic such as drop-zone hit-testing.
+- Phase 10 adds `tests/unit/domain/generation/` (in `test:domain`: RNG, word bank validator, generator, replay, 50-seed property test), `tests/integration/infrastructure/word-bank.test.ts` (in `test:infrastructure`), `tests/integration/generation/` (`test:generation`), and `tests/components/phase-10/` (in `test:presentation` and `test:components`: difficulty picker and New level). Generator changes: run `test:domain`, then `test:generation`.
 - `tests/fixtures/`, `tests/fakes/`, and `tests/setup.ts` are shared helpers, not suites. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/integration/architecture`.
 - `npx jest --findRelatedTests src/domain/rules/tableau.ts` is useful for ordinary source-to-test mapping.

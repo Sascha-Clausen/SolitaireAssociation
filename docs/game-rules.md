@@ -1,8 +1,8 @@
 # Solitaire Associations — Game Rules
 
 **Status:** Canonical implementation reference
-**Version:** 1.0
-**Last updated:** 2026-11-29
+**Version:** 1.1
+**Last updated:** 2026-12-03
 
 ---
 
@@ -10,7 +10,9 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category.
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped and generated levels use four words per category.
+
+From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
 
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
 
@@ -42,7 +44,7 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - Column arrays are ordered **bottom card to top card**.
 - The last element of a column is the top card.
 - Columns may be empty.
-- The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns.
+- The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns; generated levels use 5 (Easy), 6 (Medium), or 7 (Hard).
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
 ### 3.2 Draw pile
@@ -65,7 +67,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 
 ### 3.4 Foundation
 
-The foundation contains a fixed number of slots defined by the level. Shipped levels use three slots.
+The foundation contains a fixed number of slots defined by the level. Shipped and generated levels use three slots.
 
 Each slot can contain:
 
@@ -436,10 +438,10 @@ This guarantees that a winning move which uses the last move completes the level
 ### 10.5 Restarting
 
 - Restart is an application-level operation, not a domain reducer action.
-- Restart reinitializes the level from its immutable `LevelDefinition`.
+- Restart reinitializes the level from its immutable `LevelDefinition`. For a generated level this is the same level, not a new one; a new level is a separate "New level" action.
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
-- Player progress, such as completed levels, is retained.
+- Player progress, such as completed levels, is retained. (Completed-level progress is dormant from Phase 10: generated levels do not record it.)
 - Restart costs zero moves.
 
 ---
