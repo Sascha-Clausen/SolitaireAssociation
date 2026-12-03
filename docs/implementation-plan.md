@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 10 (level generation) proposed.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) implemented; the iPhone check is pending. Phase 10 (level generation) proposed.
 **Version:** 1.5
 **Last updated:** 2026-12-03
 **Related documents:**
@@ -39,6 +39,7 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
+- Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check and the Gesture Handler `ScrollView` swap wait on an iPhone test.
 - Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
 - `src/app` contains a blank Stack layout and a placeholder index screen.
 - Already installed:
@@ -541,20 +542,20 @@ Tasks:
 
 ### Phase 9 — Drag-and-drop
 
-**Status:** Proposed. Not started. The detailed plan is `docs/drag-drop-implementation-plan.md`.
+**Status:** Implemented (WP0 to WP7); iPhone check in Expo Go pending. The detailed plan is `docs/drag-drop-implementation-plan.md`.
 
 **Goal:** Add drag-and-drop as a second way to make the moves a tap already makes. Tap-to-select and tap-to-destination stay unchanged and remain the accessible path.
 
 Tasks:
 
-- [ ] WP0: update docs.
+- [x] WP0: update docs.
 - [~] WP1: Jest setup and `GestureHandlerRootView` done; the on-device prototype is pending (see API notes below).
-- [ ] WP2: share `Destination` and `destinationAction`.
-- [ ] WP3: pure drop-zone hit-testing.
-- [ ] WP4: draggable selector fields and `useGame` drag API.
+- [x] WP2: share `Destination` and `destinationAction`.
+- [x] WP3: pure drop-zone hit-testing.
+- [x] WP4: draggable selector fields and `useGame` drag API.
 - [x] WP5: drag runtime (zones, draggable card, drag layer). Tunables (`minDistance` 7, `snapBackMs` 180, `ghostScale` 1.05) live in `src/presentation/drag/drag-config.ts`; tune them after the iPhone test.
-- [ ] WP6: edge cases (background, overlays, one drag at a time).
-- [ ] WP7: component tests and QA gate.
+- [x] WP6: edge cases (background, overlays, one drag at a time).
+- [x] WP7: component tests and QA gate (`tests/components/phase-9/`: stack carry in `game-screen-drag`, level 1 by drags in `full-game-drag`).
 
 **Deliverables:** drag moves that dispatch the same `GameAction`s as taps, with `src/domain`, `src/application`, and `src/infrastructure` unchanged.
 
