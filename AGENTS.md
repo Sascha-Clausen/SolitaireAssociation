@@ -111,6 +111,7 @@ Engine behavior is proven by tests before UI is built on it. For every feature:
 - Jest 30 + `jest-expo` 58 (maps the `@/` alias). Application tests use the in-memory fakes; infrastructure uses the AsyncStorage mock.
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
 - Use `fast-check` for property tests.
+- `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`.
 - Keep the architecture tests passing (they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`).
 - Every shipped level must validate and have a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
 
