@@ -60,9 +60,9 @@ The game engine must be fully playable through automated tests before the graphi
 - Phase 6 added the UI foundation: a `Stack` root layout with `SafeAreaProvider` and a light status bar, `LevelSelectScreen`, a thin `GameScreen`, and a pure `GameView`. The board renders the felt theme, header, foundation slots with category/word progress, responsive tableau columns, word/category cards, card backs, draw pile with recycle affordance, a fanned waste pile where only the top card is interactive, feedback banner, menu and rules modals, and completion/out-of-moves overlays. Selectors map `GameState` and level-select data to view models; `useLevelSelect` and the display half of `useGame` load through the application services. Routes live in `src/app/index.tsx` and `src/app/game/[levelId].tsx`.
 - Tests include value objects, entities, level validation, state invariants, initializer behavior, rule modules, reducer and move validation, full-level and property gameplay, deep-freeze, application session behavior, infrastructure repositories, shipped-level validation and scripted solutions, composition-root wiring, the services provider, view-model selectors, card and board components, level-select and game screens, hooks, fixtures, fakes, and architecture tests that keep `src/domain` and `src/application` free of forbidden dependencies.
 - Phase 7 connected the UI to the engine: `useGame` handles load/resume, tap-to-select and tap-to-destination, dispatch through `GameSession` with a busy guard, association feedback, the +5 moves action, completion with next-level navigation and progress refresh, restart confirmation, autosave after every applied action, and a flush when the app goes to the background. A full-game component test replays the level 1 solution through taps and reaches the completion overlay.
-- Automated checks pass: `npm test` (579 tests across 57 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Overall coverage is above 98% for statements and 96% for branches; domain, application, infrastructure, and presentation coverage all exceed their targets.
+- Automated checks pass: `npm test` (653 tests across 66 suites), `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npx expo-doctor`. Scoped suites (`test:domain`, `test:application`, `test:infrastructure`, `test:presentation`, `test:fast`) are used during development; the full suite is the end-of-task gate. Overall coverage is above 98% for statements and 96% for branches; domain, application, infrastructure, and presentation coverage all exceed their targets.
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app is fully playable in Expo Go on the physical iPhone. The Phase 7 device checklist passed.
-- Phase 8 polish: the selected card is raised and ringed in gold; legal destinations are announced through VoiceOver hints, not drawn; a card-enter fade and lift runs on mount, and Reduce Motion makes it instant; a non-blocking category-completion banner clears itself after 1.2 s; `expo-haptics` gives a selection tick, a light tap for each applied card move, a warning for rejected moves and wrong words, and a success pattern on category completion; touch targets are 44 pt and VoiceOver labels and hints describe every control; card widths are floored so 375 and 430 pt boards fit; and `jest.config.js` enforces per-layer coverage thresholds through `scripts/coverage-by-layer.mjs`. The Phase 8 device check was completed on a physical iPhone in Expo Go, and fixes from that check are in `bdf7d3d`, `b2619a0`, and `3d1f2a9`.
+- Phase 8 polish: the selected card is raised and ringed in gold; legal destinations are announced through VoiceOver hints, not drawn; a card-enter fade and lift runs on mount, and Reduce Motion makes it instant; a non-blocking category-completion banner clears itself after 1.2 s; `expo-haptics` gives a selection tick, a light tap for each applied card move, a warning for rejected moves and wrong words, and a success pattern on category completion; touch targets are 44 pt and VoiceOver labels and hints describe every control; card widths are floored so 375 and 430 pt boards fit; and `jest.config.js` enforces per-layer coverage thresholds through `coverageThreshold` directory keys (`scripts/coverage-by-layer.mjs` prints the per-layer totals after a coverage run). The Phase 8 device check was completed on a physical iPhone in Expo Go, and fixes from that check are in `bdf7d3d`, `b2619a0`, and `3d1f2a9`.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
 - Git history contains the stock template, the design document, the project documentation, and the Phase 1–7 work.
 
@@ -552,12 +552,13 @@ Each category uses four words plus one category card. Levels 2 and 3 have more c
 
 For every feature:
 
-1. Write a failing test describing the expected behavior.
-2. Run it and confirm it fails for the right reason.
-3. Implement the minimum required behavior.
-4. Run the test and confirm it passes.
-5. Refactor.
-6. Run the relevant suite again.
+1. Identify the affected layer and its suite (`test:domain`, `test:application`, `test:infrastructure`, or `test:presentation`).
+2. Write a failing test describing the expected behavior.
+3. Run it and confirm it fails for the right reason.
+4. Implement the minimum required behavior.
+5. Run the test and confirm it passes.
+6. Refactor, then rerun the affected suite.
+7. At task completion only, run the full suite (`npm test`) once.
 
 Do not add tests retrospectively to reach a coverage number.
 
@@ -602,16 +603,46 @@ tests/
 - Every shipped level has a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
 - The recycle order, incorrect-association preservation, and status precedence have dedicated tests.
 
+### 8.5 Running subsets
+
+Jest is one project; suites are selected by path. Use the narrowest suite while working and run the full suite once at the end.
+
+| Command | Suites |
+|---|---|
+| `npm run test:fast` | `tests/unit/`, `tests/integration/` |
+| `npm run test:domain` | `tests/unit/domain/`, `tests/integration/gameplay/`, `tests/integration/architecture/` |
+| `npm run test:application` | `tests/unit/application/`, `tests/integration/gameplay/`, `tests/integration/architecture/` |
+| `npm run test:infrastructure` | `tests/integration/infrastructure/` |
+| `npm run test:presentation` | `tests/unit/presentation/`, `tests/components/` |
+| `npm run test:components` | `tests/components/` |
+| `npm run test:unit` | `tests/unit/` |
+| `npm run test:integration` | `tests/integration/` |
+| `npm test` | everything |
+| `npm run test:coverage` | everything + thresholds |
+
+- Shared helpers in `tests/fixtures/`, `tests/fakes/`, and `tests/setup.ts` affect multiple layers; run `test:fast`, then the full suite.
+- Architecture tests scan the tree with `node:fs`, so `--findRelatedTests` does not select them.
+- Coverage thresholds are global/per-layer; run coverage only with the full suite.
+- `test:changed` and `test:failed` are iteration helpers, not completion gates.
+
 ---
 
 ## 9. Commands and quality gates
 
-With Phase 1 tooling in place:
+Use the scoped suites during development; run the full suite at task completion:
 
 ```bash
-npm test
+npm run test:fast
+npm run test:domain
+npm run test:application
+npm run test:infrastructure
+npm run test:presentation
+npm run test:components
+npm run test:changed
+npm run test:failed
+npm test                 # full suite; end-of-task gate
+npm run test:coverage    # full suite + thresholds; end-of-task gate
 npm run test:watch
-npm run test:coverage
 npx tsc --noEmit
 npx expo lint
 npx expo-doctor
@@ -697,7 +728,8 @@ A feature is complete only when:
 
 - Requirements are documented.
 - Tests are written before implementation.
-- Tests pass.
+- The affected layer suite passes during development.
+- The full suite (`npm test`) passes when the task is complete.
 - `npx tsc --noEmit` succeeds.
 - `npx expo lint` reports no errors.
 - `npx expo-doctor` is clean.

@@ -27,7 +27,19 @@ Stack: Expo SDK 58.1, React Native 0.88.1, React 19.3, Expo Router 58, TypeScrip
 npm only (`package-lock.json`, no `bun.lock`). Use `npx`, not `bunx`.
 
 ```bash
-npm test                    # Jest (also test:watch, test:coverage)
+npm test                    # full Jest suite — end-of-task gate only
+npm run test:fast           # unit + integration, no RN rendering
+npm run test:domain         # domain, gameplay, architecture suites
+npm run test:application    # application, gameplay, architecture suites
+npm run test:infrastructure # repositories, storage, levels
+npm run test:presentation   # presentation logic + component suites
+npm run test:components     # RNTL component suites only
+npm run test:unit           # all unit suites
+npm run test:integration    # all integration suites
+npm run test:changed        # suites affected by git changes
+npm run test:failed         # rerun the previous run's failures
+npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
+npm run test:coverage       # full suite + per-layer thresholds
 npm run lint                # = npx expo lint
 npm run typecheck           # = npx tsc --noEmit
 npm run format              # Prettier (format:check to verify)
@@ -39,7 +51,7 @@ npx expo start              # dev server (--tunnel if the iPhone can't reach the
 
 On a fresh checkout, and after adding routes, run `npx expo start` once before typechecking so Expo generates `expo-env.d.ts` and `.expo/types`.
 
-Run tests, lint, and typecheck before declaring any task done.
+During development, run the narrowest suite that covers the change. Run the full `npm test`, `npm run typecheck`, and `npm run lint` once, at the end, before declaring a task done. `npm run test:coverage` is also end-of-task only.
 
 ## Architecture
 
@@ -101,6 +113,25 @@ Engine behavior is proven by tests before UI is built on it. For every feature:
 - Use `fast-check` for property tests.
 - Keep the architecture tests passing (they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`).
 - Every shipped level must validate and have a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget.
+
+### Test suites
+
+Jest is one project; suites are selected by path. Match the change to a row and run only that suite while working. Run `npm test` once at the end.
+
+| Command | Test files | Code under test | Run when changing |
+|---|---|---|---|
+| `test:domain` | `tests/unit/domain/`, `tests/integration/gameplay/`, `tests/integration/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries |
+| `test:application` | `tests/unit/application/`, `tests/integration/gameplay/`, `tests/integration/architecture/` | `src/application/` | session, use cases, ports, persistence |
+| `test:infrastructure` | `tests/integration/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, composition root |
+| `test:presentation` | `tests/unit/presentation/`, `tests/components/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
+| `test:components` | `tests/components/` | presentation UI only | rendering, interaction, accessibility, motion |
+| `test:fast` | `tests/unit/`, `tests/integration/` | all logic layers | first check after shared edits |
+
+- `tests/components/phase-7/` covers full-game UI flows; `tests/components/phase-8/` covers destinations, celebration, accessibility, motion, haptics, and QA.
+- `tests/fixtures/`, `tests/fakes/`, and `tests/setup.ts` are shared helpers, not suites. Changing them can affect every layer: run `test:fast`, then `npm test`.
+- Architecture tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/integration/architecture`.
+- `npx jest --findRelatedTests src/domain/rules/tableau.ts` is useful for ordinary source-to-test mapping.
+- Add new test folders to this table when they are introduced.
 
 ## Expo, native code, and EAS
 
