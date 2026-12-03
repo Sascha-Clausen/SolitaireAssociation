@@ -12,6 +12,7 @@ export type WordCardViewProps = {
   readonly onPress?: () => void;
   readonly testID?: string;
   readonly accessibilityLabel?: string;
+  readonly accessibilityHint?: string;
 };
 
 /**
@@ -27,6 +28,7 @@ export function WordCardView({
   onPress,
   testID,
   accessibilityLabel,
+  accessibilityHint,
 }: WordCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
 
@@ -35,6 +37,7 @@ export function WordCardView({
       <Pressable
         testID={testID}
         accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
         accessibilityRole={onPress ? 'button' : undefined}
         disabled={disabled || !onPress}
         onPress={onPress}
@@ -51,6 +54,7 @@ export function WordCardView({
     <Pressable
       testID={testID}
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}

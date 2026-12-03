@@ -46,7 +46,13 @@ export function GameHeader({
         </Text>
       </View>
 
-      <View style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}>
+      <View
+        testID="moves-pill"
+        accessible
+        accessibilityLabel={strings.game.movesRemaining(movesRemaining)}
+        accessibilityLiveRegion="polite"
+        style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}
+      >
         <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
           {movesRemaining}
         </Text>
@@ -81,11 +87,11 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.12)',
   },
   iconButton: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.pill,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.10)',
   },
   iconText: {

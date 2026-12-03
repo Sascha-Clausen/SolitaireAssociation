@@ -29,6 +29,7 @@ export function Tableau({
     <View style={styles.container}>
       <Text style={styles.heading}>{strings.game.tableau}</Text>
       <ScrollView
+        testID="tableau-scroll"
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}

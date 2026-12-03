@@ -31,7 +31,8 @@ export function calculateCardWidth(
   );
   const rawWidth = usableWidth / safeColumnCount;
 
-  return Math.round(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
+  // Floor, not round: rounding up can push the board a few points past the screen edge.
+  return Math.floor(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
 }
 
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {

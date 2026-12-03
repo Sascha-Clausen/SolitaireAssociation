@@ -31,12 +31,16 @@ export function FoundationSlotView({
     Math.round(Math.min(cardHeight * 0.74, innerCardWidth * 1.15)),
   );
   const categoryCardHeight = Math.min(innerCardHeight, Math.round(innerCardWidth * 1.2));
+  const hint = slot.validDestination
+    ? strings.game.destinationHint
+    : slot.isEmpty
+      ? strings.game.activateCategoryHint
+      : undefined;
 
   if (slot.isEmpty) {
     const emptyContent = (
       <View
-        testID={testID ?? `foundation-slot-${slot.slotIndex}`}
-        accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
+        accessible={false}
         style={[styles.empty, { width: slotWidth, minHeight: innerCardHeight }]}
       >
         <Text style={styles.emptyPlus}>+</Text>
@@ -51,16 +55,19 @@ export function FoundationSlotView({
       </View>
     );
 
-    return onPress ? (
+    // The Pressable always renders so the slot keeps one stable, labelled node.
+    return (
       <Pressable
+        testID={testID ?? `foundation-slot-${slot.slotIndex}`}
         accessibilityRole="button"
         accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
-        onPress={() => onPress(slot.slotIndex)}
+        accessibilityHint={hint}
+        accessibilityState={{ disabled: !onPress }}
+        disabled={!onPress}
+        onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       >
         {emptyContent}
       </Pressable>
-    ) : (
-      emptyContent
     );
   }
 
@@ -69,6 +76,7 @@ export function FoundationSlotView({
       testID={testID ?? `foundation-slot-${slot.slotIndex}`}
       accessibilityRole="button"
       accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}
+      accessibilityHint={hint}
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={[styles.slot, { width: slotWidth }]}
     >

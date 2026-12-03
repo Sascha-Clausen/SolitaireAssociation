@@ -227,6 +227,8 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radii.md,
     backgroundColor: colors.gold,
     paddingHorizontal: spacing.lg,
@@ -322,6 +324,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   rulesButton: {
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.md,

@@ -1,5 +1,6 @@
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CardViewModel } from '../selectors/game-view-model';
+import { strings } from '../strings';
 import { CategoryCardView } from './category-card-view';
 import { WordCardView } from './word-card-view';
 
@@ -10,14 +11,31 @@ export type CardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: (cardId: CardId) => void;
   readonly testID?: string;
+  /** Overrides the default select hint, for example on a valid destination. */
+  readonly accessibilityHint?: string;
 };
 
 /**
  * Renders the right card face for a view-model card. It only forwards taps; it never decides
  * whether a move is legal.
  */
-export function CardView({ card, width, height, disabled, onPress, testID }: CardViewProps) {
+export function CardView({
+  card,
+  width,
+  height,
+  disabled,
+  onPress,
+  testID,
+  accessibilityHint: hint,
+}: CardViewProps) {
   const handlePress = onPress ? () => onPress(card.id) : undefined;
+  // A face-down card never reveals its word to VoiceOver.
+  const accessibilityLabel = card.faceUp
+    ? card.kind === 'category'
+      ? strings.game.categoryCardLabel(card.label)
+      : strings.game.wordCardLabel(card.label)
+    : strings.game.faceDownCard;
+  const accessibilityHint = card.faceUp ? (hint ?? strings.game.selectCardHint) : undefined;
 
   if (card.kind === 'category') {
     return (
@@ -29,6 +47,8 @@ export function CardView({ card, width, height, disabled, onPress, testID }: Car
         disabled={disabled}
         onPress={handlePress}
         testID={testID ?? `card-${card.id}`}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
       />
     );
   }
@@ -43,6 +63,8 @@ export function CardView({ card, width, height, disabled, onPress, testID }: Car
       disabled={disabled}
       onPress={handlePress}
       testID={testID ?? `card-${card.id}`}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
     />
   );
 }

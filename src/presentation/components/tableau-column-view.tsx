@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
+import { strings } from '../strings';
 import { colors, radii } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
@@ -36,6 +37,7 @@ export function TableauColumnView({
         testID={testID ?? `tableau-column-${column.columnIndex}`}
         accessibilityLabel={`Empty tableau column ${column.columnIndex + 1}`}
         accessibilityRole={onColumnPress ? 'button' : undefined}
+        accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
         disabled={!onColumnPress}
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={[
@@ -75,6 +77,7 @@ export function TableauColumnView({
               disabled={!card.faceUp}
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
+              accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
             />
           </CardEnter>
         </View>

@@ -28,7 +28,12 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
         : styles.info;
 
   return (
-    <View testID="feedback-banner" accessibilityRole="alert" style={[styles.container, toneStyle]}>
+    <View
+      testID="feedback-banner"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={[styles.container, toneStyle]}
+    >
       <Text style={styles.text}>{feedback.message}</Text>
     </View>
   );

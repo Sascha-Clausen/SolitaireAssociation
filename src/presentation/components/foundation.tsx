@@ -34,6 +34,7 @@ export function Foundation({
     <View style={styles.container}>
       <Text style={styles.heading}>{strings.game.foundation}</Text>
       <ScrollView
+        testID="foundation-scroll"
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}

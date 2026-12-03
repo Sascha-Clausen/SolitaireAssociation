@@ -35,7 +35,8 @@ export function DrawPile({
       <Text style={styles.label}>{strings.game.drawPile}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.game.draw}
+        accessibilityLabel={strings.game.drawLabel(remainingCount)}
+        accessibilityHint={strings.game.drawHint}
         accessibilityState={{ disabled: !canDraw }}
         disabled={!canDraw}
         onPress={onDraw}
@@ -72,6 +73,8 @@ export function DrawPile({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={strings.game.recycleWaste}
+        accessibilityHint={strings.game.recycleHint}
+        hitSlop={spacing.sm}
         accessibilityState={{ disabled: !canRecycle }}
         disabled={!canRecycle}
         onPress={onRecycle}

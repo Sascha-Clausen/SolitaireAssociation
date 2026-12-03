@@ -10,6 +10,7 @@ export type CategoryCardViewProps = {
   readonly onPress?: () => void;
   readonly testID?: string;
   readonly accessibilityLabel?: string;
+  readonly accessibilityHint?: string;
 };
 
 /**
@@ -25,6 +26,7 @@ export function CategoryCardView({
   onPress,
   testID,
   accessibilityLabel,
+  accessibilityHint,
 }: CategoryCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
   const fontSize = Math.max(9, Math.round(width / 4.8));
@@ -33,6 +35,7 @@ export function CategoryCardView({
     <Pressable
       testID={testID}
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}

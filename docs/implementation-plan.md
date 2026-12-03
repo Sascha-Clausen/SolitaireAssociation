@@ -504,7 +504,7 @@ Tasks:
 - [x] Add category-completion animation.
 - [x] Add simple card-enter animations.
 - [x] Add optional haptics.
-- [ ] Improve touch targets and accessibility labels.
+- [x] Improve touch targets and accessibility labels.
 - [ ] Test iPhone screen sizes, including small and large devices.
 - [ ] Test backgrounding and foregrounding.
 - [ ] Test save/restore across app restarts.
