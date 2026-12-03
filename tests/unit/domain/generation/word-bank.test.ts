@@ -1,0 +1,361 @@
+import {
+  validateWordBank,
+  type WordBank,
+  type WordBankCategory,
+} from '@/domain/generation/word-bank';
+import type { ValidationIssueCode } from '@/domain/models/validation';
+
+/** The smallest set of categories a bank may have: 5, each with 6 words unique across the bank. */
+function buildCategories(): WordBankCategory[] {
+  return [
+    {
+      id: 'fruits',
+      name: 'Fruits',
+      words: ['Apple', 'Banana', 'Mango', 'Pear', 'Kiwi', 'Grape'],
+    },
+    {
+      id: 'animals',
+      name: 'Animals',
+      words: ['Dog', 'Cat', 'Horse', 'Sheep', 'Goat', 'Rabbit'],
+    },
+    {
+      id: 'tools',
+      name: 'Tools',
+      words: ['Hammer', 'Saw', 'Drill', 'Wrench', 'Chisel', 'Pliers'],
+    },
+    {
+      id: 'vehicles',
+      name: 'Vehicles',
+      words: ['Car', 'Bus', 'Train', 'Truck', 'Bicycle', 'Tram'],
+    },
+    {
+      id: 'instruments',
+      name: 'Instruments',
+      words: ['Piano', 'Violin', 'Flute', 'Drum', 'Harp', 'Trumpet'],
+    },
+  ];
+}
+
+/** Seven valid categories, leaving room for `neverTogether` pairs. */
+function buildSevenCategories(): WordBankCategory[] {
+  return [
+    ...buildCategories(),
+    {
+      id: 'furniture',
+      name: 'Furniture',
+      words: ['Chair', 'Table', 'Sofa', 'Desk', 'Bed', 'Shelf'],
+    },
+    {
+      id: 'weather',
+      name: 'Weather',
+      words: ['Rain', 'Snow', 'Wind', 'Fog', 'Hail', 'Sleet'],
+    },
+  ];
+}
+
+/** The categories (valid by default) with one of them changed. */
+function buildCategoriesWithChange(
+  categoryIndex: number,
+  change: (category: WordBankCategory) => Partial<WordBankCategory>,
+  categories: WordBankCategory[] = buildCategories(),
+): WordBankCategory[] {
+  return categories.map((category, index) =>
+    index === categoryIndex ? { ...category, ...change(category) } : category,
+  );
+}
+
+/** The categories (valid by default) with one word replaced. */
+function buildCategoriesWithWord(
+  categoryIndex: number,
+  wordIndex: number,
+  word: string,
+  categories?: WordBankCategory[],
+): WordBankCategory[] {
+  return buildCategoriesWithChange(
+    categoryIndex,
+    ({ words }) => ({ words: words.map((old, i) => (i === wordIndex ? word : old)) }),
+    categories,
+  );
+}
+
+/** A word bank that satisfies every rule in docs/level-format.md §12.3. */
+function buildWordBank(overrides: Partial<WordBank> = {}): WordBank {
+  return {
+    version: 1,
+    categories: buildCategories(),
+    neverTogether: [],
+    ...overrides,
+  };
+}
+
+/** The result of a bank rejected for exactly one issue, whatever its message says. */
+function rejectionWith(code: ValidationIssueCode, path: string) {
+  return { ok: false, issues: [{ code, path, message: expect.any(String) }] };
+}
+
+describe('validateWordBank', () => {
+  it('returns the word bank when it is valid', () => {
+    const result = validateWordBank(buildWordBank());
+
+    expect(result).toEqual({ ok: true, wordBank: buildWordBank() });
+  });
+
+  it('rejects a bank with no categories', () => {
+    const result = validateWordBank(buildWordBank({ categories: [] }));
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_CATEGORIES', 'categories'));
+  });
+
+  it('rejects a category with fewer than 6 words, naming its path', () => {
+    const categories = buildCategoriesWithChange(1, ({ words }) => ({ words: words.slice(0, 5) }));
+
+    const result = validateWordBank(buildWordBank({ categories }));
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_WORDS', 'categories[1].words'));
+  });
+
+  it.each([
+    ['in another category', 1, 2, 'APPLE'],
+    ['in the same category', 0, 3, 'apple'],
+  ])(
+    'rejects a word repeated %s, ignoring case, naming the repeat',
+    (_where, categoryIndex, wordIndex, word) => {
+      const categories = buildCategoriesWithWord(categoryIndex, wordIndex, word);
+
+      const result = validateWordBank(buildWordBank({ categories }));
+
+      expect(result).toEqual(
+        rejectionWith(
+          'WORD_BANK_WORD_DUPLICATE',
+          `categories[${categoryIndex}].words[${wordIndex}]`,
+        ),
+      );
+    },
+  );
+
+  it('rejects two words in one category that share a slug', () => {
+    const categories = buildCategoriesWithWord(
+      0,
+      4,
+      'Ice-Cream',
+      buildCategoriesWithWord(0, 1, 'Ice Cream'),
+    );
+
+    const result = validateWordBank(buildWordBank({ categories }));
+
+    expect(result).toEqual(
+      rejectionWith('WORD_BANK_WORD_SLUG_DUPLICATE', 'categories[0].words[4]'),
+    );
+  });
+
+  it.each([
+    ['ID', 'id', 'fruits', 'WORD_BANK_CATEGORY_ID_DUPLICATE'],
+    ['name', 'name', 'Fruits', 'WORD_BANK_CATEGORY_NAME_DUPLICATE'],
+  ] as const)(
+    'rejects a repeated category %s, naming the repeat',
+    (_label, field, repeated, code) => {
+      const categories = buildCategoriesWithChange(2, () => ({ [field]: repeated }));
+
+      const result = validateWordBank(buildWordBank({ categories }));
+
+      expect(result).toEqual(rejectionWith(code, `categories[2].${field}`));
+    },
+  );
+
+  it.each([
+    ['a missing category second', ['tools', 'colors'], 'WORD_BANK_NEVER_TOGETHER_UNKNOWN_CATEGORY'],
+    ['a missing category first', ['colors', 'tools'], 'WORD_BANK_NEVER_TOGETHER_UNKNOWN_CATEGORY'],
+    ['the same category twice', ['tools', 'tools'], 'WORD_BANK_NEVER_TOGETHER_SAME_CATEGORY'],
+  ] as const)(
+    'rejects a neverTogether entry naming %s, naming the entry',
+    (_label, entry, code) => {
+      // Seven categories, so at least 5 can still be picked together despite the pairs.
+      const categories = buildSevenCategories();
+      // The first entry is valid: only the second one is reported.
+      const neverTogether = [['fruits', 'animals'] as const, entry];
+
+      const result = validateWordBank(buildWordBank({ categories, neverTogether }));
+
+      expect(result).toEqual(rejectionWith(code, 'neverTogether[1]'));
+    },
+  );
+
+  it.each([
+    ['one pair among 5 categories', buildCategories(), [['fruits', 'animals']]],
+    [
+      'three separate pairs among 7 categories',
+      buildSevenCategories(),
+      [
+        ['fruits', 'animals'],
+        ['tools', 'vehicles'],
+        ['instruments', 'furniture'],
+      ],
+    ],
+  ] as const)(
+    'rejects a bank where no 5 categories can be picked together: %s',
+    (_label, categories, neverTogether) => {
+      const result = validateWordBank(buildWordBank({ categories, neverTogether }));
+
+      expect(result).toEqual(
+        rejectionWith('WORD_BANK_NO_COMPATIBLE_CATEGORY_SET', 'neverTogether'),
+      );
+    },
+  );
+
+  // In both banks, picking categories first-come stops short of 5.
+  it.each([
+    [
+      'the first category conflicts with all others',
+      buildSevenCategories().slice(0, 6),
+      [
+        ['fruits', 'animals'],
+        ['fruits', 'tools'],
+        ['fruits', 'vehicles'],
+        ['fruits', 'instruments'],
+        ['fruits', 'furniture'],
+      ],
+    ],
+    [
+      'the second category conflicts with three later ones',
+      buildSevenCategories(),
+      [
+        ['animals', 'tools'],
+        ['animals', 'vehicles'],
+        ['animals', 'instruments'],
+      ],
+    ],
+  ] as const)(
+    'accepts a bank where 5 categories can be picked together although %s',
+    (_label, categories, neverTogether) => {
+      const wordBank = buildWordBank({ categories, neverTogether });
+
+      const result = validateWordBank(wordBank);
+
+      expect(result).toEqual({ ok: true, wordBank });
+    },
+  );
+
+  it.each([null, undefined, [], 'word bank', 42])('rejects %p as not being an object', (raw) => {
+    const result = validateWordBank(raw);
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_NOT_OBJECT', 'wordBank'));
+  });
+
+  it.each([undefined, '1', 0, -1, 1.5])('rejects the version %p', (version) => {
+    const result = validateWordBank({ ...buildWordBank(), version });
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_VERSION_INVALID', 'version'));
+  });
+
+  it.each([
+    ['categories', undefined, 'WORD_BANK_CATEGORIES_INVALID'],
+    ['categories', 'fruits', 'WORD_BANK_CATEGORIES_INVALID'],
+    ['categories', {}, 'WORD_BANK_CATEGORIES_INVALID'],
+    ['neverTogether', undefined, 'WORD_BANK_NEVER_TOGETHER_INVALID'],
+    ['neverTogether', 'fruits', 'WORD_BANK_NEVER_TOGETHER_INVALID'],
+    ['neverTogether', {}, 'WORD_BANK_NEVER_TOGETHER_INVALID'],
+  ] as const)('rejects %s given as %p, not an array', (field, value, code) => {
+    const result = validateWordBank({ ...buildWordBank(), [field]: value });
+
+    expect(result).toEqual(rejectionWith(code, field));
+  });
+
+  it.each([null, 'animals', 42, []])('rejects the category %p, not an object', (category) => {
+    const categories = buildSevenCategories().map((old, i) => (i === 1 ? category : old));
+
+    const result = validateWordBank({ ...buildWordBank(), categories });
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_CATEGORY_INVALID', 'categories[1]'));
+  });
+
+  it.each([
+    ['id', undefined, 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 42, 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', '', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 'Animals', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 'farm animals', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 'farm_animals', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', '-animals', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 'animals-', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['id', 'farm--animals', 'WORD_BANK_CATEGORY_ID_INVALID'],
+    ['name', undefined, 'WORD_BANK_CATEGORY_NAME_INVALID'],
+    ['name', 42, 'WORD_BANK_CATEGORY_NAME_INVALID'],
+    ['name', '', 'WORD_BANK_CATEGORY_NAME_INVALID'],
+    ['words', undefined, 'WORD_BANK_WORDS_INVALID'],
+    ['words', 'Dog Cat Horse', 'WORD_BANK_WORDS_INVALID'],
+    ['words', {}, 'WORD_BANK_WORDS_INVALID'],
+  ] as const)('rejects a category whose %s is %p', (field, value, code) => {
+    const categories = buildCategoriesWithChange(
+      1,
+      () => ({ [field]: value }),
+      buildSevenCategories(),
+    );
+
+    const result = validateWordBank({ ...buildWordBank(), categories });
+
+    expect(result).toEqual(rejectionWith(code, `categories[1].${field}`));
+  });
+
+  it('accepts a kebab-case category ID of two parts', () => {
+    const categories = buildCategoriesWithChange(1, () => ({ id: 'farm-animals' }));
+    const wordBank = buildWordBank({ categories });
+
+    const result = validateWordBank(wordBank);
+
+    expect(result).toEqual({ ok: true, wordBank });
+  });
+
+  it.each([
+    42,
+    null,
+    '',
+    ' Dog',
+    'Dog ',
+    '-Dog',
+    'Dog-',
+    'Café',
+    'Route66',
+    "Rock'n'Roll",
+    'Ice  Cream',
+    'Ice - Cream',
+    'Ice Cream Cone',
+    'Merry-Go-Round',
+    'Ice Cream-Cone',
+  ])('rejects the word %p, not plain English of one or two words', (word) => {
+    // Some of these are not strings: the validator takes untrusted data.
+    const categories = buildCategoriesWithWord(1, 2, word as string);
+
+    const result = validateWordBank({ ...buildWordBank(), categories });
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'));
+  });
+
+  it.each(['Ice Cream', 'T-Shirt'])('accepts the word %p', (word) => {
+    const wordBank = buildWordBank({ categories: buildCategoriesWithWord(1, 2, word) });
+
+    const result = validateWordBank(wordBank);
+
+    expect(result).toEqual({ ok: true, wordBank });
+  });
+
+  it.each([
+    null,
+    'fruits',
+    {},
+    [],
+    ['fruits'],
+    ['fruits', 'animals', 'tools'],
+    ['fruits', 42],
+    [42, 'fruits'],
+  ])('rejects the neverTogether entry %p, not a pair of strings', (entry) => {
+    // The first entry is valid: only the second one is reported.
+    const neverTogether = [['fruits', 'animals'], entry];
+
+    const result = validateWordBank({
+      ...buildWordBank({ categories: buildSevenCategories() }),
+      neverTogether,
+    });
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_NEVER_TOGETHER_INVALID', 'neverTogether[1]'));
+  });
+});

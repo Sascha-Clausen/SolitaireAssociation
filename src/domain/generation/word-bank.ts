@@ -1,0 +1,322 @@
+import {
+  isNonEmptyString,
+  isPositiveInteger,
+  isRecord,
+  validationIssue,
+  type ValidationIssue,
+  type ValidationIssueCode,
+} from '../models/validation';
+
+export type WordBankCategory = {
+  readonly id: string;
+  readonly name: string;
+  readonly words: readonly string[];
+};
+
+export type WordBank = {
+  readonly version: number;
+  readonly categories: readonly WordBankCategory[];
+  readonly neverTogether: readonly (readonly [string, string])[];
+};
+
+export type WordBankValidationResult =
+  | { readonly ok: true; readonly wordBank: WordBank }
+  | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
+
+/** The number of categories the hardest difficulty picks. */
+const MIN_CATEGORIES = 5;
+
+const MIN_WORDS_PER_CATEGORY = 6;
+
+const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** ASCII letters, one or two words joined by a single space or hyphen. */
+const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
+
+export function validateWordBank(raw: unknown): WordBankValidationResult {
+  if (!isRecord(raw)) {
+    return rejected([
+      validationIssue('WORD_BANK_NOT_OBJECT', 'wordBank', 'A word bank must be an object.'),
+    ]);
+  }
+
+  // The rules below read typed fields, so they only run on a well-formed bank.
+  const shapeIssues = findShapeIssues(raw);
+  if (shapeIssues.length > 0) {
+    return rejected(shapeIssues);
+  }
+
+  const wordBank = raw as unknown as WordBank;
+
+  // Reported alone: too small a bank can never offer a compatible set either.
+  if (wordBank.categories.length < MIN_CATEGORIES) {
+    return rejected([
+      validationIssue(
+        'WORD_BANK_TOO_FEW_CATEGORIES',
+        'categories',
+        `A word bank needs at least ${MIN_CATEGORIES} categories.`,
+      ),
+    ]);
+  }
+
+  const issues = [
+    ...findDuplicateField(wordBank.categories, 'id', 'WORD_BANK_CATEGORY_ID_DUPLICATE'),
+    ...findDuplicateField(wordBank.categories, 'name', 'WORD_BANK_CATEGORY_NAME_DUPLICATE'),
+    ...findShortCategories(wordBank.categories),
+    ...findDuplicateWords(wordBank.categories),
+    ...findInvalidNeverTogether(wordBank),
+    ...findNoCompatibleSet(wordBank),
+  ];
+
+  return issues.length > 0 ? rejected(issues) : { ok: true, wordBank };
+}
+
+function rejected(issues: readonly ValidationIssue[]): WordBankValidationResult {
+  return { ok: false, issues };
+}
+
+/** Every field of the untrusted bank has the type and format the schema asks for. */
+function findShapeIssues({
+  version,
+  categories,
+  neverTogether,
+}: Record<string, unknown>): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!isPositiveInteger(version)) {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_VERSION_INVALID',
+        'version',
+        'The version must be a positive integer.',
+      ),
+    );
+  }
+
+  if (Array.isArray(categories)) {
+    issues.push(...categories.flatMap(findCategoryShapeIssues));
+  } else {
+    issues.push(
+      validationIssue('WORD_BANK_CATEGORIES_INVALID', 'categories', 'Categories must be an array.'),
+    );
+  }
+
+  if (Array.isArray(neverTogether)) {
+    issues.push(...neverTogether.flatMap(findNeverTogetherShapeIssues));
+  } else {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_NEVER_TOGETHER_INVALID',
+        'neverTogether',
+        'neverTogether must be an array.',
+      ),
+    );
+  }
+
+  return issues;
+}
+
+function findCategoryShapeIssues(category: unknown, index: number): ValidationIssue[] {
+  const path = `categories[${index}]`;
+
+  if (!isRecord(category)) {
+    return [validationIssue('WORD_BANK_CATEGORY_INVALID', path, 'A category must be an object.')];
+  }
+
+  const { id, name, words } = category;
+  const issues: ValidationIssue[] = [];
+
+  if (typeof id !== 'string' || !KEBAB_CASE.test(id)) {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_CATEGORY_ID_INVALID',
+        `${path}.id`,
+        'A category ID must be kebab-case.',
+      ),
+    );
+  }
+
+  if (!isNonEmptyString(name)) {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_CATEGORY_NAME_INVALID',
+        `${path}.name`,
+        'A category name must be a non-empty string.',
+      ),
+    );
+  }
+
+  if (!Array.isArray(words)) {
+    issues.push(
+      validationIssue('WORD_BANK_WORDS_INVALID', `${path}.words`, 'Words must be an array.'),
+    );
+    return issues;
+  }
+
+  words.forEach((word, wordIndex) => {
+    if (typeof word !== 'string' || !PLAIN_WORD.test(word)) {
+      issues.push(
+        validationIssue(
+          'WORD_BANK_WORD_INVALID',
+          `${path}.words[${wordIndex}]`,
+          'A word must be plain English, one or two words.',
+        ),
+      );
+    }
+  });
+
+  return issues;
+}
+
+function findNeverTogetherShapeIssues(entry: unknown, index: number): ValidationIssue[] {
+  return isPairOfStrings(entry)
+    ? []
+    : [
+        validationIssue(
+          'WORD_BANK_NEVER_TOGETHER_INVALID',
+          `neverTogether[${index}]`,
+          'An entry must be a pair of category IDs.',
+        ),
+      ];
+}
+
+function isPairOfStrings(value: unknown): value is [string, string] {
+  return (
+    Array.isArray(value) && value.length === 2 && value.every((item) => typeof item === 'string')
+  );
+}
+
+/** Category IDs and names are each unique across the bank, compared exactly. */
+function findDuplicateField(
+  categories: readonly WordBankCategory[],
+  field: 'id' | 'name',
+  code: ValidationIssueCode,
+): ValidationIssue[] {
+  const seen = new Set<string>();
+
+  return categories.flatMap((category, index) => {
+    const value = category[field];
+
+    if (!seen.has(value)) {
+      seen.add(value);
+      return [];
+    }
+
+    return [
+      validationIssue(
+        code,
+        `categories[${index}].${field}`,
+        `The category ${field} "${value}" is repeated.`,
+      ),
+    ];
+  });
+}
+
+function findShortCategories(categories: readonly WordBankCategory[]): ValidationIssue[] {
+  return categories.flatMap((category, index) =>
+    category.words.length < MIN_WORDS_PER_CATEGORY
+      ? [
+          validationIssue(
+            'WORD_BANK_TOO_FEW_WORDS',
+            `categories[${index}].words`,
+            `A category needs at least ${MIN_WORDS_PER_CATEGORY} words.`,
+          ),
+        ]
+      : [],
+  );
+}
+
+/** Word text is unique across the bank, ignoring case; a word slug is unique within its category. */
+function findDuplicateWords(categories: readonly WordBankCategory[]): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const texts = new Set<string>();
+
+  categories.forEach((category, categoryIndex) => {
+    const slugs = new Set<string>();
+
+    category.words.forEach((word, wordIndex) => {
+      const path = `categories[${categoryIndex}].words[${wordIndex}]`;
+      const text = word.toLowerCase();
+      const slug = text.replace(' ', '-');
+
+      if (texts.has(text)) {
+        issues.push(
+          validationIssue('WORD_BANK_WORD_DUPLICATE', path, `The word "${word}" is repeated.`),
+        );
+      } else if (slugs.has(slug)) {
+        issues.push(
+          validationIssue(
+            'WORD_BANK_WORD_SLUG_DUPLICATE',
+            path,
+            `The word "${word}" repeats the slug "${slug}".`,
+          ),
+        );
+      }
+
+      texts.add(text);
+      slugs.add(slug);
+    });
+  });
+
+  return issues;
+}
+
+/** Every `neverTogether` entry names two different existing categories. */
+function findInvalidNeverTogether({ categories, neverTogether }: WordBank): ValidationIssue[] {
+  const ids = new Set(categories.map((category) => category.id));
+
+  return neverTogether.flatMap(([first, second], index) => {
+    const path = `neverTogether[${index}]`;
+
+    if (!ids.has(first) || !ids.has(second)) {
+      return [
+        validationIssue(
+          'WORD_BANK_NEVER_TOGETHER_UNKNOWN_CATEGORY',
+          path,
+          `The pair "${first}", "${second}" names a category that does not exist.`,
+        ),
+      ];
+    }
+
+    return first === second
+      ? [
+          validationIssue(
+            'WORD_BANK_NEVER_TOGETHER_SAME_CATEGORY',
+            path,
+            `The pair names the category "${first}" twice.`,
+          ),
+        ]
+      : [];
+  });
+}
+
+/** `neverTogether` still allows `MIN_CATEGORIES` categories to be picked together. */
+function findNoCompatibleSet({ categories, neverTogether }: WordBank): ValidationIssue[] {
+  const conflicts = (a: string, b: string) =>
+    neverTogether.some(
+      ([first, second]) => (first === a && second === b) || (first === b && second === a),
+    );
+
+  // Backtracking: either pick the first candidate and drop those it conflicts with, or skip it.
+  const canPick = (count: number, candidates: readonly string[]): boolean => {
+    if (count === 0) return true;
+    if (candidates.length < count) return false;
+
+    const [head, ...rest] = candidates;
+    const compatibleWithHead = rest.filter((id) => !conflicts(head, id));
+
+    return canPick(count - 1, compatibleWithHead) || canPick(count, rest);
+  };
+
+  const ids = categories.map((category) => category.id);
+
+  return canPick(MIN_CATEGORIES, ids)
+    ? []
+    : [
+        validationIssue(
+          'WORD_BANK_NO_COMPATIBLE_CATEGORY_SET',
+          'neverTogether',
+          `No ${MIN_CATEGORIES} categories can be picked together.`,
+        ),
+      ];
+}

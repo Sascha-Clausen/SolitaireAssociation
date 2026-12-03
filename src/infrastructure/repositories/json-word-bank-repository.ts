@@ -1,0 +1,29 @@
+import { validateWordBank, type WordBank } from '@/domain/generation/word-bank';
+import type { ValidationIssue } from '@/domain/models/validation';
+import type { WordBankRepository } from '@/application/ports/word-bank-repository';
+import bundledWordBank from '../data/word-bank.json';
+
+export class InvalidWordBankError extends Error {
+  readonly issues: readonly ValidationIssue[];
+
+  constructor(issues: readonly ValidationIssue[]) {
+    const details = issues.map((issue) => `${issue.path}: ${issue.message}`).join(' ');
+    super(`The word bank is invalid. ${details}`.trim());
+    this.name = 'InvalidWordBankError';
+    this.issues = issues;
+  }
+}
+
+/** Loads the bundled static JSON word bank and validates it on load. */
+export class JsonWordBankRepository implements WordBankRepository {
+  constructor(private readonly rawWordBank: unknown = bundledWordBank) {}
+
+  async load(): Promise<WordBank> {
+    const result = validateWordBank(this.rawWordBank);
+    if (!result.ok) {
+      throw new InvalidWordBankError(result.issues);
+    }
+
+    return result.wordBank;
+  }
+}

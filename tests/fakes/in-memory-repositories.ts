@@ -1,7 +1,9 @@
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { LevelRepository, LevelSummary } from '@/application/ports/level-repository';
 import type { PlayerProgress, ProgressRepository } from '@/application/ports/progress-repository';
+import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { SessionLogger } from '@/application/game-session-types';
+import type { WordBank } from '@/domain/generation/word-bank';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 
@@ -99,6 +101,21 @@ export class InMemoryProgressRepository implements ProgressRepository {
       throw this.failSave;
     }
     this.progress = progress;
+  }
+}
+
+export class InMemoryWordBankRepository implements WordBankRepository {
+  loadCount = 0;
+  failLoad: Error | null = null;
+
+  constructor(private readonly wordBank: WordBank) {}
+
+  async load(): Promise<WordBank> {
+    this.loadCount += 1;
+    if (this.failLoad) {
+      throw this.failLoad;
+    }
+    return this.wordBank;
   }
 }
 

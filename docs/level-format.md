@@ -449,3 +449,7 @@ type WordBank = {
 - Every `neverTogether` entry names two different existing categories.
 - After applying `neverTogether`, the bank still allows at least 5 categories to be picked together.
 - Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.
+- `validateWordBank(raw: unknown)` returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
+- "Plain English, one or two words" means ASCII letters only, with at most one space or hyphen, between the two parts.
+- Category IDs and names are compared exactly. Only word text is compared ignoring case.
+- A word's slug is its text in lower case with the space replaced by a hyphen (`Ice Cream` → `ice-cream`).

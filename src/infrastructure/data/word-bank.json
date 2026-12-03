@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "fruits",
+      "name": "Fruits",
+      "words": ["Apple", "Banana", "Mango", "Pear", "Grape", "Pineapple", "Papaya", "Strawberry"]
+    },
+    {
+      "id": "vegetables",
+      "name": "Vegetables",
+      "words": ["Carrot", "Potato", "Onion", "Broccoli", "Spinach", "Cabbage", "Lettuce", "Celery"]
+    },
+    {
+      "id": "colors",
+      "name": "Colors",
+      "words": ["Red", "Blue", "Green", "Purple", "Yellow", "Pink", "Brown", "Gray"]
+    },
+    {
+      "id": "wild-animals",
+      "name": "Wild Animals",
+      "words": ["Lion", "Tiger", "Elephant", "Giraffe", "Zebra", "Gorilla", "Rhino", "Cheetah"]
+    },
+    {
+      "id": "birds",
+      "name": "Birds",
+      "words": ["Eagle", "Parrot", "Owl", "Penguin", "Sparrow", "Pigeon", "Flamingo", "Peacock"]
+    },
+    {
+      "id": "sea-animals",
+      "name": "Sea Animals",
+      "words": [
+        "Shark",
+        "Octopus",
+        "Dolphin",
+        "Whale",
+        "Lobster",
+        "Jellyfish",
+        "Starfish",
+        "Seahorse"
+      ]
+    },
+    {
+      "id": "insects",
+      "name": "Insects",
+      "words": ["Ant", "Bee", "Beetle", "Butterfly", "Wasp", "Moth", "Mosquito", "Dragonfly"]
+    },
+    {
+      "id": "body-parts",
+      "name": "Body Parts",
+      "words": ["Elbow", "Knee", "Shoulder", "Ankle", "Wrist", "Chin", "Forehead", "Thumb"]
+    },
+    {
+      "id": "clothing",
+      "name": "Clothing",
+      "words": ["Shirt", "Jacket", "Sweater", "Skirt", "Dress", "Trousers", "Coat", "Blouse"]
+    },
+    {
+      "id": "footwear",
+      "name": "Shoes",
+      "words": [
+        "Boots",
+        "Sandals",
+        "Sneakers",
+        "Slippers",
+        "Clogs",
+        "Loafers",
+        "Moccasins",
+        "Flip-Flops"
+      ]
+    },
+    {
+      "id": "jewelry",
+      "name": "Jewelry",
+      "words": [
+        "Necklace",
+        "Bracelet",
+        "Earring",
+        "Brooch",
+        "Pendant",
+        "Tiara",
+        "Locket",
+        "Cufflink"
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture",
+      "words": ["Sofa", "Table", "Chair", "Wardrobe", "Bed", "Desk", "Bookcase", "Stool"]
+    },
+    {
+      "id": "kitchen-tools",
+      "name": "Kitchen Utensils",
+      "words": ["Whisk", "Ladle", "Spatula", "Grater", "Peeler", "Colander", "Tongs", "Sieve"]
+    },
+    {
+      "id": "tools",
+      "name": "Workshop Tools",
+      "words": ["Hammer", "Wrench", "Screwdriver", "Saw", "Pliers", "Chisel", "Drill", "Crowbar"]
+    },
+    {
+      "id": "instruments",
+      "name": "Instruments",
+      "words": ["Piano", "Guitar", "Violin", "Flute", "Trumpet", "Cello", "Harp", "Clarinet"]
+    },
+    {
+      "id": "sports",
+      "name": "Sports",
+      "words": ["Soccer", "Tennis", "Golf", "Hockey", "Rugby", "Baseball", "Boxing", "Volleyball"]
+    },
+    {
+      "id": "weather",
+      "name": "Weather Events",
+      "words": ["Rain", "Snow", "Fog", "Hail", "Thunder", "Drizzle", "Blizzard", "Breeze"]
+    },
+    {
+      "id": "vehicles",
+      "name": "Vehicles",
+      "words": ["Car", "Truck", "Bus", "Van", "Motorcycle", "Tractor", "Scooter", "Taxi"]
+    },
+    {
+      "id": "space",
+      "name": "Space Objects",
+      "words": ["Comet", "Asteroid", "Planet", "Galaxy", "Nebula", "Meteor", "Moon", "Quasar"]
+    },
+    {
+      "id": "countries",
+      "name": "Countries",
+      "words": ["France", "Japan", "Brazil", "Egypt", "Canada", "Peru", "Norway", "Kenya"]
+    },
+    {
+      "id": "shapes",
+      "name": "Shapes",
+      "words": [
+        "Circle",
+        "Square",
+        "Oval",
+        "Rectangle",
+        "Pentagon",
+        "Hexagon",
+        "Octagon",
+        "Rhombus"
+      ]
+    },
+    {
+      "id": "drinks",
+      "name": "Drinks",
+      "words": ["Coffee", "Tea", "Juice", "Lemonade", "Soda", "Cocoa", "Smoothie", "Milkshake"]
+    },
+    {
+      "id": "desserts",
+      "name": "Desserts",
+      "words": ["Cake", "Pudding", "Brownie", "Cookie", "Cupcake", "Sorbet", "Custard", "Tiramisu"]
+    },
+    {
+      "id": "cheeses",
+      "name": "Cheeses",
+      "words": [
+        "Cheddar",
+        "Brie",
+        "Gouda",
+        "Feta",
+        "Parmesan",
+        "Mozzarella",
+        "Camembert",
+        "Ricotta"
+      ]
+    },
+    {
+      "id": "seasonings",
+      "name": "Seasonings",
+      "words": ["Cinnamon", "Nutmeg", "Cumin", "Paprika", "Basil", "Oregano", "Turmeric", "Thyme"]
+    },
+    {
+      "id": "flowers",
+      "name": "Flowers",
+      "words": ["Tulip", "Daisy", "Lily", "Carnation", "Daffodil", "Sunflower", "Poppy", "Peony"]
+    },
+    {
+      "id": "jobs",
+      "name": "Jobs",
+      "words": ["Doctor", "Teacher", "Farmer", "Pilot", "Chef", "Nurse", "Plumber", "Dentist"]
+    },
+    {
+      "id": "buildings",
+      "name": "Buildings",
+      "words": ["Castle", "Church", "Library", "Museum", "Hospital", "School", "Hotel", "Theater"]
+    },
+    {
+      "id": "landforms",
+      "name": "Landforms",
+      "words": ["Mountain", "Valley", "Canyon", "Island", "Desert", "Volcano", "Glacier", "Plateau"]
+    },
+    {
+      "id": "school-supplies",
+      "name": "School Supplies",
+      "words": ["Pencil", "Eraser", "Ruler", "Stapler", "Crayon", "Glue", "Notebook", "Marker"]
+    },
+    {
+      "id": "dances",
+      "name": "Dances",
+      "words": ["Waltz", "Tango", "Samba", "Foxtrot", "Flamenco", "Polka", "Rumba", "Ballet"]
+    },
+    {
+      "id": "metals",
+      "name": "Metals",
+      "words": ["Iron", "Zinc", "Tin", "Aluminum", "Nickel", "Lead", "Titanium", "Platinum"]
+    }
+  ],
+  "neverTogether": [
+    ["fruits", "vegetables"],
+    ["fruits", "colors"],
+    ["vegetables", "seasonings"],
+    ["colors", "flowers"],
+    ["colors", "metals"],
+    ["wild-animals", "birds"],
+    ["wild-animals", "sea-animals"],
+    ["wild-animals", "insects"],
+    ["birds", "sea-animals"],
+    ["birds", "insects"],
+    ["sea-animals", "insects"],
+    ["clothing", "footwear"],
+    ["clothing", "jewelry"],
+    ["jewelry", "metals"],
+    ["kitchen-tools", "tools"],
+    ["tools", "school-supplies"],
+    ["desserts", "drinks"]
+  ]
+}
