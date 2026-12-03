@@ -1,10 +1,12 @@
-# WP 1 — Selection Model and Valid-Destination Indicators
+# WP 1 — Selection Model and Valid-Destination Flags
 
 **Context budget:** Read only the files listed. Do not animate anything yet.
 
 ## Goal
 
-Extract the selection type into a shared model, then mark every legal destination in the view model so the board can show where the selected card can go.
+Extract the selection type into a shared model, then mark every legal destination in the view model so the board can give VoiceOver a destination hint.
+
+**Highlight rule:** only the currently selected card shows the gold ring. Destinations show no ring, whether the move to them is legal or illegal. `validDestination` drives accessibility hints only; it never draws a border or overlay.
 
 ## Read first
 
@@ -190,27 +192,30 @@ Test file: `tests/unit/presentation/game-view-model.test.ts` for the selector, t
 3. Assert every `validDestination` is `false`.
 4. Run targeted. Rerun until green.
 
-### Test 11 — the component renders a destination ring
+### Test 11 — a valid tableau column shows no ring
 
 1. Create `tests/components/phase-8/destinations.test.tsx`.
-2. Render `TableauColumnView` with a column whose `validDestination` is `true`.
-3. Assert `screen.getByTestId('tableau-destination-1')` exists.
-4. Run targeted. Expected red: no ring is rendered.
-5. Add the overlay. Rerun until green.
+2. Render `TableauColumnView` with a column whose `validDestination` is `true`, once with cards and once empty.
+3. Assert `screen.queryByTestId('tableau-destination-1')` is `null` in both cases.
+4. Render a column whose `validDestination` is `false` and assert the same.
+5. Run targeted. Rerun until green.
 
-### Test 12 — the foundation renders a destination ring
+### Test 12 — a valid foundation slot shows no ring
 
-1. Render `FoundationSlotView` with `slot.validDestination` true.
-2. Assert `screen.getByTestId('foundation-destination-0')` exists.
-3. Run targeted. Add the overlay. Rerun until green.
+1. Render `FoundationSlotView` with `slot.validDestination` true, once empty and once active.
+2. Assert `screen.queryByTestId('foundation-destination-0')` is `null` in both cases.
+3. Run targeted. Rerun until green.
 
-### Test 13 — the selected card is raised
+### Test 13 — the selected card is raised and ringed
 
 1. Render `WordCardView` with `selected`.
 2. Assert:
 
    ```ts
-   expect(screen.getByTestId('card')).toHaveStyle({ transform: [{ scale: 1.04 }] });
+   expect(screen.getByTestId('card')).toHaveStyle({
+     borderColor: colors.gold,
+     transform: [{ scale: 1.04 }],
+   });
    ```
 
 3. Run targeted. Add the selected transform. Rerun until green.
@@ -337,54 +342,15 @@ Then add to its return value:
 validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
 ```
 
-### Tableau column
+### Tableau column and foundation slot
 
-Wrap the non-empty column in a relative container:
-
-```tsx
-<View testID={testID ?? `tableau-column-${column.columnIndex}`} style={[styles.column, { width: cardWidth }]}>
-  {column.cards.map(/* existing card rows */)}
-  {column.validDestination ? (
-    <View
-      pointerEvents="none"
-      testID={`tableau-destination-${column.columnIndex}`}
-      style={styles.destination}
-    />
-  ) : null}
-</View>
-```
-
-For the empty branch, keep the Phase 7 `Pressable` and add the same overlay inside it. Add:
-
-```ts
-column: { position: 'relative' },
-destination: {
-  position: 'absolute',
-  top: -2,
-  right: -2,
-  bottom: -2,
-  left: -2,
-  borderWidth: 2,
-  borderColor: colors.gold,
-  borderRadius: radii.md,
-},
-```
-
-### Foundation slot
-
-Add `position: 'relative'` to `styles.slot` and `styles.empty`, then render the overlay as the last child of the slot:
+Do not render a ring, border, or overlay for `validDestination`. Use the flag only for the accessibility hint:
 
 ```tsx
-{slot.validDestination ? (
-  <View
-    pointerEvents="none"
-    testID={`foundation-destination-${slot.slotIndex}`}
-    style={styles.destination}
-  />
-) : null}
+accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
 ```
 
-Use the same absolute gold border.
+Apply the same hint to the empty-column `Pressable` and to each card in the column. In `FoundationSlotView`, use `strings.game.destinationHint` when `slot.validDestination` is true, otherwise `strings.game.activateCategoryHint` for an empty slot.
 
 ### Selected card
 
@@ -395,15 +361,18 @@ zIndex: selected ? 1 : 0,
 transform: selected ? [{ scale: 1.04 }] : undefined,
 ```
 
+The selected card keeps its gold border (`borderColor: colors.gold`, `borderWidth: 3`). This is the only gold ring on the board.
+
 Do not animate the scale in this package.
 
 ## Do not
 
 - Do not add animations or haptics.
 - Do not change the domain validator.
-- Do not pre-check category matching in the component. The selector uses `isGameActionValid`; the component only renders `validDestination`.
+- Do not draw a ring, border, or overlay on any destination column or slot, legal or illegal. Only the selected card is ringed.
+- Do not pre-check category matching in the component. The selector uses `isGameActionValid`; the component only reads `validDestination` for its accessibility hint.
 - Do not mark the selected card's own column as a destination.
-- Do not hide mismatched word slots. An incorrect association is a legal attempt.
+- Do not mark mismatched word slots as invalid. An incorrect association is a legal attempt.
 
 ## Done when
 

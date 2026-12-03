@@ -56,7 +56,7 @@ Replace the template text completely. Keep it under ~100 lines and use these sec
         └──────────> Infrastructure ───┘
    ```
    State the rules: the domain has no React Native, Expo, or storage imports; every player action goes through `GameSession`; components render view models and never decide legality.
-7. **How to play.** Four bullets: tap a card to select, tap a highlighted destination to move, complete all categories, moves are limited.
+7. **How to play.** Four bullets: tap a card to select (it gets a gold ring), tap a column or foundation slot to move it there, complete all categories, moves are limited.
 8. **Documentation links.** `docs/game-rules.md`, `docs/level-format.md`, `docs/implementation-plan.md`, `docs/phase-8-implementation-plan.md`.
 9. **Status.** MVP scope: three levels, offline play, autosave. Out of scope: sound, drag-and-drop, undo, hints, ads, store builds.
 
@@ -66,11 +66,8 @@ Verify every command in the README exists in `package.json` before writing it.
 
 Run `npx expo start` and open the app in Expo Go on the iPhone. Walk this list and tick each item only after seeing it:
 
-- [ ] A tapped card is highlighted and raised.
-- [ ] Legal destinations show a gold ring; illegal ones do not.
-- [ ] The selected card's own column is not ringed.
-- [ ] An empty column is ringed for a valid move.
-- [ ] A mismatched word slot is ringed (an incorrect association is a legal attempt).
+- [ ] A tapped card shows a gold ring and is raised.
+- [ ] Only the selected card has a gold ring. No column or foundation slot is ringed, whether the move there is legal or illegal.
 - [ ] Cards fade and lift in when a column or the waste top mounts.
 - [ ] With iOS Reduce Motion on, cards appear instantly with no fade or lift.
 - [ ] Completing a category shows the celebration banner and it disappears on its own.
@@ -94,7 +91,7 @@ Only after Step 2 passes:
 
 1. `docs/implementation-plan.md`
    - Header: `**Status:** Phase 8 complete; MVP released` and bump `**Last updated:**` to today.
-   - Section 3: add one bullet describing the Phase 8 polish (selection rings, card-enter motion with Reduce Motion support, category celebration, haptics, accessibility labels and touch targets, per-layer coverage thresholds).
+   - Section 3: add one bullet describing the Phase 8 polish (gold ring on the selected card only, card-enter motion with Reduce Motion support, category celebration, haptics, accessibility labels and touch targets, per-layer coverage thresholds).
    - Phase 8: check every task. If a task was intentionally not done, leave it unchecked and explain why in the "Met." paragraph. Do not tick a task you did not verify.
    - Add a short **Met.** paragraph with the final test count, suite count, and the per-layer coverage numbers from WP 7.
    - Section 13: change the start-here pointer from Phase 7 to "the MVP is complete; open a new phase plan before adding features".

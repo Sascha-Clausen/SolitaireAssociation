@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
-import { colors, radii } from '../theme';
+import { radii } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 
@@ -46,22 +46,12 @@ export function TableauColumnView({
         ]}
       >
         <Text style={styles.emptyText}>+</Text>
-        {column.validDestination ? (
-          <View
-            pointerEvents="none"
-            testID={`tableau-destination-${column.columnIndex}`}
-            style={styles.destination}
-          />
-        ) : null}
       </Pressable>
     );
   }
 
   return (
-    <View
-      testID={testID ?? `tableau-column-${column.columnIndex}`}
-      style={[styles.column, { width: cardWidth }]}
-    >
+    <View testID={testID ?? `tableau-column-${column.columnIndex}`} style={{ width: cardWidth }}>
       {column.cards.map((card, index) => (
         <View
           key={card.id}
@@ -82,33 +72,12 @@ export function TableauColumnView({
           </CardEnter>
         </View>
       ))}
-      {column.validDestination ? (
-        <View
-          pointerEvents="none"
-          testID={`tableau-destination-${column.columnIndex}`}
-          style={styles.destination}
-        />
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  column: {
-    position: 'relative',
-  },
-  destination: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    bottom: -2,
-    left: -2,
-    borderWidth: 2,
-    borderColor: colors.gold,
-    borderRadius: radii.md,
-  },
   empty: {
-    position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,

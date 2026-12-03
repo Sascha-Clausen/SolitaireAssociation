@@ -6,6 +6,7 @@ import type {
   FoundationSlotViewModel,
   TableauColumnViewModel,
 } from '@/presentation/selectors/game-view-model';
+import { colors } from '@/presentation/theme';
 import { cardId } from '../../fixtures/engine';
 
 const COLUMN: TableauColumnViewModel = {
@@ -30,11 +31,33 @@ const EMPTY_SLOT: FoundationSlotViewModel = {
   validDestination: true,
 };
 
-describe('valid-destination indicators', () => {
-  it('renders a destination ring on a valid tableau column', async () => {
+const ACTIVE_SLOT: FoundationSlotViewModel = {
+  ...EMPTY_SLOT,
+  isEmpty: false,
+  categoryCardId: cardId('category-flowers'),
+  categoryName: 'Flowers',
+  requiredCount: 4,
+  progressLabel: '0/4',
+};
+
+// Only the selected card is highlighted. Legal and illegal destinations show no ring.
+describe('destination highlighting', () => {
+  it('renders no ring on a valid tableau column', async () => {
     await render(<TableauColumnView column={COLUMN} cardWidth={60} cardHeight={84} />);
 
-    expect(screen.getByTestId('tableau-destination-1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('tableau-destination-1')).toBeNull();
+  });
+
+  it('renders no ring on a valid empty tableau column', async () => {
+    await render(
+      <TableauColumnView
+        column={{ ...COLUMN, cards: [], isEmpty: true, topCardId: null }}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+
+    expect(screen.queryByTestId('tableau-destination-1')).toBeNull();
   });
 
   it('renders no ring on a column that is not a destination', async () => {
@@ -49,17 +72,28 @@ describe('valid-destination indicators', () => {
     expect(screen.queryByTestId('tableau-destination-1')).toBeNull();
   });
 
-  it('renders a destination ring on a valid foundation slot', async () => {
+  it('renders no ring on a valid empty foundation slot', async () => {
     await render(
       <FoundationSlotView slot={EMPTY_SLOT} slotWidth={90} cardWidth={60} cardHeight={84} />,
     );
 
-    expect(screen.getByTestId('foundation-destination-0')).toBeOnTheScreen();
+    expect(screen.queryByTestId('foundation-destination-0')).toBeNull();
   });
 
-  it('raises the selected card', async () => {
+  it('renders no ring on a valid active foundation slot', async () => {
+    await render(
+      <FoundationSlotView slot={ACTIVE_SLOT} slotWidth={90} cardWidth={60} cardHeight={84} />,
+    );
+
+    expect(screen.queryByTestId('foundation-destination-0')).toBeNull();
+  });
+
+  it('raises the selected card and gives it the gold ring', async () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="card" />);
 
-    expect(screen.getByTestId('card')).toHaveStyle({ transform: [{ scale: 1.04 }] });
+    expect(screen.getByTestId('card')).toHaveStyle({
+      borderColor: colors.gold,
+      transform: [{ scale: 1.04 }],
+    });
   });
 });
