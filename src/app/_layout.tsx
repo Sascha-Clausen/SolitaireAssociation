@@ -1,24 +1,27 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import { colors } from '@/presentation/theme';
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ServicesProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.felt },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="game/[levelId]" />
-        </Stack>
-      </ServicesProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ServicesProvider>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.felt },
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="game/[levelId]" />
+          </Stack>
+        </ServicesProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

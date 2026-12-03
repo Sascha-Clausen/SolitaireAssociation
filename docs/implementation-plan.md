@@ -543,7 +543,7 @@ Tasks:
 Tasks:
 
 - [ ] WP0: update docs.
-- [ ] WP1: set up Gesture Handler and Reanimated in Jest, prototype on the iPhone.
+- [~] WP1: Jest setup and `GestureHandlerRootView` done; the on-device prototype is pending (see API notes below).
 - [ ] WP2: share `Destination` and `destinationAction`.
 - [ ] WP3: pure drop-zone hit-testing.
 - [ ] WP4: draggable selector fields and `useGame` drag API.
@@ -554,6 +554,14 @@ Tasks:
 **Deliverables:** drag moves that dispatch the same `GameAction`s as taps, with `src/domain`, `src/application`, and `src/infrastructure` unchanged.
 
 **Gate:** the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor`, `npx expo export --platform ios`, and the device checklist in the plan, recorded here as Phase 8 did.
+
+**API notes (WP1, from the Gesture Handler 3.x, Reanimated 4.x and Worklets docs):**
+
+- Gesture Handler 3: `usePanGesture({ minDistance, activeOffsetX/Y, failOffsetX/Y, simultaneousWith, requireToFail, block, enabled, testID, runOnJS, disableReanimated, onBegin, onActivate, onUpdate, onDeactivate, onFinalize })` and `GestureDetector`. `onDeactivate` and `onFinalize` carry `canceled`. Event fields: `translationX/Y`, `changeX/Y`, `x/y`, `absoluteX/Y`. The exported `ScrollView` takes relation props directly (`requireToFail={pan}`); other scrollables use `useNativeGesture` in a `GestureDetector`. `requireToFail` on a Native gesture does not work for a ScrollView inside a gesture.
+- Jest: `react-native-gesture-handler/jestSetup.js` in `setupFiles`; utilities `fireGestureHandler`, `getByGestureTestId`, `createGestureController` from `react-native-gesture-handler/jest-utils`. `GestureDetector` needs a `GestureHandlerRootView` ancestor, so `TestSafeArea` provides one.
+- Reanimated 4: `resolver: 'react-native-reanimated/jest/resolver'` and `setUpTests()` in `tests/setup-reanimated.ts` (`setupFilesAfterEnv`). `jest-expo` already lets Jest transform these packages, so `transformIgnorePatterns` is unchanged.
+- Worklets: `jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'))` in `tests/setup.ts`. Without it, Gesture Handler 3's import throws "getUIRuntimeHolder is not supported on web".
+- Smoke test: `tests/components/gesture-setup.test.tsx`.
 
 ---
 

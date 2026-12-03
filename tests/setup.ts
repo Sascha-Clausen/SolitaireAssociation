@@ -15,3 +15,6 @@ jest.mock('expo-haptics', () => ({
 // A plain function (not a jest.fn) survives `resetMocks` and `mockRestore` in tests.
 const { AppState } = jest.requireActual<typeof import('react-native')>('react-native');
 AppState.addEventListener = () => ({ remove: () => undefined });
+
+// Worklets has no native runtime under Jest; Gesture Handler 3 touches it on import.
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
