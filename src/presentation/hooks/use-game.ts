@@ -11,12 +11,18 @@ import { useServices } from '@/infrastructure/services/services-provider';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { haptics } from '../haptics';
-import { destinationAction } from '../models/destination';
+import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
-import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
+import {
+  selectGameViewModel,
+  type CardViewModel,
+  type GameViewModel,
+} from '../selectors/game-view-model';
 import { strings } from '../strings';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
+
+export type DropResult = 'moved' | 'incorrect' | 'rejected' | 'cancelled';
 
 export type UseGameResult = {
   readonly phase: UseGamePhase;
@@ -37,6 +43,10 @@ export type UseGameResult = {
   readonly pressCard: (cardId: CardId) => void;
   readonly pressColumn: (columnIndex: number) => void;
   readonly pressFoundationSlot: (slotIndex: number) => void;
+  /** Starts a drag: selects the card and returns its stack, or `null` when it cannot be dragged. */
+  readonly beginDrag: (cardId: CardId) => readonly CardId[] | null;
+  readonly dropCard: (destination: Destination | null) => Promise<DropResult>;
+  readonly cancelDrag: () => void;
   readonly reload: () => void;
   readonly restart: () => Promise<void>;
 };
@@ -153,6 +163,7 @@ export function useGame(levelId: string): UseGameResult {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [nextLevelId, setNextLevelId] = useState<string | null>(null);
+  const loadedLevel = loaded?.level ?? null;
 
   const setSelectionBoth = useCallback((next: Selection | null) => {
     selectionRef.current = next;
@@ -289,10 +300,10 @@ export function useGame(levelId: string): UseGameResult {
     async (
       operation: (session: GameSession) => Promise<GameSessionActionResult>,
       cardMove: boolean,
-    ) => {
+    ): Promise<GameSessionActionResult | null> => {
       const session = sessionRef.current;
       if (!session || busyRef.current) {
-        return;
+        return null;
       }
 
       const isCurrent = () => sessionRef.current === session;
@@ -303,7 +314,7 @@ export function useGame(levelId: string): UseGameResult {
       try {
         const result = await operation(session);
         if (!isCurrent()) {
-          return;
+          return null;
         }
         setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
         setError(null);
@@ -333,10 +344,12 @@ export function useGame(levelId: string): UseGameResult {
         if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
           haptics.success();
         }
+        return result;
       } catch (cause: unknown) {
         if (isCurrent()) {
           setError(toError(cause));
         }
+        return null;
       } finally {
         if (isCurrent()) {
           setBusyBoth(false);
@@ -468,14 +481,71 @@ export function useGame(levelId: string): UseGameResult {
     [runAction, setSelectionBoth],
   );
 
+  const beginDrag = useCallback(
+    (cardId: CardId): readonly CardId[] | null => {
+      const session = sessionRef.current;
+      if (!session || busyRef.current) {
+        return null;
+      }
+
+      const state = session.getState();
+      const card = state.cards[cardId];
+      if (!loadedLevel || state.status !== GAME_STATUS.PLAYING || !card || !card.faceUp) {
+        return null;
+      }
+      const model = selectGameViewModel(state, loadedLevel, { selection: null });
+      const cards: readonly CardViewModel[] = [
+        ...model.tableauColumns.flatMap((column) => column.cards),
+        ...model.wastePile.cards,
+      ];
+      const draggable = cards.find((candidate) => candidate.id === cardId);
+      const located = draggable?.draggable ? locateSelection(state, cardId) : null;
+      if (!draggable || located === null) {
+        return null;
+      }
+      setSelectionBoth(located);
+      haptics.select();
+      return draggable.dragStackCardIds;
+    },
+    [loadedLevel, setSelectionBoth],
+  );
+
+  const dropCard = useCallback(
+    async (destination: Destination | null): Promise<DropResult> => {
+      const session = sessionRef.current;
+      const current = selectionRef.current;
+      const action =
+        session && current !== null && destination !== null
+          ? destinationAction(session.getState(), current, destination)
+          : null;
+      if (action === null) {
+        setSelectionBoth(null);
+        return 'cancelled';
+      }
+
+      const result = await runOperation((s) => s.dispatch(action), isCardMove(action));
+      if (result === null) {
+        setSelectionBoth(null);
+        return 'cancelled';
+      }
+      if (result.rejection !== null) {
+        return 'rejected';
+      }
+      return result.outcome?.kind === 'INCORRECT_ASSOCIATION' ? 'incorrect' : 'moved';
+    },
+    [runOperation, setSelectionBoth],
+  );
+
+  const cancelDrag = useCallback(() => setSelectionBoth(null), [setSelectionBoth]);
+
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
     void runOperation((session) => session.grantAdditionalMoves(5), false);
   }, [runOperation]);
-  const restart = useCallback(() => {
+  const restart = useCallback(async () => {
     setCelebration(null);
-    return runOperation((session) => session.restart(), false);
+    await runOperation((session) => session.restart(), false);
   }, [runOperation]);
 
   const isCurrentLevel = loaded !== null && loaded.levelId === levelId;
@@ -507,6 +577,9 @@ export function useGame(levelId: string): UseGameResult {
       pressCard,
       pressColumn,
       pressFoundationSlot,
+      beginDrag,
+      dropCard,
+      cancelDrag,
       reload,
       restart,
     }),
@@ -527,6 +600,9 @@ export function useGame(levelId: string): UseGameResult {
       pressCard,
       pressColumn,
       pressFoundationSlot,
+      beginDrag,
+      dropCard,
+      cancelDrag,
       reload,
       restart,
     ],
