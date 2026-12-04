@@ -106,6 +106,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 - `tests/unit/domain/generation/word-bank.test.ts`: a bank needs at least 9 categories, and `neverTogether` must still allow 9 to be picked together.
 - Then `difficulty-config.ts` and `MIN_CATEGORIES = 9` in `word-bank.ts`.
 - Run `npm run test:domain` and `npm run test:infrastructure` (the shipped bank must still validate).
+- As built: `drawPile` became a single number here, so its two generator uses moved with it (`wasteTarget = config.drawPile`, and the `drawPile` knob checks the exact size). `maxFaceDownPerColumn` and `steering.faceDown` / `steering.extraMove` stay in the config until WP2, because the current tableau placement still reads them.
 
 ### WP2: Generator (TDD)
 
@@ -113,7 +114,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
   - `measureLevel` reports face-down and face-up counts per column.
   - `findOutOfBand` reports `layout` for a wrong face-down count, a column with two face-up cards, or an empty column; and `drawPile` for a size other than the exact one.
   - The 50-seed property test per difficulty asserts the exact staircase, the exact draw pile size, and `extraMoves === 0`, besides validation and replay.
-- Then change `construct` and `placeOnTableau`, and remove `pickExtraMove`, `topRunLength` and the removed steering fields.
+- Then change `construct` and `placeOnTableau`, and remove `pickExtraMove`, `topRunLength`, `maxFaceDownPerColumn` (config and knob) and the removed steering fields. The exact draw pile size and its knob are already done in WP1.
 - Run `npm run test:domain`.
 
 ### WP3: Sweep and tuning

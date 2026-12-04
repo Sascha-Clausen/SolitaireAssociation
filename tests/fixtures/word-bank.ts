@@ -1,8 +1,9 @@
 import type { WordBank } from '@/domain/generation/word-bank';
 
 /**
- * A small valid word bank for generator tests: 8 categories of 8 words and one never-together
- * pair. The shipped bank is tested in `tests/integration/`.
+ * A small valid word bank for generator tests: 12 categories of 8 words and one never-together
+ * pair, so a Hard level's 9 categories can be picked with two to spare. The shipped bank is tested
+ * in `tests/integration/`.
  */
 export const TEST_WORD_BANK: WordBank = {
   version: 1,
@@ -46,6 +47,26 @@ export const TEST_WORD_BANK: WordBank = {
       id: 'sports',
       name: 'Sports',
       words: ['Tennis', 'Golf', 'Rugby', 'Hockey', 'Boxing', 'Rowing', 'Judo', 'Skiing'],
+    },
+    {
+      id: 'furniture',
+      name: 'Furniture',
+      words: ['Chair', 'Table', 'Sofa', 'Desk', 'Bed', 'Shelf', 'Stool', 'Bench'],
+    },
+    {
+      id: 'weather',
+      name: 'Weather',
+      words: ['Rain', 'Snow', 'Wind', 'Fog', 'Hail', 'Sleet', 'Storm', 'Frost'],
+    },
+    {
+      id: 'trees',
+      name: 'Trees',
+      words: ['Oak', 'Pine', 'Birch', 'Maple', 'Willow', 'Cedar', 'Elm', 'Beech'],
+    },
+    {
+      id: 'planets',
+      name: 'Planets',
+      words: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'],
     },
   ],
   neverTogether: [['fruits', 'desserts']],

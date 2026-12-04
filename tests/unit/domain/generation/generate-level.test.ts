@@ -66,9 +66,9 @@ describe('findOutOfBand', () => {
     recycles: 0,
     draws: 5,
     mixing: 0.3,
-    solutionLength: 22,
+    solutionLength: 20,
     lowerBound: 20,
-    extraMoves: 2,
+    extraMoves: 0,
   };
 
   it('accepts measurements inside every band', () => {
@@ -97,8 +97,8 @@ describe('findOutOfBand', () => {
     ).toEqual(['columns', 'maxFaceDownPerColumn', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
   });
 
-  it('rejects a draw pile below its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 3 }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+  it.each([3, 4, 6])('rejects a draw pile of %i, other than the exact size', (drawPile) => {
+    expect(findOutOfBand({ ...inBand, drawPile }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
   });
 });
 
@@ -123,8 +123,20 @@ describe('generateLevel', () => {
 
       expect(level.foundationSlots).toBe(3);
       expect(level.categories).toHaveLength(config.categories);
-      expect(level.categories.every((category) => category.requiredCount === 4)).toBe(true);
-      expect(level.cards).toHaveLength(config.categories * 5);
+      expect(
+        level.categories.every((category) => category.requiredCount === config.wordsPerCategory),
+      ).toBe(true);
+      expect(level.cards).toHaveLength(config.categories * (config.wordsPerCategory + 1));
+    }
+  });
+
+  it('deals exactly the difficulty’s draw pile size to the draw pile', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of [7, 11]) {
+        const { level } = generated(seed, difficulty);
+
+        expect(level.drawPile).toHaveLength(DIFFICULTY_CONFIG[difficulty].drawPile);
+      }
     }
   });
 

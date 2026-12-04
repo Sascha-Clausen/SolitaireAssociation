@@ -2,6 +2,8 @@ import {
   DIFFICULTIES,
   DIFFICULTY_CONFIG,
   GENERATOR_VERSION,
+  tableauLayout,
+  tableauSize,
 } from '@/domain/generation/difficulty-config';
 
 describe('DIFFICULTY_CONFIG', () => {
@@ -12,55 +14,85 @@ describe('DIFFICULTY_CONFIG', () => {
   it('matches the knob table in docs/level-format.md section 11.2', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
-      categories: 3,
+      categories: 5,
       columns: 5,
-      maxFaceDownPerColumn: 1,
-      drawPile: { min: 4, max: 6 },
+      drawPile: 5,
       recycles: { min: 0, max: 0 },
       mixing: 0.3,
       slack: 0.6,
     });
     expect(DIFFICULTY_CONFIG.medium).toMatchObject({
       name: 'Medium',
-      categories: 4,
+      categories: 7,
       columns: 6,
-      maxFaceDownPerColumn: 2,
-      drawPile: { min: 7, max: 9 },
+      drawPile: 9,
       recycles: { min: 0, max: 1 },
       mixing: 0.55,
       slack: 0.35,
     });
     expect(DIFFICULTY_CONFIG.hard).toMatchObject({
       name: 'Hard',
-      categories: 5,
+      categories: 9,
       columns: 7,
-      maxFaceDownPerColumn: 3,
-      drawPile: { min: 10, max: 12 },
+      drawPile: 12,
       recycles: { min: 1, max: Number.POSITIVE_INFINITY },
       mixing: 0.8,
       slack: 0.15,
     });
   });
 
-  it('uses 3 foundation slots, 4 words per category and a ±15 point mixing band everywhere', () => {
+  it('uses 3 foundation slots, 5 words per category and a ±15 point mixing band everywhere', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty]).toMatchObject({
         foundationSlots: 3,
-        wordsPerCategory: 4,
+        wordsPerCategory: 5,
         mixingTolerance: 0.15,
       });
     }
   });
 
-  it('gives every difficulty a non-negative maxExtraMoves', () => {
+  it('sizes the draw pile to the cards left over after the tableau is filled', () => {
     for (const difficulty of DIFFICULTIES) {
-      expect(Number.isInteger(DIFFICULTY_CONFIG[difficulty].maxExtraMoves)).toBe(true);
-      expect(DIFFICULTY_CONFIG[difficulty].maxExtraMoves).toBeGreaterThanOrEqual(0);
+      const config = DIFFICULTY_CONFIG[difficulty];
+
+      expect(config.drawPile).toBe(
+        config.categories * (config.wordsPerCategory + 1) - tableauSize(config),
+      );
     }
   });
 
-  it('has a positive integer generator version', () => {
-    expect(Number.isInteger(GENERATOR_VERSION)).toBe(true);
-    expect(GENERATOR_VERSION).toBeGreaterThan(0);
+  it('holds at least one more draw pile card than the most recycles the generator aims for', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const { drawPile, recycles } = DIFFICULTY_CONFIG[difficulty];
+      const mostAimedRecycles = Math.min(recycles.max, recycles.min + 1);
+
+      expect(drawPile).toBeGreaterThanOrEqual(mostAimedRecycles + 1);
+    }
+  });
+
+  it('allows no extra moves on any difficulty', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(DIFFICULTY_CONFIG[difficulty].maxExtraMoves).toBe(0);
+    }
+  });
+
+  it('has the Phase 11 generator version', () => {
+    expect(GENERATOR_VERSION).toBe(2);
+  });
+});
+
+describe('tableauLayout', () => {
+  it('gives each column one more face-down card than the one to its left, starting at 2', () => {
+    expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5, 6]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe('tableauSize', () => {
+  it('counts every face-down card plus one face-up card per column', () => {
+    expect(tableauSize(DIFFICULTY_CONFIG.easy)).toBe(25);
+    expect(tableauSize(DIFFICULTY_CONFIG.medium)).toBe(33);
+    expect(tableauSize(DIFFICULTY_CONFIG.hard)).toBe(42);
   });
 });

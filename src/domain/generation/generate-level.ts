@@ -178,7 +178,10 @@ export function measureLevel(
   };
 }
 
-/** The knobs outside the difficulty's bands, in knob-table order. */
+/**
+ * The knobs that miss the difficulty's exact value or band, in knob-table order. Columns and
+ * the draw pile are exact; the rest are bands or caps.
+ */
 export function findOutOfBand(measured: LevelMeasurements, config: DifficultyConfig): Knob[] {
   const within = (value: number, min: number, max: number) =>
     value >= min - EPSILON && value <= max + EPSILON;
@@ -186,7 +189,7 @@ export function findOutOfBand(measured: LevelMeasurements, config: DifficultyCon
   const checks: readonly [Knob, boolean][] = [
     ['columns', measured.columns === config.columns],
     ['maxFaceDownPerColumn', measured.maxFaceDownPerColumn <= config.maxFaceDownPerColumn],
-    ['drawPile', within(measured.drawPile, config.drawPile.min, config.drawPile.max)],
+    ['drawPile', measured.drawPile === config.drawPile],
     ['recycles', within(measured.recycles, config.recycles.min, config.recycles.max)],
     [
       'mixing',
@@ -228,7 +231,7 @@ type Construction = {
 
 /**
  * Applies inverse steps from the solved state until every card is back in the tableau or the
- * draw pile. Every card leaving the foundation is one placement; exactly the planned number of
+ * draw pile. Every card leaving the foundation is one placement; exactly `config.drawPile`
  * placements go to the waste, so they all end in the draw pile.
  */
 function construct(solved: GameState, config: DifficultyConfig, random: Random): Construction {
@@ -244,7 +247,7 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
     inverseActions.push(result.action);
   };
 
-  const wasteTarget = random.nextInt(config.drawPile.min, config.drawPile.max);
+  const wasteTarget = config.drawPile;
   const recycleTarget = random.nextInt(
     config.recycles.min,
     Math.min(config.recycles.max, config.recycles.min + 1),

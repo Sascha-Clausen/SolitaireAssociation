@@ -23,8 +23,8 @@ export type WordBankValidationResult =
   | { readonly ok: true; readonly wordBank: WordBank }
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
-/** The number of categories the hardest difficulty picks. */
-const MIN_CATEGORIES = 5;
+/** The number of categories the hardest difficulty picks (Phase 11). */
+const MIN_CATEGORIES = 9;
 
 const MIN_WORDS_PER_CATEGORY = 6;
 
