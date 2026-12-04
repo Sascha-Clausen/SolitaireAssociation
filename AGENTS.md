@@ -8,9 +8,11 @@ The MVP is complete and released. `docs/implementation-plan.md` holds the archit
 
 Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`) is complete. Phase 10 level generation (`docs/level-generation-plan.md`) is complete. Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). The app now runs this quick-play flow.
 
+Phase 11 fixed tableau layout (`docs/fixed-layout-plan.md`) is planned (WP0 docs done). Every generated level will start with column `i` holding `i + 2` face-down cards under one face-up card, with 5 words per category and 5/7/9 categories.
+
 ## Project documents
 
-Source of truth, in this order: `docs/game-rules.md` (game behavior, move costs, statuses, invariants), `docs/level-format.md` (level JSON schema, validation, IDs, authoring, shipped lineup, generated levels, word bank), `docs/implementation-plan.md`. Phase plans: `docs/drag-drop-implementation-plan.md` (Phase 9), `docs/level-generation-plan.md` (Phase 10).
+Source of truth, in this order: `docs/game-rules.md` (game behavior, move costs, statuses, invariants), `docs/level-format.md` (level JSON schema, validation, IDs, authoring, shipped lineup, generated levels, word bank), `docs/implementation-plan.md`. Phase plans: `docs/drag-drop-implementation-plan.md` (Phase 9), `docs/level-generation-plan.md` (Phase 10), `docs/fixed-layout-plan.md` (Phase 11).
 
 Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
@@ -119,7 +121,7 @@ Engine behavior is proven by tests before UI is built on it. For every feature:
 - `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`.
 - Keep the architecture tests passing (they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`).
 - Every shipped level must validate and have a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget. These tests stay while the levels are dormant: they check the engine independently of the generator.
-- Every generated level (Phase 10) must validate and replay its own solution to `LEVEL_COMPLETED` within its budget. The generator is checked by a 50-seed property test per difficulty and a 500-seed sweep per difficulty. The shipped word bank must validate.
+- Every generated level (Phase 10) must validate and replay its own solution to `LEVEL_COMPLETED` within its budget. The generator is checked by a 50-seed property test per difficulty and a 500-seed sweep per difficulty. The shipped word bank must validate. From Phase 11 these tests also check the fixed tableau layout and the exact draw pile size.
 
 ### Test suites
 

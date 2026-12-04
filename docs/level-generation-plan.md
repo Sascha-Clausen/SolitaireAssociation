@@ -2,6 +2,8 @@
 
 **Status:** Complete (WP0 to WP8). The iPhone check in Expo Go passed (reported by Erik, 2026-12-04). One follow-up is open (see "Follow-ups"). Comes after Phase 9 (drag-and-drop).
 
+> **Phase 11 changes part of this plan** (`docs/fixed-layout-plan.md`): the tableau gets a fixed layout, with `i + 2` face-down cards under one face-up card in column `i`. Phase 11 replaces this plan's difficulty table, the 4 words per category, the face-down rule, the draw pile steering and the extra moves. Those sections are marked below and kept as the Phase 10 record. The current difficulty table is `docs/level-format.md` §11.2.
+
 **Goal:** Replace the fixed level list with **quick play**. The player picks Easy, Medium or Hard and gets a new level, built on the device. Every level comes with a proof: a full list of moves that the real engine replays to `LEVEL_COMPLETED` within the level's move budget.
 
 The game rules do not change. A generated level is an ordinary `LevelDefinition`: it passes `validateLevelDefinition`, is played by the same `GameSession`, and uses the same moves, costs, statuses and invariants.
@@ -43,6 +45,8 @@ These stay in the code, stay wired, and keep their tests, but no screen uses the
 The three shipped levels keep their scripted solution tests (`tests/integration/infrastructure/shipped-levels.test.ts`). They are an independent check on the engine: generator tests use the generator's own output, so they cannot catch a bug the generator and the engine share. The phase-7 and phase-9 component tests keep using level 1.
 
 ## Difficulty
+
+> **Replaced by Phase 11.** Every difficulty now uses 5 words per category, 5/7/9 categories, the fixed tableau layout, an exact draw pile size and no extra moves. See `docs/fixed-layout-plan.md` and `docs/level-format.md` §11.2. The table below is the Phase 10 record.
 
 Every difficulty uses 3 foundation slots and 4 words per category. Seven columns is the most the iPhone layout has been checked with.
 
@@ -90,6 +94,8 @@ Start from the solved end state: every category complete, every card removed, th
 | Un-draw | `DRAW_CARD` | The waste top goes face-down on top of the draw pile. |
 | Un-recycle | `RECYCLE_WASTE` | The waste is empty and the draw pile is not. `wastePile = [...drawPile].reverse()`, all face-up; the draw pile becomes empty. |
 
+The inverse steps are unchanged in Phase 11. The Phase 11 generator no longer uses un-move stack or un-move waste (see `docs/fixed-layout-plan.md`, "Extra moves").
+
 Rules that apply to every step that puts a card on a column:
 
 - **Face-down cards.** When a card lands on a column whose top is face-up and every card below that top is face-down, the generator may turn the old top face-down. Forward, removing the card then exposes it and flips it, at no cost (`docs/game-rules.md` §5.5). Otherwise the old top stays face-up. This keeps invariant 11 (face-down below face-up) and keeps each column under the difficulty's face-down limit.
@@ -97,6 +103,8 @@ Rules that apply to every step that puts a card on a column:
 - **Completion order.** Un-complete always undoes the most recently completed category, so the solved end state fixes the forward completion order (the order of the picked categories).
 
 How the generator steers (`src/domain/generation/generate-level.ts`):
+
+> **Phase 11:** the draw pile has an exact size, each column has a fixed capacity, every card that lands on a non-empty column turns the old top face-down, and there are no extra moves. See `docs/fixed-layout-plan.md`, "How generation changes". The list below is the Phase 10 record; recycles and mixing still work this way.
 
 - **Draw pile size.** It picks the size from the band first. Each card leaving the foundation goes to the waste with probability `wasteLeft / placementsLeft`, so exactly that many cards reach the waste, and every one ends in the draw pile.
 - **Recycles.** It picks the number of recycles from the band (Hard: 1 or 2), and splits the waste placements into that many plus one non-empty groups. Between two groups it un-draws the whole waste and un-recycles. So every pass of the draw pile holds a card the solution uses.
@@ -129,6 +137,8 @@ lowerBound = categories × 5      (1 activation + 4 assignments each)
            + draws in the solution
            + recycles in the solution
 ```
+
+From Phase 11 each category has 5 words, so the first term is `categories × 6`, and `maxExtraMoves` is 0: the witness solution equals the lower bound (`docs/fixed-layout-plan.md`).
 
 Every forward action beyond that is a tableau move or a waste-to-tableau move. The generator never adds a step that has no purpose. Each difficulty has a `maxExtraMoves` (starting values: Easy 2, Medium 3, Hard 4, tuned with the rest of the config). Every level must have `solutionLength - lowerBound <= maxExtraMoves`. This keeps the witness close to the shortest solution, so Hard's slack stays tight in practice.
 

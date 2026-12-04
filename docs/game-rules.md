@@ -45,6 +45,7 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - The last element of a column is the top card.
 - Columns may be empty.
 - The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns; generated levels use 5 (Easy), 6 (Medium), or 7 (Hard).
+- From Phase 11, a generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §11.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
 ### 3.2 Draw pile

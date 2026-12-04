@@ -1,14 +1,14 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Version:** 1.1
-**Last updated:** 2026-12-03
+**Version:** 1.2
+**Last updated:** 2026-12-04
 **Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
 
 - **Shipped levels** (`level-001` to `level-003`): hand-written JSON, loaded by `JsonLevelRepository`. From Phase 10 they are **dormant**: kept, wired and tested, but not shown in the app. See section 8.
-- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12, and `docs/level-generation-plan.md`.
+- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12, `docs/level-generation-plan.md`, and from Phase 11 `docs/fixed-layout-plan.md` (fixed tableau layout).
 
 Levels must never be hardcoded into UI components.
 
@@ -364,32 +364,39 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | `name` | `Easy`, `Medium` or `Hard`. |
 | `moves` | `ceil(solutionLength × (1 + slack))` for the difficulty. |
 | `foundationSlots` | 3. |
-| `categories` | Chosen from the word bank; `requiredCount` is 4. |
+| `categories` | Chosen from the word bank; `requiredCount` is 5 (Phase 11; 4 before). |
 | `cards` | IDs follow section 6: `category-<categoryId>` and `word-<categoryId>-<slug>`. |
-| `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. |
+| `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. The tableau has the fixed layout of section 11.2. |
 
 ### 11.2 Difficulty
 
+From Phase 11 (`docs/fixed-layout-plan.md`):
+
 | Knob | Easy | Medium | Hard |
 |---|---|---|---|
-| Categories | 3 | 4 | 5 |
+| Categories | 5 | 7 | 9 |
+| Words per category (`requiredCount`) | 5 | 5 | 5 |
+| Cards (categories × 6) | 30 | 42 | 54 |
 | Tableau columns | 5 | 6 | 7 |
-| Max face-down cards per column | 1 | 2 | 3 |
-| Draw pile size | 4–6 | 7–9 | 10–12 |
+| Face-down cards per column, left to right | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 | 2, 3, 4, 5, 6, 7, 8 |
+| Tableau cards (face-down + one face-up per column) | 25 | 33 | 42 |
+| Draw pile size (cards − tableau cards) | 5 | 9 | 12 |
 | Recycles in the solution | 0 | 0–1 | ≥ 1 |
 | Category mixing (adjacent tableau pairs of different categories) | ~30% | ~55% | ~80% |
 | Slack over the solution length | +60% | +35% | +15% |
-| Max extra moves over the lower bound (`maxExtraMoves`) | 2 | 3 | 4 |
+| Max extra moves over the lower bound (`maxExtraMoves`) | 0 | 0 | 0 |
 
-The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The config also holds the generator's steering chances, which are not measured on the level (see `docs/level-generation-plan.md`).
+**Layout.** Column `i` (0-based, left to right) starts with `i + 2` face-down cards and exactly one face-up card on top. With 7 columns, the left-most column holds 2 face-down cards and the right-most holds 8. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
+
+The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile size is exact: it follows from the card count and the layout. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/level-generation-plan.md`).
 
 ### 11.3 Solvability
 
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
-- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `categories × 5 + draws + recycles`.
+- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles` (from Phase 11, `categories × 6 + draws + recycles`). With `maxExtraMoves = 0`, the solution equals the lower bound.
 - Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. A level that reuses a category of the saved level is passed over for the next seed (section 11.4). If no seed is accepted, the app shows the "level could not be loaded" error.
-- Every tableau column of a generated level starts with at least one card.
+- Every tableau column of a generated level starts with the layout of section 11.2: `i + 2` face-down cards under one face-up card.
 
 ### 11.4 Rules
 
@@ -446,12 +453,12 @@ type WordBank = {
 
 ### 12.3 Validation
 
-- `categories` has at least as many entries as the hardest difficulty needs (5), and the bank aims for about 30.
+- `categories` has at least as many entries as the hardest difficulty needs (9 from Phase 11; 5 before), and the bank aims for about 30.
 - Category IDs are unique, non-empty and kebab-case. Category names are unique and non-empty.
 - Every category has at least 6 words. Each word is non-empty plain English, one or two words.
 - Word text is unique **across the whole bank**, ignoring case. A word slug (`word-<categoryId>-<slug>`) is unique within its category.
 - Every `neverTogether` entry names two different existing categories.
-- After applying `neverTogether`, the bank still allows at least 5 categories to be picked together.
+- After applying `neverTogether`, the bank still allows at least 9 categories to be picked together (5 before Phase 11).
 - Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.
 - `validateWordBank(raw: unknown)` returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
 - "Plain English, one or two words" means ASCII letters only, with at most one space or hyphen, between the two parts.

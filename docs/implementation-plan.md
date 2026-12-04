@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) complete.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) complete. Phase 11 (fixed tableau layout) planned.
 **Version:** 1.5
 **Last updated:** 2026-12-04
 **Related documents:**
@@ -9,6 +9,7 @@
 - `docs/level-format.md` — level JSON schema, validation rules, generated levels and the word bank.
 - `docs/drag-drop-implementation-plan.md` — Phase 9 plan.
 - `docs/level-generation-plan.md` — Phase 10 plan.
+- `docs/fixed-layout-plan.md` — Phase 11 plan.
 
 Update the status line and phase checkboxes at every phase gate.
 
@@ -603,9 +604,27 @@ Tasks:
 
 ---
 
+### Phase 11 — Fixed tableau layout
+
+**Status:** Planned; WP0 (docs) done. The detailed plan is `docs/fixed-layout-plan.md`.
+
+**Goal:** Every generated level starts with the same tableau shape: column `i` holds `i + 2` face-down cards under one face-up card (2 on the left, 8 on the right of a 7-column board). Categories grow to 5 words; Easy, Medium and Hard use 5, 7 and 9 categories, with draw piles of exactly 5, 9 and 12 cards. The game rules do not change.
+
+Tasks:
+
+- [x] WP0: update docs.
+- [ ] WP1: difficulty config (layout, card counts, exact draw pile, `GENERATOR_VERSION` 2) and the word bank's minimum of 9 categories.
+- [ ] WP2: generator (column capacity, always bury, no extra moves, `layout` knob).
+- [ ] WP3: 500-seed sweep per difficulty and tuning.
+- [ ] WP4: QA gate and device check.
+
+**Gate:** as Phase 10: every generated level in the sweep has the fixed layout, validates and replays to `LEVEL_COMPLETED` within its budget; the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` pass; the device check is recorded here.
+
+---
+
 ## 7. Level lineup
 
-**From Phase 10 the app plays generated levels** (difficulty table in `docs/level-format.md` §11.2). The shipped levels below are dormant: kept, validated and covered by their scripted solution tests, but not shown.
+**From Phase 10 the app plays generated levels** (difficulty table in `docs/level-format.md` §11.2; fixed tableau layout from Phase 11). The shipped levels below are dormant: kept, validated and covered by their scripted solution tests, but not shown.
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
 |---|---:|---:|---:|---:|---:|---:|---:|
