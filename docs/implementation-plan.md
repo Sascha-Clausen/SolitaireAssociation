@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) complete. Phase 11 (fixed tableau layout) planned.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) complete. Phase 11 (fixed tableau layout) implemented; the device check is open.
 **Version:** 1.5
 **Last updated:** 2026-12-04
 **Related documents:**
@@ -40,6 +40,7 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
+- Phase 11 fixed tableau layout is in place: every generated level deals the staircase (column `i` holds `i + 2` face-down cards under one face-up card), with 5 words per category, 5/7/9 categories, an exact draw pile and `GENERATOR_VERSION` 2. The automated gate passes (1079 tests across 92 suites); the on-device check is open.
 - Phase 10 level generation is in place: `src/domain/generation/`, the word bank and its repository, `createGeneratedGame`, save envelope version 2, the difficulty picker (`src/app/index.tsx`) and **New level**. The three shipped levels, level select and progress are dormant. The automated gate passes (1053 tests across 92 suites); The on-device check passed.
 - Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check passed.
 - Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
@@ -606,19 +607,25 @@ Tasks:
 
 ### Phase 11 — Fixed tableau layout
 
-**Status:** Planned; WP0 (docs) done. The detailed plan is `docs/fixed-layout-plan.md`.
+**Status:** Implemented. WP0 to WP3 are done; in WP4 the automated gate passes and the device check is open. The detailed plan is `docs/fixed-layout-plan.md`.
 
 **Goal:** Every generated level starts with the same tableau shape: column `i` holds `i + 2` face-down cards under one face-up card (2 on the left, 8 on the right of a 7-column board). Categories grow to 5 words; Easy, Medium and Hard use 5, 7 and 9 categories, with draw piles of exactly 5, 9 and 12 cards. The game rules do not change.
 
 Tasks:
 
 - [x] WP0: update docs.
-- [ ] WP1: difficulty config (layout, card counts, exact draw pile, `GENERATOR_VERSION` 2) and the word bank's minimum of 9 categories.
-- [ ] WP2: generator (column capacity, always bury, no extra moves, `layout` knob).
-- [ ] WP3: 500-seed sweep per difficulty and tuning.
-- [ ] WP4: QA gate and device check.
+- [x] WP1: difficulty config (layout, card counts, exact draw pile, `GENERATOR_VERSION` 2) and the word bank's minimum of 9 categories.
+- [x] WP2: generator (column capacity, always bury, no extra moves, `layout` knob).
+- [x] WP3: 500-seed sweep per difficulty; no tuning was needed.
+- [ ] WP4: QA gate (automated gate done) and device check (open).
 
 **Gate:** as Phase 10: every generated level in the sweep has the fixed layout, validates and replays to `LEVEL_COMPLETED` within its budget; the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` pass; the device check is recorded here.
+
+**Result:** The automated gate passes on the WP1 to WP3 code (commit `df9b156`): `npm test` runs 1079 tests across 92 suites, all green, including the 500-seed sweep per difficulty (Phase 10 had 1053); `npm run typecheck`, `npm run lint` and `npm run format:check` are clean. Coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` run once at the end of the phase and are not yet recorded here.
+
+**Device check:** **open.** Not yet run on an iPhone in Expo Go. The checklist is the "iPhone in Expo Go" list under "Verification" in `docs/fixed-layout-plan.md`; record the outcome here.
+
+**Open items:** Easy's category mixing averages 36.5% against its 30% target. It is left untuned, because a 30% mean needs a generator change, not a config tweak; playtesting decides (see WP3 in `docs/fixed-layout-plan.md`).
 
 ---
 

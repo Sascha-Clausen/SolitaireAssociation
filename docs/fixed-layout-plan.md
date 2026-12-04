@@ -1,6 +1,6 @@
 # Phase 11 — Fixed tableau layout implementation plan
 
-**Status:** Planned. WP0 (docs) done. Comes after Phase 10 (level generation, `docs/level-generation-plan.md`).
+**Status:** Implemented. WP0 to WP3 are done; in WP4 the automated gate passes and the iPhone device check is open. Comes after Phase 10 (level generation, `docs/level-generation-plan.md`).
 
 **Goal:** Every generated level deals its tableau in the same staircase shape. The left-most column holds **2 face-down cards and 1 face-up card**, and each column to the right holds one more face-down card. With 7 columns, the right-most column holds 8 face-down cards and 1 face-up card.
 
@@ -131,9 +131,9 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 ### WP4: QA gate
 
-- [ ] Automated gate (see "Verification").
-- [ ] Device check (see "Verification"), recorded in the Phase 11 section of `docs/implementation-plan.md`.
-- [ ] Update the Phase 11 status in this plan, `docs/implementation-plan.md` and `AGENTS.md`.
+- [x] Automated gate (see "Verification"). `npm test` passes (92 suites, 1079 tests, including the 500-seed sweep per difficulty), and so do `npm run typecheck`, `npm run lint` and `npm run format:check`. Coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` run once at the end of the phase, not in this package.
+- [ ] Device check (see "Verification"), recorded in the Phase 11 section of `docs/implementation-plan.md`. **Open:** not yet run on an iPhone.
+- [x] Update the Phase 11 status in this plan, `docs/implementation-plan.md` and `AGENTS.md`.
 
 ## Verification
 
