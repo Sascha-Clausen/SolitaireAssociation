@@ -87,7 +87,6 @@ Presentation ──> Application ──> Domain
 The MVP (three levels, offline play, autosave and resume, selection highlights, light
 animations) is released, and drag-and-drop (Phase 9) is complete.
 
-Phase 10, level generation, is in progress: WP0 to WP7 are done, so the app opens on the
-difficulty picker and plays generated levels. In WP8 the automated gate passed; the device
-check is pending, so the generated levels have not been checked on the iPhone yet. Known
-open issue: VoiceOver on iOS does not announce move feedback.
+Phase 10, level generation, is complete: the app opens on the difficulty picker and plays
+generated levels, and the iPhone check in Expo Go passed. Known open issue: VoiceOver on
+iOS does not announce move feedback.

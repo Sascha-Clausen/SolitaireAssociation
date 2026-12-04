@@ -6,7 +6,7 @@
 
 The MVP is complete and released. `docs/implementation-plan.md` holds the architecture, locked decisions, test strategy, MVP scope, and Definition of Done. Open a new phase plan before adding features.
 
-Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`) is complete. Phase 10 level generation (`docs/level-generation-plan.md`) is in progress: WP0 to WP7 are done; in WP8 the automated gate passed and the iPhone check is pending. Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). The app now runs this quick-play flow.
+Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`) is complete. Phase 10 level generation (`docs/level-generation-plan.md`) is complete. Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). The app now runs this quick-play flow.
 
 ## Project documents
 
