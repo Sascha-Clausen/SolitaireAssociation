@@ -85,7 +85,8 @@ export function TableauColumnView({
           <View
             key={card.id}
             style={{
-              marginTop: index === 0 ? 0 : -stackCardOffset(cardHeight, card.faceUp),
+              marginTop:
+                index === 0 ? 0 : -stackCardOffset(cardHeight, column.cards[index - 1].faceUp),
             }}
           >
             {card.draggable ? (

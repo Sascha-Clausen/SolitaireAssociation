@@ -147,7 +147,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 | `NO_COMPATIBLE_CATEGORIES` for 9 categories | The bank has 32 categories and 17 `neverTogether` pairs; the validator now requires that 9 can be picked together; the sweep checks Hard. |
 | Generation slows down with 54 cards | The sweep's 100 ms limit per level; device check. |
 | Difficulties feel alike, because the face-down depth is fixed and there are no extra moves | Difficulty still comes from category count, mixing, recycles and slack. Tune after playtesting. |
-| Tall columns do not fit on small iPhones | Face-down cards overlap at 20% of the card height. Device check; a layout change would be a separate plan. |
+| Tall columns do not fit on small iPhones | A card covering a face-down card leaves only a strip of about 27% of the card height showing (`stackCardOffset` in `src/presentation/layout/card-layout.ts`). Device check. |
 
 ## Out of scope
 

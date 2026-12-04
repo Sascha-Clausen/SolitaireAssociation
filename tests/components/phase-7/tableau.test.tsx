@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '../test-utils';
 import type { GameState } from '@/domain/models/game-state';
@@ -90,6 +91,44 @@ describe('tableau column view', () => {
 
     await userEvent.press(screen.getByTestId('tableau-card-word-b'));
     expect(onCardPress).toHaveBeenCalledWith('word-b');
+  });
+
+  it('tucks each card under the one it covers by a third of the old face-down strip', async () => {
+    const card = (id: string, faceUp: boolean) => ({
+      id: cardId(id),
+      kind: 'word' as const,
+      label: id,
+      faceUp,
+      selected: false,
+      draggable: false,
+      dragStackCardIds: [],
+    });
+    const column: TableauColumnViewModel = {
+      columnIndex: 2,
+      cards: [card('down-a', false), card('down-b', false), card('up-c', true), card('up-d', true)],
+      isEmpty: false,
+      topCardId: cardId('up-d'),
+      validDestination: false,
+    };
+    const height = 84;
+    await render(<TableauColumnView column={column} cardWidth={60} cardHeight={height} />);
+
+    // The face-down strip used to be 80% of the card height; it is now a third of that.
+    const faceDownStep = Math.round((height * 0.8) / 3);
+    const faceUpStep = height - Math.round(height * 0.34);
+    const marginTopOf = (id: string): unknown => {
+      let node = screen.getByTestId(`tableau-card-${id}`).parent;
+      while (node && StyleSheet.flatten(node.props.style)?.marginTop === undefined) {
+        node = node.parent;
+      }
+      return node ? StyleSheet.flatten(node.props.style).marginTop : undefined;
+    };
+
+    // A card's overlap depends on the card it covers, so a face-up card on a face-down card
+    // also leaves only the short face-down strip showing.
+    expect(marginTopOf('down-b')).toBe(faceDownStep - height);
+    expect(marginTopOf('up-c')).toBe(faceDownStep - height);
+    expect(marginTopOf('up-d')).toBe(faceUpStep - height);
   });
 });
 
