@@ -79,6 +79,18 @@ describe('DIFFICULTY_CONFIG', () => {
   it('has the Phase 11 generator version', () => {
     expect(GENERATOR_VERSION).toBe(2);
   });
+
+  it('has no per-column face-down limit, because the layout is fixed', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(DIFFICULTY_CONFIG[difficulty]).not.toHaveProperty('maxFaceDownPerColumn');
+    }
+  });
+
+  it('keeps only the draw steering chance', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(Object.keys(DIFFICULTY_CONFIG[difficulty].steering)).toEqual(['draw']);
+    }
+  });
 });
 
 describe('tableauLayout', () => {

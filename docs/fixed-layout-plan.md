@@ -116,6 +116,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
   - The 50-seed property test per difficulty asserts the exact staircase, the exact draw pile size, and `extraMoves === 0`, besides validation and replay.
 - Then change `construct` and `placeOnTableau`, and remove `pickExtraMove`, `topRunLength`, `maxFaceDownPerColumn` (config and knob) and the removed steering fields. The exact draw pile size and its knob are already done in WP1.
 - Run `npm run test:domain`.
+- As built: `maxFaceDownPerColumn`, `steering.faceDown` and `steering.extraMove` are gone, so `steering` holds only `draw`. `measureLevel` reports `faceDownPerColumn` and `faceUpPerColumn`, and the `layout` knob replaces `maxFaceDownPerColumn`. Placement chooses among columns with room, and each card that lands on a column turns its old top face-down. `pickExtraMove`, `topRunLength` and `canBury` are removed, so the witness solution equals the lower bound. The existing sweep (`npm run test:generation`) passes unchanged with the shipped config. `generateLevel` throws for a tuned config whose tableau size plus draw pile is not its card count, because placement would otherwise run out of room or leave a column short.
 
 ### WP3: Sweep and tuning
 

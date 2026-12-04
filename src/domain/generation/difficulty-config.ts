@@ -16,9 +16,8 @@ export type DifficultyConfig = {
   readonly categories: number;
   readonly wordsPerCategory: number;
   readonly foundationSlots: number;
-  /** Tableau columns. */
+  /** Tableau columns. Their face-down counts are `tableauLayout(config)`. */
   readonly columns: number;
-  readonly maxFaceDownPerColumn: number;
   /** Exact draw pile size: `categories × (wordsPerCategory + 1) − tableauSize(config)`. */
   readonly drawPile: number;
   /** `RECYCLE_WASTE` actions in the witness solution. */
@@ -36,10 +35,6 @@ export type DifficultyConfig = {
 };
 
 export type Steering = {
-  /** A card landing on a column turns the old top face-down, when the rules allow it. */
-  readonly faceDown: number;
-  /** A step is an extra tableau or waste-to-tableau move, when one is possible. */
-  readonly extraMove: number;
   /** A step is a draw, when the waste is not empty. */
   readonly draw: number;
 };
@@ -67,14 +62,13 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: 5,
     foundationSlots: 3,
     columns: 5,
-    maxFaceDownPerColumn: 1,
     drawPile: 5,
     recycles: { min: 0, max: 0 },
     mixing: 0.3,
     mixingTolerance: 0.15,
     slack: 0.6,
     maxExtraMoves: 0,
-    steering: { faceDown: 0.5, extraMove: 0.1, draw: 0.5 },
+    steering: { draw: 0.5 },
   },
   medium: {
     name: 'Medium',
@@ -82,14 +76,13 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: 5,
     foundationSlots: 3,
     columns: 6,
-    maxFaceDownPerColumn: 2,
     drawPile: 9,
     recycles: { min: 0, max: 1 },
     mixing: 0.55,
     mixingTolerance: 0.15,
     slack: 0.35,
     maxExtraMoves: 0,
-    steering: { faceDown: 0.6, extraMove: 0.15, draw: 0.4 },
+    steering: { draw: 0.4 },
   },
   hard: {
     name: 'Hard',
@@ -97,13 +90,12 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: 5,
     foundationSlots: 3,
     columns: 7,
-    maxFaceDownPerColumn: 3,
     drawPile: 12,
     recycles: { min: 1, max: Number.POSITIVE_INFINITY },
     mixing: 0.8,
     mixingTolerance: 0.15,
     slack: 0.15,
     maxExtraMoves: 0,
-    steering: { faceDown: 0.7, extraMove: 0.2, draw: 0.3 },
+    steering: { draw: 0.3 },
   },
 };
