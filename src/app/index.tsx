@@ -1,16 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { useLevelSelect } from '@/presentation/hooks/use-level-select';
-import { LevelSelectScreen } from '@/presentation/screens/level-select-screen';
+import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
+import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
 import { RulesModal } from '@/presentation/components/rules-modal';
 
-export default function LevelSelectRoute() {
-  const { viewModel, loading, error, reload } = useLevelSelect();
+function openLevel(levelId: string) {
+  router.push({ pathname: '/game/[levelId]', params: { levelId } });
+}
+
+export default function DifficultyPickerRoute() {
+  const { viewModel, loading, generating, error, generate, retry, reload } =
+    useDifficultyPicker(openLevel);
   const [rulesVisible, setRulesVisible] = useState(false);
   const focusedOnce = useRef(false);
 
-  // Refresh progress and the Continue target when returning from a game. The first focus is
-  // skipped because `useLevelSelect` already loads on mount.
+  // Read the save again when returning from a game. The first focus is skipped because
+  // `useDifficultyPicker` already reads it on mount.
   useFocusEffect(
     useCallback(() => {
       if (focusedOnce.current) {
@@ -21,20 +26,17 @@ export default function LevelSelectRoute() {
     }, [reload]),
   );
 
-  const openLevel = (levelId: string) => {
-    router.push({ pathname: '/game/[levelId]', params: { levelId } });
-  };
-
   return (
     <>
-      <LevelSelectScreen
+      <DifficultyPickerScreen
         viewModel={viewModel}
         loading={loading}
+        generating={generating}
         error={error}
-        onOpenLevel={openLevel}
+        onNewGame={generate}
         onContinue={openLevel}
         onHowToPlay={() => setRulesVisible(true)}
-        onRetry={reload}
+        onRetry={retry}
       />
       <RulesModal visible={rulesVisible} onClose={() => setRulesVisible(false)} />
     </>

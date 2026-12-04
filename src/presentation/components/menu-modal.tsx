@@ -8,11 +8,20 @@ export type MenuModalProps = {
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly onRestart?: () => void;
+  /** Only given for a generated game; without it there is no New level button. */
+  readonly onNewLevel?: () => void;
   readonly onShowRules?: () => void;
   readonly onExit?: () => void;
 };
 
-export function MenuModal({ visible, onClose, onRestart, onShowRules, onExit }: MenuModalProps) {
+export function MenuModal({
+  visible,
+  onClose,
+  onRestart,
+  onNewLevel,
+  onShowRules,
+  onExit,
+}: MenuModalProps) {
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="menu-modal">
       <Text style={styles.title}>{strings.menu.title}</Text>
@@ -23,6 +32,13 @@ export function MenuModal({ visible, onClose, onRestart, onShowRules, onExit }: 
           onPress={onRestart}
           testID="menu-restart-button"
         />
+        {onNewLevel ? (
+          <DialogButton
+            label={strings.newLevel.label}
+            onPress={onNewLevel}
+            testID="menu-new-level-button"
+          />
+        ) : null}
         <DialogButton
           label={strings.menu.howToPlay}
           onPress={onShowRules}

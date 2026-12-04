@@ -37,6 +37,12 @@ export type GameViewProps = {
   readonly onReplay?: () => void;
   readonly onNextLevel?: () => void;
   readonly onLevelSelect?: () => void;
+  /** New level from the win overlay. Only given for a generated game. */
+  readonly onNewLevel?: () => void;
+  /** New level from the game menu. Only given for a generated game. */
+  readonly onMenuNewLevel?: () => void;
+  readonly newLevelPending?: boolean;
+  readonly newLevelError?: string | null;
   readonly onGrantMoves?: () => void;
   readonly onDraw?: () => void;
   readonly onRecycle?: () => void;
@@ -107,6 +113,10 @@ function GameBoard({
   onReplay,
   onNextLevel,
   onLevelSelect,
+  onNewLevel,
+  onMenuNewLevel,
+  newLevelPending,
+  newLevelError,
   onGrantMoves,
   onDraw,
   onRecycle,
@@ -187,6 +197,7 @@ function GameBoard({
         visible={menuVisible}
         onClose={onCloseMenu ?? (() => undefined)}
         onRestart={onRestart}
+        onNewLevel={onMenuNewLevel}
         onShowRules={onShowRules}
         onExit={onExit}
       />
@@ -198,6 +209,9 @@ function GameBoard({
         onNextLevel={onNextLevel}
         onReplay={onReplay}
         onLevelSelect={onLevelSelect}
+        onNewLevel={onNewLevel}
+        newLevelPending={newLevelPending}
+        newLevelError={newLevelError}
       />
       <OutOfMovesOverlay
         visible={viewModel.isOutOfMoves}

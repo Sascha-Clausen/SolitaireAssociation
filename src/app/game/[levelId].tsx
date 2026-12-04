@@ -27,13 +27,20 @@ export default function GameRoute() {
     );
   }
 
-  // `replace` keeps one game screen on the stack, so Back from the next level returns to the
-  // level select rather than to the finished level.
-  const openNextLevel = (nextLevelId: string) => {
-    router.replace({ pathname: '/game/[levelId]', params: { levelId: nextLevelId } });
+  // `replace` keeps one game screen on the stack, so Back from the next or new level returns to
+  // the home picker rather than to the level before it.
+  const openLevel = (otherLevelId: string) => {
+    router.replace({ pathname: '/game/[levelId]', params: { levelId: otherLevelId } });
   };
 
-  return <GameScreen levelId={levelId} onExit={exitToLevels} onNextLevel={openNextLevel} />;
+  return (
+    <GameScreen
+      levelId={levelId}
+      onExit={exitToLevels}
+      onNextLevel={openLevel}
+      onNewLevel={openLevel}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

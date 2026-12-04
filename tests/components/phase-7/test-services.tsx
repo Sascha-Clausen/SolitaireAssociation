@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -21,15 +22,18 @@ export function makeServices(
   const games = new InMemoryGameRepository(saved);
   const progress = new InMemoryProgressRepository();
   const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+  const seedSource = () => 1;
 
   return {
     levels: levelRepository,
     games,
     progress,
     wordBank,
-    seedSource: () => 1,
+    seedSource,
     createSession: () =>
       wrapSession(createGameSession({ levels: levelRepository, games, progress, wordBank })),
+    createGeneratedGame: (difficulty) =>
+      createGeneratedGame({ games, wordBank, seedSource }, difficulty),
   };
 }
 

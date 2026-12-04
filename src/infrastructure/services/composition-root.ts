@@ -5,6 +5,11 @@ import type { LevelRepository } from '@/application/ports/level-repository';
 import type { ProgressRepository } from '@/application/ports/progress-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
+import {
+  createGeneratedGame,
+  type CreateGeneratedGameResult,
+} from '@/application/use-cases/create-generated-game';
+import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
 import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
 import { JsonLevelRepository } from '../repositories/json-level-repository';
@@ -19,6 +24,7 @@ export type AppServices = {
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
   readonly createSession: () => GameSession;
+  readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
 };
 
 export type CreateAppServicesOptions = {
@@ -55,5 +61,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     wordBank,
     seedSource,
     createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
+    createGeneratedGame: (difficulty) =>
+      createGeneratedGame({ games, wordBank, seedSource, logger }, difficulty),
   };
 }

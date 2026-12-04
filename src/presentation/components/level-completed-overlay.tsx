@@ -11,6 +11,11 @@ export type LevelCompletedOverlayProps = {
   readonly onNextLevel?: () => void;
   readonly onReplay?: () => void;
   readonly onLevelSelect?: () => void;
+  /** Only given for a generated game; without it there is no New level button. */
+  readonly onNewLevel?: () => void;
+  /** While a new level is being dealt, every button is disabled. */
+  readonly newLevelPending?: boolean;
+  readonly newLevelError?: string | null;
 };
 
 export function LevelCompletedOverlay({
@@ -20,6 +25,9 @@ export function LevelCompletedOverlay({
   onNextLevel,
   onReplay,
   onLevelSelect,
+  onNewLevel,
+  newLevelPending = false,
+  newLevelError = null,
 }: LevelCompletedOverlayProps) {
   return (
     <OverlayFrame visible={visible} testID="level-completed-overlay">
@@ -28,7 +36,16 @@ export function LevelCompletedOverlay({
         <Text style={styles.title}>{strings.overlays.completedTitle}</Text>
         <Text style={styles.body}>{strings.overlays.completedBody(levelName)}</Text>
       </View>
+      {newLevelError !== null ? <Text style={styles.body}>{newLevelError}</Text> : null}
       <View style={styles.actions}>
+        {onNewLevel ? (
+          <DialogButton
+            label={newLevelPending ? strings.newLevel.busy : strings.newLevel.label}
+            tone="primary"
+            onPress={newLevelPending ? undefined : onNewLevel}
+            testID="completion-new-level-button"
+          />
+        ) : null}
         {hasNextLevel ? (
           <DialogButton
             label={strings.overlays.nextLevel}
@@ -39,13 +56,13 @@ export function LevelCompletedOverlay({
         ) : null}
         <DialogButton
           label={strings.overlays.replay}
-          tone={hasNextLevel ? 'secondary' : 'primary'}
-          onPress={onReplay}
+          tone={hasNextLevel || onNewLevel ? 'secondary' : 'primary'}
+          onPress={newLevelPending ? undefined : onReplay}
           testID="completion-replay-button"
         />
         <DialogButton
           label={strings.overlays.levelSelect}
-          onPress={onLevelSelect}
+          onPress={newLevelPending ? undefined : onLevelSelect}
           testID="completion-levels-button"
         />
       </View>

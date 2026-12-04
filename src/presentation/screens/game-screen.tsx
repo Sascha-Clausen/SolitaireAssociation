@@ -8,11 +8,14 @@ import { GameView } from '../components/game-view';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { useGame } from '../hooks/use-game';
+import { useAnnouncement } from '../hooks/use-announcement';
 
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
   readonly onNextLevel?: (nextLevelId: string) => void;
+  /** Called with the ID of a new level that has been generated and saved. */
+  readonly onNewLevel?: (levelId: string) => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };
 
@@ -20,7 +23,13 @@ export type GameScreenProps = {
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
  * the level through the application session, and hands a pure view model to `GameView`.
  */
-export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameScreenProps) {
+export function GameScreen({
+  levelId,
+  onExit,
+  onNextLevel,
+  onNewLevel,
+  dragMeasure,
+}: GameScreenProps) {
   const {
     phase,
     viewModel,
@@ -39,10 +48,18 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
     cancelDrag,
     nextLevelId,
     celebration,
+    canCreateNewLevel,
+    newLevelPending,
+    newLevelError,
+    createNewLevel,
+    clearNewLevelError,
   } = useGame(levelId);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
+  const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
+
+  useAnnouncement(newLevelPending ? strings.newLevel.busy : newLevelError);
 
   /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
   const requestRestart = () => {
@@ -66,6 +83,29 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
     if (nextLevelId !== null) {
       onNextLevel?.(nextLevelId);
     }
+  };
+
+  /** A new level from the menu discards the game in progress, so it confirms first. */
+  const requestNewLevel = () => {
+    setMenuVisible(false);
+    setNewLevelConfirmVisible(true);
+  };
+
+  const cancelNewLevel = () => {
+    setNewLevelConfirmVisible(false);
+    clearNewLevelError();
+  };
+
+  const startNewLevel = async () => {
+    const newLevelId = await createNewLevel();
+    if (newLevelId !== null) {
+      setNewLevelConfirmVisible(false);
+      onNewLevel?.(newLevelId);
+    }
+  };
+
+  const handleNewLevel = () => {
+    void startNewLevel();
   };
 
   const handleShowRules = () => {
@@ -119,7 +159,7 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
       <GameView
         viewModel={viewModel}
         dragResetKey={levelId}
-        dragBlocked={restartConfirmVisible}
+        dragBlocked={restartConfirmVisible || newLevelConfirmVisible}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         onMenuPress={() => setMenuVisible(true)}
@@ -132,6 +172,10 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
         onLevelSelect={onExit}
         hasNextLevel={nextLevelId !== null}
         onNextLevel={handleNextLevel}
+        onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
+        onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
+        newLevelPending={newLevelPending}
+        newLevelError={newLevelError}
         feedback={feedback}
         celebration={celebration}
         onDraw={draw}
@@ -154,6 +198,23 @@ export function GameScreen({ levelId, onExit, onNextLevel, dragMeasure }: GameSc
         onConfirm={confirmRestart}
         onCancel={cancelRestart}
         testID="restart-confirm-modal"
+      />
+      <ConfirmModal
+        visible={newLevelConfirmVisible}
+        title={strings.newLevel.confirmTitle}
+        body={strings.newLevel.confirmBody}
+        confirmLabel={
+          newLevelPending
+            ? strings.newLevel.busy
+            : newLevelError !== null
+              ? strings.newLevel.retry
+              : strings.newLevel.label
+        }
+        cancelLabel={strings.newLevel.cancel}
+        onConfirm={newLevelPending ? undefined : handleNewLevel}
+        onCancel={newLevelPending ? undefined : cancelNewLevel}
+        error={newLevelError}
+        testID="new-level-confirm-modal"
       />
     </SafeAreaView>
   );

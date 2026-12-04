@@ -9,8 +9,11 @@ export type ConfirmModalProps = {
   readonly body: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
+  /** Leaving a handler out disables its button, for while the confirmed work is running. */
+  readonly onConfirm?: () => void;
+  readonly onCancel?: () => void;
+  /** Why the confirmed work failed. */
+  readonly error?: string | null;
   readonly testID?: string;
 };
 
@@ -23,12 +26,14 @@ export function ConfirmModal({
   cancelLabel,
   onConfirm,
   onCancel,
+  error = null,
   testID,
 }: ConfirmModalProps) {
   return (
     <OverlayFrame visible={visible} onClose={onCancel} testID={testID ?? 'confirm-modal'}>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
+      {error !== null ? <Text style={styles.body}>{error}</Text> : null}
       <View style={styles.actions}>
         <DialogButton
           label={confirmLabel}

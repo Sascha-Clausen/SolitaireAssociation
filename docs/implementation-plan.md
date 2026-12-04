@@ -1,8 +1,8 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) proposed.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) in progress: WP0 to WP7 done, WP8 open.
 **Version:** 1.5
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 **Related documents:**
 
 - `docs/game-rules.md` — canonical rules and resolved ambiguities.
@@ -575,7 +575,7 @@ Tasks:
 
 ### Phase 10 — Level generation
 
-**Status:** Proposed. Not started. Comes after Phase 9. The detailed plan is `docs/level-generation-plan.md`.
+**Status:** In progress. WP0 to WP7 are done; WP8 (QA gate and device check) is open. The detailed plan is `docs/level-generation-plan.md`.
 
 **Goal:** Quick play. The player picks Easy, Medium or Hard and gets a new level generated on the device. Every level is proven solvable within its move budget by replaying the generator's solution through the real engine.
 
@@ -588,7 +588,7 @@ Tasks:
 - [x] WP4: 500-seed sweep per difficulty (`npm run test:generation`).
 - [x] WP5: application (`SeedSource`, `createGeneratedGame`, `gen-` load path, no progress for generated levels).
 - [x] WP6: save envelope version 2.
-- [ ] WP7: difficulty picker, New level, strings, README.
+- [x] WP7: difficulty picker, New level, strings, README.
 - [ ] WP8: QA gate and device check.
 
 **Deliverables:** on-device level generation at three difficulties, a reviewed word bank, save envelope version 2, the difficulty picker, and dormant (still tested) shipped levels, level select and progress.

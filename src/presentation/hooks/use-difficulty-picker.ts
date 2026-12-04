@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readSave } from '@/application/persistence';
+import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { useServices } from '@/infrastructure/services/services-provider';
+import {
+  selectDifficultyPickerViewModel,
+  type DifficultyPickerViewModel,
+} from '../selectors/difficulty-picker-view-model';
+
+export type UseDifficultyPickerResult = {
+  readonly viewModel: DifficultyPickerViewModel;
+  /** True until the saved game has been read. */
+  readonly loading: boolean;
+  readonly generating: boolean;
+  readonly error: string | null;
+  readonly generate: (difficulty: Difficulty) => void;
+  /** Generates again at the difficulty that failed. */
+  readonly retry: () => void;
+  readonly reload: () => void;
+};
+
+type GenerationFailure = { readonly difficulty: Difficulty; readonly message: string };
+
+/**
+ * Reads the active save for the difficulty picker and generates new games. `onGenerated` receives
+ * the ID of each level that was generated and saved.
+ */
+export function useDifficultyPicker(
+  onGenerated: (levelId: string) => void,
+): UseDifficultyPickerResult {
+  const services = useServices();
+  const [saved, setSaved] = useState<GameSaveV2 | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [failure, setFailure] = useState<GenerationFailure | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  // State updates too late to stop a second press in the same frame.
+  const generatingRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    readSave(services).then((read) => {
+      if (cancelled) {
+        return;
+      }
+      setSaved(read.saved);
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [services, reloadToken]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setFailure(null);
+    setReloadToken((token) => token + 1);
+  }, []);
+
+  const generate = useCallback(
+    (difficulty: Difficulty) => {
+      if (generatingRef.current) {
+        return;
+      }
+      generatingRef.current = true;
+      setGenerating(true);
+      setFailure(null);
+
+      services
+        .createGeneratedGame(difficulty)
+        .then(({ levelId }) => onGenerated(levelId))
+        .catch((cause: unknown) => {
+          const message = cause instanceof Error ? cause.message : String(cause);
+          setFailure({ difficulty, message });
+        })
+        .finally(() => {
+          generatingRef.current = false;
+          setGenerating(false);
+        });
+    },
+    [services, onGenerated],
+  );
+
+  const retry = useCallback(() => {
+    if (failure) {
+      generate(failure.difficulty);
+    }
+  }, [failure, generate]);
+
+  const viewModel = useMemo(() => selectDifficultyPickerViewModel(saved), [saved]);
+  const error = failure?.message ?? null;
+
+  return useMemo(
+    () => ({ viewModel, loading, generating, error, generate, retry, reload }),
+    [viewModel, loading, generating, error, generate, retry, reload],
+  );
+}

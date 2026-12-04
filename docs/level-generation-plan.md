@@ -1,6 +1,6 @@
 # Phase 10 — Level generation implementation plan
 
-**Status:** Proposed. Not started. Comes after Phase 9 (drag-and-drop).
+**Status:** In progress. WP0 to WP7 are done; WP8 (QA gate and device check) is open. Comes after Phase 9 (drag-and-drop).
 
 **Goal:** Replace the fixed level list with **quick play**. The player picks Easy, Medium or Hard and gets a new level, built on the device. Every level comes with a proof: a full list of moves that the real engine replays to `LEVEL_COMPLETED` within the level's move budget.
 
@@ -193,6 +193,19 @@ type GameSaveV2 = {
 - **Game screen:** the header shows the difficulty name. The win overlay's "Next level" becomes **New level**. The game menu gains **New level**. Both ask for confirmation if the game is in progress, then generate and `router.replace` to the new ID.
 - Strings live in `src/presentation/strings.ts`. Components receive view models and callbacks; the use case decides.
 
+Details settled in WP7:
+
+- **In progress** means a saved *generated* game whose status is `PLAYING` or `OUT_OF_MOVES`. A save of a dormant shipped level offers no Continue and no confirmation.
+- The picker reads the save when it appears and again when it regains focus. The difficulty buttons stay disabled until the save has been read.
+- A failed generation on the picker shows "The level could not be loaded" with the error message and **Try again**, which retries the same difficulty without asking again.
+- The game screen offers **New level** only for a generated level. A dormant shipped level keeps **Next level**.
+- From the win overlay, the busy state and the error are shown in the overlay itself; **New level** is also the retry.
+- From the menu, the confirmation dialog stays open while generating, and shows the error with **Try again**. This avoids stacking a second dialog.
+- While a new level is being generated, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
+- The overlay button "Level select" is now **Home**, and the menu's "Back to levels" is **Back to home**.
+- How to play gains a "New levels" section.
+- VoiceOver hears the busy state and generation failures through announcements; live regions are Android-only.
+
 ## Work packages
 
 Docs first, then tests, then code (AGENTS.md workflow). Each package is built with `/tdd` cycles and ends green on its suite.
@@ -204,7 +217,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 - [x] `docs/game-rules.md`: replace "shipped levels" wording with wording that covers generated levels.
 - [x] `docs/implementation-plan.md`: Phase 10 entry; locked decisions; dormant parts.
 - [x] `AGENTS.md`: status, routes, persistence, testing rules, test-suite table.
-- [ ] `README.md`: "How to play" and the architecture summary (WP7, when the UI changes).
+- [x] `README.md`: "How to play" and the architecture summary (WP7, when the UI changes).
 
 ### WP1: Seeded random number generator (TDD)
 
@@ -278,7 +291,12 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
   - Continue after killing and relaunching the app;
   - an existing version-1 save from the MVP lands on the picker without a crash;
   - 7-column Hard boards fit;
-  - VoiceOver labels on the picker.
+  - VoiceOver labels on the picker;
+  - VoiceOver announces "Dealing a new level…" and a generation failure, on the picker and on the game screen.
+
+### Follow-ups
+
+- Known issue from before WP7, not fixed (out of scope): the feedback banner and the move counter in the game header rely only on live regions, which are Android-only, so VoiceOver on iOS does not hear move feedback. Confirm it during the device check.
 
 ## Risks
 

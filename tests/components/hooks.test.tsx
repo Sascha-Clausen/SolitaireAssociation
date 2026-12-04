@@ -39,6 +39,9 @@ function createLevelSelectServices(
     createSession: () => {
       throw new Error('createSession is not used by the level-select hook.');
     },
+    createGeneratedGame: async () => {
+      throw new Error('createGeneratedGame is not used by the level-select hook.');
+    },
   };
 }
 

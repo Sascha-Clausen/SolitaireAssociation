@@ -2,6 +2,7 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { buildShippedLevelSolution } from '../../fixtures/shipped-level-solutions';
+import { RecordingLogger } from '../../fakes/in-memory-repositories';
 import { MemoryStorage } from '../../fakes/memory-storage';
 
 describe('composition root', () => {
@@ -84,17 +85,36 @@ describe('composition root', () => {
     expect(services.seedSource).toBe(seedSource);
   });
 
+  it('creates a generated game that a new session restores', async () => {
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+
+    const result = await services.createGeneratedGame('easy');
+
+    expect(result).toEqual({ levelId: 'gen-easy-7', failures: [] });
+    const loaded = await services.createSession().load('gen-easy-7');
+    expect(loaded.restored).toBe(true);
+  });
+
+  it('reports a failed save of a generated game through the injected logger', async () => {
+    const storage = new MemoryStorage();
+    const logger = new RecordingLogger();
+    const services = createAppServices({ storage, seedSource: () => 7, logger });
+    const error = new Error('write failed');
+    storage.failSet = error;
+
+    const result = await services.createGeneratedGame('easy');
+
+    expect(result).toEqual({
+      levelId: 'gen-easy-7',
+      failures: [{ operation: 'saveGame', error }],
+    });
+    expect(logger.warnings).toEqual([{ message: 'Failed to saveGame.', error }]);
+  });
+
   it('surfaces persistence failures through the injected logger', async () => {
     const storage = new MemoryStorage();
-    const warnings: Array<{ message: string; error: unknown }> = [];
-    const services = createAppServices({
-      storage,
-      logger: {
-        warn: (message, error) => {
-          warnings.push({ message, error });
-        },
-      },
-    });
+    const logger = new RecordingLogger();
+    const services = createAppServices({ storage, logger });
     const session = services.createSession();
     await session.load('level-001');
 
@@ -104,8 +124,8 @@ describe('composition root', () => {
 
     expect(result.state.movesRemaining).toBe(79);
     expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.error).toBe(error);
+    expect(logger.warnings).toHaveLength(1);
+    expect(logger.warnings[0]?.error).toBe(error);
   });
 
   it('reports a discarded invalid game save through the injected logger', async () => {
