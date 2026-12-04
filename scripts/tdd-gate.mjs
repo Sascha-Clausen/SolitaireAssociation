@@ -16,7 +16,7 @@ const ROOT = process.cwd();
 const STATE_DIR = join(ROOT, '.tdd');
 const STATE_FILE = join(STATE_DIR, 'cycle.json');
 const RUN_FILE = join(STATE_DIR, 'last-run.json');
-const LAYERS = ['domain', 'application', 'infrastructure', 'presentation'];
+const LAYERS = ['domain', 'application', 'infrastructure', 'presentation', 'generation'];
 const SHARED_HELPERS = [
   'tests/fixtures/',
   'tests/fakes/',

@@ -1,0 +1,130 @@
+import {
+  DIFFICULTIES,
+  DIFFICULTY_CONFIG,
+  type Difficulty,
+} from '@/domain/generation/difficulty-config';
+import { findOutOfBand, generateLevel, measureLevel } from '@/domain/generation/generate-level';
+import { replaySolution } from '@/domain/generation/replay-solution';
+import type { WordBank } from '@/domain/generation/word-bank';
+import type { GameAction } from '@/domain/models/game-action';
+import type { LevelDefinition } from '@/domain/models/level-definition';
+import { validateLevelDefinition } from '@/domain/services/level-validator';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
+
+/**
+ * WP4 sweep (`docs/level-generation-plan.md`, "Seed derivation for the sweep"): base seeds 1..500
+ * per difficulty. For base seed s, seeds s, s+1, ... s+49 (each `>>> 0`) are tried in order, and
+ * the first one `generateLevel` accepts is the level under test.
+ */
+const BASE_SEEDS = 500;
+const SEEDS_PER_BASE_SEED = 50;
+const WARM_UP_SEEDS = 20;
+const MAX_GENERATION_MS = 100;
+const SWEEP_TIMEOUT_MS = 120_000;
+
+type AcceptedLevel = {
+  readonly seed: number;
+  readonly level: LevelDefinition;
+  readonly solution: readonly GameAction[];
+  /** Milliseconds spent in the accepted `generateLevel` call only. */
+  readonly generationMs: number;
+};
+
+function firstAccepted(
+  baseSeed: number,
+  difficulty: Difficulty,
+  bank: WordBank,
+): AcceptedLevel | null {
+  for (let offset = 0; offset < SEEDS_PER_BASE_SEED; offset += 1) {
+    const seed = (baseSeed + offset) >>> 0;
+    const started = performance.now();
+    const result = generateLevel(seed, difficulty, bank);
+    const generationMs = performance.now() - started;
+    if (result.ok) {
+      return { seed, level: result.level, solution: result.solution, generationMs };
+    }
+  }
+
+  return null;
+}
+
+/** Every way the accepted level breaks the sweep's checks. */
+function problemsFor(accepted: AcceptedLevel, difficulty: Difficulty): string[] {
+  const { seed, level, solution } = accepted;
+  const problems: string[] = [];
+
+  if (!validateLevelDefinition(level).ok) {
+    problems.push(`seed ${seed}: level does not validate`);
+  }
+
+  const replay = replaySolution(level, solution);
+  if (!replay.ok) {
+    problems.push(`seed ${seed}: replay fails with ${replay.reason}`);
+  } else {
+    if (replay.state.status !== GAME_STATUS.LEVEL_COMPLETED) {
+      problems.push(`seed ${seed}: replay ends ${replay.state.status}`);
+    }
+    if (replay.movesUsed > level.moves) {
+      problems.push(`seed ${seed}: replay uses ${replay.movesUsed} of ${level.moves} moves`);
+    }
+  }
+
+  // The extraMoves knob covers `solutionLength - lowerBound <= maxExtraMoves`.
+  const outOfBand = findOutOfBand(measureLevel(level, solution), DIFFICULTY_CONFIG[difficulty]);
+  if (outOfBand.length > 0) {
+    problems.push(`seed ${seed}: knobs out of band: ${outOfBand.join(', ')}`);
+  }
+
+  return problems;
+}
+
+describe('generation sweep', () => {
+  let bank: WordBank;
+
+  beforeAll(async () => {
+    bank = await new JsonWordBankRepository().load();
+  });
+
+  describe.each(DIFFICULTIES)('%s', (difficulty) => {
+    const accepted: AcceptedLevel[] = [];
+    const missing: number[] = [];
+
+    beforeAll(() => {
+      // Warm up the JIT so the timing check measures steady-state generation.
+      for (let seed = 1; seed <= WARM_UP_SEEDS; seed += 1) {
+        generateLevel(seed, difficulty, bank);
+      }
+
+      for (let baseSeed = 1; baseSeed <= BASE_SEEDS; baseSeed += 1) {
+        const level = firstAccepted(baseSeed, difficulty, bank);
+        if (level === null) {
+          missing.push(baseSeed);
+        } else {
+          accepted.push(level);
+        }
+      }
+    }, SWEEP_TIMEOUT_MS);
+
+    it('every base seed has an accepted seed within 50', () => {
+      expect(missing).toEqual([]);
+    });
+
+    it('every accepted level is valid, replayable and in band', () => {
+      const problems = accepted.flatMap((level) => problemsFor(level, difficulty));
+
+      expect({ count: problems.length, first: problems.slice(0, 10) }).toEqual({
+        count: 0,
+        first: [],
+      });
+    });
+
+    it(`every accepted level generates in under ${MAX_GENERATION_MS} ms`, () => {
+      const slow = accepted
+        .filter((level) => level.generationMs >= MAX_GENERATION_MS)
+        .map((level) => `seed ${level.seed}: ${level.generationMs.toFixed(1)} ms`);
+
+      expect(slow).toEqual([]);
+    });
+  });
+});

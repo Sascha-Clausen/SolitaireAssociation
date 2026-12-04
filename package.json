@@ -58,6 +58,7 @@
     "test:domain": "jest tests/unit/domain tests/integration/gameplay tests/integration/architecture",
     "test:application": "jest tests/unit/application tests/integration/gameplay tests/integration/architecture",
     "test:infrastructure": "jest tests/integration/infrastructure",
+    "test:generation": "jest tests/integration/generation",
     "test:presentation": "jest tests/unit/presentation tests/components",
     "test:components": "jest tests/components",
     "test:changed": "jest --onlyChanged",

@@ -228,6 +228,8 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 - `tests/integration/generation/generation-sweep.test.ts`: **500 seeds per difficulty**. For each, generation with up to 50 attempts succeeds, the level validates, the replay passes, the knobs are within their bands, and each level takes **under about 100 ms** to generate in Node.
 - Add `npm run test:generation` (`tests/integration/generation/`). It is also part of `npm test`.
+- Seed derivation for the sweep only: base seeds are `1..500` per difficulty. For base seed `s`, try seeds `s, s+1, … s+49` (each `>>> 0`) in order and take the first that `generateLevel` accepts. These are the "up to 50" seeds of this section (each seed still makes its own `ATTEMPTS_PER_SEED` construction attempts). A base seed with no accepted seed in 50 fails the sweep. The application layer's retry (WP5) draws its seeds from `SeedSource` instead.
+- Per level, the sweep checks: `validateLevelDefinition`, `replaySolution` reaches `LEVEL_COMPLETED` within `moves`, and `findOutOfBand(measureLevel(...))` is empty (its `extraMoves` knob covers `solutionLength - lowerBound <= maxExtraMoves`). Generation time is measured with `performance.now()` around the accepted `generateLevel` call only, after a JIT warm-up of 20 seeds, and must be under 100 ms.
 
 ### WP5: Application (TDD)
 
