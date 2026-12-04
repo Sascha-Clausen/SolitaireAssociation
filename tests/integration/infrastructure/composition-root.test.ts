@@ -55,6 +55,35 @@ describe('composition root', () => {
     });
   });
 
+  it('wires the bundled word bank and a 32-bit seed source', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    const wordBank = await services.wordBank.load();
+    expect(wordBank.categories.length).toBeGreaterThanOrEqual(30);
+
+    const random = jest.spyOn(Math, 'random');
+    try {
+      random
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0.5)
+        .mockReturnValueOnce(1 - 2 ** -53);
+
+      expect(services.seedSource()).toBe(0);
+      expect(services.seedSource()).toBe(2 ** 31);
+      expect(services.seedSource()).toBe(2 ** 32 - 1);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('accepts an injected seed source', () => {
+    const seedSource = () => 42;
+
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource });
+
+    expect(services.seedSource).toBe(seedSource);
+  });
+
   it('surfaces persistence failures through the injected logger', async () => {
     const storage = new MemoryStorage();
     const warnings: Array<{ message: string; error: unknown }> = [];
@@ -77,6 +106,25 @@ describe('composition root', () => {
     expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]?.error).toBe(error);
+  });
+
+  it('reports a discarded invalid game save through the injected logger', async () => {
+    const storage = new MemoryStorage();
+    const warnings: string[] = [];
+    const services = createAppServices({
+      storage,
+      logger: {
+        warn: (message) => {
+          warnings.push(message);
+        },
+      },
+    });
+    storage.write(STORAGE_KEYS.game, JSON.stringify({ version: 2, data: { level: null } }));
+
+    const result = await services.createSession().load('level-001');
+
+    expect(result.restored).toBe(false);
+    expect(warnings).toEqual(['Discarded an invalid saved game.']);
   });
 
   it('logs persistence failures through the default console logger', async () => {

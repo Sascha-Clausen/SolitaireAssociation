@@ -8,22 +8,24 @@ describe('flushGame', () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
+    const save = { level, generation: null, state };
 
-    const result = await flushGame({ games }, state);
+    const result = await flushGame({ games }, save);
 
     expect(result.state).toBe(state);
     expect(result.failures).toHaveLength(0);
     expect(games.saveCount).toBe(1);
-    expect(games.saved).toBe(state);
+    expect(games.saved).toEqual(save);
   });
 
   it('reports a save failure', async () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
+    const save = { level, generation: null, state };
     games.failSave = new Error('disk full');
 
-    const result = await flushGame({ games }, state);
+    const result = await flushGame({ games }, save);
 
     expect(result.failures).toHaveLength(1);
     expect(result.failures[0].operation).toBe('saveGame');
@@ -35,9 +37,10 @@ describe('flushGame', () => {
     const games = new InMemoryGameRepository();
     const logger = new RecordingLogger();
     const state = initializeGameState(level);
+    const save = { level, generation: null, state };
     games.failSave = new Error('disk full');
 
-    await flushGame({ games, logger }, state);
+    await flushGame({ games, logger }, save);
 
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0].message).toBe('Failed to saveGame.');

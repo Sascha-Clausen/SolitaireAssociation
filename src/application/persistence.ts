@@ -1,6 +1,5 @@
-import type { GameState } from '../domain/models/game-state';
 import type { PersistenceFailure, PersistenceOperation, SessionLogger } from './game-session-types';
-import type { GameRepository } from './ports/game-repository';
+import type { GameRepository, GameSaveV2 } from './ports/game-repository';
 
 export function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
@@ -20,13 +19,13 @@ export function reportPersistenceFailure(
  * Saves the active game. A failed write never rolls back the in-memory state: the player can
  * keep playing and the failure is surfaced to the caller.
  */
-export async function saveGameState(
+export async function saveGame(
   games: GameRepository,
-  state: GameState,
+  save: GameSaveV2,
   logger?: SessionLogger,
 ): Promise<PersistenceFailure | null> {
   try {
-    await games.save(state);
+    await games.save(save);
     return null;
   } catch (error) {
     return reportPersistenceFailure(logger, 'saveGame', error);

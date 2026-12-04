@@ -1,4 +1,6 @@
 import { loadLevelSelect } from '@/application/use-cases/load-level-select';
+import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { initializeGameState } from '@/domain/services/game-initializer';
 import { createValidLevel } from '../../fixtures/levels';
 import {
   InMemoryGameRepository,
@@ -6,7 +8,15 @@ import {
   InMemoryProgressRepository,
 } from '../../fakes/in-memory-repositories';
 
-function createDependencies(options: { completedLevelIds?: readonly string[]; saved?: unknown }) {
+function saveFor(levelId: string): GameSaveV2 {
+  const level = { ...createValidLevel(), id: levelId };
+  return { level, generation: null, state: initializeGameState(level) };
+}
+
+function createDependencies(options: {
+  completedLevelIds?: readonly string[];
+  saved?: GameSaveV2;
+}) {
   const level = createValidLevel();
   const second = { ...createValidLevel(), id: 'level-test-2', name: 'Second Test Level' };
   const levels = new InMemoryLevelRepository([second, level]);
@@ -34,7 +44,7 @@ describe('loadLevelSelect', () => {
   });
 
   it('offers Continue for the level in the active save', async () => {
-    const dependencies = createDependencies({ saved: { levelId: 'level-test-2' } });
+    const dependencies = createDependencies({ saved: saveFor('level-test-2') });
 
     const data = await loadLevelSelect(dependencies);
 
@@ -45,7 +55,7 @@ describe('loadLevelSelect', () => {
   it('ignores a save for a completed level', async () => {
     const dependencies = createDependencies({
       completedLevelIds: ['level-test-2'],
-      saved: { levelId: 'level-test-2' },
+      saved: saveFor('level-test-2'),
     });
 
     const data = await loadLevelSelect(dependencies);
@@ -55,15 +65,7 @@ describe('loadLevelSelect', () => {
   });
 
   it('ignores a save whose level is not shipped', async () => {
-    const dependencies = createDependencies({ saved: { levelId: 'level-missing' } });
-
-    const data = await loadLevelSelect(dependencies);
-
-    expect(data.continueLevelId).toBeNull();
-  });
-
-  it('ignores malformed saves', async () => {
-    const dependencies = createDependencies({ saved: { levelId: 42 } });
+    const dependencies = createDependencies({ saved: saveFor('level-missing') });
 
     const data = await loadLevelSelect(dependencies);
 

@@ -175,6 +175,10 @@ type GameSaveV2 = {
 
 - `GAME_SAVE_VERSION` becomes 2. `decodeSaveEnvelope` already returns `null` on a version mismatch, so a version-1 save falls back to "no save" and the player sees the picker.
 - The saved `level` is validated with `validateLevelDefinition`, and `state` with `validateGameState(state, level)`. Either failing means "no save".
+- `generation` must be `null` or have a `seed` that is an unsigned 32-bit integer, a known `difficulty` and a positive integer `generatorVersion`. Anything else, including a missing field, means "no save". An older generator version is accepted.
+- `generation` must agree with the level ID: a `gen-` level needs metadata whose `generatedLevelId(difficulty, seed)` equals the ID, and any other level needs `null`. A mismatch means "no save". `generatedLevelId` and `isGeneratedLevelId` live in `src/domain/generation/generated-level-id.ts`; the generator and the load path use them.
+- `AsyncStorageGameRepository.load` does these checks and returns `GameSaveV2 | null`, so the application only sees validated saves. A version-2 save that fails them is logged through the composition root's logger ("Discarded an invalid saved game.", with the issues); a missing, unreadable or version-1 save is not.
+- A shipped level still checks the saved state against the definition from `LevelRepository`, so a save made before the level file changed starts fresh.
 - Because the definition is stored, a game in progress still works after an update changes the generator or the word bank.
 - `GameRepository.save` takes the whole `GameSaveV2` instead of a bare `GameState`.
 
@@ -242,6 +246,8 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 - `GAME_SAVE_VERSION = 2`, `GameSaveV2`, `GameRepository.save(save)`, and `AsyncStorageGameRepository`.
 - Tests in `tests/integration/infrastructure/`: round trip; a version-1 save reads as no save; a saved definition that fails validation reads as no save; the dormant progress key is untouched.
 - Composition root: add `wordBank` and `seedSource`; keep `levels` and `progress`.
+- Built test-first without the `/tdd` gate for the contract change: `scripts/tdd-gate.mjs` rejects a red phase that breaks a baseline test and a green phase that edits tests, so a cycle cannot change an existing port signature (`GameRepository.save(state)` to `save(save)`). The follow-up behaviors (ID helper, metadata/ID check, discard warning) went through the gate.
+- `SeedSource` (`src/application/ports/seed-source.ts`) arrived here rather than in WP5, because the composition root wires it. Application use cases now take `ActiveGame` (level and generation) and save the whole `GameSaveV2`.
 
 ### WP7: UI (TDD)
 

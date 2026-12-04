@@ -1,6 +1,5 @@
 import type { GameAction } from '../../domain/models/game-action';
 import type { GameState } from '../../domain/models/game-state';
-import type { LevelDefinition } from '../../domain/models/level-definition';
 import { gameReducer } from '../../domain/services/game-reducer';
 import { validateGameAction } from '../../domain/services/move-validator';
 import type {
@@ -8,8 +7,8 @@ import type {
   PersistenceFailure,
   SessionLogger,
 } from '../game-session-types';
-import { reportPersistenceFailure, saveGameState } from '../persistence';
-import type { GameRepository } from '../ports/game-repository';
+import { reportPersistenceFailure, saveGame } from '../persistence';
+import type { ActiveGame, GameRepository } from '../ports/game-repository';
 import type { PlayerProgress, ProgressRepository } from '../ports/progress-repository';
 
 export type ApplyGameActionDependencies = {
@@ -53,7 +52,7 @@ async function persistLevelCompletion(
  */
 export async function applyGameAction(
   dependencies: ApplyGameActionDependencies,
-  level: LevelDefinition,
+  { level, generation }: ActiveGame,
   state: GameState,
   action: GameAction,
 ): Promise<GameSessionActionResult> {
@@ -70,7 +69,11 @@ export async function applyGameAction(
   const { state: nextState, outcome } = gameReducer(state, validation.action);
   const failures: PersistenceFailure[] = [];
 
-  const saveFailure = await saveGameState(dependencies.games, nextState, dependencies.logger);
+  const saveFailure = await saveGame(
+    dependencies.games,
+    { level, generation, state: nextState },
+    dependencies.logger,
+  );
   if (saveFailure) {
     failures.push(saveFailure);
   }

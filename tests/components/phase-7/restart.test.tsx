@@ -1,4 +1,5 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
@@ -35,7 +36,7 @@ function specWithMoves(moves: number): LevelSpec {
   };
 }
 
-async function renderGame(level: LevelDefinition, saved: unknown = null) {
+async function renderGame(level: LevelDefinition, saved: GameSaveV2 | null = null) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(makeServices([level], saved));
   await render(
@@ -127,7 +128,7 @@ describe('GameScreen restart confirmation', () => {
     }
     const completed = buildShippedLevelSolution(level).finalState;
     expect(completed.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-    const user = await renderGame(level, completed);
+    const user = await renderGame(level, { level, generation: null, state: completed });
     await waitFor(() => expect(screen.getByTestId('level-completed-overlay')).toBeVisible());
 
     await user.press(screen.getByTestId('completion-replay-button'));

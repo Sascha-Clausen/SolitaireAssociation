@@ -1,6 +1,6 @@
 import type { GameState } from '../../domain/models/game-state';
-import type { LevelDefinition } from '../../domain/models/level-definition';
 import type { GameSessionActionResult } from '../game-session-types';
+import type { ActiveGame } from '../ports/game-repository';
 import { applyGameAction, type ApplyGameActionDependencies } from './apply-game-action';
 
 export type GrantMovesDependencies = ApplyGameActionDependencies;
@@ -12,9 +12,9 @@ export type GrantMovesDependencies = ApplyGameActionDependencies;
  */
 export function grantAdditionalMoves(
   dependencies: GrantMovesDependencies,
-  level: LevelDefinition,
+  game: ActiveGame,
   state: GameState,
   amount: number,
 ): Promise<GameSessionActionResult> {
-  return applyGameAction(dependencies, level, state, { type: 'GRANT_MOVES', amount });
+  return applyGameAction(dependencies, game, state, { type: 'GRANT_MOVES', amount });
 }

@@ -24,7 +24,7 @@ async function renderCompletedGame(
   const user = userEvent.setup();
   const completed = buildShippedLevelSolution(level).finalState;
   expect(completed.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-  const Wrapper = makeWrapper(makeServices(levels, completed));
+  const Wrapper = makeWrapper(makeServices(levels, { level, generation: null, state: completed }));
   await render(
     <TestSafeArea>
       <Wrapper>

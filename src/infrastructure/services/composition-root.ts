@@ -3,9 +3,12 @@ import type { SessionLogger } from '@/application/game-session-types';
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { LevelRepository } from '@/application/ports/level-repository';
 import type { ProgressRepository } from '@/application/ports/progress-repository';
+import type { SeedSource } from '@/application/ports/seed-source';
+import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
 import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
 import { JsonLevelRepository } from '../repositories/json-level-repository';
+import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
 
@@ -13,12 +16,15 @@ export type AppServices = {
   readonly levels: LevelRepository;
   readonly games: GameRepository;
   readonly progress: ProgressRepository;
+  readonly wordBank: WordBankRepository;
+  readonly seedSource: SeedSource;
   readonly createSession: () => GameSession;
 };
 
 export type CreateAppServicesOptions = {
   readonly storage?: KeyValueStorage;
   readonly logger?: SessionLogger;
+  readonly seedSource?: SeedSource;
 };
 
 const consoleLogger: SessionLogger = {
@@ -26,6 +32,8 @@ const consoleLogger: SessionLogger = {
     console.warn(message, error);
   },
 };
+
+const randomSeed: SeedSource = () => Math.floor(Math.random() * 2 ** 32);
 
 /**
  * The composition root. It is the only place that wires concrete repositories to the
@@ -35,13 +43,17 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
   const levels = new JsonLevelRepository();
-  const games = new AsyncStorageGameRepository(storage);
+  const games = new AsyncStorageGameRepository(storage, logger);
   const progress = new AsyncStorageProgressRepository(storage);
+  const wordBank = new JsonWordBankRepository();
+  const seedSource = options.seedSource ?? randomSeed;
 
   return {
     levels,
     games,
     progress,
+    wordBank,
+    seedSource,
     createSession: () => createGameSession({ levels, games, progress, logger }),
   };
 }

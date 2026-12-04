@@ -21,15 +21,6 @@ export type LoadLevelSelectDependencies = {
   readonly progress: ProgressRepository;
 };
 
-function readSavedLevelId(raw: unknown): string | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return null;
-  }
-
-  const levelId = (raw as { readonly levelId?: unknown }).levelId;
-  return typeof levelId === 'string' && levelId.trim().length > 0 ? levelId : null;
-}
-
 /**
  * Gathers everything the level-select screen needs in one place.
  *
@@ -54,7 +45,7 @@ export async function loadLevelSelect(
     completed: completed.has(summary.id),
   }));
 
-  const savedLevelId = readSavedLevelId(saved);
+  const savedLevelId = saved?.level.id;
   const continueLevel = levels.find(
     (level) => level.id === savedLevelId && !level.completed && level.id !== undefined,
   );

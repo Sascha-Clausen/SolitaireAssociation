@@ -1,13 +1,36 @@
+import type { Difficulty } from '../../domain/generation/difficulty-config';
 import type { GameState } from '../../domain/models/game-state';
+import type { LevelDefinition } from '../../domain/models/level-definition';
+
+/** How a generated level was made. */
+export type GenerationMetadata = {
+  readonly seed: number;
+  readonly difficulty: Difficulty;
+  readonly generatorVersion: number;
+};
+
+/**
+ * The single active game. It holds the full definition, so a game in progress survives an update
+ * to the generator or the word bank.
+ */
+export type GameSaveV2 = {
+  readonly level: LevelDefinition;
+  /** `null` for a shipped level. */
+  readonly generation: GenerationMetadata | null;
+  readonly state: GameState;
+};
+
+/** The parts of a save that stay the same while a game is played. */
+export type ActiveGame = Pick<GameSaveV2, 'level' | 'generation'>;
 
 /**
  * Persists the single active game save.
  *
- * `load` returns untrusted data because storage can contain a stale or corrupted save. The
- * application validates it against the level definition before restoring it.
+ * `load` returns only a validated save: a missing, corrupt, outdated, or inconsistent one reads
+ * as `null`.
  */
 export interface GameRepository {
-  load(): Promise<unknown | null>;
-  save(state: GameState): Promise<void>;
+  load(): Promise<GameSaveV2 | null>;
+  save(save: GameSaveV2): Promise<void>;
   clear(): Promise<void>;
 }

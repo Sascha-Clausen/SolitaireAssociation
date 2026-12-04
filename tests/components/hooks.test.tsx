@@ -1,17 +1,21 @@
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import type { LevelRepository } from '@/application/ports/level-repository';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { useGame } from '@/presentation/hooks/use-game';
 import { useLevelSelect } from '@/presentation/hooks/use-level-select';
+import { initializeGameState } from '@/domain/services/game-initializer';
 import { createValidLevel } from '../fixtures/levels';
 import {
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
+  InMemoryWordBankRepository,
 } from '../fakes/in-memory-repositories';
+import { TEST_WORD_BANK } from '../fixtures/word-bank';
 import { MemoryStorage } from '../fakes/memory-storage';
 
 function makeWrapper(services: AppServices) {
@@ -22,7 +26,7 @@ function makeWrapper(services: AppServices) {
 
 function createLevelSelectServices(
   levels: LevelRepository,
-  options: { saved?: unknown; completedLevelIds?: readonly string[] } = {},
+  options: { saved?: GameSaveV2; completedLevelIds?: readonly string[] } = {},
 ): AppServices {
   return {
     levels,
@@ -30,6 +34,8 @@ function createLevelSelectServices(
     progress: new InMemoryProgressRepository({
       completedLevelIds: options.completedLevelIds ?? [],
     }),
+    wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+    seedSource: () => 1,
     createSession: () => {
       throw new Error('createSession is not used by the level-select hook.');
     },
@@ -40,7 +46,7 @@ describe('useLevelSelect', () => {
   it('loads levels, progress, and the continue level', async () => {
     const level = createValidLevel();
     const services = createLevelSelectServices(new InMemoryLevelRepository([level]), {
-      saved: { levelId: level.id },
+      saved: { level, generation: null, state: initializeGameState(level) },
     });
 
     const { result } = await renderHook(() => useLevelSelect(), {

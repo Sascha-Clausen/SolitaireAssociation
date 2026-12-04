@@ -1,5 +1,6 @@
 import { createGameSession } from '@/application/game-session';
 import { GameSessionNotLoadedError, LevelNotFoundError } from '@/application/errors';
+import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { PlayerProgress } from '@/application/ports/progress-repository';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -44,7 +45,7 @@ const ASSOCIATION_SPEC: LevelSpec = {
 
 type TestSessionOptions = {
   readonly level?: LevelDefinition;
-  readonly saved?: unknown;
+  readonly saved?: GameSaveV2;
   readonly progress?: PlayerProgress;
   readonly logger?: RecordingLogger;
 };
@@ -58,6 +59,17 @@ function createTestSession(options: TestSessionOptions = {}) {
   const session = createGameSession({ levels, games, progress, logger });
 
   return { session, level, levels, games, progress, logger };
+}
+
+function saveOf(level: LevelDefinition, state: GameState): GameSaveV2 {
+  return { level, generation: null, state };
+}
+
+/** A save as `createGeneratedGame` would write it for a `gen-` level. */
+function generatedSave(): GameSaveV2 {
+  const level = { ...createEngineFixture().level, id: 'gen-easy-7' };
+  const state = applyDirectly(initializeGameState(level), { type: 'DRAW_CARD' });
+  return { level, generation: { seed: 7, difficulty: 'easy', generatorVersion: 1 }, state };
 }
 
 function applyDirectly(state: GameState, action: GameAction): GameState {
@@ -85,7 +97,7 @@ describe('GameSession.load', () => {
   it('restores a valid saved game for the requested level', async () => {
     const { level } = createEngineFixture();
     const savedState = applyDirectly(initializeGameState(level), { type: 'DRAW_CARD' });
-    const { session, games } = createTestSession({ level, saved: savedState });
+    const { session, games } = createTestSession({ level, saved: saveOf(level, savedState) });
 
     const result = await session.load(level.id);
 
@@ -106,7 +118,7 @@ describe('GameSession.load', () => {
     }).level;
     const { session } = createTestSession({
       level,
-      saved: initializeGameState(otherLevel),
+      saved: saveOf(otherLevel, initializeGameState(otherLevel)),
     });
 
     const result = await session.load(level.id);
@@ -115,11 +127,13 @@ describe('GameSession.load', () => {
     expect(result.state).toEqual(initializeGameState(level));
   });
 
-  it('falls back to a fresh game when the save is corrupt', async () => {
+  it('falls back to a fresh game when the save no longer fits the level', async () => {
     const { level } = createEngineFixture();
+    // The definition under this ID has changed since the game was saved.
+    const changed = { ...level, categories: [] };
     const { session } = createTestSession({
       level,
-      saved: { levelId: level.id, tableau: 'not-an-array' },
+      saved: saveOf(changed, { ...initializeGameState(level), categories: [] }),
     });
 
     const result = await session.load(level.id);
@@ -148,6 +162,69 @@ describe('GameSession.load', () => {
     await expect(session.load('level-missing')).rejects.toBeInstanceOf(LevelNotFoundError);
   });
 
+  it('restores a generated level from the save alone', async () => {
+    const saved = generatedSave();
+    const { session, games } = createTestSession({ saved });
+
+    const result = await session.load('gen-easy-7');
+
+    expect(result.restored).toBe(true);
+    expect(result.level).toBe(saved.level);
+    expect(result.generation).toEqual(saved.generation);
+    expect(result.state).toBe(saved.state);
+    expect(session.getLevel()).toBe(saved.level);
+    expect(session.getState()).toBe(saved.state);
+    expect(games.saveCount).toBe(0);
+  });
+
+  it('reports a generated level that is not the saved one as not found', async () => {
+    const { session } = createTestSession({ saved: generatedSave() });
+
+    await expect(session.load('gen-easy-8')).rejects.toBeInstanceOf(LevelNotFoundError);
+  });
+
+  it('surfaces a failed save read for a generated level', async () => {
+    const { session, games, logger } = createTestSession();
+    games.failLoad = new Error('storage read failed');
+
+    await expect(session.load('gen-easy-7')).rejects.toBeInstanceOf(LevelNotFoundError);
+    expect(logger.warnings).toHaveLength(1);
+  });
+
+  it('keeps the definition and generation metadata in every later save', async () => {
+    const saved = generatedSave();
+    const { session, games } = createTestSession({ saved });
+    await session.load('gen-easy-7');
+    const expected = () => ({
+      level: saved.level,
+      generation: saved.generation,
+      state: session.getState(),
+    });
+
+    await session.dispatch({ type: 'RECYCLE_WASTE' });
+    await session.dispatch({ type: 'DRAW_CARD' });
+    expect(games.saved).toEqual(expected());
+
+    await session.grantAdditionalMoves(5);
+    expect(games.saved).toEqual(expected());
+
+    await session.flush();
+    expect(games.saved).toEqual(expected());
+
+    await session.restart();
+    expect(games.saved).toEqual(expected());
+    expect(session.getState()).toEqual(initializeGameState(saved.level));
+  });
+
+  it('saves a shipped level with its definition and no generation metadata', async () => {
+    const { session, level, games } = createTestSession();
+    await session.load(level.id);
+
+    await session.dispatch({ type: 'DRAW_CARD' });
+
+    expect(games.saved).toEqual(saveOf(level, session.getState()));
+  });
+
   it('throws when the session is used before loading', () => {
     const { session } = createTestSession();
 
@@ -171,7 +248,7 @@ describe('GameSession.dispatch', () => {
     expect(result.state.wastePile).toHaveLength(1);
     expect(session.getState()).toBe(result.state);
     expect(games.saveCount).toBe(1);
-    expect(games.saved).toBe(result.state);
+    expect(games.saved?.state).toBe(result.state);
   });
 
   it('rejects an invalid action without changing state or saving', async () => {
@@ -216,7 +293,7 @@ describe('GameSession.dispatch', () => {
       cardId(wordCardId('pets', 'Dog')),
     );
     expect(games.saveCount).toBe(2);
-    expect(games.saved).toBe(result.state);
+    expect(games.saved?.state).toBe(result.state);
   });
 
   it('records completed-level progress exactly once', async () => {
@@ -376,7 +453,7 @@ describe('GameSession.restart', () => {
     expect(result.failures).toEqual([]);
     expect(session.getState()).toBe(result.state);
     expect(games.saveCount).toBe(saveCountBeforeRestart + 1);
-    expect(games.saved).toBe(result.state);
+    expect(games.saved?.state).toBe(result.state);
     expect(progress.progress.completedLevelIds).toEqual(['level-previous']);
     expect(progress.saveCount).toBe(0);
   });
@@ -410,7 +487,7 @@ describe('GameSession.grantAdditionalMoves', () => {
       movesRemaining: 0,
       status: GAME_STATUS.OUT_OF_MOVES,
     };
-    const { session, games } = createTestSession({ level, saved: outOfMoves });
+    const { session, games } = createTestSession({ level, saved: saveOf(level, outOfMoves) });
     await session.load(level.id);
 
     const result = await session.grantAdditionalMoves(5);
@@ -421,7 +498,7 @@ describe('GameSession.grantAdditionalMoves', () => {
     expect(result.state.status).toBe(GAME_STATUS.PLAYING);
     expect(result.failures).toEqual([]);
     expect(games.saveCount).toBe(1);
-    expect(games.saved).toBe(result.state);
+    expect(games.saved?.state).toBe(result.state);
   });
 
   it('rejects a non-positive amount without saving', async () => {
@@ -470,7 +547,7 @@ describe('GameSession.flush', () => {
 
     expect(result.failures).toHaveLength(0);
     expect(games.saveCount).toBe(saveCountBefore + 1);
-    expect(games.saved).toBe(state);
+    expect(games.saved?.state).toBe(state);
   });
 
   it('rejects before load', async () => {
@@ -491,12 +568,12 @@ describe('GameSession.flush concurrency', () => {
     });
     const originalSave = games.save.bind(games);
     let saveCalls = 0;
-    games.save = async (state) => {
+    games.save = async (save) => {
       saveCalls += 1;
       if (saveCalls === 1) {
         await firstSaveGate;
       }
-      return originalSave(state);
+      return originalSave(save);
     };
 
     const flushPromise = session.flush();

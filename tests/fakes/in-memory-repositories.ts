@@ -1,10 +1,9 @@
-import type { GameRepository } from '@/application/ports/game-repository';
+import type { GameRepository, GameSaveV2 } from '@/application/ports/game-repository';
 import type { LevelRepository, LevelSummary } from '@/application/ports/level-repository';
 import type { PlayerProgress, ProgressRepository } from '@/application/ports/progress-repository';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { SessionLogger } from '@/application/game-session-types';
 import type { WordBank } from '@/domain/generation/word-bank';
-import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 
 export const EMPTY_TEST_PROGRESS: PlayerProgress = { completedLevelIds: [] };
@@ -39,7 +38,7 @@ export class InMemoryLevelRepository implements LevelRepository {
 }
 
 export class InMemoryGameRepository implements GameRepository {
-  saved: unknown | null = null;
+  saved: GameSaveV2 | null = null;
   loadCount = 0;
   saveCount = 0;
   clearCount = 0;
@@ -47,11 +46,11 @@ export class InMemoryGameRepository implements GameRepository {
   failSave: Error | null = null;
   failClear: Error | null = null;
 
-  constructor(saved: unknown | null = null) {
+  constructor(saved: GameSaveV2 | null = null) {
     this.saved = saved;
   }
 
-  async load(): Promise<unknown | null> {
+  async load(): Promise<GameSaveV2 | null> {
     this.loadCount += 1;
     if (this.failLoad) {
       throw this.failLoad;
@@ -59,12 +58,12 @@ export class InMemoryGameRepository implements GameRepository {
     return this.saved;
   }
 
-  async save(state: GameState): Promise<void> {
+  async save(save: GameSaveV2): Promise<void> {
     this.saveCount += 1;
     if (this.failSave) {
       throw this.failSave;
     }
-    this.saved = state;
+    this.saved = save;
   }
 
   async clear(): Promise<void> {

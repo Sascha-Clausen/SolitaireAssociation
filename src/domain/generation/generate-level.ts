@@ -5,6 +5,7 @@ import type { LevelDefinition } from '../models/level-definition';
 import { validateLevelDefinition } from '../services/level-validator';
 import type { CardId } from '../value-objects/card-id';
 import { DIFFICULTY_CONFIG, type Difficulty, type DifficultyConfig } from './difficulty-config';
+import { generatedLevelId } from './generated-level-id';
 import { createRandom, type Random } from './random';
 import { replaySolution } from './replay-solution';
 import {
@@ -91,7 +92,7 @@ export function generateLevel(
   }
 
   const solved = createSolvedState({
-    levelId: `gen-${difficulty}-${levelSeed}`,
+    levelId: generatedLevelId(difficulty, levelSeed),
     categories: selection.categories,
     cards: selection.cards,
     columns: config.columns,
