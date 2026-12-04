@@ -1,9 +1,12 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { CardBack } from '@/presentation/components/card-back';
+import { CardView } from '@/presentation/components/card-view';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
+import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { colors } from '@/presentation/theme';
+import { unsafeCardId } from '@/domain/value-objects/card-id';
 
 /**
  * React Native's Fabric attribute diff turns an explicit `undefined` style value into `null`
@@ -120,5 +123,26 @@ describe('card views', () => {
     await user.press(screen.getByTestId('word-card'));
 
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('hides a face-down category card behind the card back, like a word card', async () => {
+    const buriedCategory: CardViewModel = {
+      id: unsafeCardId('category-flowers'),
+      kind: 'category',
+      label: 'Flowers',
+      faceUp: false,
+      selected: false,
+      draggable: false,
+      dragStackCardIds: [],
+    };
+
+    await render(<CardView card={buriedCategory} width={60} height={84} />);
+
+    expect(screen.queryByText('Flowers')).toBeNull();
+    expect(screen.queryByText('CATEGORY')).toBeNull();
+    expect(screen.getByLabelText('Face-down card')).toBeOnTheScreen();
+    expect(screen.getByTestId('card-category-flowers')).not.toHaveStyle({
+      backgroundColor: colors.categoryCard,
+    });
   });
 });

@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, shadows } from '../theme';
+import { FaceDownCardView } from './card-back';
 
 export type CategoryCardViewProps = {
   readonly label: string;
   readonly width: number;
   readonly height: number;
+  readonly faceUp?: boolean;
   readonly selected?: boolean;
   readonly disabled?: boolean;
   readonly onPress?: () => void;
@@ -16,12 +18,14 @@ export type CategoryCardViewProps = {
 
 /**
  * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
- * from word cards even at 7-column sizes.
+ * from word cards even at 7-column sizes. A face-down category card renders the shared card back,
+ * so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
   label,
   width,
   height,
+  faceUp = true,
   selected = false,
   disabled = false,
   onPress,
@@ -30,6 +34,21 @@ export function CategoryCardView({
   accessibilityHint,
   style,
 }: CategoryCardViewProps) {
+  if (!faceUp) {
+    return (
+      <FaceDownCardView
+        width={width}
+        height={height}
+        disabled={disabled}
+        onPress={onPress}
+        testID={testID}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        style={style}
+      />
+    );
+  }
+
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
   const fontSize = Math.max(9, Math.round(width / 4.8));
 

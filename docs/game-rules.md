@@ -128,6 +128,8 @@ Example: `Flowers`, category `flowers`.
 
 Face-down cards can never be selected or moved.
 
+Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, and VoiceOver announces it only as a face-down card, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
+
 ### 5.2 Tableau stack access
 
 For a tableau move, **any face-up card** can be the start of a stack:
