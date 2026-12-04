@@ -47,8 +47,8 @@ async function persistLevelCompletion(
  * Validates and applies one player action.
  *
  * Rejected actions are returned without saving. Applied actions are saved immediately, and a
- * level-completing action also records progress. Storage failures are returned in `failures`
- * and never undo the applied state.
+ * level-completing action also records progress unless the level is generated. Storage failures
+ * are returned in `failures` and never undo the applied state.
  */
 export async function applyGameAction(
   dependencies: ApplyGameActionDependencies,
@@ -78,7 +78,7 @@ export async function applyGameAction(
     failures.push(saveFailure);
   }
 
-  if (outcome.kind === 'CATEGORY_COMPLETED' && outcome.levelCompleted) {
+  if (outcome.kind === 'CATEGORY_COMPLETED' && outcome.levelCompleted && generation === null) {
     failures.push(...(await persistLevelCompletion(dependencies, level.id)));
   }
 

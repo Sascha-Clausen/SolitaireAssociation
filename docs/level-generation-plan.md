@@ -18,13 +18,13 @@ No new dependency and no development build are needed. Everything runs in Expo G
 | Determinism | A small seeded random number generator in the domain. The same `(seed, difficulty, wordBank, generatorVersion)` always gives the same level. The domain never calls `Math.random`. |
 | Seed | A random 32-bit integer from `Math.random`, drawn in the application layer through an injected `SeedSource`. Stored in the save, not shown to the player. |
 | Proof of solvability | The generator builds each level from a winning sequence (reverse construction, below). The level is accepted only if replaying that sequence through `initializeGameState`, `validateGameAction` and `gameReducer` reaches `LEVEL_COMPLETED` with `movesUsed <= moves`. |
-| Failed attempts | Each seed gets up to **5 construction attempts** (`ATTEMPTS_PER_SEED`), which continue the seed's random sequence, so a seed still always gives the same level. A seed fails only if all 5 attempts miss a band. Up to **50 seeds** per request. If all 50 fail, the screen shows the existing "level could not be loaded" error. |
+| Failed attempts | Each seed gets up to **5 construction attempts** (`ATTEMPTS_PER_SEED`), which continue the seed's random sequence, so a seed still always gives the same level. A seed fails only if all 5 attempts miss a band. Up to **50 seeds** per request, counting seeds passed over for reusing categories (see "Repeats"). If all 50 fail, the screen shows the existing "level could not be loaded" error. |
 | Move budget | `moves = ceil(solutionLength × (1 + slack))`. |
 | Solution quality | The generator adds no pointless moves. A test checks every solution stays within the difficulty's `maxExtraMoves` of the lower bound (see "Move budget"). No solver. |
 | Difficulty | Three levels, player-chosen. Six knobs, all in one config object (`difficulty-config.ts`) so they can be tuned after playtesting. |
 | Tricky words | Not used. Words stay unambiguous; meaning-based difficulty is out of scope. |
 | Words | A bundled word bank (`src/infrastructure/data/word-bank.json`), about 30 categories × 8 words, loaded through a new `WordBankRepository` port. Claude drafts it; the user reviews it before it is merged. |
-| Repeats | A new level avoids the categories of the previous level when the bank has enough left over. "Previous" is read from the save. There is no separate history store. |
+| Repeats | A new level avoids the categories of the previous level when one of the 50 seeds allows it: a seed whose level reuses one of them is passed over for the next. If none avoids them, the first level made is used. Levels are always generated without the generator's `avoid` option, so an ID rebuilds exactly the same level. "Previous" is read from the save. There is no separate history store. |
 | Level ID and name | ID `gen-<difficulty>-<seed>` (e.g. `gen-hard-2847193`). Name is the difficulty: *Easy*, *Medium* or *Hard*, shown in the game header. |
 | Save | One save slot. The envelope moves to **version 2** and holds the full `LevelDefinition`, the generation metadata (seed, difficulty, generator version) and the `GameState`. Version-1 saves are discarded quietly. |
 | Progress | Completing a generated level writes no progress. There are no stats or win counters. |
@@ -67,11 +67,11 @@ Easy, Medium and Hard are roughly the size of levels 001, 002 and 003, with much
 
 ## How generation works
 
-`generateLevel(seed, difficulty, wordBank, options?): GenerationResult` is pure. On success it returns `{ ok: true, level: LevelDefinition, solution: readonly GameAction[] }`; on failure it returns `{ ok: false, reason }` (for tests and logging), and for `KNOBS_OUT_OF_BAND` also the `knobs` that missed their band. `options.avoid` is the `avoid` set below; `options.config` replaces the difficulty's config, for tuning and tests. The seed is read as an unsigned 32-bit integer (`seed >>> 0`), and that value goes into the ID.
+`generateLevel(seed, difficulty, wordBank, options?): GenerationResult` is pure. On success it returns `{ ok: true, level: LevelDefinition, solution: readonly GameAction[] }`; on failure it returns `{ ok: false, reason }` (for tests and logging), and for `KNOBS_OUT_OF_BAND` also the `knobs` that missed their band. `options.avoid` is the `avoid` set below, used only by tests and tuning (the app never passes it); `options.config` replaces the difficulty's config, for tuning and tests. The seed is read as an unsigned 32-bit integer (`seed >>> 0`), and that value goes into the ID.
 
 ### 1. Pick the words
 
-1. Start from every bank category. Remove the previous level's categories (the `avoid` set). If fewer than the difficulty needs remain, ignore `avoid`.
+1. Start from every bank category. Remove the categories in the `avoid` set, if one was given. If fewer than the difficulty needs remain, ignore `avoid`.
 2. Pick categories one at a time with the seeded random number generator, skipping any that are marked "never together" with one already picked. If this leaves too few categories, `avoid` is ignored and the picking runs again over the whole bank. If that also leaves too few, the seed fails with `NO_COMPATIBLE_CATEGORIES`.
 3. Pick 4 words from each chosen category.
 4. Build the cards using the ID conventions in `docs/level-format.md` §6: `category-<categoryId>` and `word-<categoryId>-<slug>`.
@@ -149,12 +149,13 @@ For category counts other than 4 words, the general form of the first term is `�
 
 - `SeedSource` (application type): `() => number`. The composition root passes a `Math.random`-based source; tests pass a fixed sequence.
 - `WordBankRepository` (port): `load(): Promise<WordBank>`. Implemented by `JsonWordBankRepository` with a static JSON import, validated on load.
-- `createGeneratedGame(difficulty)` use case:
-  1. Read the save to get the previous level's categories (the `avoid` set).
-  2. Up to 50 times: draw a seed, call `generateLevel`, then validate and replay.
-  3. On success, save a fresh game (version 2) and return the level ID. On failure, throw `LevelGenerationFailedError`.
+- `createGeneratedGame(difficulty)` use case (`src/application/use-cases/create-generated-game.ts`):
+  1. Read the save to get the previous level's categories. Any saved game counts, whatever its status. A failed read means none.
+  2. Up to 50 times (`SEEDS_PER_REQUEST`): draw a seed and call `generateLevel` without `avoid`; it validates and replays the level before it returns it. Take the first level that uses none of the previous categories. If none of the 50 seeds avoids them, take the first level made.
+  3. On success, save a fresh game (version 2) and return `{ levelId, failures }`. A failed read or write is listed in `failures` and logged; it does not stop the new game. If no seed made a level, throw `LevelGenerationFailedError` (the difficulty and the last seed's reason) and leave the save as it was. A word bank that cannot be loaded fails the request.
 - `GameSession.load(levelId)`:
-  - `gen-` IDs: restore the save if its level ID matches and its state validates against the saved definition. Otherwise rebuild from the seed and difficulty in the ID (one attempt, no retries, the same checks). If that fails, report "level could not be loaded".
+  - `gen-` IDs: restore the save if its level ID matches. The game repository returns only saves whose state validates against the saved definition. Otherwise rebuild from the seed and difficulty in the ID (one seed, no retries, the same checks) and start it fresh; loading saves nothing. If the seed fails, throw `LevelGenerationFailedError`; if the ID is not a well-formed `gen-<difficulty>-<seed>`, throw `LevelNotFoundError`. The screen shows "level could not be loaded" for both.
+  - `createGeneratedGame` makes every level the same way, without `avoid`, so with the same word bank and generator version a rebuild gives exactly the level first made with that ID.
   - Other IDs: the dormant `LevelRepository` path, unchanged.
 - `applyGameAction` writes progress on completion only for non-generated levels.
 - Restart uses the loaded definition, as it does now.
@@ -239,7 +240,9 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 - `SeedSource`, `createGeneratedGame`, `LevelGenerationFailedError`, and the `GameSession.load` branch for `gen-` IDs.
 - `applyGameAction`: no progress write for generated levels.
-- Tests in `tests/unit/application/` with the in-memory fakes and a fixed seed sequence: success on the first seed; retry after a failing seed; failure after 50; `avoid` taken from the save; restore when IDs match; rebuild from the ID when they do not; a failed rebuild; restart replays the same level; no progress write.
+- Tests in `tests/unit/application/` with the in-memory fakes and a fixed seed sequence: success on the first seed; retry after a failing seed; failure after 50; a seed passed over for reusing the saved level's categories; the first level made kept when no seed avoids them; restore when IDs match; rebuild from the ID when they do not; a failed rebuild; restart replays the same level; no progress write.
+- `parseGeneratedLevelId` (`src/domain/generation/generated-level-id.ts`) reads the difficulty and seed back from an ID for the rebuild. It accepts only the exact form `generatedLevelId` writes: a known difficulty and an unsigned 32-bit seed in decimal without leading zeros.
+- `GameSessionDependencies` gains `wordBank`. The two WP6 tests that expected "not found" for an unsaved `gen-` ID were removed before the cycle that replaced that behavior, because the gate cannot change a baseline test.
 
 ### WP6: Persistence (TDD)
 
@@ -253,6 +256,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 - `DifficultyPickerScreen`, `useDifficultyPicker`, and its selector. Route `src/app/index.tsx` to it.
 - Game screen: **New level** on the win overlay and in the menu, with confirmation; header name.
+- The UI has no logger access, so the composition root gives it a `createGeneratedGame` that already has the logger (and the repositories and seed source) bound.
 - Strings and the How-to-play text.
 - Component tests in `tests/components/phase-10/`: Continue shown only with a game in progress; each difficulty starts a game; confirmation before replacing a game in progress; busy state while generating; the generation error state; New level from the win overlay and the menu; restart keeps the same level; a version-1 save lands on the picker.
 - Selector unit tests in `tests/unit/presentation/`.

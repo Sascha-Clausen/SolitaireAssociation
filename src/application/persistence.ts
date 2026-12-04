@@ -15,6 +15,26 @@ export function reportPersistenceFailure(
   return failure;
 }
 
+export type SaveRead = {
+  readonly saved: GameSaveV2 | null;
+  readonly failures: readonly PersistenceFailure[];
+};
+
+/** Reads the active game. A failed read counts as a missing save and is surfaced to the caller. */
+export async function readSave(dependencies: {
+  readonly games: GameRepository;
+  readonly logger?: SessionLogger;
+}): Promise<SaveRead> {
+  try {
+    return { saved: await dependencies.games.load(), failures: [] };
+  } catch (error) {
+    return {
+      saved: null,
+      failures: [reportPersistenceFailure(dependencies.logger, 'loadGame', error)],
+    };
+  }
+}
+
 /**
  * Saves the active game. A failed write never rolls back the in-memory state: the player can
  * keep playing and the failure is surfaced to the caller.

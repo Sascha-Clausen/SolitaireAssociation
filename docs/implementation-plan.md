@@ -586,7 +586,7 @@ Tasks:
 - [x] WP2: word bank validator, port and repository; draft the bank; **user review**.
 - [x] WP3: generator (word selection, reverse construction, budget, knob checks, replay).
 - [x] WP4: 500-seed sweep per difficulty (`npm run test:generation`).
-- [ ] WP5: application (`SeedSource`, `createGeneratedGame`, `gen-` load path, no progress for generated levels).
+- [x] WP5: application (`SeedSource`, `createGeneratedGame`, `gen-` load path, no progress for generated levels).
 - [x] WP6: save envelope version 2.
 - [ ] WP7: difficulty picker, New level, strings, README.
 - [ ] WP8: QA gate and device check.

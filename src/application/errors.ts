@@ -1,3 +1,18 @@
+import { DIFFICULTY_CONFIG, type Difficulty } from '../domain/generation/difficulty-config';
+import type { GenerationFailureReason } from '../domain/generation/generate-level';
+
+export class LevelGenerationFailedError extends Error {
+  readonly difficulty: Difficulty;
+  readonly reason: GenerationFailureReason;
+
+  constructor(difficulty: Difficulty, reason: GenerationFailureReason) {
+    super(`Could not generate the ${DIFFICULTY_CONFIG[difficulty].name} level.`);
+    this.name = 'LevelGenerationFailedError';
+    this.difficulty = difficulty;
+    this.reason = reason;
+  }
+}
+
 export class LevelNotFoundError extends Error {
   readonly levelId: string;
 

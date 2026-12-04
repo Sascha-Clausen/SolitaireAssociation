@@ -10,6 +10,7 @@ import type {
 import type { ActiveGame, GameRepository } from './ports/game-repository';
 import type { LevelRepository } from './ports/level-repository';
 import type { ProgressRepository } from './ports/progress-repository';
+import type { WordBankRepository } from './ports/word-bank-repository';
 import { applyGameAction } from './use-cases/apply-game-action';
 import { flushGame } from './use-cases/flush-game';
 import { grantAdditionalMoves } from './use-cases/grant-moves';
@@ -20,6 +21,7 @@ export type GameSessionDependencies = {
   readonly levels: LevelRepository;
   readonly games: GameRepository;
   readonly progress: ProgressRepository;
+  readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
 };
 

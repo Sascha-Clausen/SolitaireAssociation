@@ -360,7 +360,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 
 | Field | Generated value |
 |---|---|
-| `id` | `gen-<difficulty>-<seed>`, e.g. `gen-hard-2847193`. `<difficulty>` is `easy`, `medium` or `hard`; `<seed>` is a non-negative 32-bit integer in decimal. The ID alone is enough to rebuild the level with the same generator version. |
+| `id` | `gen-<difficulty>-<seed>`, e.g. `gen-hard-2847193`. `<difficulty>` is `easy`, `medium` or `hard`; `<seed>` is a non-negative 32-bit integer in decimal. With the same word bank and generator version, the ID alone rebuilds exactly the same level (section 11.4). |
 | `name` | `Easy`, `Medium` or `Hard`. |
 | `moves` | `ceil(solutionLength × (1 + slack))` for the difficulty. |
 | `foundationSlots` | 3. |
@@ -388,13 +388,15 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
 - The solution stays within the difficulty's `maxExtraMoves` of the lower bound `categories × 5 + draws + recycles`.
-- Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. If none is accepted, the app shows the "level could not be loaded" error.
+- Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. A level that reuses a category of the saved level is passed over for the next seed (section 11.4). If no seed is accepted, the app shows the "level could not be loaded" error.
 - Every tableau column of a generated level starts with at least one card.
 
 ### 11.4 Rules
 
 - Generated levels are never written to `src/infrastructure/data/levels/`. They exist in memory and in the save envelope only.
 - The same seed, difficulty, word bank and generator version always give the same level. The domain never calls `Math.random`; the seed comes from the application layer.
+- The app generates every level without an `avoid` set, so a rebuild from the ID (when there is no matching save) gives the level first made with that ID.
+- To vary the categories, a new request passes over a seed whose level reuses a category of the saved level and draws another. If none of the 50 seeds avoids them, the first level made is used.
 - A generated level never combines two categories marked `neverTogether` in the word bank.
 
 ---

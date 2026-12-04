@@ -5,7 +5,11 @@ import type {
   GenerationMetadata,
 } from '@/application/ports/game-repository';
 import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
-import { generatedLevelId, isGeneratedLevelId } from '@/domain/generation/generated-level-id';
+import {
+  generatedLevelId,
+  isGeneratedLevelId,
+  MAX_SEED,
+} from '@/domain/generation/generated-level-id';
 import { isNonNegativeInteger, isPositiveInteger, isRecord } from '@/domain/models/validation';
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
@@ -17,8 +21,6 @@ import {
   GAME_SAVE_VERSION,
   STORAGE_KEYS,
 } from './save-envelope';
-
-const MAX_SEED = 0xffffffff;
 
 /** `undefined` means the stored metadata is unusable; `null` is a shipped level's metadata. */
 function parseGeneration(value: unknown): GenerationMetadata | null | undefined {

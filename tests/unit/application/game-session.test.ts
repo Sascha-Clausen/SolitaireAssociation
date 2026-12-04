@@ -1,7 +1,13 @@
 import { createGameSession } from '@/application/game-session';
-import { GameSessionNotLoadedError, LevelNotFoundError } from '@/application/errors';
+import {
+  GameSessionNotLoadedError,
+  LevelGenerationFailedError,
+  LevelNotFoundError,
+} from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { PlayerProgress } from '@/application/ports/progress-repository';
+import { generateLevel } from '@/domain/generation/generate-level';
+import type { WordBank } from '@/domain/generation/word-bank';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { validateGameAction } from '@/domain/services/move-validator';
@@ -19,11 +25,14 @@ import {
   wordCardId,
   type LevelSpec,
 } from '../../fixtures/engine';
+import { freshSave, generatedLevel, HUB_WORD_BANK, hubBankSeeds } from '../../fixtures/generation';
+import { TEST_WORD_BANK } from '../../fixtures/word-bank';
 import {
   EMPTY_TEST_PROGRESS,
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
+  InMemoryWordBankRepository,
   RecordingLogger,
 } from '../../fakes/in-memory-repositories';
 
@@ -48,6 +57,7 @@ type TestSessionOptions = {
   readonly saved?: GameSaveV2;
   readonly progress?: PlayerProgress;
   readonly logger?: RecordingLogger;
+  readonly wordBank?: WordBank;
 };
 
 function createTestSession(options: TestSessionOptions = {}) {
@@ -56,7 +66,8 @@ function createTestSession(options: TestSessionOptions = {}) {
   const games = new InMemoryGameRepository(options.saved ?? null);
   const progress = new InMemoryProgressRepository(options.progress ?? EMPTY_TEST_PROGRESS);
   const logger = options.logger ?? new RecordingLogger();
-  const session = createGameSession({ levels, games, progress, logger });
+  const wordBank = new InMemoryWordBankRepository(options.wordBank ?? TEST_WORD_BANK);
+  const session = createGameSession({ levels, games, progress, wordBank, logger });
 
   return { session, level, levels, games, progress, logger };
 }
@@ -177,18 +188,86 @@ describe('GameSession.load', () => {
     expect(games.saveCount).toBe(0);
   });
 
-  it('reports a generated level that is not the saved one as not found', async () => {
-    const { session } = createTestSession({ saved: generatedSave() });
+  const rebuilt = generatedLevel(7, 'easy');
+  // A save of some other level that uses the same categories as `gen-easy-7`.
+  const otherSave = saveOf(
+    { ...rebuilt, id: 'level-001' },
+    { ...initializeGameState(rebuilt), levelId: 'level-001' },
+  );
 
-    await expect(session.load('gen-easy-8')).rejects.toBeInstanceOf(LevelNotFoundError);
+  it.each<{ when: string; seed: number; difficulty: 'easy' | 'medium'; saved?: GameSaveV2 }>([
+    { when: 'there is no save', seed: 11, difficulty: 'medium' },
+    { when: 'the save holds another level', seed: 7, difficulty: 'easy', saved: otherSave },
+  ])(
+    'rebuilds a generated level from its ID and starts it fresh when $when',
+    async ({ seed, difficulty, saved }) => {
+      // Avoiding the other save's categories would make a different level.
+      const avoid = saved?.level.categories.map((category) => category.id);
+      if (avoid) {
+        expect(generateLevel(seed, difficulty, TEST_WORD_BANK, { avoid })).not.toEqual(
+          generateLevel(seed, difficulty, TEST_WORD_BANK),
+        );
+      }
+      const { session, games, progress } = createTestSession({ saved });
+
+      const result = await session.load(`gen-${difficulty}-${seed}`);
+
+      expect(result).toEqual({ ...freshSave(seed, difficulty), restored: false, failures: [] });
+      expect(session.getLevel()).toBe(result.level);
+      expect(session.getState()).toBe(result.state);
+      expect(games.saveCount).toBe(0);
+      expect(games.saved).toBe(saved ?? null);
+      expect(progress.loadCount).toBe(0);
+      expect(progress.saveCount).toBe(0);
+    },
+  );
+
+  it('rebuilds a generated level when the save cannot be read, and reports the failure', async () => {
+    const { session, games, logger } = createTestSession();
+    const error = new Error('storage read failed');
+    games.failLoad = error;
+
+    const result = await session.load('gen-easy-7');
+
+    expect(result.level).toEqual(rebuilt);
+    expect(result.state).toEqual(initializeGameState(rebuilt));
+    expect(result.restored).toBe(false);
+    expect(result.failures).toEqual([{ operation: 'loadGame', error }]);
+    expect(logger.warnings).toHaveLength(1);
+    expect(logger.warnings[0]?.error).toBe(error);
   });
 
-  it('surfaces a failed save read for a generated level', async () => {
-    const { session, games, logger } = createTestSession();
-    games.failLoad = new Error('storage read failed');
+  it('restarts a rebuilt level with the same definition and generation metadata', async () => {
+    const { session, games } = createTestSession();
+    await session.load('gen-easy-7');
+    await session.dispatch({ type: 'DRAW_CARD' });
 
-    await expect(session.load('gen-easy-7')).rejects.toBeInstanceOf(LevelNotFoundError);
-    expect(logger.warnings).toHaveLength(1);
+    await session.restart();
+
+    expect(games.saved).toEqual(freshSave(7, 'easy'));
+  });
+
+  it('fails to rebuild when the seed in the ID makes no level, without trying another', async () => {
+    const [seed] = hubBankSeeds('NO_COMPATIBLE_CATEGORIES', 1);
+    const { session, games } = createTestSession({ wordBank: HUB_WORD_BANK });
+
+    const error: unknown = await session
+      .load(`gen-easy-${seed}`)
+      .catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      name: 'LevelGenerationFailedError',
+      difficulty: 'easy',
+      reason: 'NO_COMPATIBLE_CATEGORIES',
+    });
+    expect(error).toBeInstanceOf(LevelGenerationFailedError);
+    expect(games.saveCount).toBe(0);
+  });
+
+  it('reports a malformed generated level ID as not found', async () => {
+    const { session } = createTestSession();
+
+    await expect(session.load('gen-easy-x')).rejects.toBeInstanceOf(LevelNotFoundError);
   });
 
   it('keeps the definition and generation metadata in every later save', async () => {
@@ -330,6 +409,21 @@ describe('GameSession.dispatch', () => {
     }
 
     expect(progress.progress.completedLevelIds).toEqual([level.id]);
+    expect(progress.saveCount).toBe(0);
+  });
+
+  it('neither reads nor writes progress when a generated level is completed', async () => {
+    const generated = generatedSave();
+    const saved = { ...generated, state: initializeGameState(generated.level) };
+    const { session, progress } = createTestSession({ saved });
+    await session.load('gen-easy-7');
+
+    for (const action of engineSolution()) {
+      await session.dispatch(action);
+    }
+
+    expect(session.getState().status).toBe(GAME_STATUS.LEVEL_COMPLETED);
+    expect(progress.loadCount).toBe(0);
     expect(progress.saveCount).toBe(0);
   });
 

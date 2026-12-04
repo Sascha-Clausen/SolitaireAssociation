@@ -20,15 +20,16 @@ export function makeServices(
   const levelRepository = new InMemoryLevelRepository(levels);
   const games = new InMemoryGameRepository(saved);
   const progress = new InMemoryProgressRepository();
+  const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
 
   return {
     levels: levelRepository,
     games,
     progress,
-    wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+    wordBank,
     seedSource: () => 1,
     createSession: () =>
-      wrapSession(createGameSession({ levels: levelRepository, games, progress })),
+      wrapSession(createGameSession({ levels: levelRepository, games, progress, wordBank })),
   };
 }
 

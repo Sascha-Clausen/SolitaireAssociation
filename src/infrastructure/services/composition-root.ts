@@ -54,6 +54,6 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     progress,
     wordBank,
     seedSource,
-    createSession: () => createGameSession({ levels, games, progress, logger }),
+    createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
   };
 }

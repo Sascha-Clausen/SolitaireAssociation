@@ -7,7 +7,9 @@ import {
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
+  InMemoryWordBankRepository,
 } from '../../fakes/in-memory-repositories';
+import { TEST_WORD_BANK } from '../../fixtures/word-bank';
 
 jest.setTimeout(30000);
 
@@ -19,6 +21,7 @@ describe('long gameplay session', () => {
       levels: new InMemoryLevelRepository([level]),
       games,
       progress: new InMemoryProgressRepository(),
+      wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     });
     let state = (await session.load(level.id)).state;
     let applied = 0;
