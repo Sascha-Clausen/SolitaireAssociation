@@ -1,6 +1,6 @@
 # Implementation Plan — Solitaire Associations
 
-**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) in progress: WP0 to WP7 done, WP8 open.
+**Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) in progress: WP0 to WP7 done; WP8 automated gate passed, device check pending.
 **Version:** 1.5
 **Last updated:** 2026-12-04
 **Related documents:**
@@ -39,9 +39,9 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
+- Phase 10 level generation is in place: `src/domain/generation/`, the word bank and its repository, `createGeneratedGame`, save envelope version 2, the difficulty picker (`src/app/index.tsx`) and **New level**. The three shipped levels, level select and progress are dormant. The automated gate passes (1053 tests across 92 suites); the iPhone check is pending.
 - Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check passed.
 - Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
-- `src/app` contains a blank Stack layout and a placeholder index screen.
 - Already installed:
   - `expo` 58.1, `react-native` 0.88.1, `react` 19.3
   - `expo-router` 58
@@ -575,7 +575,7 @@ Tasks:
 
 ### Phase 10 — Level generation
 
-**Status:** In progress. WP0 to WP7 are done; WP8 (QA gate and device check) is open. The detailed plan is `docs/level-generation-plan.md`.
+**Status:** In progress. WP0 to WP7 are done. In WP8 the automated gate passed; the device check is pending. The detailed plan is `docs/level-generation-plan.md`.
 
 **Goal:** Quick play. The player picks Easy, Medium or Hard and gets a new level generated on the device. Every level is proven solvable within its move budget by replaying the generator's solution through the real engine.
 
@@ -589,11 +589,17 @@ Tasks:
 - [x] WP5: application (`SeedSource`, `createGeneratedGame`, `gen-` load path, no progress for generated levels).
 - [x] WP6: save envelope version 2.
 - [x] WP7: difficulty picker, New level, strings, README.
-- [ ] WP8: QA gate and device check.
+- [ ] WP8: QA gate and device check. Automated gate passed; **pending device check**.
 
 **Deliverables:** on-device level generation at three difficulties, a reviewed word bank, save envelope version 2, the difficulty picker, and dormant (still tested) shipped levels, level select and progress.
 
 **Gate:** every generated level in the sweep validates and replays to `LEVEL_COMPLETED` within its budget; the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` pass; the device checklist in the plan is recorded here, as Phase 8 did.
+
+**Result:** **Met for the automated gate only.** At `f694b6d`, 1053 tests across 92 suites pass, including the 500-seed sweep per difficulty, with typecheck, lint, `format:check` and coverage thresholds green. Per-layer coverage is: domain 99.9% statements and 99.5% branches; application 100%; infrastructure 100% statements and 94.4% branches; presentation 96.2% statements and 92% branches. `npx expo-doctor` (20/20) and `npx expo export --platform ios` pass.
+
+**Device check:** **pending device check.** The iPhone checklist in the plan ("Verification") has not been run in Expo Go.
+
+**Open follow-up:** VoiceOver on iOS does not hear move feedback, because the feedback banner and the move counter rely only on Android live regions. See "Follow-ups" in the plan.
 
 ---
 

@@ -1,6 +1,6 @@
 # Phase 10 — Level generation implementation plan
 
-**Status:** In progress. WP0 to WP7 are done; WP8 (QA gate and device check) is open. Comes after Phase 9 (drag-and-drop).
+**Status:** In progress. WP0 to WP7 are done. In WP8 the automated gate passed; the device check is pending. Comes after Phase 9 (drag-and-drop).
 
 **Goal:** Replace the fixed level list with **quick play**. The player picks Easy, Medium or Hard and gets a new level, built on the device. Every level comes with a proof: a full list of moves that the real engine replays to `LEVEL_COMPLETED` within the level's move budget.
 
@@ -277,8 +277,9 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 ### WP8: QA gate
 
-- Update the Phase 10 status in `docs/implementation-plan.md` (header status and §3 "Current repository state").
-- Record the device check below in the Phase 10 section.
+- [x] Run the automated gate (see "Verification"). Passed at `f694b6d`.
+- [x] Update the Phase 10 status in `docs/implementation-plan.md` (header status and §3 "Current repository state").
+- [ ] Record the device check below in the Phase 10 section of `docs/implementation-plan.md`. **Pending device check.**
 
 ## Verification
 
@@ -296,7 +297,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 ### Follow-ups
 
-- Known issue from before WP7, not fixed (out of scope): the feedback banner and the move counter in the game header rely only on live regions, which are Android-only, so VoiceOver on iOS does not hear move feedback. Confirm it during the device check.
+- **Open.** Known issue from before WP7, not fixed (out of scope): the feedback banner and the move counter in the game header rely only on live regions, which are Android-only, so VoiceOver on iOS does not hear move feedback. Confirm it during the device check.
 
 ## Risks
 
