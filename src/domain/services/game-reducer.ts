@@ -4,6 +4,7 @@ import type { CardRegistry, GameState } from '../models/game-state';
 import { resolveGameStatus } from '../rules/completion';
 import { GAME_STATUS } from '../value-objects/game-status';
 import type { CardId } from '../value-objects/card-id';
+import type { CategoryId } from '../value-objects/category-id';
 
 export type GameReducerResult = {
   readonly state: GameState;
@@ -92,6 +93,68 @@ function removeFromSource(state: GameState, source: CardSource): SourceRemoval {
 }
 
 /**
+ * Moves a card from its source onto a foundation slot, spending one move. Returns the state
+ * before any category completion is checked.
+ */
+function moveOntoFoundation(
+  state: GameState,
+  source: CardSource,
+  cardId: CardId,
+  slotIndex: number,
+  toSlot: (slot: FoundationSlot) => FoundationSlot,
+): GameState {
+  const removed = removeFromSource(state, source);
+  const foundation = state.foundation.map((slot, index) =>
+    index === slotIndex ? toSlot(slot) : slot,
+  );
+
+  return {
+    ...state,
+    cards: setCardFaceUp(removed.cards, cardId, true),
+    tableau: removed.tableau,
+    wastePile: removed.wastePile,
+    foundation,
+    movesRemaining: state.movesRemaining - 1,
+  };
+}
+
+/**
+ * Completes the category in the same move when its foundation slot holds all required words;
+ * otherwise the move simply applies.
+ */
+function completeCategoryIfFull(
+  moved: GameState,
+  slotIndex: number,
+  categoryId: CategoryId,
+): GameReducerResult {
+  const category = moved.categories.find((candidate) => candidate.id === categoryId);
+  const slot = moved.foundation[slotIndex];
+  const completed = category !== undefined && slot.assignedWordIds.length >= category.requiredCount;
+
+  if (!completed) {
+    return { state: withResolvedStatus(moved), outcome: { kind: 'APPLIED' } };
+  }
+
+  const cardsToRemove = [slot.categoryCardId, ...slot.assignedWordIds].filter(
+    (cardId): cardId is CardId => cardId !== null,
+  );
+  const next = withResolvedStatus({
+    ...moved,
+    ...removeCardsFromBoard(moved, cardsToRemove),
+    completedCategoryIds: [...moved.completedCategoryIds, categoryId],
+  });
+
+  return {
+    state: next,
+    outcome: {
+      kind: 'CATEGORY_COMPLETED',
+      categoryId,
+      levelCompleted: next.status === GAME_STATUS.LEVEL_COMPLETED,
+    },
+  };
+}
+
+/**
  * Executes a validated action immutably and resolves the game status.
  *
  * The reducer never re-validates: `validateGameAction` must be called first. It also never
@@ -171,21 +234,18 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
     }
 
     case 'ACTIVATE_CATEGORY': {
-      const removed = removeFromSource(state, action.source);
-      const cards = setCardFaceUp(removed.cards, action.cardId, true);
-      const foundation = state.foundation.map((slot, index) =>
-        index === action.slotIndex ? { categoryCardId: action.cardId, assignedWordIds: [] } : slot,
+      const moved = moveOntoFoundation(
+        state,
+        action.source,
+        action.cardId,
+        action.slotIndex,
+        () => ({
+          categoryCardId: action.cardId,
+          assignedWordIds: [...(action.stackWordIds ?? [])],
+        }),
       );
-      const next = withResolvedStatus({
-        ...state,
-        cards,
-        tableau: removed.tableau,
-        wastePile: removed.wastePile,
-        foundation,
-        movesRemaining: state.movesRemaining - 1,
-      });
 
-      return { state: next, outcome: { kind: 'APPLIED' } };
+      return completeCategoryIfFull(moved, action.slotIndex, action.categoryId);
     }
 
     case 'ASSIGN_WORD': {
@@ -206,70 +266,18 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
         };
       }
 
-      const removed = removeFromSource(state, action.source);
-      const cards = setCardFaceUp(removed.cards, action.cardId, true);
-      const foundation = state.foundation.map((slot, index) =>
-        index === action.slotIndex
-          ? {
-              categoryCardId: slot.categoryCardId,
-              assignedWordIds: [...slot.assignedWordIds, action.cardId],
-            }
-          : slot,
+      const moved = moveOntoFoundation(
+        state,
+        action.source,
+        action.cardId,
+        action.slotIndex,
+        (slot) => ({
+          categoryCardId: slot.categoryCardId,
+          assignedWordIds: [...slot.assignedWordIds, action.cardId],
+        }),
       );
 
-      const category = state.categories.find((candidate) => candidate.id === action.slotCategoryId);
-      const slot = foundation[action.slotIndex];
-      const completed =
-        category !== undefined && slot.assignedWordIds.length >= category.requiredCount;
-
-      if (!completed) {
-        const next = withResolvedStatus({
-          ...state,
-          cards,
-          tableau: removed.tableau,
-          wastePile: removed.wastePile,
-          foundation,
-          movesRemaining: state.movesRemaining - 1,
-        });
-
-        return { state: next, outcome: { kind: 'APPLIED' } };
-      }
-
-      const completedCategoryIds = [...state.completedCategoryIds, action.slotCategoryId];
-      const cardsToRemove = [slot.categoryCardId, ...slot.assignedWordIds].filter(
-        (cardId): cardId is CardId => cardId !== null,
-      );
-      const cleaned = removeCardsFromBoard(
-        {
-          ...state,
-          cards,
-          tableau: removed.tableau,
-          wastePile: removed.wastePile,
-          foundation,
-          completedCategoryIds,
-        },
-        cardsToRemove,
-      );
-      const next = withResolvedStatus({
-        ...state,
-        cards,
-        tableau: cleaned.tableau,
-        drawPile: cleaned.drawPile,
-        wastePile: cleaned.wastePile,
-        foundation: cleaned.foundation,
-        completedCategoryIds,
-        removedCardIds: cleaned.removedCardIds,
-        movesRemaining: state.movesRemaining - 1,
-      });
-
-      return {
-        state: next,
-        outcome: {
-          kind: 'CATEGORY_COMPLETED',
-          categoryId: action.slotCategoryId,
-          levelCompleted: next.status === GAME_STATUS.LEVEL_COMPLETED,
-        },
-      };
+      return completeCategoryIfFull(moved, action.slotIndex, action.slotCategoryId);
     }
 
     case 'GRANT_MOVES': {

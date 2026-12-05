@@ -8,6 +8,7 @@ import {
   cardId,
   categoryId,
   createFixture,
+  setCardFaceUp,
   wordCardId,
 } from '../../../fixtures/engine';
 
@@ -28,6 +29,31 @@ const SPEC = {
   ],
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
   faceUp: { [wordCardId('flowers', 'Tulip')]: true },
+} as const;
+
+/** Column 0 holds a partial flowers category stack on top of a face-down pets card. */
+const STACK_SPEC = {
+  id: 'level-validator-stack',
+  moves: 20,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+  ],
+  tableau: [
+    [
+      wordCardId('pets', 'Cat'),
+      categoryCardId('flowers'),
+      wordCardId('flowers', 'Tulip'),
+      wordCardId('flowers', 'Rose'),
+    ],
+    [wordCardId('pets', 'Dog'), categoryCardId('pets')],
+  ],
+  drawPile: [wordCardId('flowers', 'Daisy')],
+  faceUp: {
+    [categoryCardId('flowers')]: true,
+    [wordCardId('flowers', 'Tulip')]: true,
+  },
 } as const;
 
 const catFlowers = cardId(categoryCardId('flowers'));
@@ -379,12 +405,44 @@ describe('validateGameAction', () => {
       );
     });
 
-    it('rejects a covered category card', () => {
+    it('rejects a face-down category card and one covered by another category', () => {
       expectRejected(
         state,
         { type: 'ACTIVATE_CATEGORY', cardId: catColors, slotIndex: 0 },
         'CARD_NOT_ACCESSIBLE',
       );
+
+      const { state: stacked } = createFixture(STACK_SPEC);
+      const mixed = setCardFaceUp(
+        {
+          ...stacked,
+          tableau: stacked.tableau.map((column, index) =>
+            index === 0 ? [...column, dog] : column,
+          ),
+        },
+        dog,
+        true,
+      );
+      expectRejected(
+        mixed,
+        { type: 'ACTIVATE_CATEGORY', cardId: catFlowers, slotIndex: 0 },
+        'CARD_NOT_ACCESSIBLE',
+      );
+    });
+
+    it('activates a category stack as one move and flips the exposed card', () => {
+      const { state: stacked } = createFixture(STACK_SPEC);
+
+      const next = apply(stacked, { type: 'ACTIVATE_CATEGORY', cardId: catFlowers, slotIndex: 0 });
+
+      expect(next.tableau[0]).toEqual([cat]);
+      expect(next.cards[cat].faceUp).toBe(true);
+      expect(next.foundation[0]).toEqual({
+        categoryCardId: catFlowers,
+        assignedWordIds: [tulip, rose],
+      });
+      expect(next.movesRemaining).toBe(stacked.movesRemaining - 1);
+      expect(next.completedCategoryIds).toEqual([]);
     });
 
     it('rejects a missing or occupied slot', () => {

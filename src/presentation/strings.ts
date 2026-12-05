@@ -96,7 +96,7 @@ export const strings = {
       },
       {
         heading: 'The foundation',
-        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category; word cards join a matching category.',
+        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category; word cards join a matching category. A category card can also move to an empty slot together with its own words on top of it.',
       },
       {
         heading: 'Moves',

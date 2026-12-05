@@ -57,6 +57,7 @@ export type ValidatedGameAction =
       readonly categoryId: CategoryId;
       readonly slotIndex: number;
       readonly source: CardSource;
+      readonly stackWordIds?: readonly CardId[];
     }
   | {
       readonly type: 'ASSIGN_WORD';

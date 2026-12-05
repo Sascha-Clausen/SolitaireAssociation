@@ -1,5 +1,10 @@
 import type { GameState } from '../models/game-state';
 import type { CardId } from '../value-objects/card-id';
+import {
+  findActiveCardLocation,
+  getAccessibleCardSource,
+  type AccessibleCardSource,
+} from './accessibility';
 
 export type StackRejectionCode =
   | 'CARD_NOT_IN_COLUMN'
@@ -82,4 +87,40 @@ export function getMovableTableauStack(
   }
 
   return { ok: true, cardIndex, stack };
+}
+
+/** Where a category card can be activated from, plus the words that travel with it. */
+export type CategoryActivationSource = {
+  readonly source: AccessibleCardSource;
+  readonly stackWordIds: readonly CardId[];
+};
+
+/**
+ * Returns the activation source of a category card: a top tableau or waste card on its own, or
+ * the bottom card of a category stack with the words above it, bottom to top
+ * (docs/game-rules.md §8.1). Returns null for any other position.
+ */
+export function getCategoryActivationSource(
+  state: GameState,
+  cardId: CardId,
+): CategoryActivationSource | null {
+  const source = getAccessibleCardSource(state, cardId);
+  if (source) {
+    return { source, stackWordIds: [] };
+  }
+
+  const location = findActiveCardLocation(state, cardId);
+  if (location?.kind !== 'tableau') {
+    return null;
+  }
+
+  const stack = getMovableTableauStack(state, location.columnIndex, cardId);
+  if (!stack.ok) {
+    return null;
+  }
+
+  return {
+    source: { kind: 'tableau', columnIndex: location.columnIndex, cardIndex: location.cardIndex },
+    stackWordIds: stack.stack.slice(1),
+  };
 }

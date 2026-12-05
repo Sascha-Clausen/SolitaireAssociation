@@ -1,4 +1,12 @@
-import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import type { GameState } from '@/domain/models/game-state';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '../test-utils';
@@ -34,6 +42,24 @@ const FOUNDATION_SPEC: LevelSpec = {
   ],
   tableau: [[TULIP, FLOWERS], [DOG], [CAT]],
   drawPile: [categoryCardId('pets'), ROSE],
+};
+
+/**
+ * Column 0 holds a category stack: the face-up Flowers card covered only by Tulip, on top of a
+ * face-down Cat. Two foundation slots start empty.
+ */
+const CATEGORY_STACK_SPEC: LevelSpec = {
+  id: 'level-category-stack',
+  name: 'Category Stack Level',
+  moves: 20,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+  ],
+  tableau: [[CAT, FLOWERS, TULIP], [DOG], [categoryCardId('pets')]],
+  drawPile: [ROSE],
+  faceUp: { [FLOWERS]: true },
 };
 
 type GameResult = { readonly current: UseGameResult };
@@ -167,9 +193,8 @@ describe('useGame foundation', () => {
 });
 
 describe('GameScreen foundation taps', () => {
-  it('taps activate a category and show incorrect-association feedback', async () => {
-    const user = userEvent.setup();
-    const level = createLevelFromSpec(FOUNDATION_SPEC);
+  async function renderGameScreen(spec: LevelSpec) {
+    const level = createLevelFromSpec(spec);
     const Wrapper = makeWrapper(makeServices([level]));
     await render(
       <TestSafeArea>
@@ -178,7 +203,13 @@ describe('GameScreen foundation taps', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText('Foundation Level');
+    await screen.findByText(level.name);
+    return level;
+  }
+
+  it('taps activate a category and show incorrect-association feedback', async () => {
+    const user = userEvent.setup();
+    await renderGameScreen(FOUNDATION_SPEC);
 
     await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
     await user.press(screen.getByTestId('foundation-slot-0'));
@@ -187,5 +218,26 @@ describe('GameScreen foundation taps', () => {
     await user.press(screen.getByTestId(`tableau-card-${DOG}`));
     await user.press(screen.getByTestId('foundation-slot-0'));
     expect(await screen.findByText('Dog does not belong to Flowers.')).toBeTruthy();
+  });
+
+  it('taps move a category stack onto an empty slot with its words', async () => {
+    const user = userEvent.setup();
+    const level = await renderGameScreen(CATEGORY_STACK_SPEC);
+
+    await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
+    expect(screen.getByTestId('foundation-slot-0')).toHaveProp(
+      'accessibilityHint',
+      strings.game.destinationHint,
+    );
+    await user.press(screen.getByTestId('foundation-slot-0'));
+
+    const slot = screen.getByTestId('foundation-slot-0');
+    expect(await within(slot).findByText('1 / 2')).toBeTruthy();
+    expect(within(slot).getByText('Flowers')).toBeTruthy();
+    const column0 = screen.getByTestId('tableau-column-0');
+    expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
+    expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
+    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 });

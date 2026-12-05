@@ -100,6 +100,27 @@ const TWO_CATEGORY_SPEC: LevelSpec = {
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
 };
 
+/** Column 0 holds the whole flowers category as one face-up category stack. */
+const FULL_STACK_SPEC: LevelSpec = {
+  id: 'level-reducer-full-stack',
+  moves: 10,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+    { id: 'pets', name: 'Pets', words: ['Dog'] },
+  ],
+  tableau: [
+    [categoryCardId('flowers'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+    [categoryCardId('pets')],
+  ],
+  drawPile: [wordCardId('pets', 'Dog')],
+  faceUp: {
+    [categoryCardId('flowers')]: true,
+    [wordCardId('flowers', 'Tulip')]: true,
+    [wordCardId('flowers', 'Rose')]: true,
+  },
+};
+
 const catFlowers = cardId(categoryCardId('flowers'));
 const catPets = cardId(categoryCardId('pets'));
 const catColors = cardId(categoryCardId('colors'));
@@ -429,6 +450,36 @@ describe('gameReducer', () => {
       }).state;
 
       expect(petsActive.foundation[0]).toEqual({ categoryCardId: catPets, assignedWordIds: [] });
+    });
+
+    it('completes a full category stack in the activation move, even on the last move', () => {
+      const { level, state } = createFixture(FULL_STACK_SPEC);
+      let current = apply(state, {
+        type: 'ACTIVATE_CATEGORY',
+        cardId: catPets,
+        slotIndex: 1,
+      }).state;
+      current = apply(current, { type: 'DRAW_CARD' }).state;
+      current = apply(current, { type: 'ASSIGN_WORD', cardId: dog, slotIndex: 1 }).state;
+      const lastMove = { ...current, movesRemaining: 1 };
+      const { state: next, outcome } = apply(lastMove, {
+        type: 'ACTIVATE_CATEGORY',
+        cardId: catFlowers,
+        slotIndex: 0,
+      });
+
+      expect(next.completedCategoryIds).toEqual([categoryId('pets'), categoryId('flowers')]);
+      expect(next.removedCardIds).toEqual(expect.arrayContaining([catFlowers, tulip, rose]));
+      expect(next.tableau[0]).toEqual([]);
+      expect(next.foundation[0]).toEqual({ categoryCardId: null, assignedWordIds: [] });
+      expect(next.movesRemaining).toBe(0);
+      expect(next.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
+      expect(outcome).toEqual({
+        kind: 'CATEGORY_COMPLETED',
+        categoryId: categoryId('flowers'),
+        levelCompleted: true,
+      });
+      expect(validateGameState(next, level).ok).toBe(true);
     });
   });
 

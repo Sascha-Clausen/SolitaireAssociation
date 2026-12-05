@@ -74,6 +74,8 @@ The forward solution flips each face-down card when the card above it leaves, at
 
 The lower bound is `Σ (1 + requiredCount) + draws + recycles` = `categories × 6 + draws + recycles`: Easy 30, Medium 42, Hard 54, plus draws and recycles.
 
+Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the bound holds: a generated deal has one face-up card per column, and each move puts at most one face-up card onto another, so a stack of n words took at least n moves to build.
+
 ### 3.4 Accept or retry
 
 1. `validateLevelDefinition(level)` must pass.

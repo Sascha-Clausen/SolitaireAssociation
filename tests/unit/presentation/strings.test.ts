@@ -32,4 +32,12 @@ describe('strings', () => {
       expect.arrayContaining(['The goal', 'Moving cards', 'Drawing', 'The foundation', 'Moves']),
     );
   });
+
+  it('explains that a category card moves to a slot together with its own words', () => {
+    const foundation = strings.rules.sections.find(
+      (section) => section.heading === 'The foundation',
+    );
+
+    expect(foundation?.body).toMatch(/category card[^.]*together with its own words on top/i);
+  });
 });

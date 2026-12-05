@@ -26,6 +26,7 @@ From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see
 | **Stack** | A selected face-up tableau card plus every card above it in the same column. |
 | **Stack start** | The card the player taps to begin selecting a stack. |
 | **Single-card operation** | Activating a category card or assigning a word card to a foundation slot. |
+| **Category stack** | A face-up tableau category card with only face-up word cards of its own category above it (section 8.1). |
 | **Face-up** | The card's face is visible and the card can participate in moves. |
 | **Face-down** | The card's face is hidden and the card cannot be selected. |
 | **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
@@ -148,7 +149,7 @@ For activating a category or assigning a word, the card must be:
 - The **top card** of its tableau column, or
 - The **top card** of the waste pile.
 
-A card that is covered by another card in a tableau column cannot be activated or assigned. It must be uncovered first.
+A card that is covered by another card in a tableau column cannot be activated or assigned. It must be uncovered first. The one exception is a category card at the bottom of a category stack (section 8.1).
 
 ### 5.4 Foundation access
 
@@ -208,7 +209,7 @@ Category cards follow the same tableau rules as word cards:
 - They can be covered by a same-category stack.
 - They can be part of a same-category stack.
 
-A covered category card cannot be activated until it is the top card of its column. Covering a category card is a legal player choice, but it can make the category temporarily inaccessible.
+A category card covered only by face-up words of its own category can be activated together with them (section 8.1). Covered by any other card, it cannot be activated until it is uncovered. Covering a category card is a legal player choice, but it can make the category temporarily inaccessible.
 
 ### 6.4 Destinations that are not tableau moves
 
@@ -220,7 +221,7 @@ The following are separate actions, not tableau moves:
 - Drawing a card.
 - Recycling the waste pile.
 
-A tableau move cannot target the waste pile or the foundation.
+A tableau move cannot target the waste pile or the foundation. A category stack reaches the foundation by activation (section 8.1).
 
 ---
 
@@ -305,18 +306,20 @@ Initial draw pile, bottom to top: `[A, B, C]`.
 Activating a category card is valid only when:
 
 - The selected card is a category card.
-- The card is the top card of its tableau column or the top card of the waste pile.
+- The card is the top card of its tableau column, the top card of the waste pile, or the bottom card of a category stack.
 - The target foundation slot is empty.
 - The game status is `PLAYING`.
 - At least one move remains.
 
 Execution:
 
-1. Remove the category card from its source location.
+1. Remove the category card from its source location. For a category stack, remove the whole stack.
 2. If the card came from a tableau column, apply section 5.5.
 3. Place its card ID in the target slot's `categoryCardId`.
 4. Ensure the card is face-up.
-5. Deduct one move.
+5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top.
+6. Deduct one move, also for a category stack.
+7. Check for category completion (section 8.3).
 
 A category card cannot be placed in an occupied slot. A word card cannot be activated. A category card that is already in a foundation slot cannot be activated again.
 
@@ -386,6 +389,7 @@ Progress is not stored as a separate mutable field.
 | Move a tableau card or stack | 1 |
 | Move the top waste card to the tableau | 1 |
 | Activate a category card | 1 |
+| Activate a category stack (category card and its words) | 1 |
 | Correct word assignment | 1 |
 | Incorrect word association | 1 |
 | Grant additional moves | 0 |

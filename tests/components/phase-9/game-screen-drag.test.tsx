@@ -49,28 +49,37 @@ const dragMeasure = async (ref: ViewRef): Promise<Rect | null> => {
   return node?.props?.collapsable === false ? SOURCE_RECT : BOARD_RECT;
 };
 
+async function renderDragGame(gameLevel: LevelDefinition) {
+  const Wrapper = makeWrapper(makeServices([gameLevel]));
+  await render(
+    <TestSafeArea>
+      <Wrapper>
+        <GameScreen levelId={gameLevel.id} dragMeasure={dragMeasure} />
+      </Wrapper>
+    </TestSafeArea>,
+  );
+  await screen.findByText(gameLevel.name);
+}
+
+/** Drags a card by (translationX, translationY) from its source centre (25, 335) and drops it. */
+async function dragCard(id: string, translationX: number, translationY: number) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId(`drag-card-${id}`), [
+      { oldState: 0, state: 2 },
+      { oldState: 2, state: 4 },
+      { oldState: 4, state: 4, translationX, translationY },
+      { oldState: 4, state: 5, translationX, translationY },
+    ]);
+  });
+}
+
 describe('GameScreen drag', () => {
   it('dragging a card onto a foundation slot applies the move and spends one move', async () => {
-    const Wrapper = makeWrapper(makeServices([level]));
-    await render(
-      <TestSafeArea>
-        <Wrapper>
-          <GameScreen levelId={level.id} dragMeasure={dragMeasure} />
-        </Wrapper>
-      </TestSafeArea>,
-    );
-    await screen.findByText(level.name);
+    await renderDragGame(level);
     expect(screen.getByLabelText(strings.game.movesRemaining(level.moves))).toBeTruthy();
 
     // Source centre is (25, 335); +100 x, -300 y lands in foundation slot 1.
-    await act(async () => {
-      fireGestureHandler(getByGestureTestId(`drag-card-${TEST_CARD_IDS.categoryPets}`), [
-        { oldState: 0, state: 2 },
-        { oldState: 2, state: 4 },
-        { oldState: 4, state: 4, translationX: 100, translationY: -300 },
-        { oldState: 4, state: 5, translationX: 100, translationY: -300 },
-      ]);
-    });
+    await dragCard(TEST_CARD_IDS.categoryPets, 100, -300);
 
     await waitFor(() =>
       expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy(),
@@ -79,25 +88,10 @@ describe('GameScreen drag', () => {
 
   it('dragging a face-up card carries the cards above it to another column in one move', async () => {
     const stackLevel = createStackLevel();
-    const Wrapper = makeWrapper(makeServices([stackLevel]));
-    await render(
-      <TestSafeArea>
-        <Wrapper>
-          <GameScreen levelId={stackLevel.id} dragMeasure={dragMeasure} />
-        </Wrapper>
-      </TestSafeArea>,
-    );
-    await screen.findByText(stackLevel.name);
+    await renderDragGame(stackLevel);
 
     // Source centre is (25, 335); +100 x, +65 y lands in column 1 (x 100-190, y 300-500).
-    await act(async () => {
-      fireGestureHandler(getByGestureTestId(`drag-card-${TEST_CARD_IDS.categoryFlowers}`), [
-        { oldState: 0, state: 2 },
-        { oldState: 2, state: 4 },
-        { oldState: 4, state: 4, translationX: 100, translationY: 65 },
-        { oldState: 4, state: 5, translationX: 100, translationY: 65 },
-      ]);
-    });
+    await dragCard(TEST_CARD_IDS.categoryFlowers, 100, 65);
 
     await waitFor(() =>
       expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
@@ -114,5 +108,26 @@ describe('GameScreen drag', () => {
         `tableau-card-${TEST_CARD_IDS.tulip}`,
       ),
     ).toBeNull();
+  });
+
+  it('dragging a category card lifts its stack onto an empty foundation slot', async () => {
+    const stackLevel = createStackLevel();
+    await renderDragGame(stackLevel);
+
+    // Source centre is (25, 335); +20 x, -285 y lands in the centre of foundation slot 0.
+    await dragCard(TEST_CARD_IDS.categoryFlowers, 20, -285);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
+    );
+    const slot = screen.getByTestId('foundation-slot-0');
+    expect(within(slot).getByText('Flowers')).toBeTruthy();
+    expect(within(slot).getByText('1 / 2')).toBeTruthy();
+    const column0 = screen.getByTestId('tableau-column-0');
+    expect(
+      within(column0).queryByTestId(`tableau-card-${TEST_CARD_IDS.categoryFlowers}`),
+    ).toBeNull();
+    expect(within(column0).queryByTestId(`tableau-card-${TEST_CARD_IDS.tulip}`)).toBeNull();
+    expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import type { GameState } from '../models/game-state';
 import { getAccessibleCardSource, getTopWasteCardId } from '../rules/accessibility';
 import { isCategoryComplete } from '../rules/completion';
 import { getActiveCategoryId, isFoundationSlotEmpty } from '../rules/foundation';
-import { getMovableTableauStack } from '../rules/stack';
+import { getCategoryActivationSource, getMovableTableauStack } from '../rules/stack';
 import { validateTableauDestination } from '../rules/tableau';
 import { GAME_STATUS } from '../value-objects/game-status';
 
@@ -177,13 +177,14 @@ function validateActivateCategory(
     return reject('CARD_NOT_CATEGORY', 'Only a category card can be activated.');
   }
 
-  const source = getAccessibleCardSource(state, action.cardId);
-  if (!source) {
+  const activation = getCategoryActivationSource(state, action.cardId);
+  if (!activation) {
     return reject(
       'CARD_NOT_ACCESSIBLE',
-      'The card must be the top card of a tableau column or the waste pile.',
+      'The card must be the top card of a tableau column or the waste pile, or the bottom of a category stack.',
     );
   }
+  const { source, stackWordIds } = activation;
 
   const slot = state.foundation[action.slotIndex];
   if (!slot) {
@@ -204,6 +205,7 @@ function validateActivateCategory(
     categoryId: card.categoryId,
     slotIndex: action.slotIndex,
     source,
+    ...(stackWordIds.length > 0 ? { stackWordIds } : {}),
   });
 }
 
