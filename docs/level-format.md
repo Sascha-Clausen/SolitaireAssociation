@@ -1,14 +1,13 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Version:** 1.2
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 **Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
 
 - **Shipped levels** (`level-001` to `level-003`): hand-written JSON, loaded by `JsonLevelRepository`. From Phase 10 they are **dormant**: kept, wired and tested, but not shown in the app. See section 8.
-- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12, `docs/level-generation-plan.md`, and from Phase 11 `docs/fixed-layout-plan.md` (fixed tableau layout).
+- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12 and `docs/generation.md`.
 
 Levels must never be hardcoded into UI components.
 
@@ -279,27 +278,20 @@ Card IDs and category IDs are strings at runtime. The domain uses branded types 
 
 ## 7. Authoring workflow
 
-This workflow is for shipped levels. Generated levels are not authored by hand; see section 11.
+Shipped levels only; generated levels are built by the generator (section 11).
 
-1. Choose 3–5 categories. Use four unambiguous words per category for shipped levels.
-2. Assign category IDs and card IDs using the conventions above.
-3. Create the category card and word cards.
-4. Distribute all cards between `tableau` and `drawPile`.
-5. Set initial `faceUp` values:
-   - Draw pile cards: `false`.
-   - Buried tableau cards: `false`.
-   - Top card of every non-empty tableau column: `true`.
-6. Add the JSON file to `src/infrastructure/data/levels/` and to the static level index.
-7. Run the shipped-level validation test.
-8. Write a scripted solution test that plays the level to `LEVEL_COMPLETED` within the move budget.
-9. Playtest on the iPhone. Adjust the distribution and move budget if needed.
-10. Keep the level deterministic. Do not introduce randomness into shipped level definitions. (Generated levels use a seeded random number generator, so they are deterministic too; see section 11.)
+1. Choose 3–5 categories with four unambiguous words each.
+2. Assign IDs with the conventions above, then create the category and word cards.
+3. Distribute every card between `tableau` and `drawPile`. Draw pile and buried cards are face-down; every column top is face-up.
+4. Add the JSON file to `src/infrastructure/data/levels/` and the static level index.
+5. Run the validation test, then write a scripted solution test that reaches `LEVEL_COMPLETED` within the budget.
+6. Playtest on the iPhone; adjust the distribution and budget. Shipped levels stay deterministic: no randomness.
 
 ---
 
 ## 8. Shipped level lineup
 
-**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests. The phase-7 and phase-9 component tests use level 1.
+**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests; the phase-7 and phase-9 component tests use level 1.
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -307,9 +299,7 @@ This workflow is for shipped levels. Generated levels are not authored by hand; 
 | `level-002` | 4 | 20 | 6 | 3 | 100 | 8 | 12 |
 | `level-003` | 5 | 25 | 7 | 3 | 120 | 10 | 15 |
 
-Each category uses four words plus one category card. Levels 2 and 3 deliberately have more categories than foundation slots, so completing a category and reusing its slot is required.
-
-The move budgets are starting values. They are tuned after the scripted solution tests and device playtesting.
+Each category uses four words plus one category card. Levels 2 and 3 have more categories than foundation slots, so slot reuse is required. The budgets are starting values, tuned by the scripted solutions and device playtesting.
 
 ---
 
@@ -326,35 +316,19 @@ The level file is an immutable initial configuration. The runtime `GameState` ad
 
 Do not edit a level file to repair a save. If a saved game does not validate against the current level definition, discard the save and start the level fresh.
 
-Save files are separate from level files and use their own versioned envelope. See `docs/game-rules.md` and `docs/implementation-plan.md`.
-
-From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata (seed, difficulty, generator version) for a generated level. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. Version-1 saves are discarded. See `docs/level-generation-plan.md`.
-
 ---
 
-## 10. Examples of invalid levels
+## 10. Save format
 
-| Invalid configuration | Why |
-|---|---|
-| Two cards with the same ID | Card IDs must be unique. |
-| A word references `categoryId: "sports"` but no `sports` category exists | Category references must resolve. |
-| A category has 3 word cards but `requiredCount` is 4 | Word count must equal `requiredCount`. |
-| Two category cards for the same category | Exactly one category card per category. |
-| A top tableau card has `faceUp: false` | Every non-empty column must have a face-up top card. |
-| A draw pile card has `faceUp: true` | Draw pile cards start face-down. |
-| A card appears in both the tableau and the draw pile | Every card has exactly one initial location. |
-| A card is defined in `cards` but never placed | Every card must be placed. |
-| `moves` is 0 | The initial move budget must be positive. |
-| `foundationSlots` is 0 | At least one foundation slot is required. |
-| A category card's `name` differs from the category name | Category card names must match their category. |
-| Two word cards use the same text | Ambiguous associations are not allowed in a level. |
-| A face-down card sits above a face-up card in a column | Face-down cards must be below face-up cards. |
+Save files are separate from level files and use their own versioned envelope. Autosave and restore behavior is in [AGENTS.md](../AGENTS.md) ("Persistence").
+
+From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata (seed, difficulty, generator version) for a generated level. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save is treated as absent. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. Version-1 saves are discarded. See `docs/generation.md`.
 
 ---
 
 ## 11. Generated levels (Phase 10)
 
-A generated level is a normal `LevelDefinition`. It must pass every rule in section 5, plus the rules below. The algorithm is in `docs/level-generation-plan.md`.
+A generated level is a normal `LevelDefinition`. It must pass every rule in section 5, plus the rules below. The algorithm is in `docs/generation.md`.
 
 ### 11.1 Fields
 
@@ -370,7 +344,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 
 ### 11.2 Difficulty
 
-From Phase 11 (`docs/fixed-layout-plan.md`):
+From Phase 11:
 
 | Knob | Easy | Medium | Hard |
 |---|---|---|---|
@@ -388,7 +362,7 @@ From Phase 11 (`docs/fixed-layout-plan.md`):
 
 **Layout.** Column `i` (0-based, left to right) starts with `i + 2` face-down cards and exactly one face-up card on top. With 7 columns, the left-most column holds 2 face-down cards and the right-most holds 8. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
 
-The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile size is exact: it follows from the card count and the layout. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/level-generation-plan.md`).
+The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile size is exact: it follows from the card count and the layout. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/generation.md`).
 
 ### 11.3 Solvability
 

@@ -1,7 +1,6 @@
 # Solitaire Associations — Game Rules
 
 **Status:** Canonical implementation reference
-**Version:** 1.1
 **Last updated:** 2026-12-05
 
 ---
@@ -12,9 +11,9 @@ Complete every category in a level.
 
 A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; generated levels use five (Phase 11).
 
-From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
-
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
+
+From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
 
 ---
 
@@ -141,8 +140,6 @@ For a tableau move, **any face-up card** can be the start of a stack:
 - A top card is a one-card stack.
 
 If the selected stack contains a face-down card or cards from different categories, the move is invalid. The player must first move the cards above the problem card.
-
-This is the canonical interpretation of the design's rules: a face-up card can be moved individually when it is the top card; otherwise it moves together with the cards above it. A buried card cannot be moved out from under the cards above it.
 
 ### 5.3 Single-card access
 
@@ -293,8 +290,6 @@ Initial draw pile, bottom to top: `[A, B, C]`.
 4. Draw pile becomes `[A, B, C]`, all face-down.
 5. The next draws are C, B, A again.
 
-This is the standard solitaire behavior and is covered by a dedicated test.
-
 ### 7.4 Empty piles
 
 - If the draw pile is empty and the waste pile is empty, neither drawing nor recycling is possible.
@@ -436,7 +431,7 @@ This guarantees that a winning move which uses the last move completes the level
 - If the status is `OUT_OF_MOVES`, granting moves transitions the game back to `PLAYING` once the budget is greater than zero.
 - Granting while `PLAYING` is allowed by the engine, although the MVP UI only offers it from the out-of-moves overlay.
 - Granting after `LEVEL_COMPLETED` is rejected.
-- The MVP uses a demo **Get +5 moves** button. No advertising SDK is part of the MVP. A rewarded ad can later call the same grant use case.
+- The MVP offers a demo **Get +5 moves** button; no advertising SDK. A rewarded ad can later call the same grant use case.
 
 ### 10.5 Restarting
 
@@ -471,54 +466,27 @@ The game-state validator must enforce these invariants after initialization and 
 
 ---
 
-## 12. Worked examples
+## 12. Screens and flows
 
-### 12.1 Moving a stack
+User-facing text lives in `src/presentation/strings.ts`.
 
-A column, bottom to top: `[face-down X, face-up A, face-up B]`.
+### 12.1 Difficulty picker (start screen)
 
-- Tapping A selects `[A, B]`.
-- The move is valid if A and B are the same category and the destination is empty or its top card is the same category.
-- The move is invalid if A and B belong to different categories.
-- Tapping X is invalid because X is face-down.
+- Shows **Easy**, **Medium**, **Hard** (each with its category count) and **How to play**.
+- **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
+- With such a game in progress, picking a difficulty first asks to confirm replacing it.
+- The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
+- A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
 
-### 12.2 Incorrect association
+### 12.2 Game screen
 
-A word card `Tulip` (category `flowers`) is the top card of a column. The player taps `Tulip` and then the `Pets` foundation slot.
-
-- The attempt is valid but incorrect.
-- One move is deducted.
-- `Tulip` remains on top of its column.
-- The UI shows feedback.
-- If that was the last move, the status becomes `OUT_OF_MOVES`.
-
-### 12.3 Category completion
-
-The `Flowers` slot has three of four words assigned. The player assigns the fourth correct word.
-
-- One move is deducted for the assignment.
-- The `Flowers` category card and its four words are removed.
-- The foundation slot becomes empty.
-- If `Flowers` was the last incomplete category, the status becomes `LEVEL_COMPLETED`.
-
-### 12.4 Recycling
-
-See section 7.3. The draw order repeats after recycling.
-
----
-
-## 13. Out of scope for the MVP
-
-The following are not part of the core rules or MVP implementation:
-
-- Undo.
-- Hints.
-- Rewarded advertisements.
-- Sound effects or music.
-- Daily challenges.
-- Statistics and achievements.
-- Level editor.
-- Cloud synchronization.
-- Localization.
-
-Tap-based interaction is the MVP interaction model. The architecture should allow these features later without changing the core rules.
+- The header shows the level name; for a generated level, the difficulty.
+- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
+- Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
+- Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**.
+- **New level** exists only for generated levels and uses the same difficulty. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
+- While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
+- A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
+- A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
+- Opening the next or new level replaces the route, so Back returns to the start screen.
+- VoiceOver is told about the busy state and generation failures through announcements, because live regions are Android-only.

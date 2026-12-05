@@ -1,0 +1,86 @@
+# Architecture and Decisions
+
+**Last updated:** 2026-12-05
+
+The locked decisions and the rules for changing the game. The layers, key model decisions, dormant parts, persistence and UI style are in [AGENTS.md](../AGENTS.md). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and completed phases in `docs/history.md`.
+
+## 1. Goal
+
+A playable, offline solitaire and word-association game for iPhone, built with Expo Go.
+
+The engine is fully playable through automated tests before UI work. The UI is a thin layer: it renders state, collects taps and drags, and dispatches actions. It contains no game rules.
+
+## 2. Constraints
+
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition: no local iOS Simulator, no backend, TDD bottom-up.
+
+## 3. Current state
+
+- Quick play and dormant parts: see [AGENTS.md](../AGENTS.md) ("Status", "Architecture").
+- Drag-and-drop is presentation-only and builds the same actions as taps.
+- The save envelope: see [AGENTS.md](../AGENTS.md) ("Persistence").
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios`.
+
+### Open items
+
+- **VoiceOver on iOS does not announce move feedback:** the feedback banner and move counter use Android-only live regions.
+- **Easy category mixing** averages above its target; see `docs/generation.md` §5.
+
+## 4. Locked decisions
+
+| Area | Decision |
+|---|---|
+| Level flow | Quick play only. The player picks a difficulty and the app generates the level. |
+| Generated level | An ordinary `LevelDefinition` with ID `gen-<difficulty>-<seed>`. The rules do not change for it. |
+| Recycle order | `drawPile = [...wastePile].reverse()`, all recycled cards face-down. The draw sequence repeats. |
+| Stack selection | Any face-up tableau card starts a stack and carries every card above it. The whole stack must be face-up and single-category. |
+| Single-card access | Category activation and word assignment only from a column top or the waste top. |
+| Category cards | Uniform tableau rules; only foundation interactions differ. |
+| Board width | Generated levels use 5, 6 or 7 columns. |
+| Move costs | Valid actions 1; invalid actions 0; incorrect associations 1; grant and restart 0. |
+| Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
+| Interaction | Tap-first, plus drag. Undo, hints, ads and sound are deferred. |
+
+## 5. Architecture
+
+Dependency direction, folder responsibilities, naming and key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture"). `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
+
+### 5.1 Drag stack notes
+
+Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 4 with Worklets. These are the non-obvious parts:
+
+- A drag starts after a short movement (no long-press) and lifts the waste top or a valid face-up stack. Drop targets are tableau columns and foundation slots; a drop builds the same `GameAction` as a tap.
+- The hit point is the centre of the grabbed card, not the fingertip. Zones are measured at drag start and clipped to the visible part of each ScrollView, so a scrolled-away target cannot be hit.
+- Every board ScrollView sets `scrollEnabled={false}` while a drag is active, which also keeps measured zone rects valid.
+- `GestureDetector` needs a `GestureHandlerRootView` ancestor, so `TestSafeArea` provides one. Reanimated needs its Jest resolver and `setUpTests()`; Worklets needs its mock in `tests/setup.ts`, or Gesture Handler 3 throws on import.
+- Shared values use `.get()` and `.set()` because the React Compiler is on.
+
+The rules of the interaction are in `docs/game-rules.md` §5.6.
+
+## 6. Live risks
+
+| Risk | Mitigation |
+|---|---|
+| A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`). |
+| A generator or word-bank change breaks a game in progress | The save stores the full definition. |
+| Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
+| VoiceOver silence on iOS after a move | Known open item; do not claim accessibility done until fixed. |
+
+## 7. Definition of Done
+
+A feature is complete only when:
+
+- Requirements are documented before implementation.
+- Tests are written first and the affected layer suite passes during development.
+- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean.
+- Coverage stays above the per-layer thresholds.
+- SOLID and the dependency direction are respected; domain and UI stay separated.
+- Existing tests still pass.
+- The feature is tested on the physical iPhone when applicable.
+- The relevant documentation is updated.
+
+A phase is complete only when its gate criteria are satisfied.
+
+## 8. Start here
+
+Follow "Project documents" in [AGENTS.md](../AGENTS.md). At a phase gate, delete the plan, add a row to `docs/history.md` and update the status in `AGENTS.md`.

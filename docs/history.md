@@ -1,0 +1,21 @@
+# Delivery History
+
+**Last updated:** 2026-12-05
+
+One row per completed phase. Detail lives in git history: `git log --grep "Phase 9"`. Open items live in `docs/architecture.md`.
+
+| Phase | Delivered | Notes |
+|---|---|---|
+| 1 — Tooling | Jest + `jest-expo`, ESLint, Prettier, npm scripts, folder skeleton, smoke test | App opened in Expo Go. |
+| 2 — Domain model | Branded IDs, cards, categories, foundation slots, `LevelDefinition`, `GameState`, validators, initializer, architecture test | Structured validation issues; no gameplay yet. |
+| 3 — Engine | Accessibility, tableau and stack movement, draw/waste/recycle, foundation activation and assignment, move budget, status precedence, reducer | A scripted level reaches `LEVEL_COMPLETED` in Jest; property and deep-freeze tests. |
+| 4 — Application | `GameSession`, repository ports, load/restart/grant/apply use cases, in-memory fakes | Applied actions saved, rejected actions not; corrupt saves fall back. |
+| 5 — Infrastructure | `JsonLevelRepository`, three shipped levels, AsyncStorage repositories with versioned envelopes, composition root | Every shipped level validates and has a scripted solution. |
+| 6 — UI foundation | Stack navigation, felt theme, board components, view-model selectors, component tests | Responsive card sizing; no game rules in components. |
+| 7 — Interaction | `useGame`, tap-to-select and tap-to-destination, autosave and resume | Full-game component test; device checklist passed in Expo Go. |
+| 8 — Polish and QA | Selection ring, enter and celebration animations, haptics, accessibility, coverage thresholds | MVP released. Wider screen-size check deferred to the first release build. |
+| 9 — Drag-and-drop | Gesture stack, drop-zone hit-testing, drag runtime, Phase 9 component tests | Taps unchanged and still the accessible path; device check passed 2026-12-03. |
+| 10 — Level generation | Quick play, seeded generator, word bank, reverse construction, replay proof, save envelope version 2, difficulty picker | Shipped levels, level select and progress became dormant; device check passed 2026-12-04. |
+| 11 — Fixed tableau layout | Staircase deal, 5 words per category, 5/7/9 categories, exact draw pile, `GENERATOR_VERSION` 2 | Automated gate green; iPhone device check passed (recorded 2026-12-05). |
+
+The plan for a phase is deleted at its gate. Its design rationale moved into `docs/game-rules.md`, `docs/level-format.md` or `docs/generation.md`; its outcome is the row above.

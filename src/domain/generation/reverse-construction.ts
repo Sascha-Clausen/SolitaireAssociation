@@ -6,7 +6,7 @@ import { resolveGameStatus } from '../rules/completion';
 import type { CardId } from '../value-objects/card-id';
 
 /**
- * The inverse steps of `docs/level-generation-plan.md`, "Reverse construction". Each step takes
+ * The inverse steps of `docs/generation.md` §3.2. Each step takes
  * a state one forward action back and returns that forward action, so applying the action to the
  * returned state through `validateGameAction` and `gameReducer` gives the input state again.
  */

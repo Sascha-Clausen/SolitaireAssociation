@@ -13,9 +13,9 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 /**
- * WP4 sweep (`docs/level-generation-plan.md`, "Seed derivation for the sweep"): base seeds 1..500
- * per difficulty. For base seed s, seeds s, s+1, ... s+49 (each `>>> 0`) are tried in order, and
- * the first one `generateLevel` accepts is the level under test.
+ * The 500-seed sweep (`docs/generation.md` §6): base seeds 1..500 per difficulty. For base seed s,
+ * seeds s, s+1, ... s+49 (each `>>> 0`) are tried in order, and the first one `generateLevel`
+ * accepts is the level under test.
  */
 const BASE_SEEDS = 500;
 const SEEDS_PER_BASE_SEED = 50;

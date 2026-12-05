@@ -24,8 +24,7 @@ import { selectWords } from './select-words';
 import type { WordBank } from './word-bank';
 
 /**
- * Builds a level and its witness solution from a seed (`docs/level-generation-plan.md`, "How
- * generation works"). Pure: the same seed, difficulty, word bank and generator version always
+ * Builds a level and its witness solution from a seed (`docs/generation.md` §3). Pure: the same seed, difficulty, word bank and generator version always
  * give the same result.
  */
 

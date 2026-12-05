@@ -24,16 +24,15 @@ Scan the QR code with Expo Go. If the iPhone cannot reach the LAN, use `npx expo
 
 ```bash
 npm test               # Jest
-npm run test:generation  # 500-seed generator sweep per difficulty
+npm run test:generation # 500-seed generator sweep per difficulty
 npm run test:coverage  # Jest with per-layer thresholds
+node scripts/coverage-by-layer.mjs # per-layer summary after a coverage run
 npm run typecheck      # tsc --noEmit
 npm run lint           # expo lint
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
 npx expo export --platform ios  # bundle check
 ```
-
-`node scripts/coverage-by-layer.mjs` prints coverage per layer after a coverage run.
 
 ## Project structure
 
@@ -44,7 +43,7 @@ src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
 src/infrastructure/  word bank and level JSON, AsyncStorage repositories, composition root
 tests/               unit, integration, components, fixtures, fakes
-docs/                rules, level format, implementation plan, phase plans
+docs/                rules, level format, generator, architecture, history
 ```
 
 ## Architecture
@@ -61,7 +60,6 @@ Presentation ──> Application ──> Domain
 
 - The domain has no React Native, Expo, or storage imports. Architecture tests enforce this.
 - Every player action goes through `GameSession`, which autosaves after each applied action.
-- Components render view models and never decide whether a move is legal.
 - Levels are generated from a seed. Each one is accepted only after its own solution replays
   through the engine within the move budget.
 - The three handcrafted levels, the level select and completion progress are dormant: kept, wired
@@ -80,20 +78,6 @@ Presentation ──> Application ──> Domain
 
 - [Game rules](docs/game-rules.md)
 - [Level format](docs/level-format.md)
-- [Drag-and-drop plan](docs/drag-drop-implementation-plan.md)
-- [Level generation plan](docs/level-generation-plan.md)
-- [Fixed tableau layout plan](docs/fixed-layout-plan.md)
-- [Implementation plan](docs/implementation-plan.md)
-
-## Status
-
-The MVP (three levels, offline play, autosave and resume, selection highlights, light
-animations) is released, and drag-and-drop (Phase 9) is complete.
-
-Phase 10, level generation, is complete: the app opens on the difficulty picker and plays
-generated levels, and the iPhone check in Expo Go passed. Known open issue: VoiceOver on
-iOS does not announce move feedback.
-
-Phase 11, fixed tableau layout, is implemented: every generated level deals a staircase
-(column `i` holds `i + 2` face-down cards under one face-up card), with 5 words per category
-and 5, 7 or 9 categories. The automated checks pass; the iPhone check is still open.
+- [Level generation](docs/generation.md)
+- [Architecture and decisions](docs/architecture.md)
+- [Delivery history](docs/history.md)

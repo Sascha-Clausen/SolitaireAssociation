@@ -20,8 +20,7 @@ export type SelectedWords = {
 };
 
 /**
- * Picks the categories and words of a generated level (`docs/level-generation-plan.md`, "Pick the
- * words"). Returns null when no `count` categories can be picked together.
+ * Picks the categories and words of a generated level (`docs/generation.md` §3.1). Returns null when no `count` categories can be picked together.
  */
 export function selectWords(
   wordBank: WordBank,
