@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // Red-green-refactor phase gate. Proves each TDD phase with Jest instead of trusting a report.
 //
-//   node scripts/tdd-gate.mjs start --layer <domain|application|infrastructure|presentation> [--behavior "<text>"]
-//   node scripts/tdd-gate.mjs red | green | refactor
+//   node scripts/tdd-gate.mjs start --layer <domain|application|infrastructure|presentation> [--behavior "<text>"] [--change <test file>]...
+//   node scripts/tdd-gate.mjs red [--change <test file>]...
+//   node scripts/tdd-gate.mjs green | refactor
 //   node scripts/tdd-gate.mjs status [--expect <start|red|green|refactor>]
+//
+// --change names a test file whose existing tests this cycle changes or removes, because the
+// behavior they pin changes. Red may then turn those tests red or delete them; any other
+// baseline test must stay green. Without --change, red only accepts new tests.
 //
 // State lives in .tdd/cycle.json (gitignored). Exit code 0 = PASS, 1 = FAIL.
 
@@ -40,6 +45,20 @@ function finish(phase, ok, reason, details = []) {
 function arg(name) {
   const i = process.argv.indexOf(name);
   return i === -1 ? undefined : process.argv[i + 1];
+}
+
+function args(name) {
+  return process.argv.flatMap((a, i) =>
+    a === name && process.argv[i + 1] ? [process.argv[i + 1]] : [],
+  );
+}
+
+// Validated --change files, as project-relative POSIX paths.
+function changeArgs(phase) {
+  const files = args('--change').map((f) => posix(relative(ROOT, join(ROOT, f))));
+  const bad = files.filter((f) => !f.startsWith('tests/') || !existsSync(join(ROOT, f)));
+  if (bad.length) finish(phase, false, '--change must name an existing file under tests/', bad);
+  return files;
 }
 
 function loadState() {
@@ -159,7 +178,8 @@ function start() {
   const layer = arg('--layer');
   if (!LAYERS.includes(layer))
     finish('start', false, `--layer must be one of ${LAYERS.join(', ')}`);
-  const state = { behavior: arg('--behavior') ?? '', layer, last: null, snapshots: {} };
+  const changes = changeArgs('start');
+  const state = { behavior: arg('--behavior') ?? '', layer, changes, last: null, snapshots: {} };
   const res = jest(suitePaths(`test:${layer}`));
   if (!res.ok) {
     finish(
@@ -169,13 +189,22 @@ function start() {
       res.failures.map((f) => f.id),
     );
   }
+  const unknown = changes.filter(
+    (f) => !Object.keys(res.tests).some((id) => id.startsWith(`${f} >`)),
+  );
+  if (unknown.length)
+    finish('start', false, `--change files with no test in test:${layer}`, unknown);
   snapshot(state, 'start', { tests: res.tests, count: Object.keys(res.tests).length });
-  finish('start', true, `${Object.keys(res.tests).length} tests green in test:${layer}`);
+  finish('start', true, `${Object.keys(res.tests).length} tests green in test:${layer}`, [
+    ...changes.map((f) => `existing tests may change: ${f}`),
+  ]);
 }
 
 function red(state) {
   if (!['start', 'red'].includes(state.last))
     finish('red', false, `expected the last gate to be start, found ${state.last}`);
+  state.changes = [...new Set([...(state.changes ?? []), ...changeArgs('red')])];
+  const declared = (id) => state.changes.some((f) => id.startsWith(`${f} >`));
   const base = state.snapshots.start;
   const changed = changedFiles(base.hashes, hashTree());
   const srcChanged = changed.filter((f) => f.startsWith('src/'));
@@ -186,14 +215,25 @@ function red(state) {
   const res = jest(layerPaths(state, changed));
   const problems = [];
   const newFailing = [];
+  const removed = [];
+  const undeclared = ' (to change it on purpose, name its file with --change)';
+  const failureOf = Object.fromEntries(res.failures.map((f) => [f.id, f.message]));
 
   for (const [id, status] of Object.entries(base.tests)) {
-    if (!(id in res.tests)) problems.push(`baseline test missing: ${id}`);
-    else if (status === 'passed' && res.tests[id] !== 'passed')
-      problems.push(`baseline test now ${res.tests[id]}: ${id}`);
+    if (status !== 'passed') continue;
+    if (!(id in res.tests)) {
+      if (declared(id)) removed.push(id);
+      else problems.push(`baseline test missing: ${id}${undeclared}`);
+    } else if (res.tests[id] !== 'passed') {
+      const c =
+        id in failureOf ? classifyFailure(failureOf[id]) : { ok: false, kind: res.tests[id] };
+      if (!declared(id)) problems.push(`baseline test now ${res.tests[id]}: ${id}${undeclared}`);
+      else if (c.ok) newFailing.push({ id, kind: `changed, ${c.kind}` });
+      else problems.push(`${c.kind}: ${id}`);
+    }
   }
   for (const f of res.failures) {
-    if (f.id in base.tests) continue; // already reported above
+    if (f.id in base.tests) continue; // already handled above
     const c = classifyFailure(f.message);
     if (c.ok) newFailing.push({ id: f.id, kind: c.kind });
     else problems.push(`${c.kind}: ${f.id}`);
@@ -205,15 +245,16 @@ function red(state) {
     else problems.push(`${c.kind}: ${s.file}`);
   }
   if (problems.length) finish('red', false, 'the failure is not the right kind', problems);
-  if (!newFailing.length) finish('red', false, 'no new test fails; the behavior may already exist');
+  if (!newFailing.length)
+    finish('red', false, 'no new or changed test fails; the behavior may already exist', [
+      ...removed.map((id) => `removed: ${id}`),
+    ]);
 
-  snapshot(state, 'red', { tests: res.tests, newFailing });
-  finish(
-    'red',
-    true,
-    `${newFailing.length} new failing`,
-    newFailing.map((t) => `[${t.kind}] ${t.id}`),
-  );
+  snapshot(state, 'red', { tests: res.tests, newFailing, removed });
+  finish('red', true, `${newFailing.length} failing, ${removed.length} removed`, [
+    ...newFailing.map((t) => `[${t.kind}] ${t.id}`),
+    ...removed.map((id) => `[removed] ${id}`),
+  ]);
 }
 
 function green(state) {
@@ -313,6 +354,7 @@ function status(state) {
   const details = [
     `behavior: ${state.behavior}`,
     `layer: ${state.layer}`,
+    `existing tests may change in: ${state.changes?.join(', ') || 'none'}`,
     `changed this cycle: ${cycle.join(', ') || 'none'}`,
   ];
   if (expect && state.last !== expect)

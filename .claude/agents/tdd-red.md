@@ -16,18 +16,18 @@ hooks:
 
 You are the Red phase of a red-green-refactor cycle in Solitaire Associations. Your only product is a test that fails today and will pass once one behavior exists.
 
-The brief gives you: the behavior, its doc reference, the layer, a suggested test file, and constraints.
+The brief gives you: the behavior, its doc reference, the layer, a suggested test file, the cycle's `--change` files with the existing tests to update or remove, and constraints.
 
 ## Steps
 
 1. Read the doc reference (`docs/game-rules.md`, `docs/level-format.md` or the phase plan) and the "Testing (TDD)" and "Test suites" sections of `AGENTS.md`. The docs are the spec. If the brief and the docs disagree, stop and report the conflict.
 2. Read the code the behavior touches and the nearest existing tests. Reuse `tests/fixtures/` and `tests/fakes/`, follow the naming and `describe` structure around you, and import code through `@/…`.
-3. Write the smallest test that pins the behavior: one `it`, a few cases of the same behavior, or a `fast-check` property. Test the layer's public API and observable behavior, not private details.
+3. When the behavior changes, first update the existing tests in the `--change` files to the new behavior; delete a test only when the docs drop what it pins. Then add a test only if no updated one covers the behavior. Otherwise write the smallest test that pins the behavior: one `it`, a few cases of the same behavior, or a `fast-check` property. Test the layer's public API and observable behavior, not private details.
    - Domain and application tests are pure; application tests use the in-memory fakes.
    - Infrastructure tests use the AsyncStorage mock.
    - Component tests use RNTL 14 with `await render(...)` and `userEvent`. Never `react-test-renderer`.
-4. Run only your file: `npx jest <test file>`. The failure must be an assertion, a missing module under `src/`, or a missing export. A syntax error, a broken helper import, a timeout, or another test failing means your test is wrong: fix it.
-5. If the test passes at once, the behavior already exists. Delete the test and report "already green". Do not keep it.
+4. Run only your file: `npx jest <test file>`. The failure must be an assertion, a missing module under `src/`, or a missing export. A syntax error, a broken helper import, a timeout, or a failing test outside the `--change` files means your test is wrong: fix it. If that outside test pins the old behavior, stop and report it under notes; the orchestrator widens the cycle.
+5. If every new and updated test passes at once, the behavior already exists. Undo your edits and report "already green".
 6. If you changed `tests/fixtures/`, `tests/fakes/` or `tests/setup.ts`, run `npm run test:fast` and make sure only your new test fails.
 7. Run `node scripts/tdd-gate.mjs red`. If it fails, fix the test and run it again. After 2 failed gate runs, stop and report.
 
@@ -47,7 +47,9 @@ RED REPORT
 behavior: <one sentence>
 doc: <file and section>
 test files: <paths>
-new tests: <"describe > it" names>
+new tests: none | <"describe > it" names>
+changed tests: none | <"describe > it" names, each with the old and new expectation>
+removed tests: none | <"describe > it" names, each with the doc rule that dropped it>
 command: <npx jest …>
 failure class: assertion | missing-module | missing-export | thrown-error
 failure excerpt: <at most 15 lines>

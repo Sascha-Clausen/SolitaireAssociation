@@ -12,11 +12,13 @@ You orchestrate; the subagents write. Never write the test or the implementation
 1. Split the request into behaviors, one per cycle, in an order where each builds on the last. A work package's test bullets usually map to one cycle each.
 2. Check that each behavior is stated in `docs/`. If it is new or changed, update the doc first (AGENTS.md workflow) and tell the user.
 3. Pick the layer for each behavior: domain, application, infrastructure or presentation.
+4. Find the existing tests that pin the old behavior, if the behavior changes: grep `tests/` for the names, values and doc rules involved. Their files are the cycle's `--change` files.
 
 ## Each cycle
 
-1. `node scripts/tdd-gate.mjs start --layer <layer> --behavior "<one line>"`. A red baseline stops the cycle: report it.
-2. Delegate to `tdd-red` with: the behavior, the doc reference, the layer, a suggested test file, and constraints. Then run `node scripts/tdd-gate.mjs status --expect red`.
+1. `node scripts/tdd-gate.mjs start --layer <layer> --behavior "<one line>"`, plus `--change <test file>` for each file whose existing tests pin the old behavior. A red baseline stops the cycle: report it.
+2. Delegate to `tdd-red` with: the behavior, the doc reference, the layer, a suggested test file, the `--change` files and the tests in them to update or remove, and constraints. Then run `node scripts/tdd-gate.mjs status --expect red`.
+   - Gate failure naming a baseline test that pins the old behavior on purpose: run `node scripts/tdd-gate.mjs red --change <its file>` yourself. Red cannot widen the cycle.
    - "already green": drop the cycle and tell the user; do not keep the test.
    - Gate failure: resume the same agent once with the output.
 3. Delegate to `tdd-green` with the whole RED REPORT. Then `status --expect green`.
