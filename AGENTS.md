@@ -8,7 +8,7 @@ The MVP is complete and released. `docs/implementation-plan.md` holds the archit
 
 Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`) is complete. Phase 10 level generation (`docs/level-generation-plan.md`) is complete. Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). The app now runs this quick-play flow.
 
-Phase 11 fixed tableau layout (`docs/fixed-layout-plan.md`) is implemented and its automated gate passes; the iPhone device check is still open. Every generated level starts with column `i` holding `i + 2` face-down cards under one face-up card, with 5 words per category and 5/7/9 categories.
+Phase 11 fixed tableau layout (`docs/fixed-layout-plan.md`) is implemented and its automated gate passes (1082 tests, coverage thresholds, `expo-doctor` 20/20, iOS export); the iPhone device check is still open. Every generated level starts with column `i` holding `i + 2` face-down cards under one face-up card, with 5 words per category and 5/7/9 categories.
 
 ## Project documents
 
@@ -38,6 +38,7 @@ npm run test:application    # application, gameplay, architecture suites
 npm run test:infrastructure # repositories, storage, levels
 npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
+npm run test:generation     # 500-seed generator sweep per difficulty
 npm run test:unit           # all unit suites
 npm run test:integration    # all integration suites
 npm run test:changed        # suites affected by git changes
@@ -71,7 +72,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`; from Phase 10 `WordBankRepository`, `SeedSource` and `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level repository, AsyncStorage repositories, level JSON files, composition root and `ServicesProvider`; from Phase 10 the word bank (`data/word-bank.json`) and its repository.
 - `src/presentation/` — screens, components, hooks, selectors, theme, strings. No game rules in components; no direct AsyncStorage access.
-- `src/app/` — Expo Router route files **only** (`index.tsx` level select, or the difficulty picker from Phase 10; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; the dormant level select has no route; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — `unit/`, `integration/`, `components/`, plus `fixtures/`, `fakes/` (in-memory repositories), and `setup.ts`.
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -101,7 +102,7 @@ Key decisions:
 
 ## UI and navigation
 
-- Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.5.
+- Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; they are announced through VoiceOver hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
 - Visual style: green felt, cream word cards, yellow category cards, blue patterned card backs, gold selection highlight.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md

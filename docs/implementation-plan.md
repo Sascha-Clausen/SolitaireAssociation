@@ -2,7 +2,7 @@
 
 **Status:** Phase 8 complete; MVP released. Phase 9 (drag-and-drop) complete. Phase 10 (level generation) complete. Phase 11 (fixed tableau layout) implemented; the device check is open.
 **Version:** 1.5
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 **Related documents:**
 
 - `docs/game-rules.md` — canonical rules and resolved ambiguities.
@@ -40,8 +40,8 @@ The game engine must be fully playable through automated tests before the graphi
 
 ## 3. Current repository state
 
-- Phase 11 fixed tableau layout is in place: every generated level deals the staircase (column `i` holds `i + 2` face-down cards under one face-up card), with 5 words per category, 5/7/9 categories, an exact draw pile and `GENERATOR_VERSION` 2. The automated gate passes (1079 tests across 92 suites); the on-device check is open.
-- Phase 10 level generation is in place: `src/domain/generation/`, the word bank and its repository, `createGeneratedGame`, save envelope version 2, the difficulty picker (`src/app/index.tsx`) and **New level**. The three shipped levels, level select and progress are dormant. The automated gate passes (1053 tests across 92 suites); The on-device check passed.
+- Phase 11 fixed tableau layout is in place: every generated level deals the staircase (column `i` holds `i + 2` face-down cards under one face-up card), with 5 words per category, 5/7/9 categories, an exact draw pile and `GENERATOR_VERSION` 2. The automated gate passes on master at `43116d2` (1082 tests across 92 suites, coverage thresholds, `expo-doctor`, iOS export); the on-device check is open.
+- Phase 10 level generation is in place: `src/domain/generation/`, the word bank and its repository, `createGeneratedGame`, save envelope version 2, the difficulty picker (`src/app/index.tsx`) and **New level**. The three shipped levels, level select and progress are dormant. The automated gate passes (1053 tests across 92 suites); the on-device check passed.
 - Phase 9 drag-and-drop is in place (drag runtime in `src/presentation/drag/`, `useGame` drag API, Phase 9 component tests). The on-device check passed.
 - Phase 1 tooling is in place. The stock demo routes, components, demo assets, and `scripts/reset-project.js` have been removed.
 - Already installed:
@@ -69,7 +69,7 @@ The game engine must be fully playable through automated tests before the graphi
 - `npx expo export --platform ios` bundles successfully, `npx expo start` serves the app, and the app is fully playable in Expo Go on the physical iPhone. The Phase 7 device checklist passed.
 - Phase 8 polish: the selected card is raised and ringed in gold; legal destinations are announced through VoiceOver hints, not drawn; a card-enter fade and lift runs on mount, and Reduce Motion makes it instant; a non-blocking category-completion banner clears itself after 1.2 s; `expo-haptics` gives a selection tick, a light tap for each applied card move, a warning for rejected moves and wrong words, and a success pattern on category completion; touch targets are 44 pt and VoiceOver labels and hints describe every control; card widths are floored so 375 and 430 pt boards fit; and `jest.config.js` enforces per-layer coverage thresholds through `coverageThreshold` directory keys (`scripts/coverage-by-layer.mjs` prints the per-layer totals after a coverage run). The Phase 8 device check was completed on a physical iPhone in Expo Go, and fixes from that check are in `bdf7d3d`, `b2619a0`, and `3d1f2a9`.
 - Node 26 is installed locally. Expo SDK 58 requires Node >= 22.13. If Metro behaves unexpectedly, use Node 22 LTS.
-- Git history contains the stock template, the design document, the project documentation, and the Phase 1–7 work.
+- Git history contains the stock template, the design document, the project documentation, and the Phase 1–11 work.
 
 ---
 
@@ -621,7 +621,7 @@ Tasks:
 
 **Gate:** as Phase 10: every generated level in the sweep has the fixed layout, validates and replays to `LEVEL_COMPLETED` within its budget; the full suite, typecheck, lint, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` pass; the device check is recorded here.
 
-**Result:** The automated gate passes on the WP1 to WP3 code (commit `df9b156`): `npm test` runs 1079 tests across 92 suites, all green, including the 500-seed sweep per difficulty (Phase 10 had 1053); `npm run typecheck`, `npm run lint` and `npm run format:check` are clean. Coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` run once at the end of the phase and are not yet recorded here.
+**Result:** **Met for the automated gate.** On the WP1 to WP3 branch, `npm test` ran 1079 tests across 92 suites, all green, including the 500-seed sweep per difficulty (Phase 10 had 1053); `npm run typecheck`, `npm run lint` and `npm run format:check` were clean. On master at `43116d2` (Phase 11 squash-merged as PR #6, after PR #5 added 3 tests), `npm run test:coverage` passes 1082 tests across 92 suites with every threshold met: 98.47% statements, 96.26% branches, 98.15% functions and 98.52% lines overall. Per layer: domain 99.9% statements and 99.5% branches; application 100%; infrastructure 100% statements and 94.4% branches; presentation 96.2% statements and 92% branches. `npx expo-doctor` (20/20) and `npx expo export --platform ios` pass.
 
 **Device check:** **open.** Not yet run on an iPhone in Expo Go. The checklist is the "iPhone in Expo Go" list under "Verification" in `docs/fixed-layout-plan.md`; record the outcome here.
 
@@ -700,6 +700,7 @@ tests/
 - Every shipped level has a scripted solution test that reaches `LEVEL_COMPLETED` within its move budget. These stay after Phase 10 as independent engine tests.
 - Phase 10: every generated level validates and replays its own solution to `LEVEL_COMPLETED` within its budget. A fast property test covers 50 seeds per difficulty (`tests/unit/domain/generation/`); a sweep covers 500 seeds per difficulty (`tests/integration/generation/`).
 - Phase 10: the shipped word bank validates (`tests/integration/infrastructure/word-bank.test.ts`).
+- Phase 11: the property test and the sweep also check the fixed tableau layout, the exact draw pile size and that the solution has no extra moves.
 - The recycle order, incorrect-association preservation, and status precedence have dedicated tests.
 
 ### 8.5 Running subsets
@@ -738,6 +739,7 @@ npm run test:application
 npm run test:infrastructure
 npm run test:presentation
 npm run test:components
+npm run test:generation
 npm run test:changed
 npm run test:failed
 npm test                 # full suite; end-of-task gate
