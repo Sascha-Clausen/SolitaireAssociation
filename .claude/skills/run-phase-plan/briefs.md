@@ -14,7 +14,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 > Implement the scope of work package <n> as the plan states it, test-first.
 >
-> - Run the `/tdd` skill for every behavior, new or changed. For a changed behavior, the cycle names the files of the tests that pin the old one with `--change`, so Red updates them instead of being skipped.
+> - Run the `/tdd-cycle` skill for every behavior, new or changed. For a changed behavior, the cycle names the files of the tests that pin the old one with `--change`, so Red updates them instead of being skipped.
 > - End **green**. The suites for the layers you touched pass, and `npm run typecheck` and `npm run lint` are clean. If the plan's split leaves this package red without part of a later one, take the smallest part forward that makes it green, and report what you took.
 > - Measurements the plan asks for (sweeps, timings, mixing): take them from `npm run measure:generation -- --seeds <N>` and paste its report. Extend the script when it lacks a number; write no throwaway measuring test.
 

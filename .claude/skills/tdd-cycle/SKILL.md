@@ -1,6 +1,6 @@
 ---
-name: tdd
-description: Run one or more red-green-refactor cycles with the tdd-red, tdd-green and tdd-refactor subagents. Use when implementing a behavior or a TDD work package, or when the user types /tdd.
+name: tdd-cycle
+description: Run one or more red-green-refactor cycles with the tdd-red, tdd-green and tdd-refactor subagents. Use when implementing a behavior or a TDD work package, or when the user types /tdd-cycle.
 ---
 
 # Red-green-refactor with subagents
