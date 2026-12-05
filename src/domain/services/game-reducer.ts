@@ -273,7 +273,7 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
         action.slotIndex,
         (slot) => ({
           categoryCardId: slot.categoryCardId,
-          assignedWordIds: [...slot.assignedWordIds, action.cardId],
+          assignedWordIds: [...slot.assignedWordIds, ...(action.stackWordIds ?? [action.cardId])],
         }),
       );
 

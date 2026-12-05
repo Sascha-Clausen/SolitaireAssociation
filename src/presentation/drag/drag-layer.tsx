@@ -6,8 +6,20 @@ import { CardView } from '../components/card-view';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { stackCardOffset } from '../layout/card-layout';
 import { dragConfig } from './drag-config';
-import { useDrag, type ViewRef } from './drag-context';
+import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
+
+/**
+ * How far the ghost's top sits above the grabbed card: the offsets of the cards above the
+ * stack's first card in the run, so the grabbed card stays under the finger.
+ */
+function leadingOffset(drag: ActiveDrag): number {
+  let total = 0;
+  for (let index = 0; index < (drag.grabIndex ?? 0); index += 1) {
+    total += stackCardOffset(drag.cardHeight, drag.cards[index].faceUp);
+  }
+  return total;
+}
 
 /** Full-screen overlay that renders the carried cards above the board while dragging. */
 export function DragLayer() {
@@ -76,7 +88,7 @@ export function DragLayer() {
             styles.ghost,
             {
               left: origin.x - (layer?.x ?? 0),
-              top: origin.y - (layer?.y ?? 0),
+              top: origin.y - leadingOffset(activeDrag) - (layer?.y ?? 0),
               width: activeDrag.cardWidth,
             },
             ghostStyle,

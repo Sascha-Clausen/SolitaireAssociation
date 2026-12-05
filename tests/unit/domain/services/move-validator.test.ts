@@ -28,7 +28,6 @@ const SPEC = {
     [categoryCardId('colors'), wordCardId('colors', 'Red')],
   ],
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
-  faceUp: { [wordCardId('flowers', 'Tulip')]: true },
 } as const;
 
 /** Column 0 holds a partial flowers category stack on top of a face-down pets card. */
@@ -155,7 +154,7 @@ describe('validateGameAction', () => {
 
     it('accepts a multi-card stack onto an empty column', () => {
       expectValidAction(
-        state,
+        setCardFaceUp(state, tulip, true),
         {
           type: 'MOVE_TABLEAU_STACK',
           fromColumnIndex: 0,
@@ -235,6 +234,149 @@ describe('validateGameAction', () => {
           toColumnIndex: 2,
         },
         'CARD_UNKNOWN',
+      );
+    });
+  });
+
+  describe('MOVE_TABLEAU_STACK from a same-category run', () => {
+    /** Column 0 is a flowers run: Tulip, then Rose on top. Column 1 is a flowers category card. */
+    const RUN_SPEC = {
+      id: 'level-validator-run',
+      moves: 20,
+      foundationSlots: 1,
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+        { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+      ],
+      tableau: [
+        [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+        [categoryCardId('flowers')],
+        [wordCardId('pets', 'Dog'), categoryCardId('pets')],
+      ],
+      drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Cat')],
+      faceUp: {
+        [wordCardId('flowers', 'Tulip')]: true,
+        [wordCardId('flowers', 'Rose')]: true,
+        [categoryCardId('flowers')]: true,
+      },
+    } as const;
+
+    it('a click on the top word of a same-category run moves the whole run', () => {
+      const { state: run } = createFixture(RUN_SPEC);
+
+      expectValidAction(
+        run,
+        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: rose, toColumnIndex: 1 },
+        {
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: 0,
+          cardIndex: 0,
+          stack: [tulip, rose],
+          toColumnIndex: 1,
+        },
+      );
+    });
+
+    it('a run stops at a face-up card of another category below it', () => {
+      const { state: mixed } = createFixture({
+        id: 'level-validator-run-mixed',
+        moves: 20,
+        foundationSlots: 1,
+        categories: [
+          { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+          { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+        ],
+        tableau: [
+          [
+            wordCardId('pets', 'Dog'),
+            wordCardId('flowers', 'Tulip'),
+            wordCardId('flowers', 'Rose'),
+          ],
+          [categoryCardId('flowers')],
+          [categoryCardId('pets'), wordCardId('pets', 'Cat')],
+        ],
+        drawPile: [wordCardId('flowers', 'Daisy')],
+        faceUp: {
+          [wordCardId('pets', 'Dog')]: true,
+          [wordCardId('flowers', 'Tulip')]: true,
+          [wordCardId('flowers', 'Rose')]: true,
+          [categoryCardId('flowers')]: true,
+        },
+      });
+
+      expectValidAction(
+        mixed,
+        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: rose, toColumnIndex: 1 },
+        {
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: 0,
+          cardIndex: 1,
+          stack: [tulip, rose],
+          toColumnIndex: 1,
+        },
+      );
+    });
+
+    it('a category card inside a run does not end it: any card of the run moves the whole run', () => {
+      const { state: categoryRun } = createFixture({
+        id: 'level-validator-run-category',
+        moves: 20,
+        foundationSlots: 1,
+        categories: [
+          { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+          { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+        ],
+        tableau: [
+          [
+            wordCardId('flowers', 'Tulip'),
+            categoryCardId('flowers'),
+            wordCardId('flowers', 'Rose'),
+          ],
+          [categoryCardId('pets'), wordCardId('pets', 'Dog')],
+          [],
+        ],
+        drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Cat')],
+        faceUp: {
+          [wordCardId('flowers', 'Tulip')]: true,
+          [categoryCardId('flowers')]: true,
+          [wordCardId('flowers', 'Rose')]: true,
+          [wordCardId('pets', 'Dog')]: true,
+        },
+      });
+
+      expectValidAction(
+        categoryRun,
+        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: rose, toColumnIndex: 2 },
+        {
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: 0,
+          cardIndex: 0,
+          stack: [tulip, catFlowers, rose],
+          toColumnIndex: 2,
+        },
+      );
+      expectValidAction(
+        categoryRun,
+        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: catFlowers, toColumnIndex: 2 },
+        {
+          type: 'MOVE_TABLEAU_STACK',
+          fromColumnIndex: 0,
+          cardIndex: 0,
+          stack: [tulip, catFlowers, rose],
+          toColumnIndex: 2,
+        },
+      );
+      expectValidAction(
+        categoryRun,
+        { type: 'ACTIVATE_CATEGORY', cardId: catFlowers, slotIndex: 0 },
+        {
+          type: 'ACTIVATE_CATEGORY',
+          cardId: catFlowers,
+          categoryId: categoryId('flowers'),
+          slotIndex: 0,
+          source: { kind: 'tableau', columnIndex: 0, cardIndex: 0 },
+          stackWordIds: [tulip, rose],
+        },
       );
     });
   });
@@ -596,6 +738,53 @@ describe('validateGameAction', () => {
         completed,
         { type: 'ASSIGN_WORD', cardId: tulip, slotIndex: 0 },
         'CATEGORY_ALREADY_COMPLETED',
+      );
+    });
+  });
+
+  describe('ASSIGN_WORD with a word stack', () => {
+    /** Column 0 holds a flowers word stack (Tulip, then Rose on top) over a pets word. */
+    const WORD_STACK_SPEC = {
+      id: 'level-validator-word-stack',
+      moves: 20,
+      foundationSlots: 1,
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+        { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+      ],
+      tableau: [
+        [wordCardId('pets', 'Cat'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+        [categoryCardId('pets'), categoryCardId('flowers')],
+      ],
+      drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Dog')],
+      faceUp: {
+        [categoryCardId('flowers')]: true,
+        [wordCardId('flowers', 'Tulip')]: true,
+        [wordCardId('flowers', 'Rose')]: true,
+      },
+    } as const;
+
+    const { state: wordStacked } = createFixture(WORD_STACK_SPEC);
+    const flowersActive = apply(wordStacked, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: catFlowers,
+      slotIndex: 0,
+    });
+
+    it('accepts a same-category word stack from the tableau as one assignment', () => {
+      expectValidAction(
+        flowersActive,
+        { type: 'ASSIGN_WORD', cardId: tulip, slotIndex: 0 },
+        {
+          type: 'ASSIGN_WORD',
+          cardId: tulip,
+          categoryId: categoryId('flowers'),
+          slotCategoryId: categoryId('flowers'),
+          slotIndex: 0,
+          source: { kind: 'tableau', columnIndex: 0, cardIndex: 1 },
+          matchesCategory: true,
+          stackWordIds: [tulip, rose],
+        },
       );
     });
   });

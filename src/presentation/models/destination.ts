@@ -1,5 +1,7 @@
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
+import { getMovableTableauStack } from '@/domain/rules/stack';
+import type { CardId } from '@/domain/value-objects/card-id';
 import type { Selection } from './selection';
 
 export type Destination =
@@ -38,7 +40,32 @@ export function destinationAction(
     return null;
   }
 
-  return card.type === 'category'
-    ? { type: 'ACTIVATE_CATEGORY', cardId: selection.cardId, slotIndex: destination.slotIndex }
-    : { type: 'ASSIGN_WORD', cardId: selection.cardId, slotIndex: destination.slotIndex };
+  if (card.type === 'category') {
+    return {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: selection.cardId,
+      slotIndex: destination.slotIndex,
+    };
+  }
+
+  // A word inside a category stack selects the whole stack, so it activates the category card.
+  const categoryCardId =
+    selection.kind === 'tableau' ? stackCategoryCardId(state, selection) : null;
+  if (categoryCardId !== null) {
+    return { type: 'ACTIVATE_CATEGORY', cardId: categoryCardId, slotIndex: destination.slotIndex };
+  }
+
+  return { type: 'ASSIGN_WORD', cardId: selection.cardId, slotIndex: destination.slotIndex };
+}
+
+/** The category card of the stack a tableau selection moves, or null when it holds none. */
+function stackCategoryCardId(
+  state: GameState,
+  selection: Extract<Selection, { kind: 'tableau' }>,
+): CardId | null {
+  const stack = getMovableTableauStack(state, selection.columnIndex, selection.cardId);
+  if (!stack.ok) {
+    return null;
+  }
+  return stack.stack.find((stackCardId) => state.cards[stackCardId]?.type === 'category') ?? null;
 }

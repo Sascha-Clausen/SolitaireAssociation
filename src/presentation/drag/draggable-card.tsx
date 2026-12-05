@@ -11,16 +11,25 @@ type Props = {
   readonly stackCards: readonly CardViewModel[];
   readonly cardWidth: number;
   readonly cardHeight: number;
+  /** Where the grabbed card sits in `stackCards`; the ghost lines up under the finger. */
+  readonly grabIndex?: number;
   readonly children: ReactNode;
 };
 
-export function DraggableCard({ card, stackCards, cardWidth, cardHeight, children }: Props) {
+export function DraggableCard({
+  card,
+  stackCards,
+  grabIndex,
+  cardWidth,
+  cardHeight,
+  children,
+}: Props) {
   const { isEnabled, startDrag, finishDrag, cancelDrag, translationX, translationY } = useDrag();
   const sourceRef = useRef<ComponentRef<typeof View>>(null);
   const started = useRef(false);
 
   const handleActivate = () => {
-    started.current = startDrag({ cards: stackCards, sourceRef, cardWidth, cardHeight });
+    started.current = startDrag({ cards: stackCards, grabIndex, sourceRef, cardWidth, cardHeight });
   };
 
   const handleRelease = (x: number, y: number) => {

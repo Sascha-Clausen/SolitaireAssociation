@@ -67,6 +67,7 @@ export type ValidatedGameAction =
       readonly slotIndex: number;
       readonly source: CardSource;
       readonly matchesCategory: boolean;
+      readonly stackWordIds?: readonly CardId[];
     }
   | { readonly type: 'GRANT_MOVES'; readonly amount: number };
 

@@ -5,10 +5,10 @@ import type {
   ValidatedGameAction,
 } from '../models/game-action';
 import type { GameState } from '../models/game-state';
-import { getAccessibleCardSource, getTopWasteCardId } from '../rules/accessibility';
+import { getTopWasteCardId } from '../rules/accessibility';
 import { isCategoryComplete } from '../rules/completion';
 import { getActiveCategoryId, isFoundationSlotEmpty } from '../rules/foundation';
-import { getCategoryActivationSource, getMovableTableauStack } from '../rules/stack';
+import { getMovableTableauStack, getStackSource } from '../rules/stack';
 import { validateTableauDestination } from '../rules/tableau';
 import { GAME_STATUS } from '../value-objects/game-status';
 
@@ -177,14 +177,15 @@ function validateActivateCategory(
     return reject('CARD_NOT_CATEGORY', 'Only a category card can be activated.');
   }
 
-  const activation = getCategoryActivationSource(state, action.cardId);
+  const activation = getStackSource(state, action.cardId);
   if (!activation) {
     return reject(
       'CARD_NOT_ACCESSIBLE',
-      'The card must be the top card of a tableau column or the waste pile, or the bottom of a category stack.',
+      'The card must be the top card of a tableau column or the waste pile, or part of a category stack.',
     );
   }
-  const { source, stackWordIds } = activation;
+  const { source } = activation;
+  const stackWordIds = activation.cards.filter((stackCardId) => stackCardId !== action.cardId);
 
   const slot = state.foundation[action.slotIndex];
   if (!slot) {
@@ -227,11 +228,18 @@ function validateAssignWord(
     return reject('CARD_NOT_WORD', 'Only a word card can be assigned to a category.');
   }
 
-  const source = getAccessibleCardSource(state, action.cardId);
-  if (!source) {
+  const activation = getStackSource(state, action.cardId);
+  if (!activation) {
     return reject(
       'CARD_NOT_ACCESSIBLE',
-      'The card must be the top card of a tableau column or the waste pile.',
+      'The card must be the top card of a tableau column or the waste pile, or the bottom of a word stack.',
+    );
+  }
+  const { source, cards } = activation;
+  if (cards.some((stackCardId) => state.cards[stackCardId]?.type === 'category')) {
+    return reject(
+      'CARD_NOT_WORD',
+      'A stack with a category card can only move to an empty slot, to activate that category.',
     );
   }
 
@@ -262,6 +270,7 @@ function validateAssignWord(
     slotIndex: action.slotIndex,
     source,
     matchesCategory: card.categoryId === slotCategoryId,
+    ...(cards.length > 1 ? { stackWordIds: cards } : {}),
   });
 }
 

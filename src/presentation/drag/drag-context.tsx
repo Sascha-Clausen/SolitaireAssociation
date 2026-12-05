@@ -27,6 +27,7 @@ export type ActiveDrag = {
   readonly cardId: CardId;
   readonly carriedIds: readonly CardId[];
   readonly cards: readonly CardViewModel[];
+  readonly grabIndex?: number;
   readonly origin: Rect | null;
   readonly cardWidth: number;
   readonly cardHeight: number;
@@ -42,6 +43,8 @@ export type ZoneRegistration = {
 
 export type StartDragInput = {
   readonly cards: readonly CardViewModel[];
+  /** The index in `cards` of the card the player grabbed; defaults to the first card. */
+  readonly grabIndex?: number;
   readonly sourceRef: ViewRef;
   readonly cardWidth: number;
   readonly cardHeight: number;
@@ -175,15 +178,18 @@ export function DragProvider({
   const startDrag = useCallback(
     (input: StartDragInput): boolean => {
       if (blocked || activeRef.current) return false;
-      const carriedIds = onDragStart(input.cards[0].id);
+      const grabIndex = input.grabIndex ?? 0;
+      const grabbedId = input.cards[grabIndex].id;
+      const carriedIds = onDragStart(grabbedId);
       if (!carriedIds) return false;
       translationX.set(0);
       translationY.set(0);
       setLandedIds([]);
       update({
-        cardId: input.cards[0].id,
+        cardId: grabbedId,
         carriedIds,
         cards: input.cards,
+        grabIndex,
         origin: null,
         cardWidth: input.cardWidth,
         cardHeight: input.cardHeight,

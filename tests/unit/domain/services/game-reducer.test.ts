@@ -66,7 +66,6 @@ const FLIP_SPEC: LevelSpec = {
     [wordCardId('pets', 'Dog'), categoryCardId('pets')],
   ],
   drawPile: [wordCardId('pets', 'Cat')],
-  faceUp: { [wordCardId('flowers', 'Tulip')]: true },
 };
 
 const WASTE_CATEGORY_SPEC: LevelSpec = {
@@ -210,7 +209,7 @@ describe('gameReducer', () => {
       expect(next.movesRemaining).toBe(9);
     });
 
-    it('moves a single card from the top of a stack', () => {
+    it('moves the whole same-category run when its top card is picked', () => {
       const { state } = createFixture(STACK_SPEC);
       const { state: next } = apply(state, {
         type: 'MOVE_TABLEAU_STACK',
@@ -219,8 +218,8 @@ describe('gameReducer', () => {
         toColumnIndex: 2,
       });
 
-      expect(next.tableau[0]).toEqual([tulip]);
-      expect(next.tableau[2]).toEqual([catFlowers, rose]);
+      expect(next.tableau[0]).toEqual([]);
+      expect(next.tableau[2]).toEqual([catFlowers, tulip, rose]);
     });
 
     it('flips an exposed card when a column is emptied of its top card', () => {
@@ -386,6 +385,130 @@ describe('gameReducer', () => {
 
       expect(next.movesRemaining).toBe(0);
       expect(next.status).toBe(GAME_STATUS.OUT_OF_MOVES);
+    });
+  });
+
+  describe('word stack assignment', () => {
+    /** Column 0 holds a flowers word stack (Tulip, then Rose on top) over a face-down pets card. */
+    const WORD_STACK_SPEC: LevelSpec = {
+      id: 'level-reducer-word-stack',
+      moves: 10,
+      foundationSlots: 1,
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+        { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+      ],
+      tableau: [
+        [wordCardId('pets', 'Cat'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+        [categoryCardId('pets'), categoryCardId('flowers')],
+      ],
+      drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Dog')],
+      faceUp: {
+        [categoryCardId('flowers')]: true,
+        [wordCardId('flowers', 'Tulip')]: true,
+        [wordCardId('flowers', 'Rose')]: true,
+      },
+    };
+
+    it('assigns a same-category word stack as one move, bottom to top, and flips the exposed card', () => {
+      const { state } = createFixture(WORD_STACK_SPEC);
+      const active = apply(state, {
+        type: 'ACTIVATE_CATEGORY',
+        cardId: catFlowers,
+        slotIndex: 0,
+      }).state;
+
+      const next = apply(active, { type: 'ASSIGN_WORD', cardId: tulip, slotIndex: 0 }).state;
+
+      expect(next.tableau[0]).toEqual([cat]);
+      expect(next.cards[cat].faceUp).toBe(true);
+      expect(next.foundation[0]).toEqual({
+        categoryCardId: catFlowers,
+        assignedWordIds: [tulip, rose],
+      });
+      expect(next.movesRemaining).toBe(active.movesRemaining - 1);
+      expect(next.completedCategoryIds).toEqual([]);
+    });
+
+    it('treats a word stack of another category as one incorrect guess that leaves the stack in place', () => {
+      const { state } = createFixture({
+        id: 'level-reducer-wrong-word-stack',
+        moves: 10,
+        foundationSlots: 1,
+        categories: [
+          { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+          { id: 'colors', name: 'Colors', words: ['Red', 'Blue'] },
+        ],
+        tableau: [
+          [categoryCardId('flowers')],
+          [categoryCardId('colors'), wordCardId('colors', 'Blue'), wordCardId('colors', 'Red')],
+        ],
+        drawPile: [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+        faceUp: {
+          [categoryCardId('flowers')]: true,
+          [wordCardId('colors', 'Blue')]: true,
+          [wordCardId('colors', 'Red')]: true,
+        },
+      });
+      const active = apply(state, {
+        type: 'ACTIVATE_CATEGORY',
+        cardId: catFlowers,
+        slotIndex: 0,
+      }).state;
+      const blue = cardId(wordCardId('colors', 'Blue'));
+
+      const result = apply(active, { type: 'ASSIGN_WORD', cardId: blue, slotIndex: 0 });
+
+      expect(result.outcome).toEqual({
+        kind: 'INCORRECT_ASSOCIATION',
+        cardId: blue,
+        wordCategoryId: categoryId('colors'),
+        slotCategoryId: categoryId('flowers'),
+      });
+      expect(result.state.tableau[1]).toEqual([catColors, blue, red]);
+      expect(result.state.foundation[0].assignedWordIds).toEqual([]);
+      expect(result.state.movesRemaining).toBe(active.movesRemaining - 1);
+    });
+  });
+
+  describe('word stack assignment from its top card', () => {
+    /** Column 0 holds a flowers word stack (Tulip, then Rose on top) over a face-down pets card. */
+    const TOP_STACK_SPEC: LevelSpec = {
+      id: 'level-reducer-top-word-stack',
+      moves: 10,
+      foundationSlots: 1,
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+        { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+      ],
+      tableau: [
+        [wordCardId('pets', 'Cat'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+        [categoryCardId('pets'), categoryCardId('flowers')],
+      ],
+      drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Dog')],
+      faceUp: {
+        [categoryCardId('flowers')]: true,
+        [wordCardId('flowers', 'Tulip')]: true,
+        [wordCardId('flowers', 'Rose')]: true,
+      },
+    };
+
+    it('assigns the whole run when its top card is picked', () => {
+      const { state } = createFixture(TOP_STACK_SPEC);
+      const active = apply(state, {
+        type: 'ACTIVATE_CATEGORY',
+        cardId: catFlowers,
+        slotIndex: 0,
+      }).state;
+
+      const next = apply(active, { type: 'ASSIGN_WORD', cardId: rose, slotIndex: 0 }).state;
+
+      expect(next.tableau[0]).toEqual([cat]);
+      expect(next.foundation[0]).toEqual({
+        categoryCardId: catFlowers,
+        assignedWordIds: [tulip, rose],
+      });
+      expect(next.movesRemaining).toBe(active.movesRemaining - 1);
     });
   });
 

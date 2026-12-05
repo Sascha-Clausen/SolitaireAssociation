@@ -62,6 +62,42 @@ const CATEGORY_STACK_SPEC: LevelSpec = {
   faceUp: { [FLOWERS]: true },
 };
 
+/**
+ * Column 0 holds a word stack: Tulip and Rose on top of a face-down Cat. Flowers sits on top of
+ * column 1, so it can be activated first. Three Flowers words keep the category incomplete.
+ */
+const WORD_STACK_SPEC: LevelSpec = {
+  id: 'level-word-stack',
+  name: 'Word Stack Level',
+  moves: 20,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+  ],
+  tableau: [[CAT, TULIP, ROSE], [FLOWERS], [DOG, categoryCardId('pets')]],
+  drawPile: [wordCardId('flowers', 'Daisy')],
+  faceUp: { [FLOWERS]: true, [TULIP]: true, [ROSE]: true },
+};
+
+/**
+ * Column 0 is a flowers category stack: the Flowers card with Tulip and Rose on top. Column 1
+ * holds a face-down pets card. Two foundation slots start empty.
+ */
+const CATEGORY_RUN_SPEC: LevelSpec = {
+  id: 'level-category-run',
+  name: 'Category Run Level',
+  moves: 20,
+  foundationSlots: 2,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+  ],
+  tableau: [[FLOWERS, TULIP, ROSE], [CAT, categoryCardId('pets')], [DOG]],
+  drawPile: [wordCardId('flowers', 'Daisy')],
+  faceUp: { [FLOWERS]: true, [TULIP]: true, [ROSE]: true, [categoryCardId('pets')]: true },
+};
+
 type GameResult = { readonly current: UseGameResult };
 
 async function renderFoundationGame() {
@@ -233,6 +269,43 @@ describe('GameScreen foundation taps', () => {
 
     const slot = screen.getByTestId('foundation-slot-0');
     expect(await within(slot).findByText('1 / 2')).toBeTruthy();
+    expect(within(slot).getByText('Flowers')).toBeTruthy();
+    const column0 = screen.getByTestId('tableau-column-0');
+    expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
+    expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
+    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
+  });
+
+  it('taps move a word stack onto an active category slot as one move', async () => {
+    const user = userEvent.setup();
+    const level = await renderGameScreen(WORD_STACK_SPEC);
+
+    await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    expect(await screen.findByText('0 / 3')).toBeTruthy();
+
+    await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+
+    const slot = screen.getByTestId('foundation-slot-0');
+    expect(await within(slot).findByText('2 / 3')).toBeTruthy();
+    const column0 = screen.getByTestId('tableau-column-0');
+    expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
+    expect(within(column0).queryByTestId(`tableau-card-${ROSE}`)).toBeNull();
+    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 2))).toBeTruthy();
+    expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
+  });
+
+  it('a tap on a word in a category stack moves the whole category stack to an empty slot', async () => {
+    const user = userEvent.setup();
+    const level = await renderGameScreen(CATEGORY_RUN_SPEC);
+
+    await user.press(screen.getByTestId(`tableau-card-${ROSE}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+
+    const slot = screen.getByTestId('foundation-slot-0');
+    expect(await within(slot).findByText('2 / 3')).toBeTruthy();
     expect(within(slot).getByText('Flowers')).toBeTruthy();
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();

@@ -49,15 +49,20 @@ describe('movable tableau stacks', () => {
   it('treats a top card as a one-card stack', () => {
     const { state } = createFixture(SPEC);
 
-    expect(getMovableTableauStack(state, 0, categoryFlowers)).toEqual({
-      ok: true,
-      cardIndex: 2,
-      stack: [categoryFlowers],
-    });
     expect(getMovableTableauStack(state, 1, red)).toEqual({
       ok: true,
       cardIndex: 1,
       stack: [red],
+    });
+  });
+
+  it('a category card on top of a face-up word of its category carries that word too', () => {
+    const { state } = createFixture(SPEC);
+
+    expect(getMovableTableauStack(state, 0, categoryFlowers)).toEqual({
+      ok: true,
+      cardIndex: 1,
+      stack: [tulip, categoryFlowers],
     });
   });
 

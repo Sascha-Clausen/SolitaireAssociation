@@ -67,6 +67,10 @@ export function TableauColumnView({
       style={{ width: cardWidth }}
     >
       {column.cards.map((card, index) => {
+        // The whole stack this card drags, bottom to top: it starts at the run's lowest card.
+        const run = column.cards.filter((candidate) =>
+          card.dragStackCardIds.includes(candidate.id),
+        );
         const content = (
           <CardEnter animate={!isLanded(card.id)}>
             <CardView
@@ -92,7 +96,8 @@ export function TableauColumnView({
             {card.draggable ? (
               <DraggableCard
                 card={card}
-                stackCards={column.cards.slice(index)}
+                stackCards={run}
+                grabIndex={run.indexOf(card)}
                 cardWidth={cardWidth}
                 cardHeight={cardHeight}
               >

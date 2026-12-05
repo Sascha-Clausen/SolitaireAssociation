@@ -23,8 +23,8 @@ From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see
 |---|---|
 | **Active location** | A tableau column, the draw pile, the waste pile, or a foundation slot. |
 | **Removed** | A card that has left the board because its category was completed. Removed cards are no longer in any active location. |
-| **Stack** | A selected face-up tableau card plus every card above it in the same column. |
-| **Stack start** | The card the player taps to begin selecting a stack. |
+| **Stack** | The cards a tableau move carries: the stack start and every card above it in the same column (section 5.2). |
+| **Stack start** | The lowest card of a stack. Any card of a same-category run selects the whole run. |
 | **Single-card operation** | Activating a category card or assigning a word card to a foundation slot. |
 | **Category stack** | A face-up tableau category card with only face-up word cards of its own category above it (section 8.1). |
 | **Face-up** | The card's face is visible and the card can participate in moves. |
@@ -132,13 +132,16 @@ Word cards and category cards follow the same face-down rules. A face-down categ
 
 ### 5.2 Tableau stack access
 
-For a tableau move, **any face-up card** can be the start of a stack:
+For a tableau move, **any face-up card** selects a stack:
 
 - The selected card must be face-up.
 - Every card above it in the same column must be face-up.
 - Every card in the selected stack must belong to the same category.
-- Cards below the selected card stay in the column.
-- A top card is a one-card stack.
+- The stack starts at the lowest card of the same-category run the selected card belongs to. Going down from the selected card, the run takes face-up cards of the same category, word or category cards alike. A category card inside the run does not end it, so words below it belong to the same run.
+- Cards below the stack stay in the column.
+- A top card with no same-category card below it is a one-card stack.
+
+So any card of a same-category run selects the whole run, from its lowest card to the top of the column.
 
 If the selected stack contains a face-down card or cards from different categories, the move is invalid. The player must first move the cards above the problem card.
 
@@ -147,9 +150,10 @@ If the selected stack contains a face-down card or cards from different categori
 For activating a category or assigning a word, the card must be:
 
 - The **top card** of its tableau column, or
-- The **top card** of the waste pile.
+- The **top card** of the waste pile, or
+- A card whose stack (section 5.2) can be selected. The whole stack moves with it (sections 8.1 and 8.2).
 
-A card that is covered by another card in a tableau column cannot be activated or assigned. It must be uncovered first. The one exception is a category card at the bottom of a category stack (section 8.1).
+A card that is covered by another card in a tableau column cannot be activated or assigned unless it is part of a stack that can be selected (section 5.2).
 
 ### 5.4 Foundation access
 
@@ -165,7 +169,7 @@ The flip happens after the card has been removed and before the game status is r
 
 Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, celebration, and autosave are identical.
 
-- **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries the cards above it. Face-down, foundation, and draw-pile cards cannot be lifted.
+- **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
 - **No target:** releasing over no target, or over the source column, snaps the card back and costs 0.
@@ -306,7 +310,7 @@ Initial draw pile, bottom to top: `[A, B, C]`.
 Activating a category card is valid only when:
 
 - The selected card is a category card.
-- The card is the top card of its tableau column, the top card of the waste pile, or the bottom card of a category stack.
+- The card is the top card of its tableau column, the top card of the waste pile, or part of a category stack (a stack, section 5.2, that holds the category card, at any position).
 - The target foundation slot is empty.
 - The game status is `PLAYING`.
 - At least one move remains.
@@ -317,7 +321,7 @@ Execution:
 2. If the card came from a tableau column, apply section 5.5.
 3. Place its card ID in the target slot's `categoryCardId`.
 4. Ensure the card is face-up.
-5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top.
+5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top, whether they sat below or above the category card.
 6. Deduct one move, also for a category stack.
 7. Check for category completion (section 8.3).
 
@@ -328,25 +332,29 @@ A category card cannot be placed in an occupied slot. A word card cannot be acti
 Assigning a word card is valid only when:
 
 - The selected card is a word card.
-- The card is the top card of its tableau column or the top card of the waste pile.
+- The card is the top card of its tableau column, the top card of the waste pile, or a card whose word stack (below) can be selected.
 - The target foundation slot contains an active category card.
 - The game status is `PLAYING`.
 - At least one move remains.
 
+A word stack is a stack (section 5.2) whose stack start is a word card: the same-category run of face-up cards from its lowest card up to the top of the column. Its words move together, and any card of the run selects the whole run.
+
+A stack that contains a category card is not a word stack. Selecting any word of a category stack moves that category stack instead (section 8.1). It can only move into an empty slot, to activate the category. Into an occupied slot it is rejected and costs zero moves.
+
 If the word's category matches the slot's category:
 
-1. Remove the word card from its source location.
+1. Remove the word card from its source location. For a word stack, remove the whole stack.
 2. If the card came from a tableau column, apply section 5.5.
-3. Append its card ID to the slot's assigned words.
+3. Append its card ID to the slot's assigned words. For a word stack, append all of its words, bottom to top.
 4. Ensure the card is face-up.
-5. Deduct one move.
+5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
 If the word's category does **not** match the slot's category:
 
 - This is an **incorrect association**, not an invalid action.
 - Deduct one move.
-- Leave the word card exactly where it was.
+- Leave the word card exactly where it was. For a word stack, the whole stack stays.
 - Return a structured result so the UI can show feedback such as "Tulip does not belong to Pets."
 - Check the out-of-moves status.
 

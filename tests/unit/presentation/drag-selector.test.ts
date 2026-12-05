@@ -45,7 +45,7 @@ describe('selectGameViewModel drag fields', () => {
     expect(columns[1].cards[0].dragStackCardIds).toEqual([tulip]);
   });
 
-  it('marks the start of a valid stack draggable with every card above it', () => {
+  it('gives every card of a same-category run the whole run to drag', () => {
     const { level, state } = createDragFixture(true);
 
     const columns = selectGameViewModel(state, level).tableauColumns;
@@ -53,7 +53,7 @@ describe('selectGameViewModel drag fields', () => {
     expect(columns[0].cards[0].draggable).toBe(true);
     expect(columns[0].cards[0].dragStackCardIds).toEqual([rose, flowersCategory]);
     expect(columns[0].cards[1].draggable).toBe(true);
-    expect(columns[0].cards[1].dragStackCardIds).toEqual([flowersCategory]);
+    expect(columns[0].cards[1].dragStackCardIds).toEqual([rose, flowersCategory]);
   });
 
   it('does not mark a face-down card draggable', () => {

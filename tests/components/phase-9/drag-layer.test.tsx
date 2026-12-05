@@ -106,6 +106,17 @@ describe('DragLayer', () => {
     });
   });
 
+  it('lifts the ghost so a grabbed card in the middle of a run stays under the finger', async () => {
+    await setup();
+    await act(async () => {
+      drag.startDrag({ cards, grabIndex: 1, sourceRef, cardWidth: W, cardHeight: H });
+    });
+    expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
+      left: SOURCE.x - LAYER.x,
+      top: SOURCE.y - stackCardOffset(H, cards[0].faceUp) - LAYER.y,
+    });
+  });
+
   it('snaps back with Reduce Motion: resets translation and ends the return at once', async () => {
     mockReduced = true;
     await setup();

@@ -29,6 +29,44 @@ function createStackLevel(): LevelDefinition {
   };
 }
 
+/**
+ * Column 0 is a two-word face-up stack ([Tulip, Rose], Rose on top); column 1 is a lone Flowers
+ * category card, a legal landing spot for that whole stack.
+ */
+function createWordStackLevel(): LevelDefinition {
+  const base = createValidLevel();
+  const { categoryFlowers, tulip, rose, categoryPets, cat, dog } = TEST_CARD_IDS;
+  return {
+    ...base,
+    id: 'level-word-stack-drag',
+    cards: base.cards.map((card) =>
+      card.id === categoryFlowers || card.id === rose ? { ...card, faceUp: true } : card,
+    ),
+    tableau: [[tulip, rose], [categoryFlowers], [categoryPets, cat]],
+    drawPile: [dog],
+  };
+}
+
+/**
+ * Column 0 is a face-up flowers run with the category card in the middle
+ * ([Tulip, Flowers category, Rose], Rose on top); column 1 is empty.
+ */
+function createMixedRunLevel(): LevelDefinition {
+  const base = createValidLevel();
+  const { categoryFlowers, tulip, rose, categoryPets, cat, dog } = TEST_CARD_IDS;
+  return {
+    ...base,
+    id: 'level-mixed-run-drag',
+    cards: base.cards.map((card) =>
+      card.id === categoryFlowers || card.id === tulip || card.id === rose
+        ? { ...card, faceUp: true }
+        : card,
+    ),
+    tableau: [[tulip, categoryFlowers, rose], [], [categoryPets, cat]],
+    drawPile: [dog],
+  };
+}
+
 const SOURCE_RECT: Rect = { x: 0, y: 300, width: 50, height: 70 };
 const BOARD_RECT: Rect = { x: 0, y: 0, width: 1000, height: 1000 };
 
@@ -110,6 +148,26 @@ describe('GameScreen drag', () => {
     ).toBeNull();
   });
 
+  it('dragging the bottom word of a word stack carries the words above it in one move', async () => {
+    const stackLevel = createWordStackLevel();
+    await renderDragGame(stackLevel);
+
+    // Source centre is (25, 335); +100 x, +65 y lands in column 1 (x 100-190, y 300-500).
+    await dragCard(TEST_CARD_IDS.tulip, 100, 65);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
+    );
+    const column1 = screen.getByTestId('tableau-column-1');
+    expect(within(column1).getByTestId(`tableau-card-${TEST_CARD_IDS.tulip}`)).toBeTruthy();
+    expect(within(column1).getByTestId(`tableau-card-${TEST_CARD_IDS.rose}`)).toBeTruthy();
+    expect(
+      within(screen.getByTestId('tableau-column-0')).queryByTestId(
+        `tableau-card-${TEST_CARD_IDS.tulip}`,
+      ),
+    ).toBeNull();
+  });
+
   it('dragging a category card lifts its stack onto an empty foundation slot', async () => {
     const stackLevel = createStackLevel();
     await renderDragGame(stackLevel);
@@ -128,6 +186,39 @@ describe('GameScreen drag', () => {
       within(column0).queryByTestId(`tableau-card-${TEST_CARD_IDS.categoryFlowers}`),
     ).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${TEST_CARD_IDS.tulip}`)).toBeNull();
+    expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
+  });
+
+  it('dragging the middle category card of a run carries the word below it too', async () => {
+    const runLevel = createMixedRunLevel();
+    await renderDragGame(runLevel);
+
+    // Source centre is (25, 335); +100 x, +65 y lands in column 1 (x 100-190, y 300-500).
+    await dragCard(TEST_CARD_IDS.categoryFlowers, 100, 65);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(strings.game.movesRemaining(runLevel.moves - 1))).toBeTruthy(),
+    );
+    const column1 = screen.getByTestId('tableau-column-1');
+    for (const id of [TEST_CARD_IDS.tulip, TEST_CARD_IDS.categoryFlowers, TEST_CARD_IDS.rose]) {
+      expect(within(column1).getByTestId(`tableau-card-${id}`)).toBeTruthy();
+    }
+  });
+
+  it('dragging the lower word of a run with its category card activates the whole run', async () => {
+    const runLevel = createMixedRunLevel();
+    await renderDragGame(runLevel);
+
+    // Source centre is (25, 335); +20 x, -285 y lands in the centre of foundation slot 0.
+    await dragCard(TEST_CARD_IDS.tulip, 20, -285);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(strings.game.movesRemaining(runLevel.moves - 1))).toBeTruthy(),
+    );
+    const column0 = screen.getByTestId('tableau-column-0');
+    for (const id of [TEST_CARD_IDS.tulip, TEST_CARD_IDS.categoryFlowers, TEST_CARD_IDS.rose]) {
+      expect(within(column0).queryByTestId(`tableau-card-${id}`)).toBeNull();
+    }
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 });

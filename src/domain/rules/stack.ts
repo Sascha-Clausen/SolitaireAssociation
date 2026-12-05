@@ -30,10 +30,34 @@ function reject(code: StackRejectionCode, message: string): MovableStackResult {
 }
 
 /**
- * Builds the stack that starts at `cardId`: the selected card plus every card above it.
+ * Finds the lowest card of the stack that a selected card belongs to: the lowest face-up card of
+ * the same category below it, word or category card alike. So a click on any card of a run
+ * selects the whole run, and a category card inside the run does not end it.
+ */
+function findStackStart(state: GameState, column: readonly CardId[], cardIndex: number): number {
+  const selected = state.cards[column[cardIndex]];
+  if (!selected) {
+    return cardIndex;
+  }
+
+  let start = cardIndex;
+  for (let index = cardIndex - 1; index >= 0; index -= 1) {
+    const below = state.cards[column[index]];
+    if (!below || !below.faceUp || below.categoryId !== selected.categoryId) {
+      break;
+    }
+    start = index;
+  }
+
+  return start;
+}
+
+/**
+ * Builds the stack that a selected card belongs to: its stack start plus every card above it.
  *
  * The selected card and every card above it must be face-up, and every card in the stack must
- * belong to the same category. A top card is a one-card stack.
+ * belong to the same category. A top card with no same-category card below it is a one-card
+ * stack.
  */
 export function getMovableTableauStack(
   state: GameState,
@@ -72,7 +96,8 @@ export function getMovableTableauStack(
     }
   }
 
-  const stack = column.slice(cardIndex);
+  const start = findStackStart(state, column, cardIndex);
+  const stack = column.slice(start);
   for (const stackCardId of stack) {
     const stackCard = state.cards[stackCardId];
     if (!stackCard) {
@@ -86,30 +111,28 @@ export function getMovableTableauStack(
     }
   }
 
-  return { ok: true, cardIndex, stack };
+  return { ok: true, cardIndex: start, stack };
 }
 
-/** Where a category card can be activated from, plus the words that travel with it. */
-export type CategoryActivationSource = {
+/** Where a card can be moved to the foundation from, and the cards that move with it. */
+export type StackSource = {
   readonly source: AccessibleCardSource;
-  readonly stackWordIds: readonly CardId[];
+  /** The whole stack, bottom to top. A single card is a one-card list. */
+  readonly cards: readonly CardId[];
 };
 
 /**
- * Returns the activation source of a category card: a top tableau or waste card on its own, or
- * the bottom card of a category stack with the words above it, bottom to top
- * (docs/game-rules.md §8.1). Returns null for any other position.
+ * Returns the foundation source of a card: a top waste card, or the stack the card belongs to
+ * in a tableau column (docs/game-rules.md §5.2, §8.1, §8.2). Returns null for any other position.
  */
-export function getCategoryActivationSource(
-  state: GameState,
-  cardId: CardId,
-): CategoryActivationSource | null {
-  const source = getAccessibleCardSource(state, cardId);
-  if (source) {
-    return { source, stackWordIds: [] };
+export function getStackSource(state: GameState, cardId: CardId): StackSource | null {
+  const location = findActiveCardLocation(state, cardId);
+  if (location?.kind === 'wastePile') {
+    return getAccessibleCardSource(state, cardId)
+      ? { source: { kind: 'wastePile' }, cards: [cardId] }
+      : null;
   }
 
-  const location = findActiveCardLocation(state, cardId);
   if (location?.kind !== 'tableau') {
     return null;
   }
@@ -120,7 +143,7 @@ export function getCategoryActivationSource(
   }
 
   return {
-    source: { kind: 'tableau', columnIndex: location.columnIndex, cardIndex: location.cardIndex },
-    stackWordIds: stack.stack.slice(1),
+    source: { kind: 'tableau', columnIndex: location.columnIndex, cardIndex: stack.cardIndex },
+    cards: stack.stack,
   };
 }
