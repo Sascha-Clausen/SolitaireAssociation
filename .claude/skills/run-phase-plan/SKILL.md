@@ -33,13 +33,12 @@ You are the **coordinator**. Threads write the code; you start them, pass contex
 
 Strictly one after another. For each role in order (implement, review, commit):
 
-1. End the remote control of the previous thread (`stop_remote_control`) **before** you start the next one. Otherwise the new work is routed into the old thread.
-2. Start a new thread with `start_thread`, passing the role's model and effort, the title `<Role> <plan short name> WP<n>`, and the brief from [briefs.md](briefs.md), filled in. Pass the earlier threads of this package as context.
-3. Wait for the report. Check it before you go on:
+1. Start a new thread with `start_thread`, passing the role's model and effort, the title `<Role> <plan short name> WP<n>`, and the brief from [briefs.md](briefs.md), filled in. Pass the earlier threads of this package as context.
+2. Wait for the report. Check it before you go on:
    - The first line names the model and effort the thread ran on. If they differ from the role's, tell the user and carry on.
    - The work package ends **green**: the suites it touched pass and `npm run typecheck` is clean. If a red result is reported as "expected until the next package", the work package is not done. Start the review with that as its first finding.
    - Every decision the thread took without the user is listed. Copy each one into your running ledger with the thread and the WP.
-4. Post one line to the user: what the thread did, its commit hash if any, and what starts next.
+3. Post one line to the user: what the thread did, its commit hash if any, and what starts next.
 
 A thread that fails or stops without a report: start a fresh thread of the same role once with the reason. A second failure: stop and ask the user.
 
