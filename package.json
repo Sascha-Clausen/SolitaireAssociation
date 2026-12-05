@@ -63,6 +63,7 @@
     "test:components": "jest tests/components",
     "test:changed": "jest --onlyChanged",
     "test:failed": "jest --onlyFailures",
+    "measure:generation": "node scripts/measure-generation.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

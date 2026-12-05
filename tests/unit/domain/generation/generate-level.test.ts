@@ -6,9 +6,12 @@ import {
   tableauSize,
 } from '@/domain/generation/difficulty-config';
 import {
+  ATTEMPTS_PER_SEED,
   findOutOfBand,
   generateLevel,
   measureLevel,
+  type AttemptReport,
+  type GenerateLevelOptions,
   type LevelMeasurements,
 } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
@@ -243,6 +246,68 @@ describe('generateLevel', () => {
     expect(() => generateLevel(3, 'easy', TEST_WORD_BANK, { config })).toThrow(
       /needs 30 cards: \d+ for the tableau and \d+ for the draw pile give (?!30)\d+/,
     );
+  });
+
+  describe('onAttempt', () => {
+    function reportsFor(
+      seed: number,
+      difficulty: (typeof DIFFICULTIES)[number],
+      options: GenerateLevelOptions = {},
+    ) {
+      const reports: AttemptReport[] = [];
+      const result = generateLevel(seed, difficulty, TEST_WORD_BANK, {
+        ...options,
+        onAttempt: (report) => reports.push(report),
+      });
+
+      return { result, reports };
+    }
+
+    it('reports every attempt in order, the rejected ones with their missed knobs', () => {
+      let found: ReturnType<typeof reportsFor> | undefined;
+      for (const difficulty of DIFFICULTIES) {
+        for (let seed = 1; seed <= 500 && found === undefined; seed += 1) {
+          const run = reportsFor(seed, difficulty);
+          if (run.result.ok && run.reports.length > 1) {
+            found = run;
+          }
+        }
+      }
+
+      // Some accepted seed in 1..500 needs more than one attempt.
+      expect(found).toBeDefined();
+      const { result, reports } = found as ReturnType<typeof reportsFor>;
+      if (!result.ok) throw new Error(result.reason);
+
+      expect(reports.map((report) => report.attempt)).toEqual(reports.map((_, index) => index + 1));
+      expect(reports.slice(0, -1).every((report) => report.missed.length > 0)).toBe(true);
+      expect(reports[reports.length - 1].missed).toEqual([]);
+      expect(reports[reports.length - 1].measurements).toEqual(
+        measureLevel(result.level, result.solution),
+      );
+    });
+
+    it('never changes the result', () => {
+      for (const difficulty of DIFFICULTIES) {
+        for (const seed of [1, 7, 42, 2847193]) {
+          expect(reportsFor(seed, difficulty).result).toEqual(
+            generateLevel(seed, difficulty, TEST_WORD_BANK),
+          );
+        }
+      }
+    });
+
+    it('reports all attempts of a failed seed, the last naming the result’s knobs', () => {
+      const config = { ...DIFFICULTY_CONFIG.easy, mixingTolerance: -1 };
+      const { result, reports } = reportsFor(3, 'easy', { config });
+      if (result.ok || result.reason !== 'KNOBS_OUT_OF_BAND') {
+        throw new Error('Expected KNOBS_OUT_OF_BAND');
+      }
+
+      expect(reports).toHaveLength(ATTEMPTS_PER_SEED);
+      expect(reports.every((report) => report.missed.length > 0)).toBe(true);
+      expect(reports[reports.length - 1].missed).toEqual(result.knobs);
+    });
   });
 
   describe.each(DIFFICULTIES)('over %s seeds', (difficulty) => {

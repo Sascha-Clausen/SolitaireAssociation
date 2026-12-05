@@ -33,6 +33,17 @@ export type GenerateLevelOptions = {
   readonly avoid?: readonly string[];
   /** Replaces the difficulty's config, for tuning and tests. */
   readonly config?: DifficultyConfig;
+  /** Called once per construction attempt, for tuning; it never changes the result. */
+  readonly onAttempt?: (report: AttemptReport) => void;
+};
+
+/** One construction attempt, as `onAttempt` receives it. */
+export type AttemptReport = {
+  /** Counts from 1 within one seed. */
+  readonly attempt: number;
+  readonly measurements: LevelMeasurements;
+  /** The knobs this attempt missed; empty when it was accepted. */
+  readonly missed: readonly Knob[];
 };
 
 export type GenerationFailureReason =
@@ -108,8 +119,10 @@ export function generateLevel(
   });
 
   let result: GenerationResult = { ok: false, reason: 'KNOBS_OUT_OF_BAND', knobs: [] };
-  for (let attempt = 0; attempt < ATTEMPTS_PER_SEED && !result.ok; attempt += 1) {
-    result = attemptLevel(solved, selection.cards, config, random);
+  for (let attempt = 1; attempt <= ATTEMPTS_PER_SEED && !result.ok; attempt += 1) {
+    result = attemptLevel(solved, selection.cards, config, random, (measurements, missed) =>
+      options.onAttempt?.({ attempt, measurements, missed }),
+    );
   }
 
   return result;
@@ -137,6 +150,7 @@ function attemptLevel(
   cards: readonly Card[],
   config: DifficultyConfig,
   random: Random,
+  onMeasured: (measurements: LevelMeasurements, missed: readonly Knob[]) => void,
 ): GenerationResult {
   const { state, inverseActions } = construct(solved, config, random);
   const solution = [...inverseActions].reverse();
@@ -152,7 +166,9 @@ function attemptLevel(
     drawPile: state.drawPile,
   };
 
-  const outOfBand = findOutOfBand(measureLevel(level, solution), config);
+  const measurements = measureLevel(level, solution);
+  const outOfBand = findOutOfBand(measurements, config);
+  onMeasured(measurements, outOfBand);
   if (outOfBand.length > 0) {
     return { ok: false, reason: 'KNOBS_OUT_OF_BAND', knobs: outOfBand };
   }

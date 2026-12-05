@@ -42,7 +42,7 @@ npm run test:application    # application, gameplay, architecture suites
 npm run test:infrastructure # repositories, storage, levels
 npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
-npm run test:generation     # 500-seed generator sweep per difficulty
+npm run test:generation     # 500-seed sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
 npm run test:unit           # all unit suites
 npm run test:integration    # all integration suites
 npm run test:changed        # suites affected by git changes

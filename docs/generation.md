@@ -80,6 +80,7 @@ The lower bound is `Σ (1 + requiredCount) + draws + recycles` = `categories × 
 2. `replaySolution` runs the solution from `initializeGameState(level)`: every action must validate and the final status must be `LEVEL_COMPLETED` with `movesUsed <= moves`.
 3. A failed band check starts another construction attempt from the same random sequence, up to `ATTEMPTS_PER_SEED` (5) per seed.
 4. If a seed fails, the application tries the next seed, up to 50 (`SEEDS_PER_REQUEST`).
+5. The optional `onAttempt` callback in `GenerateLevelOptions` receives every construction attempt: its number from 1, its `measureLevel` result, and the knobs it missed (empty when accepted). It never changes the result. `npm run measure:generation` uses it to report rejected attempts.
 
 Steps 1 and 2 pass by construction; they guard against a generator bug.
 
@@ -115,4 +116,4 @@ Easy's mixing floor comes from the room left in each column, not from the `mixin
 - Never call `Math.random` in the domain and never weaken the replay check.
 - A new layout, difficulty or word rule is a phase plan, not a quiet config edit.
 - Bump `GENERATOR_VERSION` when the output for a seed changes; update the table in `docs/level-format.md` §11.2 in the same commit.
-- Keep the measured numbers in section 5 current after a sweep.
+- Keep the measured numbers in section 5 current after a sweep: take them from `npm run measure:generation`, which also reports rejected attempts and mixing before the band filters it.

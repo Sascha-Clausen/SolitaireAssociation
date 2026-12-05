@@ -16,7 +16,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 >
 > - For new behavior, run the `/tdd` skill. A change to expectations that existing tests already pin down cannot pass the TDD gate: write the changed test first, watch it fail, then change the code, and say in your report which changes went this way.
 > - End **green**. The suites for the layers you touched pass, and `npm run typecheck` and `npm run lint` are clean. If the plan's split leaves this package red without part of a later one, take the smallest part forward that makes it green, and report what you took.
-> - Measurements the plan asks for (sweeps, timings, mixing): give the numbers, the seed count, and how many attempts were rejected or retried.
+> - Measurements the plan asks for (sweeps, timings, mixing): take them from `npm run measure:generation -- --seeds <N>` and paste its report. Extend the script when it lacks a number; write no throwaway measuring test.
 
 ## Review
 
@@ -27,7 +27,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 > 1. **Scope**: the diff does everything the package's section asks for and nothing from later packages.
 > 2. **Leftovers**: every identifier, field or rule the package removes is gone from `src`, `tests` and `docs` (grep for it).
 > 3. **Green**: run the suites for the touched layers, then `npm run typecheck`, `npm run lint` and `npm run format:check`.
-> 4. **Numbers**: measure every number the implementer reports again, yourself. Look for retries or discarded results that make an average look better than it is.
+> 4. **Numbers**: run `npm run measure:generation` yourself, with more seeds than the implementer used, and compare. Rejected attempts, base seeds needing a later seed, and a gap between "mixing, first attempts" and "mixing, accepted" mean the band is hiding what the construction makes.
 > 5. **Untested promises**: each behavior the docs promise for this package has a test that fails without it.
 > 6. **Docs**: the docs match the code and follow the `AGENTS.md` docs rules. `npx jest tests/integration/architecture` passes.
 >
