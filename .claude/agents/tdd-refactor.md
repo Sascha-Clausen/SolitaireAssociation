@@ -2,7 +2,8 @@
 name: tdd-refactor
 description: TDD phase 3 (Refactor). Cleans up the code and tests changed in the current cycle without changing behavior, keeping every test green. Use only after the green gate has passed, or for a refactor-only work package.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
-model: inherit
+model: haiku
+effort: max
 permissionMode: acceptEdits
 maxTurns: 25
 color: blue

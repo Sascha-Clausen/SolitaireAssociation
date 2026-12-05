@@ -2,7 +2,8 @@
 name: tdd-green
 description: TDD phase 2 (Green). Given a RED REPORT, writes the minimum production code in src/ that makes the failing tests pass, without touching tests. Use only after the red gate has passed.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
-model: sonnet
+model: haiku
+effort: max
 permissionMode: acceptEdits
 maxTurns: 30
 color: green

@@ -2,7 +2,8 @@
 name: tdd-red
 description: TDD phase 1 (Red). Writes ONE failing Jest test for ONE behavior stated in the docs and proves it fails for the right reason. Use only when the main session starts a red-green-refactor cycle; it never writes implementation code.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
-model: inherit
+model: haiku
+effort: max
 permissionMode: acceptEdits
 maxTurns: 25
 color: red
