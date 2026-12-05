@@ -8,7 +8,7 @@ The MVP is complete and released. `docs/implementation-plan.md` holds the archit
 
 Phase 9 drag-and-drop (`docs/drag-drop-implementation-plan.md`) is complete. Phase 10 level generation (`docs/level-generation-plan.md`) is complete. Phase 10 replaces the level list with quick play: a difficulty picker generates a new level on the device, and the three shipped levels, level select and progress become **dormant** (kept, wired and tested, but not shown). The app now runs this quick-play flow.
 
-Phase 11 fixed tableau layout (`docs/fixed-layout-plan.md`) is planned (WP0 docs done). Every generated level will start with column `i` holding `i + 2` face-down cards under one face-up card, with 5 words per category and 5/7/9 categories.
+Phase 11 fixed tableau layout (`docs/fixed-layout-plan.md`) is implemented and its automated gate passes; the iPhone device check is still open. Every generated level starts with column `i` holding `i + 2` face-down cards under one face-up card, with 5 words per category and 5/7/9 categories.
 
 ## Project documents
 

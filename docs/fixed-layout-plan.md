@@ -1,6 +1,6 @@
 # Phase 11 — Fixed tableau layout implementation plan
 
-**Status:** Planned. WP0 (docs) done. Comes after Phase 10 (level generation, `docs/level-generation-plan.md`).
+**Status:** Implemented. WP0 to WP3 are done; in WP4 the automated gate passes and the iPhone device check is open. Comes after Phase 10 (level generation, `docs/level-generation-plan.md`).
 
 **Goal:** Every generated level deals its tableau in the same staircase shape. The left-most column holds **2 face-down cards and 1 face-up card**, and each column to the right holds one more face-down card. With 7 columns, the right-most column holds 8 face-down cards and 1 face-up card.
 
@@ -106,6 +106,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 - `tests/unit/domain/generation/word-bank.test.ts`: a bank needs at least 9 categories, and `neverTogether` must still allow 9 to be picked together.
 - Then `difficulty-config.ts` and `MIN_CATEGORIES = 9` in `word-bank.ts`.
 - Run `npm run test:domain` and `npm run test:infrastructure` (the shipped bank must still validate).
+- As built: `drawPile` became a single number here, so its two generator uses moved with it (`wasteTarget = config.drawPile`, and the `drawPile` knob checks the exact size). `maxFaceDownPerColumn` and `steering.faceDown` / `steering.extraMove` stay in the config until WP2, because the current tableau placement still reads them.
 
 ### WP2: Generator (TDD)
 
@@ -113,20 +114,26 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
   - `measureLevel` reports face-down and face-up counts per column.
   - `findOutOfBand` reports `layout` for a wrong face-down count, a column with two face-up cards, or an empty column; and `drawPile` for a size other than the exact one.
   - The 50-seed property test per difficulty asserts the exact staircase, the exact draw pile size, and `extraMoves === 0`, besides validation and replay.
-- Then change `construct` and `placeOnTableau`, and remove `pickExtraMove`, `topRunLength` and the removed steering fields.
+- Then change `construct` and `placeOnTableau`, and remove `pickExtraMove`, `topRunLength`, `maxFaceDownPerColumn` (config and knob) and the removed steering fields. The exact draw pile size and its knob are already done in WP1.
 - Run `npm run test:domain`.
+- As built: `maxFaceDownPerColumn`, `steering.faceDown` and `steering.extraMove` are gone, so `steering` holds only `draw`. `measureLevel` reports `faceDownPerColumn` and `faceUpPerColumn`, and the `layout` knob replaces `maxFaceDownPerColumn`. Placement chooses among columns with room, and each card that lands on a column turns its old top face-down. `pickExtraMove`, `topRunLength` and `canBury` are removed, so the witness solution equals the lower bound. The existing sweep (`npm run test:generation`) passes unchanged with the shipped config. `generateLevel` throws for a tuned config whose tableau size plus draw pile is not its card count, because placement would otherwise run out of room or leave a column short.
 
 ### WP3: Sweep and tuning
 
 - `npm run test:generation`: 500 seeds per difficulty, each accepted within 50 seeds and under 100 ms.
 - If seeds miss bands, tune `mixing`, `mixingTolerance`, `recycles` or `steering.draw` in the config, then update the tables in this plan and `docs/level-format.md` §11.2 together. Easy's ~30% mixing is the most likely to need it: the room left in each column narrows the choice of where a card can land.
 - Record the tuned values and the measured generation times here.
+- As built: no tuning was needed, so the config and the knob tables above are unchanged. `npm run test:generation` passes all 9 tests. Every base seed is accepted at offset 0 for each difficulty, so the 50-seed fallback never ran.
+- Over 10,000 seeds per difficulty (a one-off script, not kept in the repo), every seed is accepted. The first construction of a seed misses its mixing band in 0.2% of Easy seeds and never in Medium or Hard, so retries are rare.
+- Generation time per level (Jest on Node, 10,000 seeds, two runs): Easy mean 1.2 ms, max 4 ms; Medium mean 2.1 ms, max 8 ms; Hard mean 3.6 ms, max 10 ms. The limit is 100 ms. The device check still has to confirm the under-half-a-second target on Hard.
+- Realised values on the 500 sweep levels, against the target: category mixing Easy 36.5% (30%), Medium 55.3% (55%), Hard 78.2% (80%). Recycles: Easy 0; Medium 0 (254 levels) or 1 (246); Hard 1 (256) or 2 (244). The draw pile is exact. Slack: Easy +60%, Medium +35.5%, Hard +15.6%.
+- Easy's mixing sits about 6 points above its 30% target, inside its 15 to 45% band, and stays untuned. The room limit sets a floor that the `mixing` knob cannot steer below. Measured on the 500 Easy base seeds with the band switched off, the mean realised mixing is 33.9% for a target of 25%, 31.6% for 20%, and 24.2% for 0%. A 30% mean would need a target near 12%, and the band (target ±15) would then reject the seeds that land above 27%. Reaching 30% needs a generator change, such as a steering target apart from the band center or a different empty-column chance, not a config tweak. The order Easy < Medium < Hard holds (36.5 < 55.3 < 78.2), so it waits for playtesting.
 
 ### WP4: QA gate
 
-- [ ] Automated gate (see "Verification").
-- [ ] Device check (see "Verification"), recorded in the Phase 11 section of `docs/implementation-plan.md`.
-- [ ] Update the Phase 11 status in this plan, `docs/implementation-plan.md` and `AGENTS.md`.
+- [x] Automated gate (see "Verification"). `npm test` passes (92 suites, 1079 tests, including the 500-seed sweep per difficulty), and so do `npm run typecheck`, `npm run lint` and `npm run format:check`. Coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` run once at the end of the phase, not in this package.
+- [ ] Device check (see "Verification"), recorded in the Phase 11 section of `docs/implementation-plan.md`. **Open:** not yet run on an iPhone.
+- [x] Update the Phase 11 status in this plan, `docs/implementation-plan.md` and `AGENTS.md`.
 
 ## Verification
 
@@ -143,7 +150,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 | Risk | Mitigation |
 |---|---|
-| The room limit pushes mixing out of its band, so more seeds fail | The sweep (WP3) shows it; mixing and its tolerance are tunable in one config. |
+| The room limit pushes mixing out of its band, so more seeds fail | The sweep (WP3) shows it; mixing and its tolerance are tunable in one config. WP3: every level stays in band, but Easy lands at 36.5% and the knob cannot steer it lower. |
 | `NO_COMPATIBLE_CATEGORIES` for 9 categories | The bank has 32 categories and 17 `neverTogether` pairs; the validator now requires that 9 can be picked together; the sweep checks Hard. |
 | Generation slows down with 54 cards | The sweep's 100 ms limit per level; device check. |
 | Difficulties feel alike, because the face-down depth is fixed and there are no extra moves | Difficulty still comes from category count, mixing, recycles and slack. Tune after playtesting. |

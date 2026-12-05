@@ -6,7 +6,7 @@ import {
 } from '@/domain/generation/word-bank';
 import type { ValidationIssueCode } from '@/domain/models/validation';
 
-/** The smallest set of categories a bank may have: 5, each with 6 words unique across the bank. */
+/** The smallest set of categories a bank may have: 9, each with 6 words unique across the bank. */
 function buildCategories(): WordBankCategory[] {
   return [
     {
@@ -34,13 +34,6 @@ function buildCategories(): WordBankCategory[] {
       name: 'Instruments',
       words: ['Piano', 'Violin', 'Flute', 'Drum', 'Harp', 'Trumpet'],
     },
-  ];
-}
-
-/** Seven valid categories, leaving room for `neverTogether` pairs. */
-function buildSevenCategories(): WordBankCategory[] {
-  return [
-    ...buildCategories(),
     {
       id: 'furniture',
       name: 'Furniture',
@@ -50,6 +43,28 @@ function buildSevenCategories(): WordBankCategory[] {
       id: 'weather',
       name: 'Weather',
       words: ['Rain', 'Snow', 'Wind', 'Fog', 'Hail', 'Sleet'],
+    },
+    {
+      id: 'trees',
+      name: 'Trees',
+      words: ['Oak', 'Pine', 'Birch', 'Maple', 'Willow', 'Cedar'],
+    },
+    {
+      id: 'planets',
+      name: 'Planets',
+      words: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn'],
+    },
+  ];
+}
+
+/** Ten valid categories, leaving room for `neverTogether` pairs. */
+function buildTenCategories(): WordBankCategory[] {
+  return [
+    ...buildCategories(),
+    {
+      id: 'desserts',
+      name: 'Desserts',
+      words: ['Pie', 'Cake', 'Tart', 'Fudge', 'Mousse', 'Pudding'],
     },
   ];
 }
@@ -103,6 +118,14 @@ describe('validateWordBank', () => {
 
   it('rejects a bank with no categories', () => {
     const result = validateWordBank(buildWordBank({ categories: [] }));
+
+    expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_CATEGORIES', 'categories'));
+  });
+
+  it('rejects a bank with 8 categories, one fewer than the hardest difficulty needs', () => {
+    const categories = buildCategories().slice(0, 8);
+
+    const result = validateWordBank(buildWordBank({ categories }));
 
     expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_CATEGORIES', 'categories'));
   });
@@ -170,8 +193,8 @@ describe('validateWordBank', () => {
   ] as const)(
     'rejects a neverTogether entry naming %s, naming the entry',
     (_label, entry, code) => {
-      // Seven categories, so at least 5 can still be picked together despite the pairs.
-      const categories = buildSevenCategories();
+      // Ten categories, so at least 9 can still be picked together despite the pairs.
+      const categories = buildTenCategories();
       // The first entry is valid: only the second one is reported.
       const neverTogether = [['fruits', 'animals'] as const, entry];
 
@@ -182,10 +205,10 @@ describe('validateWordBank', () => {
   );
 
   it.each([
-    ['one pair among 5 categories', buildCategories(), [['fruits', 'animals']]],
+    ['one pair among 9 categories', buildCategories(), [['fruits', 'animals']]],
     [
-      'three separate pairs among 7 categories',
-      buildSevenCategories(),
+      'three separate pairs among 10 categories',
+      buildTenCategories(),
       [
         ['fruits', 'animals'],
         ['tools', 'vehicles'],
@@ -193,7 +216,7 @@ describe('validateWordBank', () => {
       ],
     ],
   ] as const)(
-    'rejects a bank where no 5 categories can be picked together: %s',
+    'rejects a bank where no 9 categories can be picked together: %s',
     (_label, categories, neverTogether) => {
       const result = validateWordBank(buildWordBank({ categories, neverTogether }));
 
@@ -203,11 +226,11 @@ describe('validateWordBank', () => {
     },
   );
 
-  // In both banks, picking categories first-come stops short of 5.
+  // In both banks, picking categories first-come stops short of 9.
   it.each([
     [
-      'the first category conflicts with all others',
-      buildSevenCategories().slice(0, 6),
+      'the first category conflicts with five others',
+      buildTenCategories(),
       [
         ['fruits', 'animals'],
         ['fruits', 'tools'],
@@ -218,7 +241,7 @@ describe('validateWordBank', () => {
     ],
     [
       'the second category conflicts with three later ones',
-      buildSevenCategories(),
+      buildTenCategories(),
       [
         ['animals', 'tools'],
         ['animals', 'vehicles'],
@@ -226,7 +249,7 @@ describe('validateWordBank', () => {
       ],
     ],
   ] as const)(
-    'accepts a bank where 5 categories can be picked together although %s',
+    'accepts a bank where 9 categories can be picked together although %s',
     (_label, categories, neverTogether) => {
       const wordBank = buildWordBank({ categories, neverTogether });
 
@@ -262,7 +285,7 @@ describe('validateWordBank', () => {
   });
 
   it.each([null, 'animals', 42, []])('rejects the category %p, not an object', (category) => {
-    const categories = buildSevenCategories().map((old, i) => (i === 1 ? category : old));
+    const categories = buildTenCategories().map((old, i) => (i === 1 ? category : old));
 
     const result = validateWordBank({ ...buildWordBank(), categories });
 
@@ -289,7 +312,7 @@ describe('validateWordBank', () => {
     const categories = buildCategoriesWithChange(
       1,
       () => ({ [field]: value }),
-      buildSevenCategories(),
+      buildTenCategories(),
     );
 
     const result = validateWordBank({ ...buildWordBank(), categories });
@@ -353,7 +376,7 @@ describe('validateWordBank', () => {
     const neverTogether = [['fruits', 'animals'], entry];
 
     const result = validateWordBank({
-      ...buildWordBank({ categories: buildSevenCategories() }),
+      ...buildWordBank({ categories: buildTenCategories() }),
       neverTogether,
     });
 

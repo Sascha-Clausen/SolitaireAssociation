@@ -1,5 +1,10 @@
 import fc from 'fast-check';
-import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_CONFIG,
+  tableauLayout,
+  tableauSize,
+} from '@/domain/generation/difficulty-config';
 import {
   findOutOfBand,
   generateLevel,
@@ -35,7 +40,8 @@ describe('measureLevel', () => {
 
     expect(measureLevel(level, engineSolution())).toEqual({
       columns: 4,
-      maxFaceDownPerColumn: 1,
+      faceDownPerColumn: [1, 1, 1, 1],
+      faceUpPerColumn: [1, 1, 1, 1],
       drawPile: 1,
       recycles: 0,
       draws: 1,
@@ -45,6 +51,19 @@ describe('measureLevel', () => {
       // 3 categories × (1 activation + 2 assignments) + 1 draw.
       lowerBound: 10,
       extraMoves: 1,
+    });
+  });
+
+  it('counts the face-down and face-up cards of each column', () => {
+    const { level } = createEngineFixture();
+    const [bottom] = level.tableau[0];
+    const cards = level.cards.map((card) =>
+      card.id === bottom ? { ...card, faceUp: true } : card,
+    );
+
+    expect(measureLevel({ ...level, cards }, engineSolution())).toMatchObject({
+      faceDownPerColumn: [0, 1, 1, 1],
+      faceUpPerColumn: [2, 1, 1, 1],
     });
   });
 
@@ -61,14 +80,15 @@ describe('measureLevel', () => {
 describe('findOutOfBand', () => {
   const inBand: LevelMeasurements = {
     columns: 5,
-    maxFaceDownPerColumn: 1,
+    faceDownPerColumn: [2, 3, 4, 5, 6],
+    faceUpPerColumn: [1, 1, 1, 1, 1],
     drawPile: 5,
     recycles: 0,
     draws: 5,
     mixing: 0.3,
-    solutionLength: 22,
+    solutionLength: 20,
     lowerBound: 20,
-    extraMoves: 2,
+    extraMoves: 0,
   };
 
   it('accepts measurements inside every band', () => {
@@ -86,7 +106,8 @@ describe('findOutOfBand', () => {
         {
           ...inBand,
           columns: 6,
-          maxFaceDownPerColumn: 2,
+          faceDownPerColumn: [2, 3, 4, 5, 6, 7],
+          faceUpPerColumn: [1, 1, 1, 1, 1, 1],
           drawPile: 7,
           recycles: 1,
           mixing: 0.46,
@@ -94,11 +115,32 @@ describe('findOutOfBand', () => {
         },
         DIFFICULTY_CONFIG.easy,
       ),
-    ).toEqual(['columns', 'maxFaceDownPerColumn', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
+    ).toEqual(['columns', 'layout', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
   });
 
-  it('rejects a draw pile below its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 3 }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+  it.each([3, 4, 6])('rejects a draw pile of %i, other than the exact size', (drawPile) => {
+    expect(findOutOfBand({ ...inBand, drawPile }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+  });
+
+  it('rejects a face-down count that is not the staircase', () => {
+    expect(
+      findOutOfBand({ ...inBand, faceDownPerColumn: [2, 3, 4, 5, 5] }, DIFFICULTY_CONFIG.easy),
+    ).toEqual(['layout']);
+  });
+
+  it('rejects a column with two face-up cards', () => {
+    expect(
+      findOutOfBand({ ...inBand, faceUpPerColumn: [1, 1, 2, 1, 1] }, DIFFICULTY_CONFIG.easy),
+    ).toEqual(['layout']);
+  });
+
+  it('rejects an empty column', () => {
+    expect(
+      findOutOfBand(
+        { ...inBand, faceDownPerColumn: [2, 3, 4, 5, 0], faceUpPerColumn: [1, 1, 1, 1, 0] },
+        DIFFICULTY_CONFIG.easy,
+      ),
+    ).toEqual(['layout']);
   });
 });
 
@@ -123,8 +165,20 @@ describe('generateLevel', () => {
 
       expect(level.foundationSlots).toBe(3);
       expect(level.categories).toHaveLength(config.categories);
-      expect(level.categories.every((category) => category.requiredCount === 4)).toBe(true);
-      expect(level.cards).toHaveLength(config.categories * 5);
+      expect(
+        level.categories.every((category) => category.requiredCount === config.wordsPerCategory),
+      ).toBe(true);
+      expect(level.cards).toHaveLength(config.categories * (config.wordsPerCategory + 1));
+    }
+  });
+
+  it('deals exactly the difficulty’s draw pile size to the draw pile', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of [7, 11]) {
+        const { level } = generated(seed, difficulty);
+
+        expect(level.drawPile).toHaveLength(DIFFICULTY_CONFIG[difficulty].drawPile);
+      }
     }
   });
 
@@ -170,15 +224,25 @@ describe('generateLevel', () => {
   });
 
   it('can take a tuned config in place of the difficulty’s', () => {
-    const config = { ...DIFFICULTY_CONFIG.easy, columns: 6, slack: 1 };
-    const { level, solution } = (() => {
-      const result = generateLevel(3, 'easy', TEST_WORD_BANK, { config });
-      if (!result.ok) throw new Error(result.reason);
-      return result;
-    })();
+    // A tuned config keeps draw pile = cards − tableau size, so only the name and slack change here.
+    const config = { ...DIFFICULTY_CONFIG.easy, name: 'Tuned', slack: 1 };
+    const result = generateLevel(3, 'easy', TEST_WORD_BANK, { config });
+    if (!result.ok) throw new Error(result.reason);
 
-    expect(level.tableau).toHaveLength(6);
-    expect(level.moves).toBe(solution.length * 2);
+    expect(result.level.name).toBe('Tuned');
+    expect(result.level.moves).toBe(result.solution.length * 2);
+  });
+
+  it.each([
+    ['more columns', { columns: 6 }],
+    ['a smaller draw pile', { drawPile: 4 }],
+    ['a larger draw pile', { drawPile: 6 }],
+  ])('refuses a tuned config whose tableau and draw pile miss its card count: %s', (_, change) => {
+    const config = { ...DIFFICULTY_CONFIG.easy, ...change };
+
+    expect(() => generateLevel(3, 'easy', TEST_WORD_BANK, { config })).toThrow(
+      /needs 30 cards: \d+ for the tableau and \d+ for the draw pile give (?!30)\d+/,
+    );
   });
 
   describe.each(DIFFICULTIES)('over %s seeds', (difficulty) => {
@@ -208,6 +272,49 @@ describe('generateLevel', () => {
 
           expect(findOutOfBand(measured, config)).toEqual([]);
           expect(measured.extraMoves).toBeLessThanOrEqual(config.maxExtraMoves);
+        }),
+        runs,
+      );
+    });
+
+    it('deals the fixed staircase: face-down cards under one face-up card on top of each column', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          const { level } = generated(seed, difficulty);
+          const layout = tableauLayout(config);
+          const faceUp = new Map(level.cards.map((card) => [card.id, card.faceUp]));
+          const faceDownIn = (column: (typeof level.tableau)[number]) =>
+            column.filter((cardId) => !faceUp.get(cardId)).length;
+
+          expect(level.tableau.map((column) => faceDownIn(column))).toEqual(layout);
+          expect(level.tableau.map((column) => column.length - faceDownIn(column))).toEqual(
+            layout.map(() => 1),
+          );
+          expect(level.tableau.every((column) => faceUp.get(column[column.length - 1]))).toBe(true);
+        }),
+        runs,
+      );
+    });
+
+    it('deals exactly the difficulty’s draw pile and tableau size', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          const { level } = generated(seed, difficulty);
+          const tableauCards = level.tableau.reduce((total, column) => total + column.length, 0);
+
+          expect(level.drawPile).toHaveLength(config.drawPile);
+          expect(tableauCards).toBe(tableauSize(config));
+        }),
+        runs,
+      );
+    });
+
+    it('uses no extra moves: the witness solution is exactly the lower bound', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          const { level, solution } = generated(seed, difficulty);
+
+          expect(measureLevel(level, solution).extraMoves).toBe(0);
         }),
         runs,
       );

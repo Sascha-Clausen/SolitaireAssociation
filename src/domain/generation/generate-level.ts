@@ -4,7 +4,13 @@ import type { GameState } from '../models/game-state';
 import type { LevelDefinition } from '../models/level-definition';
 import { validateLevelDefinition } from '../services/level-validator';
 import type { CardId } from '../value-objects/card-id';
-import { DIFFICULTY_CONFIG, type Difficulty, type DifficultyConfig } from './difficulty-config';
+import {
+  DIFFICULTY_CONFIG,
+  tableauLayout,
+  tableauSize,
+  type Difficulty,
+  type DifficultyConfig,
+} from './difficulty-config';
 import { generatedLevelId } from './generated-level-id';
 import { createRandom, type Random } from './random';
 import { replaySolution } from './replay-solution';
@@ -41,7 +47,10 @@ export type GenerationResult =
 /** What the knob table and the move budget measure on a level and its solution. */
 export type LevelMeasurements = {
   readonly columns: number;
-  readonly maxFaceDownPerColumn: number;
+  /** Face-down cards in each column, left to right. */
+  readonly faceDownPerColumn: readonly number[];
+  /** Face-up cards in each column, left to right. */
+  readonly faceUpPerColumn: readonly number[];
   readonly drawPile: number;
   readonly recycles: number;
   readonly draws: number;
@@ -53,8 +62,7 @@ export type LevelMeasurements = {
   readonly extraMoves: number;
 };
 
-export type Knob =
-  'columns' | 'maxFaceDownPerColumn' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves';
+export type Knob = 'columns' | 'layout' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves';
 
 /** Floating-point noise allowed when comparing shares and budgets. */
 const EPSILON = 1e-9;
@@ -75,6 +83,7 @@ export function generateLevel(
   options: GenerateLevelOptions = {},
 ): GenerationResult {
   const config = options.config ?? DIFFICULTY_CONFIG[difficulty];
+  assertCardsFillLayout(config);
   const levelSeed = seed >>> 0;
   const random = createRandom(levelSeed);
 
@@ -105,6 +114,22 @@ export function generateLevel(
   }
 
   return result;
+}
+
+/**
+ * The tableau and the draw pile must hold every card exactly, or the reverse construction runs
+ * out of room or leaves a column short. The shipped configs pass by their tests; this guards a
+ * tuned config.
+ */
+function assertCardsFillLayout(config: DifficultyConfig): void {
+  const cards = config.categories * (config.wordsPerCategory + 1);
+  const tableau = tableauSize(config);
+  if (tableau + config.drawPile !== cards) {
+    throw new Error(
+      `Config "${config.name}" needs ${cards} cards: ${tableau} for the tableau and ` +
+        `${config.drawPile} for the draw pile give ${tableau + config.drawPile}.`,
+    );
+  }
 }
 
 /** One reverse construction from the solved state, checked against the difficulty's bands. */
@@ -164,9 +189,11 @@ export function measureLevel(
 
   return {
     columns: level.tableau.length,
-    maxFaceDownPerColumn: Math.max(
-      0,
-      ...level.tableau.map((column) => column.filter((cardId) => !faceUp.get(cardId)).length),
+    faceDownPerColumn: level.tableau.map(
+      (column) => column.filter((cardId) => !faceUp.get(cardId)).length,
+    ),
+    faceUpPerColumn: level.tableau.map(
+      (column) => column.filter((cardId) => faceUp.get(cardId)).length,
     ),
     drawPile: level.drawPile.length,
     recycles,
@@ -178,15 +205,26 @@ export function measureLevel(
   };
 }
 
-/** The knobs outside the difficulty's bands, in knob-table order. */
+/**
+ * The knobs that miss the difficulty's exact value or band, in knob-table order. Columns, the
+ * layout and the draw pile are exact; the rest are bands or caps.
+ */
 export function findOutOfBand(measured: LevelMeasurements, config: DifficultyConfig): Knob[] {
   const within = (value: number, min: number, max: number) =>
     value >= min - EPSILON && value <= max + EPSILON;
+  const layout = tableauLayout(config);
+  const layoutMatches =
+    measured.faceDownPerColumn.length === layout.length &&
+    measured.faceUpPerColumn.length === layout.length &&
+    layout.every(
+      (faceDown, index) =>
+        measured.faceDownPerColumn[index] === faceDown && measured.faceUpPerColumn[index] === 1,
+    );
 
   const checks: readonly [Knob, boolean][] = [
     ['columns', measured.columns === config.columns],
-    ['maxFaceDownPerColumn', measured.maxFaceDownPerColumn <= config.maxFaceDownPerColumn],
-    ['drawPile', within(measured.drawPile, config.drawPile.min, config.drawPile.max)],
+    ['layout', layoutMatches],
+    ['drawPile', measured.drawPile === config.drawPile],
     ['recycles', within(measured.recycles, config.recycles.min, config.recycles.max)],
     [
       'mixing',
@@ -228,8 +266,9 @@ type Construction = {
 
 /**
  * Applies inverse steps from the solved state until every card is back in the tableau or the
- * draw pile. Every card leaving the foundation is one placement; exactly the planned number of
- * placements go to the waste, so they all end in the draw pile.
+ * draw pile. Every card leaving the foundation is one placement; exactly `config.drawPile`
+ * placements go to the waste, so they all end in the draw pile. The rest go to the tableau, and
+ * the columns have room for exactly that many, so every column ends full.
  */
 function construct(solved: GameState, config: DifficultyConfig, random: Random): Construction {
   let state = solved;
@@ -244,7 +283,7 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
     inverseActions.push(result.action);
   };
 
-  const wasteTarget = random.nextInt(config.drawPile.min, config.drawPile.max);
+  const wasteTarget = config.drawPile;
   const recycleTarget = random.nextInt(
     config.recycles.min,
     Math.min(config.recycles.max, config.recycles.min + 1),
@@ -259,8 +298,6 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
   let placementsLeft = solved.removedCardIds.length;
   let wasteLeft = wasteTarget;
   let wastePlaced = 0;
-  let extraMovesLeft = config.maxExtraMoves;
-  let lastPlacedOnWaste = false;
 
   for (;;) {
     if (recycleAfter.length > 0 && wastePlaced >= recycleAfter[0]) {
@@ -270,7 +307,6 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
         apply({ type: 'UNRECYCLE' });
         recycleAfter.shift();
       }
-      lastPlacedOnWaste = false;
       continue;
     }
 
@@ -279,23 +315,8 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
       break;
     }
 
-    if (extraMovesLeft > 0 && random.chance(config.steering.extraMove)) {
-      const move = pickExtraMove(state, config, random, lastPlacedOnWaste && wasteLeft > 0);
-      if (move !== null) {
-        apply(move);
-        extraMovesLeft -= 1;
-        lastPlacedOnWaste = move.type === 'UNMOVE_WASTE';
-        if (lastPlacedOnWaste) {
-          wasteLeft -= 1;
-          wastePlaced += 1;
-        }
-        continue;
-      }
-    }
-
     if (state.wastePile.length > 0 && random.chance(config.steering.draw)) {
       apply({ type: 'UNDRAW' });
-      lastPlacedOnWaste = false;
       continue;
     }
 
@@ -303,7 +324,7 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
     apply(
       toWaste
         ? { ...random.pick(sources), target: { kind: 'waste' } }
-        : placeOnTableau(state, sources, config, random, placementsLeft - wasteLeft),
+        : placeOnTableau(state, sources, config, random),
     );
 
     placementsLeft -= 1;
@@ -311,7 +332,6 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
       wasteLeft -= 1;
       wastePlaced += 1;
     }
-    lastPlacedOnWaste = toWaste;
   }
 
   while (state.wastePile.length > 0) {
@@ -367,31 +387,30 @@ function leavingCard(state: GameState, source: FoundationSource): CardId {
 }
 
 /**
- * Chooses which foundation card goes to which column. Empty columns are filled before the
- * tableau runs out of cards. Otherwise the card lands on a top of the same or another category,
- * whichever brings the mixing closer to its target.
+ * Chooses which foundation card goes to which column, among the columns that still have room.
+ * The first card on an empty column stays face-up. Any other card lands on a top, which turns
+ * face-down, so each full column is the staircase step: face-down cards under one face-up card.
+ * Mixing decides where a card goes: a top of the same or another category, whichever brings the
+ * mixing closer to its target.
  */
 function placeOnTableau(
   state: GameState,
   sources: readonly FoundationSource[],
   config: DifficultyConfig,
   random: Random,
-  tableauPlacementsLeft: number,
 ): InverseStep {
+  const layout = tableauLayout(config);
   const indexes = state.tableau.map((_, index) => index);
-  const empty = indexes.filter((index) => state.tableau[index].length === 0);
-  const occupied = indexes.filter((index) => state.tableau[index].length > 0);
+  const hasRoom = (index: number) => state.tableau[index].length < layout[index] + 1;
+  const withRoom = indexes.filter(hasRoom);
+  const empty = withRoom.filter((index) => state.tableau[index].length === 0);
+  const occupied = withRoom.filter((index) => state.tableau[index].length > 0);
   const onEmptyColumn = (): InverseStep => ({
     ...random.pick(sources),
     target: { kind: 'column', columnIndex: random.pick(empty), turnFaceDown: false },
   });
 
-  if (
-    empty.length > 0 &&
-    (occupied.length === 0 ||
-      tableauPlacementsLeft <= empty.length ||
-      random.chance(EMPTY_COLUMN_CHANCE))
-  ) {
+  if (empty.length > 0 && (occupied.length === 0 || random.chance(EMPTY_COLUMN_CHANCE))) {
     return onEmptyColumn();
   }
 
@@ -427,86 +446,7 @@ function placeOnTableau(
     target: {
       kind: 'column',
       columnIndex,
-      turnFaceDown: canBury(state, columnIndex, config) && random.chance(config.steering.faceDown),
+      turnFaceDown: canTurnTopFaceDown(state, columnIndex),
     },
   };
-}
-
-/** The column's top can turn face-down without passing the difficulty's face-down limit. */
-function canBury(state: GameState, columnIndex: number, config: DifficultyConfig): boolean {
-  return (
-    canTurnTopFaceDown(state, columnIndex) &&
-    state.tableau[columnIndex].length <= config.maxFaceDownPerColumn
-  );
-}
-
-/**
- * An extra move that has a purpose in the forward solution and keeps the mixing on course, or
- * null when there is none:
- * - a run moved onto a card it then reveals by flipping it, or
- * - a waste card moved away to uncover the waste card the next action uses.
- * Neither empties a column.
- */
-function pickExtraMove(
-  state: GameState,
-  config: DifficultyConfig,
-  random: Random,
-  wasteMoveHasPurpose: boolean,
-): InverseStep | null {
-  const candidates: InverseStep[] = [];
-
-  state.tableau.forEach((column, fromColumnIndex) => {
-    const run = topRunLength(state, column);
-    if (run < 2) {
-      return;
-    }
-
-    if (wasteMoveHasPurpose) {
-      candidates.push({ type: 'UNMOVE_WASTE', fromColumnIndex });
-    }
-
-    state.tableau.forEach((_, toColumnIndex) => {
-      if (toColumnIndex !== fromColumnIndex && canBury(state, toColumnIndex, config)) {
-        candidates.push({
-          type: 'UNMOVE_STACK',
-          fromColumnIndex,
-          count: random.nextInt(1, run - 1),
-          toColumnIndex,
-          turnFaceDown: true,
-        });
-      }
-    });
-  });
-
-  // A move changes which cards touch, so keep only those that leave the mixing on course.
-  const distance = (tableau: GameState['tableau'], cards: GameState['cards']) => {
-    const pairs = countPairs(tableau, (cardId) => cards[cardId].categoryId);
-    return Math.abs((pairs.total === 0 ? 0 : pairs.mixed / pairs.total) - config.mixing);
-  };
-  const before = distance(state.tableau, state.cards);
-  const onCourse = candidates.filter((candidate) => {
-    const result = applyInverseStep(state, candidate);
-    return result.ok && distance(result.state.tableau, result.state.cards) <= before + EPSILON;
-  });
-
-  return onCourse.length > 0 ? random.pick(onCourse) : null;
-}
-
-/** The number of face-up cards of the top card's category at the top of the column. */
-function topRunLength(state: GameState, column: readonly CardId[]): number {
-  if (column.length === 0) {
-    return 0;
-  }
-
-  const categoryId = state.cards[column[column.length - 1]].categoryId;
-  let length = 0;
-  for (let index = column.length - 1; index >= 0; index -= 1) {
-    const card = state.cards[column[index]];
-    if (!card.faceUp || card.categoryId !== categoryId) {
-      break;
-    }
-    length += 1;
-  }
-
-  return length;
 }
