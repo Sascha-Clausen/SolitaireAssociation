@@ -1,6 +1,6 @@
 # Thread briefs
 
-Fill in `<…>`. Every brief starts with the shared header and ends with the shared report.
+Fill in `<…>`. Every brief starts with the shared header and ends with the shared report, except the review brief, which uses the report in `.claude/agents/wp-reviewer.md`.
 
 ## Shared header
 
@@ -20,18 +20,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 ## Review
 
-> Review work package <n> against the plan and improve it. Fix what you find. A behavior fix goes test-first.
->
-> Check, and report on each:
->
-> 1. **Scope**: the diff does everything the package's section asks for and nothing from later packages.
-> 2. **Leftovers**: every identifier, field or rule the package removes is gone from `src`, `tests` and `docs` (grep for it).
-> 3. **Green**: run the suites for the touched layers, then `npm run typecheck`, `npm run lint` and `npm run format:check`.
-> 4. **Numbers**: run `npm run measure:generation` yourself, with more seeds than the implementer used, and compare. Rejected attempts, base seeds needing a later seed, and a gap between "mixing, first attempts" and "mixing, accepted" mean the band is hiding what the construction makes.
-> 5. **Untested promises**: each behavior the docs promise for this package has a test that fails without it.
-> 6. **Docs**: the docs match the code and follow the `AGENTS.md` docs rules. `npx jest tests/integration/architecture` passes.
->
-> Judge every decision the implementer reported: keep it, or change it and say why.
+> Review work package <n> against the plan and improve it. Read `.claude/agents/wp-reviewer.md` and follow its body yourself, below the frontmatter; do not spawn it as a subagent. Its checklist and report replace the shared report. The implementer's report: <paste it>.
 
 ## Commit
 
