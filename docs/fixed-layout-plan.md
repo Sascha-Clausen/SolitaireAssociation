@@ -131,7 +131,7 @@ Docs first, then tests, then code (AGENTS.md workflow). Each package is built wi
 
 ### WP4: QA gate
 
-- [x] Automated gate (see "Verification"). `npm test` passes (92 suites, 1079 tests, including the 500-seed sweep per difficulty), and so do `npm run typecheck`, `npm run lint` and `npm run format:check`. Coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios` run once at the end of the phase, not in this package.
+- [x] Automated gate (see "Verification"). `npm test` passes (92 suites, 1079 tests, including the 500-seed sweep per difficulty), and so do `npm run typecheck`, `npm run lint` and `npm run format:check`. On master after the squash merge (`43116d2`, with PR #5's 3 extra tests), `npm run test:coverage` passes 1082 tests with every threshold met (98.52% lines overall), `npx expo-doctor` passes 20/20 and `npx expo export --platform ios` bundles.
 - [ ] Device check (see "Verification"), recorded in the Phase 11 section of `docs/implementation-plan.md`. **Open:** not yet run on an iPhone.
 - [x] Update the Phase 11 status in this plan, `docs/implementation-plan.md` and `AGENTS.md`.
 

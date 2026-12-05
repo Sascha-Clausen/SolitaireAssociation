@@ -2,7 +2,7 @@
 
 **Status:** Canonical implementation reference
 **Version:** 1.1
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-05
 
 ---
 
@@ -10,7 +10,7 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped and generated levels use four words per category.
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; generated levels use five (Phase 11).
 
 From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
 
