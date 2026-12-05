@@ -49,6 +49,7 @@ export function CardView({
         label={card.label}
         width={width}
         height={height}
+        faceUp={card.faceUp}
         selected={card.selected}
         disabled={disabled}
         onPress={handlePress}

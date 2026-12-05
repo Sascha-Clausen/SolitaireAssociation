@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, shadows } from '../theme';
-import { CardBack } from './card-back';
+import { FaceDownCardView } from './card-back';
 
 export type WordCardViewProps = {
   readonly label: string;
@@ -36,17 +36,16 @@ export function WordCardView({
 
   if (!faceUp) {
     return (
-      <Pressable
+      <FaceDownCardView
+        width={width}
+        height={height}
+        disabled={disabled}
+        onPress={onPress}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
-        accessibilityRole={onPress ? 'button' : undefined}
-        disabled={disabled || !onPress}
-        onPress={onPress}
-        style={{ width, height }}
-      >
-        <CardBack width={width} height={height} />
-      </Pressable>
+        style={style}
+      />
     );
   }
 

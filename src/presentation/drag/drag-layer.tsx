@@ -86,7 +86,10 @@ export function DragLayer() {
             <View
               key={card.id}
               style={{
-                marginTop: index === 0 ? 0 : -stackCardOffset(activeDrag.cardHeight, card.faceUp),
+                marginTop:
+                  index === 0
+                    ? 0
+                    : -stackCardOffset(activeDrag.cardHeight, activeDrag.cards[index - 1].faceUp),
               }}
             >
               <CardView

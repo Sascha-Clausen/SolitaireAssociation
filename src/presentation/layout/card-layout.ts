@@ -35,8 +35,19 @@ export function calculateCardWidth(
   return Math.floor(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
 }
 
-export function stackCardOffset(cardHeight: number, faceUp: boolean): number {
-  return Math.round(cardHeight * (faceUp ? 0.34 : 0.2));
+/** A face-up card in a column leaves 66% of the card it covers showing. */
+const FACE_UP_OVERLAP = 0.34;
+/** A face-down card in a column shows a strip of 80% / 3 (about 27%) of its height. */
+const FACE_DOWN_STRIP = 0.8 / 3;
+
+/**
+ * How far a tableau card is pulled up over the card below it. The overlap depends on the covered
+ * card: a face-down card is tucked away to a short strip, a face-up card shows most of its face.
+ */
+export function stackCardOffset(cardHeight: number, coveredFaceUp: boolean): number {
+  return coveredFaceUp
+    ? Math.round(cardHeight * FACE_UP_OVERLAP)
+    : cardHeight - Math.round(cardHeight * FACE_DOWN_STRIP);
 }
 
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {

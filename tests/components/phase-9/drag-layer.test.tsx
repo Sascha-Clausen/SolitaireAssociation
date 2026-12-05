@@ -86,7 +86,10 @@ describe('DragLayer', () => {
 
   it('exposes the stack offset used by tableau columns', () => {
     expect(stackCardOffset(H, true)).toBe(Math.round(H * 0.34));
-    expect(stackCardOffset(H, false)).toBe(Math.round(H * 0.2));
+  });
+
+  it('tucks a card over a face-down card so only a third of the old face-down strip shows', () => {
+    expect(stackCardOffset(H, false)).toBe(H - Math.round((H * 0.8) / 3));
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {
