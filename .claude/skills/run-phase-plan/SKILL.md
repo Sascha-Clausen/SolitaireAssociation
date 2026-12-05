@@ -17,7 +17,7 @@ You are the **coordinator**. Threads write the code; you start them, pass contex
 | Role      | Model               | Effort   |
 | --------- | ------------------- | -------- |
 | Implement | `claude-haiku-5-5`  | `xhigh`  |
-| Review    | `claude-opus-5-5`   | `high`   |
+| Review    | `claude-opus-5-5`   | `medium`   |
 | Commit    | `claude-sonnet-5-5` | `medium` |
 
 - **Checkout mode** decides who commits. Settle it once, before the first thread:
