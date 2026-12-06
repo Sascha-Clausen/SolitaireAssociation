@@ -14,6 +14,8 @@ export type CategoryCardViewProps = {
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
+  /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
+  readonly labelHidden?: boolean;
 };
 
 /**
@@ -33,6 +35,7 @@ export function CategoryCardView({
   accessibilityLabel,
   accessibilityHint,
   style,
+  labelHidden = false,
 }: CategoryCardViewProps) {
   if (!faceUp) {
     return (
@@ -77,17 +80,21 @@ export function CategoryCardView({
       ]}
     >
       <View style={styles.content}>
-        <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
-          CATEGORY
-        </Text>
-        <Text
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          style={[styles.label, { fontSize }]}
-        >
-          {label}
-        </Text>
+        {labelHidden ? null : (
+          <>
+            <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
+              CATEGORY
+            </Text>
+            <Text
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[styles.label, { fontSize }]}
+            >
+              {label}
+            </Text>
+          </>
+        )}
       </View>
     </Pressable>
   );

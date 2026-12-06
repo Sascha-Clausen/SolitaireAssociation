@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
@@ -137,6 +137,26 @@ describe('GameView drag wiring', () => {
 
       expect(getByGestureTestId(`drag-card-${top}`)).toBeTruthy();
       expect(() => getByGestureTestId(`drag-card-${buried}`)).toThrow();
+    });
+
+    it('hides the rotated word of the card beneath while the waste top card is carried', async () => {
+      const state = withWaste(initializeGameState(level), 2);
+      const [buried, top] = state.wastePile;
+      await setup(state, true);
+      expect(
+        screen.getByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
+      ).toBeTruthy();
+
+      await dragCard(top, 200, 0, false);
+
+      expect(
+        screen.queryByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
+      ).toBeNull();
+      const buriedCard = state.cards[buried];
+      const buriedLabel = buriedCard.type === 'word' ? buriedCard.text : buriedCard.name;
+      expect(
+        within(screen.getByTestId(`waste-card-${buried}`)).getByText(buriedLabel),
+      ).toBeTruthy();
     });
   });
 

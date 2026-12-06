@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
-import type { WastePileViewModel } from '../selectors/game-view-model';
+import type { WasteCardViewModel, WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
-import { wasteFanOffset } from '../layout/card-layout';
-import { radii } from '../theme';
+import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
+import { colors, radii } from '../theme';
 import { strings } from '../strings';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
@@ -31,6 +31,7 @@ export function WastePile({
   testID,
 }: WastePileProps) {
   const { isCarried } = useDrag();
+  const stripWidth = wasteStripWidth(cardWidth);
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
       {wastePile.isEmpty ? (
@@ -48,7 +49,10 @@ export function WastePile({
         />
       ) : (
         <View testID="waste-row" style={styles.row}>
-          {wastePile.cards.map((card, index) => {
+          {wastePile.cards.map((card, index, cards) => {
+            const above = cards[index + 1];
+            // The card above uncovers this one while it is dragged, so the strip would repeat the word.
+            const showStrip = !card.isTop && card.faceUp && !(above && isCarried(above.id));
             const content = (
               <CardEnter animate={card.isTop}>
                 <CardView
@@ -59,6 +63,7 @@ export function WastePile({
                   onPress={card.isTop ? onCardPress : undefined}
                   testID={`waste-card-${card.id}`}
                   hidden={isCarried(card.id)}
+                  labelHidden={showStrip}
                 />
               </CardEnter>
             );
@@ -79,6 +84,16 @@ export function WastePile({
                 ) : (
                   content
                 )}
+                {showStrip ? (
+                  <WasteStrip
+                    cardId={card.id}
+                    label={card.label}
+                    kind={card.kind}
+                    cardWidth={cardWidth}
+                    cardHeight={cardHeight}
+                    stripWidth={stripWidth}
+                  />
+                ) : null}
               </View>
             );
           })}
@@ -88,7 +103,68 @@ export function WastePile({
   );
 }
 
+type WasteStripProps = {
+  readonly cardId: CardId;
+  readonly label: string;
+  readonly kind: WasteCardViewModel['kind'];
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly stripWidth: number;
+};
+
+/**
+ * The word of a covered waste card, written down its visible right-hand strip and turned 90
+ * degrees clockwise. The band is laid out horizontally, centred on the strip, then rotated about
+ * its centre. It is painted in the card's face colour so the covered horizontal word does not show
+ * through. VoiceOver ignores it: the card itself already carries the label.
+ */
+function WasteStrip({ cardId, label, kind, cardWidth, cardHeight, stripWidth }: WasteStripProps) {
+  const inset = Math.max(radii.sm, Math.round(cardWidth * 0.12));
+  const length = cardHeight - inset * 2;
+  const thickness = stripWidth - 2;
+  return (
+    <View
+      testID={`waste-strip-${cardId}`}
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.strip,
+        {
+          width: length,
+          height: thickness,
+          left: cardWidth - stripWidth / 2 - length / 2,
+          top: cardHeight / 2 - thickness / 2,
+          backgroundColor: kind === 'category' ? colors.categoryCard : colors.cardFace,
+          transform: [{ rotate: '90deg' }],
+        },
+      ]}
+    >
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        ellipsizeMode="tail"
+        style={[styles.stripLabel, { fontSize: wasteStripFontSize(stripWidth) }]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  strip: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stripLabel: {
+    color: colors.text,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   container: {
     flexShrink: 1,
   },

@@ -5,6 +5,8 @@ import {
   cardLayout,
   wasteFanOffset,
   wasteFanWidth,
+  wasteStripFontSize,
+  wasteStripWidth,
 } from '@/presentation/layout/card-layout';
 import { WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 import { spacing } from '@/presentation/theme';
@@ -53,9 +55,10 @@ describe('card layout screen matrix', () => {
 });
 
 describe('waste fan', () => {
-  it('pulls each newer card 62% over the one before it', () => {
-    expect(wasteFanOffset(50)).toBe(31);
-    expect(wasteFanWidth(50, 3)).toBe(88);
+  it('pulls each newer card over the one before it, leaving its strip showing', () => {
+    expect(wasteFanOffset(50)).toBe(28);
+    expect(wasteFanOffset(78)).toBe(48);
+    expect(wasteFanWidth(50, 3)).toBe(94);
     expect(wasteFanWidth(50, 1)).toBe(50);
     expect(wasteFanWidth(50, 0)).toBe(0);
   });
@@ -109,4 +112,50 @@ describe('foundation spacing', () => {
       }
     }
   });
+});
+
+describe('waste strip', () => {
+  it.each([
+    [45, 22],
+    [47, 22],
+    [48, 22],
+    [52, 22],
+    [53, 22],
+    [54, 22],
+    [56, 22],
+    [58, 22],
+    [62, 24],
+    [64, 24],
+    [65, 25],
+    [68, 26],
+    [70, 27],
+    [76, 29],
+    [78, 30],
+  ])('shows a %i-point card as a %i-point strip: 38%% of the width, at least 22', (card, strip) => {
+    expect(wasteStripWidth(card)).toBe(strip);
+  });
+
+  it.each([
+    [22, 11],
+    [24, 12],
+    [25, 13],
+    [26, 13],
+    [30, 14],
+    [40, 14],
+  ])('writes the rotated word in a %i-point strip at %i points', (strip, font) => {
+    expect(wasteStripFontSize(strip)).toBe(font);
+  });
+
+  it.each([375, 390, 393, 402, 430, 440])(
+    'fits a three-card fan and the draw pile into a %i-point phone',
+    (width) => {
+      for (const columns of [5, 6, 7]) {
+        const cardWidth = calculateCardWidth(width, columns);
+        const strip = wasteStripWidth(cardWidth);
+        expect(strip).toBeGreaterThanOrEqual(22);
+        const pileRow = cardWidth + 2 * strip + 12 + cardWidth;
+        expect(pileRow).toBeLessThanOrEqual(width - 2 * cardLayout.boardPadding);
+      }
+    },
+  );
 });
