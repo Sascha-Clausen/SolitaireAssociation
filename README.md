@@ -25,6 +25,7 @@ Scan the QR code with Expo Go. If the iPhone cannot reach the LAN, use `npx expo
 ```bash
 npm test               # Jest
 npm run test:generation # 500-seed generator sweep per difficulty
+npm run import:word-bank -- <levels.txt> [--write] # merge a levels file into the word bank (docs/generation.md §8)
 npm run test:coverage  # Jest with per-layer thresholds
 node scripts/coverage-by-layer.mjs # per-layer summary after a coverage run
 npm run typecheck      # tsc --noEmit

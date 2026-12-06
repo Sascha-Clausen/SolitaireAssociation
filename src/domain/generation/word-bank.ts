@@ -29,12 +29,16 @@ export type WordBankValidationResult =
  */
 const MIN_CATEGORIES = 21;
 
-const MIN_WORDS_PER_CATEGORY = 3;
+/**
+ * The fewest words a bank category may hold. The import leaves out a new category with fewer
+ * (`docs/generation.md` section 8).
+ */
+export const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** ASCII letters, one or two words joined by a single space or hyphen. */
-const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
+export const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
 
 /**
  * A word's slug, as used in its card ID `word-<categoryId>-<slug>`: the text in lower case with

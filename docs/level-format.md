@@ -384,7 +384,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 ## 12. Word bank (Phase 10)
 
-**Location:** `src/infrastructure/data/word-bank.json`, loaded by `JsonWordBankRepository` and validated on load.
+**Location:** `src/infrastructure/data/word-bank.json`, loaded by `JsonWordBankRepository` and validated on load. Extend it with `npm run import:word-bank` (`docs/generation.md` §8).
 
 ### 12.1 Schema
 

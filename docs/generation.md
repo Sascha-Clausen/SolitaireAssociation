@@ -115,6 +115,7 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 - `tests/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
 - `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
+- `tests/domain/generation/word-bank-import.test.ts`: the levels text parser and the merge of section 8.
 
 ## 7. Rules for changing the generator
 
@@ -122,3 +123,21 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 - A new layout, difficulty or word rule is a phase plan, not a quiet config edit.
 - Bump `GENERATOR_VERSION` when the output for a seed changes; update the table in `docs/level-format.md` §11.2 in the same commit.
 - Keep the measured numbers in section 5 current after a sweep: take them from `npm run measure:generation`, which also reports rejected attempts and mixing before the band filters it.
+
+## 8. Extending the word bank
+
+`npm run import:word-bank -- <file.txt>` merges a levels text file into `src/infrastructure/data/word-bank.json`. It is a dry run that prints a report; `--write` saves the bank, `--report <file>` also saves the report, and `--bank <file>` merges into another bank. It exits 1 for unreadable lines and 2 when the bank, before or after the merge, is invalid. The pure parser and merge live in `src/domain/generation/word-bank-import.ts`; `scripts/import-word-bank.run.ts` runs them in Jest, like `measure:generation`, and `scripts/import-word-bank.mjs` writes the bank, formatted with the repo's Prettier config.
+
+**Input.** Lines `Word Solitaire Associations Level <n>:` start a level and are otherwise ignored. A category line is `<Category name> : <word>, <word>, ...`, split on the first colon, then on commas. Each part is trimmed and its inner whitespace collapsed to one space. Blank lines, CRLF and a UTF-8 BOM are allowed. Any other line is an error with its line number, and nothing is merged.
+
+**Merge**, in file order, so the first claim to a word wins:
+
+1. A txt category matches a bank category when the names are equal ignoring case, or when its derived ID equals the bank ID; two file names with the same derived ID are one category too. The derived ID is the name in lower case, with every run of characters other than `a-z` and `0-9` turned into one hyphen, and no hyphen at either end (`Hot dog` → `hot-dog`). There is no singular, plural or synonym matching. A name that repeats in the file is one category.
+2. A word is added to its category unless it is not plain English (`docs/level-format.md` §12.3), is already in that category ignoring case, or is in another category, in the bank or earlier in the file. Words never move between categories; a word owned by another category is skipped.
+3. An existing category keeps its ID, name and words; new words are appended in file order.
+4. A new category gets its name as written and the derived ID, and is appended after the existing ones. One left with fewer than 3 words is not added, and its words do not count as claimed, so a later category can take them.
+5. `version` and `neverTogether` are kept as they are.
+
+**Report.** New and extended categories with the words added; skipped words with the reason and, for a duplicate, the category that owns it; categories left out for too few words; and, for skipped duplicates, each pair of categories involved once, as a suggested `neverTogether` pair. A category left out names no pair. Pairs are only suggested, never added.
+
+The merged bank must pass `validateWordBank`; otherwise nothing is written. Running the same file twice changes nothing. After a `--write`, run `npm run test:infrastructure` and `npm run test:generation`.
