@@ -87,7 +87,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Levels use 5 to 7 columns.
 - Tableau overlap: `stackCardOffset` shows 66% of a covered face-up card and a 27% strip of a face-down one.
 - Foundation slots share the board width (min 48) and scroll sideways; the tableau also scrolls sideways on narrow phones. The board scrolls vertically below the fixed pile row.
-- Pile row: above the foundation, right-aligned, with the draw pile in the right corner and the waste pile to its left. The waste fans leftward from the draw pile; its newest (top) card sits next to the draw pile. A full Hard waste (12 cards, 7 columns) fits on a 375-point phone without scrolling.
+- Pile row: above the foundation, right-aligned, with the draw pile in the right corner and the waste pile to its left. The waste fans out to the left: its oldest card sits next to the draw pile and each new draw lands further left, on top, so the newest (top) card is the leftmost. A full Hard waste (12 cards, 7 columns) fits on a 375-point phone without scrolling.
 - Screens use `SafeAreaView` with `edges={['top', 'bottom']}`. Tests fake a 390 × 844 frame with 47/34 insets.
 - No local Simulator: layout changes need a check on the physical iPhone in Expo Go.
 
