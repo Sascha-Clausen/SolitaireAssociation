@@ -37,7 +37,7 @@ GameScreen (SafeAreaView top+bottom)
    └─ GameBoard
       ├─ GameHeader            level name, categories, moves, menu, back
       ├─ FeedbackBanner        transient move feedback
-      ├─ pile-row (fixed, right-aligned): WastePile (newest 3 cards, top draggable), DrawPile
+      ├─ pile-row (fixed, right-aligned): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty)
       ├─ ScrollView board-scroll (vertical, boardClipRef)
       │  ├─ Foundation         horizontal ScrollView foundation-scroll
       │  │  └─ FoundationSlotView × slots (card-sized drop zone)
@@ -79,7 +79,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - Tokens in `theme.ts`: `colors` (felt, feltDark, feltLight, cardFace, categoryCard, cardBack, gold, text, danger, success, overlay...), `spacing` (xs 4 to xxl 32), `radii`, `typography`, `shadows.card` and `shadows.floating`.
 - Each component ends with its own `StyleSheet.create`. Translucent whites on felt (`rgba(255, 255, 255, 0.x)`) are used inline; prefer a token for anything new.
 - Look: green felt, cream word cards, yellow category cards with a "CATEGORY" kicker, blue patterned backs drawn with views (no image assets), gold ring on the selected card only. Covered waste cards show their word rotated in their visible strip; covered tableau cards do not, because a covered face-up card already shows most of its face. Legal destinations are never drawn.
-- No visible section headings or pile names: the board shows no "Foundation", "Tableau", "Draw pile" or "Waste pile" text. Empty piles are dashed outlines; an empty foundation slot shows only a plus, and the empty draw and waste piles are blank. VoiceOver keeps the pile and slot labels (`Empty foundation slot N`, `Draw, N cards left` also at 0, "Waste empty"), so tests find these elements by test ID or accessibility label, never by visible pile text.
+- No visible section headings or pile names: the board shows no "Foundation", "Tableau", "Draw pile" or "Waste pile" text. Empty piles are dashed outlines; an empty foundation slot shows only a plus, the empty waste pile is blank, and the empty draw pile shows a faint ↻ only while a tap would recycle. VoiceOver keeps the pile and slot labels (`Empty foundation slot N`, `Draw, N cards left`, "Recycle waste" on an empty draw pile that can recycle, `Draw, 0 cards left` disabled with no hint when both piles are empty, "Waste empty"), so tests find these elements by test ID or accessibility label, never by visible pile text.
 - The React Compiler is on (`app.json`), so new components need no manual `memo`.
 
 ## 7. iPhone layout

@@ -163,13 +163,35 @@ describe('foundation and pile accessibility', () => {
     expect(draw).toHaveProp('accessibilityHint', 'Draw one card.');
   });
 
-  it('hints the recycle button', async () => {
-    await renderDrawPile();
-
-    expect(screen.getByTestId('recycle-button')).toHaveProp(
-      'accessibilityHint',
-      'Recycle the waste pile.',
+  it('labels the empty draw pile as recycle when the waste can be recycled', async () => {
+    await render(
+      <DrawPile remainingCount={0} canDraw={false} canRecycle cardWidth={60} cardHeight={84} />,
     );
+
+    const pile = screen.getByTestId('draw-pile-button');
+    expect(pile).toHaveProp('accessibilityLabel', 'Recycle waste');
+    expect(pile).toHaveProp(
+      'accessibilityHint',
+      'Turn the waste pile over to draw through it again.',
+    );
+    expect(pile).toHaveProp('accessibilityState', { disabled: false });
+  });
+
+  it('marks the draw pile disabled with no hint when both piles are empty', async () => {
+    await render(
+      <DrawPile
+        remainingCount={0}
+        canDraw={false}
+        canRecycle={false}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+
+    const pile = screen.getByTestId('draw-pile-button');
+    expect(pile).toHaveProp('accessibilityLabel', 'Draw, 0 cards left');
+    expect(pile).not.toHaveProp('accessibilityHint');
+    expect(pile).toHaveProp('accessibilityState', { disabled: true });
   });
 });
 
@@ -193,12 +215,6 @@ describe('live regions and touch targets', () => {
 
     expect(screen.getByTestId('game-back-button')).toHaveStyle({ width: 44, height: 44 });
     expect(screen.getByTestId('game-menu-button')).toHaveStyle({ width: 44, height: 44 });
-  });
-
-  it('expands the recycle hit area', async () => {
-    await renderDrawPile();
-
-    expect(screen.getByTestId('recycle-button')).toHaveProp('hitSlop', 8);
   });
 
   it('gives level-select buttons a 44 pt touch target', async () => {

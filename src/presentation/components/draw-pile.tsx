@@ -15,8 +15,8 @@ export type DrawPileProps = {
 };
 
 /**
- * The draw pile and its recycle affordance. Tapping the stack draws; when the draw pile is empty
- * the action button switches to recycle.
+ * The draw pile, the only draw and recycle control. Tapping it draws; once it is empty, tapping it
+ * recycles the waste pile. With both piles empty it is disabled.
  */
 export function DrawPile({
   remainingCount,
@@ -29,21 +29,32 @@ export function DrawPile({
   testID,
 }: DrawPileProps) {
   const showBack = remainingCount > 0;
+  const recycles = !showBack && canRecycle;
+  const enabled = showBack ? canDraw : canRecycle;
+  const accessibilityLabel = recycles
+    ? strings.game.recycleWaste
+    : strings.game.drawLabel(remainingCount);
+  let accessibilityHint: string | undefined;
+  if (recycles) {
+    accessibilityHint = strings.game.recycleHint;
+  } else if (showBack) {
+    accessibilityHint = strings.game.drawHint;
+  }
 
   return (
     <View testID={testID ?? 'draw-pile'} style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.game.drawLabel(remainingCount)}
-        accessibilityHint={strings.game.drawHint}
-        accessibilityState={{ disabled: !canDraw }}
-        disabled={!canDraw}
-        onPress={onDraw}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: !enabled }}
+        disabled={!enabled}
+        onPress={showBack ? onDraw : onRecycle}
         testID="draw-pile-button"
         style={({ pressed }) => [
           styles.stack,
           { width: cardWidth, height: cardHeight },
-          pressed && canDraw ? styles.pressed : null,
+          pressed && enabled ? styles.pressed : null,
         ]}
       >
         {showBack ? (
@@ -61,26 +72,22 @@ export function DrawPile({
         ) : (
           <View
             style={[styles.empty, { width: cardWidth, height: cardHeight, borderRadius: radii.md }]}
-          />
+          >
+            {recycles ? (
+              <Text
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                testID="draw-pile-recycle-icon"
+                style={[styles.recycleIcon, { fontSize: Math.round(cardWidth * 0.45) }]}
+              >
+                ↻
+              </Text>
+            ) : null}
+          </View>
         )}
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{strings.game.cardsLeft(remainingCount)}</Text>
         </View>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={strings.game.recycleWaste}
-        accessibilityHint={strings.game.recycleHint}
-        hitSlop={spacing.sm}
-        accessibilityState={{ disabled: !canRecycle }}
-        disabled={!canRecycle}
-        onPress={onRecycle}
-        testID="recycle-button"
-        style={[styles.recycle, !canRecycle ? styles.recycleDisabled : null]}
-      >
-        <Text style={[styles.recycleText, !canRecycle ? styles.recycleTextDisabled : null]}>
-          {strings.game.recycle}
-        </Text>
       </Pressable>
     </View>
   );
@@ -89,7 +96,6 @@ export function DrawPile({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    gap: spacing.xs,
   },
   stack: {
     alignItems: 'center',
@@ -127,22 +133,9 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
   },
-  recycle: {
-    borderRadius: radii.pill,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  recycleDisabled: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  recycleText: {
-    color: colors.text,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  recycleTextDisabled: {
+  recycleIcon: {
     color: 'rgba(255, 255, 255, 0.4)',
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.8,

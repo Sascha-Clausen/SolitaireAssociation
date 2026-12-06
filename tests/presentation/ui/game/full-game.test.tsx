@@ -50,7 +50,7 @@ async function replayAction(user: User, state: GameState, action: GameAction): P
       await press(user, 'draw-pile-button');
       return;
     case 'RECYCLE_WASTE':
-      await press(user, 'recycle-button');
+      await press(user, 'draw-pile-button');
       return;
     case 'ACTIVATE_CATEGORY':
     case 'ASSIGN_WORD':
