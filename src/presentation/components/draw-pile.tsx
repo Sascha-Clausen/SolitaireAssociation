@@ -61,9 +61,7 @@ export function DrawPile({
         ) : (
           <View
             style={[styles.empty, { width: cardWidth, height: cardHeight, borderRadius: radii.md }]}
-          >
-            <Text style={styles.emptyText}>{strings.game.emptyDraw}</Text>
-          </View>
+          />
         )}
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{strings.game.cardsLeft(remainingCount)}</Text>
@@ -113,11 +111,6 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(255, 255, 255, 0.32)',
     backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyText: {
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: 10,
-    fontWeight: '600',
   },
   countBadge: {
     position: 'absolute',

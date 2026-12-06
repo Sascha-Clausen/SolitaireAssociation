@@ -79,7 +79,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - Tokens in `theme.ts`: `colors` (felt, feltDark, feltLight, cardFace, categoryCard, cardBack, gold, text, danger, success, overlay...), `spacing` (xs 4 to xxl 32), `radii`, `typography`, `shadows.card` and `shadows.floating`.
 - Each component ends with its own `StyleSheet.create`. Translucent whites on felt (`rgba(255, 255, 255, 0.x)`) are used inline; prefer a token for anything new.
 - Look: green felt, cream word cards, yellow category cards with a "CATEGORY" kicker, blue patterned backs drawn with views (no image assets), gold ring on the selected card only. Legal destinations are never drawn.
-- No visible section headings or pile names: the board shows no "Foundation", "Tableau", "Draw pile" or "Waste pile" text. Empty piles are dashed outlines; an empty foundation slot shows only a plus and the empty waste pile is blank. VoiceOver keeps the pile and slot labels (`Empty foundation slot N`, `Draw, N cards left`, "Waste empty"), so tests find these elements by test ID or accessibility label, never by visible pile text.
+- No visible section headings or pile names: the board shows no "Foundation", "Tableau", "Draw pile" or "Waste pile" text. Empty piles are dashed outlines; an empty foundation slot shows only a plus, and the empty draw and waste piles are blank. VoiceOver keeps the pile and slot labels (`Empty foundation slot N`, `Draw, N cards left` also at 0, "Waste empty"), so tests find these elements by test ID or accessibility label, never by visible pile text.
 - The React Compiler is on (`app.json`), so new components need no manual `memo`.
 
 ## 7. iPhone layout

@@ -46,7 +46,6 @@ export const strings = {
     recycle: 'Recycle',
     recycleWaste: 'Recycle waste',
     cardsLeft: (count: number) => `${count} left`,
-    emptyDraw: 'Empty',
     emptyWaste: 'Waste empty',
     categoryCard: 'Category',
     wordCard: 'Word',
