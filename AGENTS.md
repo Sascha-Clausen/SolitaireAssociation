@@ -37,15 +37,13 @@ npm only (`package-lock.json`, no `bun.lock`). Use `npx`, not `bunx`.
 
 ```bash
 npm test                    # full Jest suite — end-of-task gate only
-npm run test:fast           # unit + integration, no RN rendering
+npm run test:fast           # every suite except UI rendering (tests/presentation/ui)
 npm run test:domain         # domain, gameplay, architecture suites
 npm run test:application    # application, gameplay, architecture suites
 npm run test:infrastructure # repositories, storage, levels
 npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
-npm run test:unit           # all unit suites
-npm run test:integration    # all integration suites
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
