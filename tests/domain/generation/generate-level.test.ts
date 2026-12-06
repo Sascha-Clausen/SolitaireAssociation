@@ -111,7 +111,7 @@ describe('findOutOfBand', () => {
           columns: 5,
           faceDownPerColumn: [2, 3, 4, 5, 6],
           faceUpPerColumn: [1, 1, 1, 1, 1],
-          drawPile: 13,
+          drawPile: 1,
           recycles: 1,
           mixing: 0.46,
           extraMoves: 3,
@@ -121,8 +121,12 @@ describe('findOutOfBand', () => {
     ).toEqual(['columns', 'layout', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
   });
 
-  it.each([5, 11, 13])('rejects a draw pile of %i, other than the exact size', (drawPile) => {
-    expect(findOutOfBand({ ...inBand, drawPile }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+  it('rejects a draw pile below its band', () => {
+    expect(findOutOfBand({ ...inBand, drawPile: 1 }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+  });
+
+  it('accepts a draw pile at the bottom of its band', () => {
+    expect(findOutOfBand({ ...inBand, drawPile: 2 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
   });
 
   it('rejects a face-down count that is not the staircase', () => {
@@ -165,22 +169,33 @@ describe('generateLevel', () => {
     for (const difficulty of DIFFICULTIES) {
       const config = DIFFICULTY_CONFIG[difficulty];
       const { level } = generated(7, difficulty);
+      const required = level.categories.map((category) => category.requiredCount);
 
       expect(level.foundationSlots).toBe(3);
       expect(level.categories).toHaveLength(config.categories);
-      expect(
-        level.categories.every((category) => category.requiredCount === config.wordsPerCategory),
-      ).toBe(true);
-      expect(level.cards).toHaveLength(config.categories * (config.wordsPerCategory + 1));
+      expect(required.every((count) => count >= 3 && count <= 9)).toBe(true);
+      expect(level.cards).toHaveLength(required.reduce((total, count) => total + count + 1, 0));
     }
   });
 
-  it('deals exactly the difficulty’s draw pile size to the draw pile', () => {
+  it('gives categories different word counts', () => {
+    const counts = new Set(
+      [7, 11, 13].flatMap((seed) =>
+        generated(seed, 'hard').level.categories.map((category) => category.requiredCount),
+      ),
+    );
+
+    expect(counts.size).toBeGreaterThan(1);
+  });
+
+  it('deals the cards left over after the tableau to the draw pile', () => {
     for (const difficulty of DIFFICULTIES) {
       for (const seed of [7, 11]) {
         const { level } = generated(seed, difficulty);
 
-        expect(level.drawPile).toHaveLength(DIFFICULTY_CONFIG[difficulty].drawPile);
+        expect(level.drawPile).toHaveLength(
+          level.cards.length - tableauSize(DIFFICULTY_CONFIG[difficulty]),
+        );
       }
     }
   });
@@ -227,7 +242,6 @@ describe('generateLevel', () => {
   });
 
   it('can take a tuned config in place of the difficulty’s', () => {
-    // A tuned config keeps draw pile = cards − tableau size, so only the name and slack change here.
     const config = { ...DIFFICULTY_CONFIG.easy, name: 'Tuned', slack: 1 };
     const result = generateLevel(3, 'easy', TEST_WORD_BANK, { config });
     if (!result.ok) throw new Error(result.reason);
@@ -236,15 +250,11 @@ describe('generateLevel', () => {
     expect(result.level.moves).toBe(result.solution.length * 2);
   });
 
-  it.each([
-    ['more columns', { columns: 5 }],
-    ['a smaller draw pile', { drawPile: 11 }],
-    ['a larger draw pile', { drawPile: 13 }],
-  ])('refuses a tuned config whose tableau and draw pile miss its card count: %s', (_, change) => {
-    const config = { ...DIFFICULTY_CONFIG.easy, ...change };
+  it('refuses a tuned config whose fewest cards cannot fill the tableau', () => {
+    const config = { ...DIFFICULTY_CONFIG.easy, columns: 5 };
 
     expect(() => generateLevel(3, 'easy', TEST_WORD_BANK, { config })).toThrow(
-      /needs 30 cards: \d+ for the tableau and \d+ for the draw pile give (?!30)\d+/,
+      /fewest cards, 20, cannot fill a tableau of 25/,
     );
   });
 
@@ -361,13 +371,13 @@ describe('generateLevel', () => {
       );
     });
 
-    it('deals exactly the difficulty’s draw pile and tableau size', () => {
+    it('fills the tableau exactly and deals the rest to the draw pile', () => {
       fc.assert(
         fc.property(seeds, (seed) => {
           const { level } = generated(seed, difficulty);
           const tableauCards = level.tableau.reduce((total, column) => total + column.length, 0);
 
-          expect(level.drawPile).toHaveLength(config.drawPile);
+          expect(level.drawPile).toHaveLength(level.cards.length - tableauSize(config));
           expect(tableauCards).toBe(tableauSize(config));
         }),
         runs,

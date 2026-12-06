@@ -2,13 +2,15 @@ import type { Card } from '../entities/card';
 import type { Category } from '../entities/category';
 import { unsafeCardId } from '../value-objects/card-id';
 import { unsafeCategoryId } from '../value-objects/category-id';
+import type { Band } from './difficulty-config';
 import type { Random } from './random';
 import { isNeverTogether, wordSlug, type WordBank, type WordBankCategory } from './word-bank';
 
 export type SelectWordsOptions = {
   /** Categories to pick. */
   readonly count: number;
-  readonly wordsPerCategory: number;
+  /** Each category draws its word count from this band, capped at the words it has. */
+  readonly wordsPerCategory: Band;
   /** Category IDs to leave out, such as the previous level's. */
   readonly avoid: readonly string[];
 };
@@ -42,7 +44,11 @@ export function selectWords(
   const cards: Card[] = [];
   for (const source of picked) {
     const categoryId = unsafeCategoryId(source.id);
-    categories.push({ id: categoryId, name: source.name, requiredCount: options.wordsPerCategory });
+    const requiredCount = Math.min(
+      random.nextInt(options.wordsPerCategory.min, options.wordsPerCategory.max),
+      source.words.length,
+    );
+    categories.push({ id: categoryId, name: source.name, requiredCount });
     cards.push({
       id: unsafeCardId(`category-${source.id}`),
       type: 'category',
@@ -51,7 +57,7 @@ export function selectWords(
       faceUp: true,
     });
 
-    for (const text of random.shuffle(source.words).slice(0, options.wordsPerCategory)) {
+    for (const text of random.shuffle(source.words).slice(0, requiredCount)) {
       cards.push({
         id: unsafeCardId(`word-${source.id}-${wordSlug(text)}`),
         type: 'word',

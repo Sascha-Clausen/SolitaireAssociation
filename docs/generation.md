@@ -13,7 +13,7 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 
 - `generateLevel(seed, difficulty, wordBank, options?)` is pure. It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 3.
+- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 4.
 - The ID is `gen-<difficulty>-<seed>`. With an unchanged generator and word bank, the ID alone rebuilds the level.
 - A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
 
@@ -23,10 +23,11 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 
 - `tableauLayout(config)` returns the face-down count of each column: `[2, 3, …, columns + 1]`.
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
-- `drawPile` is exact: `categories × (wordsPerCategory + 1) − tableauSize(config)`.
+- `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
+- `drawPile` is a band. The level's draw pile is its card count minus `tableauSize(config)`; the band's minimum is `categories × (wordsPerCategory.min + 1) − tableauSize(config)`.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
 - `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
-- A config whose card count is not `tableauSize + drawPile` is rejected, because placement would run out of room or leave a column short.
+- A config whose smallest card count, `categories × (wordsPerCategory.min + 1)`, is below `tableauSize` is rejected, because placement would leave a column short.
 
 Changing a knob means changing the table and the tests in the same commit.
 
@@ -36,7 +37,7 @@ Changing a knob means changing the table and the tests in the same commit.
 
 1. Start from every bank category, minus the optional `avoid` set (tests and tuning only; the app never passes one). If too few remain, ignore `avoid`.
 2. Pick categories one at a time with the seeded generator, skipping any marked `neverTogether` with one already picked. If too few remain, retry over the whole bank; then fail with `NO_COMPATIBLE_CATEGORIES`.
-3. Pick `wordsPerCategory` words from each category.
+3. For each picked category, in order, draw a count from the `wordsPerCategory` band, cap it at the category's word count, and pick that many of its words. The count is the category's `requiredCount`.
 4. Build cards with the ID conventions in `docs/level-format.md` §6.
 
 ### 3.2 Reverse construction
@@ -72,7 +73,7 @@ The forward solution flips each face-down card when the card above it leaves, at
 2. `measureLevel` reports columns, `faceDownPerColumn`, `faceUpPerColumn`, draw pile size, recycles, mixing and extra moves.
 3. `findOutOfBand` rejects a level that misses a band. Its knob order is `columns`, `layout`, `drawPile`, `recycles`, `mixing`, `extraMoves`.
 
-The lower bound is `Σ (1 + requiredCount) + draws + recycles` = `categories × 6 + draws + recycles`: Easy 30, Medium 42, Hard 54, plus draws and recycles.
+The lower bound is `Σ (1 + requiredCount) + draws + recycles` : the level's card count plus draws and recycles.
 
 Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the bound holds: a generated deal has one face-up card per column, and each move puts at most one face-up card onto another, so a stack of n words took at least n moves to build.
 
@@ -100,16 +101,17 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 
 ## 5. Measured behaviour (500-seed sweep)
 
-- Category mixing: Easy 38.4% against a 30% target, Medium 56.0% against 55%, Hard 78.7% against 80%. All are inside the ±15-point band; 9% of Easy seeds need a second construction attempt for mixing.
-- Recycles: Easy 0; Medium 0 or 1; Hard 1 or 2. The draw pile size is exact.
-- Slack: Easy +61.9%, Medium +35.7%, Hard +15.5%.
-- Generation time in Node: Easy mean 1.0 ms, Medium 1.8 ms, Hard 2.8 ms; the sweep limit is 100 ms.
+- Category mixing: Easy 37.5% against a 30% target, Medium 55.6% against 55%, Hard 78.8% against 80%. All are inside the ±15-point band; 6% of Easy seeds need a second construction attempt for mixing.
+- Recycles: Easy 0; Medium 0 or 1; Hard 1 or 2.
+- Solution length (mean, max): Easy 51, 72; Medium 77, 118; Hard 114, 172.
+- Slack: Easy +60.8%, Medium +35.6%, Hard +15.4%.
+- Generation time in Node: Easy mean 1.5 ms, Medium 1.8 ms, Hard 3.9 ms; the sweep limit is 100 ms.
 
 Easy's mixing floor comes from the room left in each column, not from the `mixing` knob: measured with the band off, a 30% mean needs a target near 12%, which the band would then reject. The order Easy < Medium < Hard holds, so this waits for playtesting. A change here is a generator change, not a config tweak.
 
 ## 6. Tests
 
-- `tests/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the exact draw pile size, `extraMoves === 0` and every band.
+- `tests/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
 - `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
 

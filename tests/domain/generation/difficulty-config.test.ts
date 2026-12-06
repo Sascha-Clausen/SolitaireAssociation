@@ -16,7 +16,7 @@ describe('DIFFICULTY_CONFIG', () => {
       name: 'Easy',
       categories: 5,
       columns: 4,
-      drawPile: 12,
+      drawPile: { min: 2, max: Number.POSITIVE_INFINITY },
       recycles: { min: 0, max: 0 },
       mixing: 0.3,
       slack: 0.6,
@@ -25,7 +25,7 @@ describe('DIFFICULTY_CONFIG', () => {
       name: 'Medium',
       categories: 7,
       columns: 5,
-      drawPile: 17,
+      drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
       recycles: { min: 0, max: 1 },
       mixing: 0.55,
       slack: 0.35,
@@ -34,36 +34,39 @@ describe('DIFFICULTY_CONFIG', () => {
       name: 'Hard',
       categories: 9,
       columns: 6,
-      drawPile: 21,
+      drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
       recycles: { min: 1, max: Number.POSITIVE_INFINITY },
       mixing: 0.8,
       slack: 0.15,
     });
   });
 
-  it('uses 3 foundation slots, 5 words per category and a ±15 point mixing band everywhere', () => {
+  it('uses 3 foundation slots, 3 to 9 words per category and a ±15 point mixing band everywhere', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty]).toMatchObject({
         foundationSlots: 3,
-        wordsPerCategory: 5,
+        wordsPerCategory: { min: 3, max: 9 },
         mixingTolerance: 0.15,
       });
     }
   });
 
-  it('sizes the draw pile to the cards left over after the tableau is filled', () => {
+  it('lets the draw pile start at the cards left over when every category has the fewest words', () => {
     for (const difficulty of DIFFICULTIES) {
       const config = DIFFICULTY_CONFIG[difficulty];
 
-      expect(config.drawPile).toBe(
-        config.categories * (config.wordsPerCategory + 1) - tableauSize(config),
+      expect(config.drawPile.min).toBe(
+        config.categories * (config.wordsPerCategory.min + 1) - tableauSize(config),
       );
     }
   });
 
   it('holds at least one more draw pile card than the most recycles the generator aims for', () => {
     for (const difficulty of DIFFICULTIES) {
-      const { drawPile, recycles } = DIFFICULTY_CONFIG[difficulty];
+      const {
+        drawPile: { min: drawPile },
+        recycles,
+      } = DIFFICULTY_CONFIG[difficulty];
       const mostAimedRecycles = Math.min(recycles.max, recycles.min + 1);
 
       expect(drawPile).toBeGreaterThanOrEqual(mostAimedRecycles + 1);
@@ -77,7 +80,7 @@ describe('DIFFICULTY_CONFIG', () => {
   });
 
   it('has the Phase 12 generator version', () => {
-    expect(GENERATOR_VERSION).toBe(3);
+    expect(GENERATOR_VERSION).toBe(4);
   });
 
   it('has no per-column face-down limit, because the layout is fixed', () => {

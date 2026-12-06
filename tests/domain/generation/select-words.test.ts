@@ -19,7 +19,7 @@ const CATEGORIES: readonly WordBankCategory[] = [
 
 const BANK: WordBank = { version: 1, categories: CATEGORIES, neverTogether: [] };
 
-const OPTIONS: SelectWordsOptions = { count: 4, wordsPerCategory: 4, avoid: [] };
+const OPTIONS: SelectWordsOptions = { count: 4, wordsPerCategory: { min: 4, max: 4 }, avoid: [] };
 
 const seeds = fc.integer({ min: 0, max: 2 ** 32 - 1 });
 
@@ -72,7 +72,7 @@ describe('selectWords', () => {
   it('builds one face-up category card and word cards with the section 6 IDs', () => {
     const selection = selectWords(
       { version: 1, categories: [CATEGORIES[5]], neverTogether: [] },
-      { count: 1, wordsPerCategory: 6, avoid: [] },
+      { count: 1, wordsPerCategory: { min: 6, max: 6 }, avoid: [] },
       createRandom(1),
     );
 
@@ -95,6 +95,50 @@ describe('selectWords', () => {
       ]),
     );
     expect(selection?.cards).toHaveLength(7);
+  });
+
+  describe('with a band of word counts', () => {
+    const banded: SelectWordsOptions = { ...OPTIONS, wordsPerCategory: { min: 3, max: 9 } };
+
+    function wordCounts(seed: number): { readonly id: string; readonly words: number }[] {
+      const selection = selectWords(BANK, banded, createRandom(seed));
+      return (selection?.categories ?? []).map((picked) => ({
+        id: picked.id,
+        words: (selection?.cards ?? []).filter(
+          (card) => card.type === 'word' && card.categoryId === picked.id,
+        ).length,
+      }));
+    }
+
+    it('gives each category its own count, from the band minimum up to its bank words', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          const selection = selectWords(BANK, banded, createRandom(seed));
+
+          for (const picked of selection?.categories ?? []) {
+            const available = CATEGORIES.find((candidate) => candidate.id === picked.id)?.words
+              .length;
+            expect(picked.requiredCount).toBeGreaterThanOrEqual(3);
+            expect(picked.requiredCount).toBeLessThanOrEqual(Math.min(9, available ?? 0));
+          }
+          expect(wordCounts(seed)).toEqual(
+            (selection?.categories ?? []).map((picked) => ({
+              id: picked.id,
+              words: picked.requiredCount,
+            })),
+          );
+        }),
+      );
+    });
+
+    it('varies the count between categories and seeds, reaching both ends', () => {
+      const counts = new Set(
+        Array.from({ length: 50 }, (_, seed) => wordCounts(seed).map(({ words }) => words)).flat(),
+      );
+
+      // The bank holds 6 words per category, so 9 is capped to 6.
+      expect([...counts].sort()).toEqual([3, 4, 5, 6]);
+    });
   });
 
   it('gives the same selection for the same seed', () => {

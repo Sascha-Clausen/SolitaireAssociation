@@ -129,17 +129,16 @@ export function generateLevel(
 }
 
 /**
- * The tableau and the draw pile must hold every card exactly, or the reverse construction runs
- * out of room or leaves a column short. The shipped configs pass by their tests; this guards a
- * tuned config.
+ * Even with the fewest words in every category, the cards must fill the tableau, or the reverse
+ * construction leaves a column short. The rest go to the draw pile. The shipped configs pass by
+ * their tests; this guards a tuned config.
  */
 function assertCardsFillLayout(config: DifficultyConfig): void {
-  const cards = config.categories * (config.wordsPerCategory + 1);
+  const fewestCards = config.categories * (config.wordsPerCategory.min + 1);
   const tableau = tableauSize(config);
-  if (tableau + config.drawPile !== cards) {
+  if (fewestCards < tableau) {
     throw new Error(
-      `Config "${config.name}" needs ${cards} cards: ${tableau} for the tableau and ` +
-        `${config.drawPile} for the draw pile give ${tableau + config.drawPile}.`,
+      `Config "${config.name}": its fewest cards, ${fewestCards}, cannot fill a tableau of ${tableau}.`,
     );
   }
 }
@@ -221,8 +220,8 @@ export function measureLevel(
 }
 
 /**
- * The knobs that miss the difficulty's exact value or band, in knob-table order. Columns, the
- * layout and the draw pile are exact; the rest are bands or caps.
+ * The knobs that miss the difficulty's exact value or band, in knob-table order. Columns and the
+ * layout are exact; the rest are bands or caps.
  */
 export function findOutOfBand(measured: LevelMeasurements, config: DifficultyConfig): Knob[] {
   const within = (value: number, min: number, max: number) =>
@@ -239,7 +238,7 @@ export function findOutOfBand(measured: LevelMeasurements, config: DifficultyCon
   const checks: readonly [Knob, boolean][] = [
     ['columns', measured.columns === config.columns],
     ['layout', layoutMatches],
-    ['drawPile', measured.drawPile === config.drawPile],
+    ['drawPile', within(measured.drawPile, config.drawPile.min, config.drawPile.max)],
     ['recycles', within(measured.recycles, config.recycles.min, config.recycles.max)],
     [
       'mixing',
@@ -281,8 +280,8 @@ type Construction = {
 
 /**
  * Applies inverse steps from the solved state until every card is back in the tableau or the
- * draw pile. Every card leaving the foundation is one placement; exactly `config.drawPile`
- * placements go to the waste, so they all end in the draw pile. The rest go to the tableau, and
+ * draw pile. Every card leaving the foundation is one placement; the placements beyond the
+ * tableau size go to the waste, so they all end in the draw pile. The rest go to the tableau, and
  * the columns have room for exactly that many, so every column ends full.
  */
 function construct(solved: GameState, config: DifficultyConfig, random: Random): Construction {
@@ -298,7 +297,7 @@ function construct(solved: GameState, config: DifficultyConfig, random: Random):
     inverseActions.push(result.action);
   };
 
-  const wasteTarget = config.drawPile;
+  const wasteTarget = solved.removedCardIds.length - tableauSize(config);
   const recycleTarget = random.nextInt(
     config.recycles.min,
     Math.min(config.recycles.max, config.recycles.min + 1),
