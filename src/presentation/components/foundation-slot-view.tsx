@@ -50,7 +50,6 @@ export function FoundationSlotView({
         style={[styles.empty, { width: slotWidth, minHeight: innerCardHeight }]}
       >
         <Text style={styles.emptyPlus}>+</Text>
-        <Text style={styles.emptyLabel}>{strings.game.emptySlot}</Text>
       </View>
     );
 
@@ -125,20 +124,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
     borderRadius: radii.md,
     backgroundColor: 'rgba(0, 0, 0, 0.10)',
-    gap: 2,
   },
   emptyPlus: {
     color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 22,
-  },
-  emptyLabel: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 9,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   progressRow: {
     flexDirection: 'row',

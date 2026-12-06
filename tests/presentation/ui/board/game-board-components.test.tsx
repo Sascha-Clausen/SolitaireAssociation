@@ -85,7 +85,7 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getByText('Foundation')).toBeTruthy();
+    expect(screen.queryByText('Foundation')).toBeNull();
     expect(screen.getAllByText('Flowers').length).toBeGreaterThan(0);
     expect(screen.getByText('1 / 4')).toBeTruthy();
     expect(screen.getByText('Rose')).toBeTruthy();
@@ -105,7 +105,11 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getAllByText('Empty')).toHaveLength(3);
+    expect(screen.getAllByText('+')).toHaveLength(3);
+    expect(screen.queryByText('Empty')).toBeNull();
+    expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
+    expect(screen.getByLabelText('Empty foundation slot 2')).toBeTruthy();
+    expect(screen.getByLabelText('Empty foundation slot 3')).toBeTruthy();
   });
 
   it('shows the remaining draw cards and only enables recycle when appropriate', async () => {
@@ -149,6 +153,19 @@ describe('game board components', () => {
     expect(screen.getByText('Empty')).toBeTruthy();
     await user.press(screen.getByTestId('recycle-button'));
     expect(onRecycle).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an empty waste pile with no visible text but keeps its VoiceOver label', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(viewModel.wastePile.isEmpty).toBe(true);
+
+    await render(<WastePile wastePile={viewModel.wastePile} cardWidth={60} cardHeight={84} />);
+
+    expect(screen.queryByText('Waste empty')).toBeNull();
+    expect(screen.queryByText('Waste pile')).toBeNull();
+    expect(screen.getByLabelText('Waste empty')).toBeTruthy();
   });
 
   it('makes only the top waste card pressable', async () => {
