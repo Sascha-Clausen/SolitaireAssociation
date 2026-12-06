@@ -175,6 +175,7 @@ function GameBoard({
       >
         <Foundation
           slots={viewModel.foundationSlots}
+          screenWidth={windowWidth}
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           onSlotPress={onFoundationSlotPress}

@@ -1,11 +1,12 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { cardLayout } from '../layout/card-layout';
+import { calculateFoundationSpacing, cardLayout } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { FoundationSlotView } from './foundation-slot-view';
 
 export type FoundationProps = {
   readonly slots: readonly FoundationSlotViewModel[];
+  readonly screenWidth: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onSlotPress?: (slotIndex: number) => void;
@@ -13,27 +14,29 @@ export type FoundationProps = {
 };
 
 /**
- * The foundation row. Every slot is exactly one card in size and the row is left-aligned, so the
- * slots line up with the tableau columns below.
+ * The foundation row. Every slot is exactly one card in size. The slots are spread across the
+ * full screen width, so the row breaks out of the board padding and reaches the screen edges.
  */
 export function Foundation({
   slots,
+  screenWidth,
   cardWidth,
   cardHeight,
   onSlotPress,
   scrollRef,
 }: FoundationProps) {
   const { isDragging } = useDrag();
+  const { gap, edge } = calculateFoundationSpacing(screenWidth, slots.length, cardWidth);
 
   return (
-    <View>
+    <View testID="foundation" style={styles.wrapper}>
       <ScrollView
         ref={scrollRef}
         testID="foundation-scroll"
         scrollEnabled={!isDragging}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={[styles.row, { gap, paddingHorizontal: edge }]}
       >
         {slots.map((slot) => (
           <FoundationSlotView
@@ -51,9 +54,11 @@ export function Foundation({
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    marginHorizontal: -cardLayout.boardPadding,
+  },
   row: {
     flexDirection: 'row',
-    gap: cardLayout.columnGap,
     minWidth: '100%',
   },
 });

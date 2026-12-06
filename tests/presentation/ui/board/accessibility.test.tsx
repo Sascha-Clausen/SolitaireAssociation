@@ -251,7 +251,9 @@ describe('screen sizes', () => {
   });
 
   it('scrolls the foundation horizontally', async () => {
-    await render(<Foundation slots={[EMPTY_SLOT]} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation slots={[EMPTY_SLOT]} screenWidth={390} cardWidth={60} cardHeight={84} />,
+    );
 
     expect(screen.getByTestId('foundation-scroll')).toHaveProp('horizontal', true);
   });

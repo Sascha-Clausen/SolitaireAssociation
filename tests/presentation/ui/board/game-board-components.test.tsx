@@ -81,7 +81,14 @@ describe('game board components', () => {
   it('renders an active foundation slot with its category, words, and progress', async () => {
     const viewModel = await activeFlowersViewModel();
 
-    await render(<Foundation slots={viewModel.foundationSlots} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
 
     expect(screen.queryByText('Foundation')).toBeNull();
     expect(screen.getAllByText('Flowers').length).toBeGreaterThan(0);
@@ -93,7 +100,14 @@ describe('game board components', () => {
   it('sizes every foundation slot to exactly one card, empty or active', async () => {
     const viewModel = await activeFlowersViewModel();
 
-    await render(<Foundation slots={viewModel.foundationSlots} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
 
     for (const slotIndex of [0, 1, 2]) {
       const slot = screen.getByTestId(`foundation-slot-${slotIndex}`);
@@ -106,7 +120,14 @@ describe('game board components', () => {
   it('sizes the category card in an active slot to exactly one card', async () => {
     const viewModel = await activeFlowersViewModel();
 
-    await render(<Foundation slots={viewModel.foundationSlots} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
 
     const slot = screen.getByTestId('foundation-slot-0');
     const category = within(slot).getByLabelText('Flowers');
@@ -118,7 +139,14 @@ describe('game board components', () => {
   it('shows an active slot progress and label without listing its assigned words', async () => {
     const viewModel = await activeFlowersViewModel();
 
-    await render(<Foundation slots={viewModel.foundationSlots} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
 
     const slot = screen.getByTestId('foundation-slot-0');
     expect(within(slot).getByText('1 / 4')).toBeTruthy();
@@ -130,13 +158,41 @@ describe('game board components', () => {
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
 
-    await render(<Foundation slots={viewModel.foundationSlots} cardWidth={60} cardHeight={84} />);
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
 
     expect(screen.getAllByText('+')).toHaveLength(3);
     expect(screen.queryByText('Empty')).toBeNull();
     expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
     expect(screen.getByLabelText('Empty foundation slot 2')).toBeTruthy();
     expect(screen.getByLabelText('Empty foundation slot 3')).toBeTruthy();
+  });
+
+  it('spreads the foundation slots across the screen width inside the padded board', async () => {
+    const viewModel = await activeFlowersViewModel();
+
+    await render(
+      <Foundation
+        slots={viewModel.foundationSlots}
+        screenWidth={390}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+
+    const scroll = screen.getByTestId('foundation-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toEqual(
+      expect.objectContaining({ gap: 70, paddingHorizontal: 35 }),
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('foundation').props.style)).toEqual(
+      expect.objectContaining({ marginHorizontal: -12 }),
+    );
   });
 
   it('shows the remaining draw cards and only enables recycle when appropriate', async () => {

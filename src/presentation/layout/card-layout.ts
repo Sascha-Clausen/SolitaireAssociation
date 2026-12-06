@@ -54,3 +54,25 @@ export function calculateCardSize(windowWidth: number, columnCount: number): Car
   const width = calculateCardWidth(windowWidth, columnCount);
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };
 }
+
+export type FoundationSpacing = {
+  /** Space between neighbouring foundation slots. */
+  readonly gap: number;
+  /** Space before the first and after the last slot: half a gap, so the row is centred. */
+  readonly edge: number;
+};
+
+/**
+ * Spreads `slotCount` cards across the full screen width with equal gaps. The gap never drops
+ * below `cardLayout.columnGap`, so overflowing slots scroll instead of colliding.
+ */
+export function calculateFoundationSpacing(
+  screenWidth: number,
+  slotCount: number,
+  cardWidth: number,
+): FoundationSpacing {
+  const safeSlotCount = Math.max(1, Math.floor(slotCount));
+  const freeWidth = screenWidth - safeSlotCount * cardWidth;
+  const gap = Math.max(cardLayout.columnGap, freeWidth / safeSlotCount);
+  return { gap, edge: gap / 2 };
+}
