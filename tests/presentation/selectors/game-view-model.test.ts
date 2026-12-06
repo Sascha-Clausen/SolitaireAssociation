@@ -12,7 +12,7 @@ import {
   wordCardId,
 } from '@tests/support/fixtures/engine';
 import type { Selection } from '@/presentation/models/selection';
-import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 
 function apply(state: GameState, action: GameAction): GameState {
   const validation = validateGameAction(state, action);
@@ -235,5 +235,87 @@ describe('selectGameViewModel valid destinations', () => {
 
     expect(viewModel.tableauColumns.every((column) => !column.validDestination)).toBe(true);
     expect(viewModel.foundationSlots.every((slot) => !slot.validDestination)).toBe(true);
+  });
+});
+
+describe('selectGameViewModel waste pile visibility', () => {
+  function createWasteFixture() {
+    return createFixture({
+      id: 'level-waste',
+      name: 'Waste Level',
+      moves: 40,
+      foundationSlots: 1,
+      categories: [
+        {
+          id: 'letters',
+          name: 'Letters',
+          words: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'],
+        },
+      ],
+      tableau: [[wordCardId('letters', 'Foxtrot'), categoryCardId('letters')]],
+      // The draw pile is ordered bottom to next drawable, so the last entry is drawn first.
+      drawPile: [
+        wordCardId('letters', 'Echo'),
+        wordCardId('letters', 'Delta'),
+        wordCardId('letters', 'Charlie'),
+        wordCardId('letters', 'Bravo'),
+        wordCardId('letters', 'Alpha'),
+      ],
+    });
+  }
+
+  function drawTimes(state: GameState, count: number): GameState {
+    let current = state;
+    for (let index = 0; index < count; index += 1) {
+      current = apply(current, { type: 'DRAW_CARD' });
+    }
+    return current;
+  }
+
+  it('caps the visible waste cards at the newest three', () => {
+    const { level, state } = createWasteFixture();
+    const drawn = drawTimes(state, 5);
+
+    const viewModel = selectGameViewModel(drawn, level);
+
+    expect(WASTE_VISIBLE_CARDS).toBe(3);
+    expect(drawn.wastePile).toHaveLength(5);
+    expect(viewModel.wastePile.cards.map((card) => card.id)).toEqual(drawn.wastePile.slice(-3));
+    expect(viewModel.wastePile.cards.map((card) => card.label)).toEqual([
+      'Charlie',
+      'Delta',
+      'Echo',
+    ]);
+  });
+
+  it('lists only the top card as isTop among the visible cards', () => {
+    const { level, state } = createWasteFixture();
+    const drawn = drawTimes(state, 5);
+
+    const cards = selectGameViewModel(drawn, level).wastePile.cards;
+
+    expect(cards.map((card) => card.isTop)).toEqual([false, false, true]);
+    expect(cards[cards.length - 1].id).toBe(drawn.wastePile[drawn.wastePile.length - 1]);
+  });
+
+  it('keeps the top card id on the newest card and reports a non-empty pile', () => {
+    const { level, state } = createWasteFixture();
+    const drawn = drawTimes(state, 5);
+
+    const wastePile = selectGameViewModel(drawn, level).wastePile;
+
+    expect(wastePile.topCardId).toBe(drawn.wastePile[drawn.wastePile.length - 1]);
+    expect(wastePile.isEmpty).toBe(false);
+  });
+
+  it('lists every drawn card when fewer than three are in the waste pile', () => {
+    const { level, state } = createWasteFixture();
+    const drawn = drawTimes(state, 2);
+
+    const wastePile = selectGameViewModel(drawn, level).wastePile;
+
+    expect(wastePile.cards.map((card) => card.id)).toEqual(drawn.wastePile);
+    expect(wastePile.cards.map((card) => card.label)).toEqual(['Alpha', 'Bravo']);
+    expect(wastePile.cards.map((card) => card.isTop)).toEqual([false, true]);
   });
 });
