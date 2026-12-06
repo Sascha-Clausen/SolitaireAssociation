@@ -501,4 +501,5 @@ User-facing text lives in `src/presentation/strings.ts`.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
 - Opening the next or new level replaces the route, so Back returns to the start screen.
+- The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 - VoiceOver is told about the busy state and generation failures through announcements, because live regions are Android-only.
