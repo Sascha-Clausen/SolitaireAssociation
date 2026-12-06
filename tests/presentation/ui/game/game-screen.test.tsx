@@ -26,8 +26,12 @@ describe('GameScreen', () => {
     expect(await screen.findByText('First Bloom')).toBeTruthy();
     expect(screen.getByText('0 / 3 categories')).toBeTruthy();
     expect(screen.getByText('Moves left')).toBeTruthy();
-    expect(screen.getByText('Draw pile')).toBeTruthy();
-    expect(screen.getByText('Waste pile')).toBeTruthy();
+    expect(screen.queryByText('Draw pile')).toBeNull();
+    expect(screen.queryByText('Waste pile')).toBeNull();
+    expect(screen.queryByText('Foundation')).toBeNull();
+    expect(screen.queryByText('Tableau')).toBeNull();
+    expect(screen.getByTestId('draw-pile')).toBeTruthy();
+    expect(screen.getByTestId('waste-pile')).toBeTruthy();
     expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(5);
   });
 

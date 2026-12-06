@@ -1,8 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { spacing, typography } from '../theme';
-import { strings } from '../strings';
+import { spacing } from '../theme';
 import { FoundationSlotView } from './foundation-slot-view';
 
 export type FoundationProps = {
@@ -35,8 +34,7 @@ export function Foundation({
   );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>{strings.game.foundation}</Text>
+    <View>
       <ScrollView
         ref={scrollRef}
         testID="foundation-scroll"
@@ -62,16 +60,6 @@ export function Foundation({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xs,
-  },
-  heading: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
   row: {
     flexDirection: 'row',
     gap: slotGap,
