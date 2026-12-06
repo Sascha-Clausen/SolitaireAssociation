@@ -234,9 +234,38 @@ describe('game board components', () => {
     );
 
     expect(screen.queryByText('Empty')).toBeNull();
-    expect(screen.getByLabelText('Draw, 0 cards left')).toBeTruthy();
-    await user.press(screen.getByTestId('recycle-button'));
+    expect(screen.queryByTestId('recycle-button')).toBeNull();
+    expect(screen.queryByText('Recycle')).toBeNull();
+    expect(
+      screen.getByTestId('draw-pile-recycle-icon', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    await user.press(screen.getByTestId('draw-pile-button'));
     expect(onRecycle).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when both the draw and waste piles are empty', async () => {
+    const user = userEvent.setup();
+    const onDraw = jest.fn();
+    const onRecycle = jest.fn();
+
+    await render(
+      <DrawPile
+        remainingCount={0}
+        canDraw={false}
+        canRecycle={false}
+        cardWidth={60}
+        cardHeight={84}
+        onDraw={onDraw}
+        onRecycle={onRecycle}
+      />,
+    );
+
+    expect(
+      screen.queryByTestId('draw-pile-recycle-icon', { includeHiddenElements: true }),
+    ).toBeNull();
+    await user.press(screen.getByTestId('draw-pile-button'));
+    expect(onDraw).not.toHaveBeenCalled();
+    expect(onRecycle).not.toHaveBeenCalled();
   });
 
   it('shows an empty waste pile with no visible text but keeps its VoiceOver label', async () => {

@@ -43,7 +43,6 @@ export const strings = {
     menu: 'Menu',
     back: 'Back',
     draw: 'Draw',
-    recycle: 'Recycle',
     recycleWaste: 'Recycle waste',
     cardsLeft: (count: number) => `${count} left`,
     emptyWaste: 'Waste empty',
@@ -57,7 +56,7 @@ export const strings = {
     activateCategoryHint: 'Tap to activate this category.',
     drawLabel: (count: number) => `Draw, ${count} ${count === 1 ? 'card' : 'cards'} left`,
     drawHint: 'Draw one card.',
-    recycleHint: 'Recycle the waste pile.',
+    recycleHint: 'Turn the waste pile over to draw through it again.',
     movesRemaining: (moves: number) => `${moves} ${moves === 1 ? 'move' : 'moves'} remaining`,
     loading: 'Loading game…',
     errorTitle: 'The game could not be loaded',
@@ -86,7 +85,7 @@ export const strings = {
       },
       {
         heading: 'Drawing',
-        body: 'Draw one card at a time from the draw pile. When the draw pile is empty, recycle the waste pile to draw through the cards again.',
+        body: 'Draw one card at a time from the draw pile. When the draw pile is empty, tap it to recycle the waste pile and draw through the cards again.',
       },
       {
         heading: 'The foundation',

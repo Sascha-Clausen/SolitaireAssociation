@@ -75,7 +75,7 @@ async function replayAction(action: GameAction): Promise<void> {
       await userEvent.setup().press(screen.getByTestId('draw-pile-button'));
       return;
     case 'RECYCLE_WASTE':
-      await userEvent.setup().press(screen.getByTestId('recycle-button'));
+      await userEvent.setup().press(screen.getByTestId('draw-pile-button'));
       return;
     case 'ACTIVATE_CATEGORY':
     case 'ASSIGN_WORD':
