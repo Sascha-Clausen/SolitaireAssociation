@@ -100,6 +100,9 @@ function isValidDestination(
 
 const NO_IDS: readonly CardId[] = [];
 
+/** The waste pile shows only its newest cards; older ones stay hidden. */
+export const WASTE_VISIBLE_CARDS = 3;
+
 function cardToViewModel(
   card: Card | undefined,
   selectedCardId: CardId | null,
@@ -195,9 +198,11 @@ export function selectGameViewModel(
     };
   });
 
-  const wasteCards: WasteCardViewModel[] = state.wastePile
-    .map((cardId, index, all) => {
-      const isTop = index === all.length - 1;
+  const visibleWaste = state.wastePile.slice(-WASTE_VISIBLE_CARDS);
+  const wasteCards: WasteCardViewModel[] = visibleWaste
+    .map((cardId, index, visible) => {
+      // The last visible card is the newest card of the whole pile.
+      const isTop = index === visible.length - 1;
       const card = cardToViewModel(
         state.cards[cardId],
         selectedCardId,

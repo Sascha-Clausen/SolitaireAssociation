@@ -64,7 +64,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 - Waste pile arrays are ordered **oldest drawn card to newest drawn card**.
 - The last element is the top card and the only accessible waste card.
 - Waste cards are face-up.
-- Every drawn card remains in the waste pile until it is moved or recycled. The UI may overlap or scroll them visually, but only the top card is interactive.
+- Every drawn card remains in the waste pile until it is moved or recycled. The UI shows at most the newest three, overlapped, and hides the rest with no counter; only the top card is interactive.
 
 ### 3.4 Foundation
 

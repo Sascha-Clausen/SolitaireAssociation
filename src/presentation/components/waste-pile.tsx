@@ -1,8 +1,9 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
+import { wasteFanOffset } from '../layout/card-layout';
 import { radii } from '../theme';
 import { strings } from '../strings';
 import { CardEnter } from './card-enter';
@@ -17,10 +18,10 @@ export type WastePileProps = {
 };
 
 /**
- * The waste pile as a horizontally scrollable strip fanned to the left. The oldest card sits
- * beside the draw pile; each newer card is further left and overlaps the one before it, so the
- * newest (top) card is leftmost. Only the top card is pressable; older cards are visible for
- * context but inert.
+ * The waste pile as a plain row fanned to the left, showing the newest three cards (the selector
+ * caps the list). The oldest shown card sits beside the draw pile; each newer card is further
+ * left and overlaps the one before it, so the newest (top) card is leftmost. Only the top card is
+ * pressable; older cards are visible for context but inert.
  */
 export function WastePile({
   wastePile,
@@ -29,7 +30,7 @@ export function WastePile({
   onCardPress,
   testID,
 }: WastePileProps) {
-  const { isDragging, isCarried } = useDrag();
+  const { isCarried } = useDrag();
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
       {wastePile.isEmpty ? (
@@ -46,13 +47,7 @@ export function WastePile({
           ]}
         />
       ) : (
-        <ScrollView
-          testID="waste-scroll"
-          scrollEnabled={!isDragging}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}
-        >
+        <View testID="waste-row" style={styles.row}>
           {wastePile.cards.map((card, index) => {
             const content = (
               <CardEnter animate={card.isTop}>
@@ -70,7 +65,7 @@ export function WastePile({
             return (
               <View
                 key={card.id}
-                style={{ marginRight: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
+                style={{ marginRight: index === 0 ? 0 : -wasteFanOffset(cardWidth) }}
               >
                 {card.draggable ? (
                   <DraggableCard
@@ -87,7 +82,7 @@ export function WastePile({
               </View>
             );
           })}
-        </ScrollView>
+        </View>
       )}
     </View>
   );

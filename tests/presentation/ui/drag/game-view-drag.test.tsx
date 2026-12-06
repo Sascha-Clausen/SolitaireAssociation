@@ -3,14 +3,16 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
+import type { Card } from '@/domain/entities/card';
 import type { GameState } from '@/domain/models/game-state';
-import type { CardId } from '@/domain/value-objects/card-id';
+import type { LevelDefinition } from '@/domain/models/level-definition';
+import { type CardId, unsafeCardId } from '@/domain/value-objects/card-id';
 import { GameView } from '@/presentation/components/game-view';
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import type { Destination } from '@/presentation/models/destination';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
-import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
+import { TEST_CARD_IDS, TEST_CATEGORY_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 let mockReduced = false;
@@ -20,6 +22,20 @@ jest.mock('@/presentation/hooks/use-reduced-motion', () => ({
 
 const level = createValidLevel();
 const { tulip, categoryPets, cat, categoryFlowers } = TEST_CARD_IDS;
+
+/** The shared fixture has two draw cards; a five-card waste needs three more. */
+const extraWords: readonly Card[] = ['Ferret', 'Goat', 'Hamster'].map((text, index): Card => ({
+  id: unsafeCardId(`word-pets-extra-${index}`),
+  type: 'word',
+  categoryId: TEST_CATEGORY_IDS.pets,
+  text,
+  faceUp: false,
+}));
+const wideLevel: LevelDefinition = {
+  ...level,
+  cards: [...level.cards, ...extraWords],
+  drawPile: [...level.drawPile, ...extraWords.map((card) => card.id)],
+};
 
 const SOURCE_RECT: Rect = { x: 0, y: 300, width: 50, height: 70 };
 const BOARD_RECT: Rect = { x: 0, y: 0, width: 1000, height: 1000 };
@@ -53,13 +69,17 @@ const withWaste = (state: GameState, draws: number): GameState => {
   return current;
 };
 
-async function setup(state: GameState = initializeGameState(level), keepDragging = false) {
+async function setup(
+  state: GameState = initializeGameState(level),
+  keepDragging = false,
+  sourceLevel: LevelDefinition = level,
+) {
   const onCardDragStart = jest.fn((id: CardId) => [id] as readonly CardId[] | null);
   const onCardDrop = jest.fn((_d: Destination | null) =>
     keepDragging ? new Promise<'rejected'>(() => {}) : Promise.resolve('rejected' as const),
   );
   const onCardDragCancel = jest.fn();
-  const viewModel = selectGameViewModel(state, level);
+  const viewModel = selectGameViewModel(state, sourceLevel);
   const ui = (menuVisible: boolean) => (
     <TestSafeArea>
       <GameView
@@ -153,6 +173,23 @@ describe('GameView drag wiring', () => {
 
       expect(t.onCardDrop).toHaveBeenCalledWith(null);
     });
+
+    it('drops the capped waste top card and does not render the cards beneath the newest three', async () => {
+      const state = withWaste(initializeGameState(wideLevel), 5);
+      const top = state.wastePile[state.wastePile.length - 1];
+      const hidden = state.wastePile.slice(0, -3);
+      expect(hidden).toHaveLength(2);
+      const t = await setup(state, false, wideLevel);
+
+      // Source centre is (25, 335); +200 in x lands inside column 2 (x 200-290).
+      await dragCard(top, 200, 0);
+
+      expect(t.onCardDragStart).toHaveBeenCalledWith(top);
+      expect(t.onCardDrop).toHaveBeenCalledWith({ kind: 'tableau', columnIndex: 2 });
+      for (const id of hidden) {
+        expect(screen.queryByTestId(`waste-card-${id}`)).toBeNull();
+      }
+    });
   });
 
   describe('while a drag is active', () => {
@@ -192,16 +229,6 @@ describe('GameView drag wiring', () => {
       expect(t.onCardDragCancel).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId('board-scroll').props.scrollEnabled).not.toBe(false);
       expect(screen.getByTestId(`tableau-card-${tulip}`)).not.toHaveStyle({ opacity: 0 });
-    });
-
-    it('disables the waste scroll view while dragging the waste top card', async () => {
-      const state = withWaste(initializeGameState(level), 1);
-      const [top] = state.wastePile;
-      await setup(state, true);
-
-      await dragCard(top, 20, 20, false);
-
-      expect(screen.getByTestId('waste-scroll').props.scrollEnabled).toBe(false);
     });
   });
 });

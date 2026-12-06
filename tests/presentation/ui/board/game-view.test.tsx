@@ -219,14 +219,44 @@ describe('GameView', () => {
 
       await render(<GameView viewModel={viewModel} />);
 
-      const wasteScroll = screen.getByTestId('waste-scroll');
-      const contentStyle = StyleSheet.flatten(wasteScroll.props.contentContainerStyle);
-      expect(contentStyle).toMatchObject({ flexDirection: 'row-reverse' });
-      expect(contentStyle).not.toHaveProperty('justifyContent', 'flex-end');
+      const wasteRow = screen.getByTestId('waste-row');
+      const rowStyle = StyleSheet.flatten(wasteRow.props.style);
+      expect(rowStyle).toMatchObject({ flexDirection: 'row-reverse' });
+      expect(rowStyle).not.toHaveProperty('justifyContent', 'flex-end');
+      expect(screen.queryByTestId('waste-scroll')).toBeNull();
 
       const wrapper = wrapperMarginStyle(screen.getByTestId(`waste-card-${secondCard.id}`));
       expect(wrapper.marginRight).toBeLessThan(0);
       expect(wrapper.marginLeft ?? 0).toBeGreaterThanOrEqual(0);
+    });
+
+    it('shows only the newest three waste cards in a plain row with no scroll view', async () => {
+      const { level, state } = await loadLevel('level-001');
+      let drawn = state;
+      for (let i = 0; i < 5; i += 1) {
+        drawn = apply(drawn, { type: 'DRAW_CARD' });
+      }
+      const viewModel = selectGameViewModel(drawn, level);
+
+      await render(<GameView viewModel={viewModel} onCardPress={jest.fn()} />);
+
+      const newestThree = drawn.wastePile.slice(-3);
+      const [oldestShown, middle, top] = newestThree;
+      const rendered = within(screen.getByTestId('waste-row')).getAllByTestId(/^waste-card-/);
+      expect(rendered.map((node) => node.props.testID)).toEqual(
+        newestThree.map((id) => `waste-card-${id}`),
+      );
+      expect(screen.queryByTestId('waste-scroll')).toBeNull();
+      const labels = viewModel.wastePile.cards.map((card) => card.label);
+      const texts = within(screen.getByTestId('waste-pile'))
+        .queryAllByText(/./)
+        .map((node) => node.props.children);
+      expect(texts.length).toBeGreaterThan(0);
+      expect(texts.every((text) => labels.includes(text))).toBe(true);
+
+      expect(screen.getByTestId(`waste-card-${top}`)).toBeEnabled();
+      expect(screen.getByTestId(`waste-card-${middle}`)).toBeDisabled();
+      expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
   });
 });

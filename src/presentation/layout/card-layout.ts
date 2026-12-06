@@ -50,6 +50,19 @@ export function stackCardOffset(cardHeight: number, coveredFaceUp: boolean): num
     : cardHeight - Math.round(cardHeight * FACE_DOWN_STRIP);
 }
 
+/** A newer waste card covers 62% of the card before it, leaving a 38% strip showing. */
+const WASTE_FAN_OVERLAP = 0.62;
+
+/** How far each newer waste card is pulled over the card before it. */
+export function wasteFanOffset(cardWidth: number): number {
+  return Math.round(cardWidth * WASTE_FAN_OVERLAP);
+}
+
+/** The width of a waste fan of `cardCount` overlapping cards. */
+export function wasteFanWidth(cardWidth: number, cardCount: number): number {
+  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * (cardWidth - wasteFanOffset(cardWidth));
+}
+
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {
   const width = calculateCardWidth(windowWidth, columnCount);
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };
