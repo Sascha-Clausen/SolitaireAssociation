@@ -15,6 +15,7 @@ Source of truth, in this order:
 - `docs/architecture.md` — goal, locked decisions, drag notes, risks, open items, Definition of Done.
 - `docs/generation.md` — the generator: algorithm, difficulty knobs, acceptance checks.
 - `docs/history.md` — one row per completed phase.
+- `docs/ui.md` — GUI map: routes, component tree, view models, drag, styling, iPhone layout, presentation tests. Read it before UI work.
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 

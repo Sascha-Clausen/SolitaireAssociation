@@ -1,0 +1,103 @@
+# UI Context
+
+**Last updated:** 2026-12-06
+
+A map of `src/app/` and `src/presentation/` for GUI work, so a change can start without re-reading the code. Behavior lives in `docs/game-rules.md` (§5.6 input, §12 screens); this file says where it is built. Layers and UI style rules are in [AGENTS.md](../AGENTS.md), drag internals in `docs/architecture.md` §5.1.
+
+## 1. Rules for UI work
+
+- **Docs first:** a visible behavior change (screen, button, flow, text that carries a rule) goes into `docs/game-rules.md` §12 or §5.6 before tests and code. Pure styling needs no rules doc, but update this file when structure changes.
+- **TDD gate:** behavior changes run through `/tdd-cycle` with `--layer presentation`; `scripts/tdd-gate.mjs` proves red, green and refactor. Do not edit `.tdd/`.
+- **Coverage:** `src/presentation/` must stay at 80 (branches, functions, lines, statements); global 85.
+- **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. No AsyncStorage in presentation; storage goes through `useServices()` and the application session. Route files stay thin.
+- **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a phase plan.
+- **Doc budgets:** `tests/integration/architecture/docs.test.ts` caps every doc's lines (this file included), checks links and § references, and bans hard-coded test counts.
+- **Expo APIs:** check the SDK 58 docs before touching an Expo, Router, Gesture Handler or Reanimated API (AGENTS.md).
+- **Native modules:** only modules bundled in Expo Go. New animation, blur or SVG libraries need a check first.
+
+## 2. Routes and screens
+
+| Route file | Renders | Navigation |
+|---|---|---|
+| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `Stack` (no headers, felt background), light status bar | — |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)` | `router.push('/game/[levelId]')`; reloads the save on refocus |
+| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
+
+Screens in `src/presentation/screens/`:
+
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states.
+- `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView` plus two `ConfirmModal`s.
+- `level-select-screen.tsx` — dormant.
+
+## 3. Component tree (game)
+
+```text
+GameScreen (SafeAreaView top+bottom)
+└─ GameView            — wraps GameBoard in DragProvider when drag callbacks are given
+   └─ GameBoard
+      ├─ GameHeader            level name, categories, moves, menu, back
+      ├─ FeedbackBanner        transient move feedback
+      ├─ ScrollView board-scroll (vertical, boardClipRef)
+      │  ├─ Foundation         horizontal ScrollView foundation-scroll
+      │  │  └─ FoundationSlotView × slots (drop zone)
+      │  └─ Tableau            horizontal ScrollView tableau-scroll
+      │     └─ TableauColumnView × columns (drop zone)
+      │        └─ DraggableCard? > CardEnter > CardView
+      ├─ bottom bar: DrawPile, WastePile (top card draggable)
+      ├─ CategoryCelebration, MenuModal, RulesModal
+      ├─ LevelCompletedOverlay, OutOfMovesOverlay
+      └─ DragLayer             ghost of the carried cards
+```
+
+- `CardView` picks `WordCardView`, `CategoryCardView` or `FaceDownCardView` (`card-back.tsx`); it forwards taps only.
+- Dialogs: `OverlayFrame` (transparent `Modal`, dark backdrop, centered card) + `DialogButton` (`primary` gold, `secondary`, `danger`). `ConfirmModal`, `MenuModal`, `RulesModal` and both overlays use it; reuse it for new dialogs.
+- `CardEnter` is the one-shot enter animation; it is instant under Reduce Motion and for cards that just landed from a drag.
+
+## 4. View models and hooks
+
+- `selectors/game-view-model.ts` — `selectGameViewModel(state, level, { selection })` is pure. It returns `GameViewModel`: level name, status flags, moves, category counts, `tableauColumns`, `foundationSlots`, `drawPile`, `wastePile`. Each `CardViewModel` has `label`, `kind`, `faceUp`, `selected`, `draggable`, `dragStackCardIds`. Columns and slots carry `validDestination`, which comes from the domain validator and only feeds VoiceOver hints.
+- `selectors/difficulty-picker-view-model.ts` — Continue entry and difficulty options.
+- `models/selection.ts` (`Selection`, `locateSelection`) and `models/destination.ts` (`Destination`, `destinationAction`) map a tap or drop to a `GameAction`. The engine still decides legality.
+- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback`, haptics and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`) and New level.
+- `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
+- `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` — OS Reduce Motion.
+- `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.
+- `strings.ts` — every user-facing string, grouped by screen (`picker`, `game`, `feedback`, `confirm`, `newLevel`, ...). Never inline copy in a component.
+
+A new UI need usually means: add a field to the view model (unit-tested), render it in a component, add strings.
+
+## 5. Drag code (`src/presentation/drag/`)
+
+- `drag-context.tsx` — `DragProvider` and `useDrag()`: active drag, shared translation values, zone registry, `startDrag`/`finishDrag`/`cancelDrag`, `isCarried`, `isLanded`, `boardClipRef`. Outside a provider `useDrag()` is inert, so components render without gestures.
+- `draggable-card.tsx` — `usePanGesture` (`minDistance` 7, `enabled` = `card.draggable`) in a `GestureDetector`; gesture test ID `drag-card-<id>`.
+- `use-drop-zone.ts` — registers a `Destination` with an optional clip ref (the parent ScrollView). `drop-zones.ts` — pure `findDropTarget`.
+- `drag-layer.tsx` — renders the ghost stack; `drag-config.ts` — distances, snap-back time, ghost scale.
+- Drag is blocked while a menu, rules, confirm or end overlay is open. Every board ScrollView sets `scrollEnabled={!isDragging}`. Shared values use `.get()`/`.set()` (React Compiler).
+
+## 6. Styling
+
+- Tokens in `theme.ts`: `colors` (felt, feltDark, feltLight, cardFace, categoryCard, cardBack, gold, text, danger, success, overlay...), `spacing` (xs 4 to xxl 32), `radii`, `typography`, `shadows.card` and `shadows.floating`.
+- Each component ends with its own `StyleSheet.create`. Translucent whites on felt (`rgba(255, 255, 255, 0.x)`) are used inline; prefer a token for anything new.
+- Look: green felt, cream word cards, yellow category cards with a "CATEGORY" kicker, blue patterned backs drawn with views (no image assets), gold ring on the selected card only. Legal destinations are never drawn.
+- The React Compiler is on (`app.json`), so new components need no manual `memo`.
+
+## 7. iPhone layout
+
+- Portrait only; `userInterfaceStyle` is automatic but the UI is always dark felt.
+- `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Levels use 5 to 7 columns.
+- Tableau overlap: `stackCardOffset` shows 66% of a covered face-up card and a 27% strip of a face-down one.
+- Foundation slots share the board width (min 48) and scroll sideways; the tableau also scrolls sideways on narrow phones. The board scrolls vertically between the header and the fixed bottom bar.
+- Screens use `SafeAreaView` with `edges={['top', 'bottom']}`. Tests fake a 390 × 844 frame with 47/34 insets.
+- No local Simulator: layout changes need a check on the physical iPhone in Expo Go.
+
+## 8. Presentation tests
+
+Run `npm run test:presentation` while working (`test:components` for UI only); see the suite table in AGENTS.md.
+
+- `tests/unit/presentation/` — pure selectors, models, layout, strings, haptics, drop zones. Use fixtures from `tests/fixtures/` (`levels.ts`, `engine.ts`) and real domain `validateGameAction` + `gameReducer` to build states.
+- `tests/components/` — RNTL 14: `await render(...)`, `screen`, `userEvent`, `within`, `waitFor`. Wrap screens in `TestSafeArea` (`tests/components/test-utils.tsx`), which also provides the gesture root.
+- Services: `makeServices(levels, save)` and `makeWrapper(services)` from `tests/components/phase-7/test-services.tsx`, backed by the in-memory fakes. Hooks: `renderHook(() => useGame(id), { wrapper })`.
+- Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `useReducedMotion` to force instant motion; `expo-haptics`, AsyncStorage and Worklets are mocked in `tests/setup.ts`.
+- Drag: pass a fake `dragMeasure` to `GameView`/`GameScreen` that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
+- Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) or accessibility label and role. Give new interactive elements a `testID`, `accessibilityRole` and label.
+- Folders: `phase-7/` flows, `phase-8/` destinations, celebration, accessibility, motion, haptics, `phase-9/` drag, `phase-10/` picker and New level. A new feature gets its own folder; add it to the AGENTS.md suite table.
