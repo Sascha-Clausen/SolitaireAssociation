@@ -1,7 +1,7 @@
 # Level Generation
 
 **Status:** Current implementation reference
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 How the app builds a level on the device. The schema of the result is in `docs/level-format.md` §11; this document covers the algorithm, the difficulty knobs and the acceptance checks.
 
@@ -13,7 +13,7 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 
 - `generateLevel(seed, difficulty, wordBank, options?)` is pure. It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 2.
+- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 3.
 - The ID is `gen-<difficulty>-<seed>`. With an unchanged generator and word bank, the ID alone rebuilds the level.
 - A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
 
@@ -100,10 +100,10 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 
 ## 5. Measured behaviour (500-seed sweep)
 
-- Category mixing: Easy 36.5% against a 30% target, Medium 55.3% against 55%, Hard 78.2% against 80%. All are inside the ±15-point band.
+- Category mixing: Easy 38.4% against a 30% target, Medium 56.0% against 55%, Hard 78.7% against 80%. All are inside the ±15-point band; 9% of Easy seeds need a second construction attempt for mixing.
 - Recycles: Easy 0; Medium 0 or 1; Hard 1 or 2. The draw pile size is exact.
-- Slack: Easy +60%, Medium +35.5%, Hard +15.6%.
-- Generation time in Node: Easy mean 1.2 ms, Medium 2.1 ms, Hard 3.6 ms; the sweep limit is 100 ms.
+- Slack: Easy +61.9%, Medium +35.7%, Hard +15.5%.
+- Generation time in Node: Easy mean 1.0 ms, Medium 1.8 ms, Hard 2.8 ms; the sweep limit is 100 ms.
 
 Easy's mixing floor comes from the room left in each column, not from the `mixing` knob: measured with the band off, a 30% mean needs a target near 12%, which the band would then reject. The order Easy < Medium < Hard holds, so this waits for playtesting. A change here is a generator change, not a config tweak.
 

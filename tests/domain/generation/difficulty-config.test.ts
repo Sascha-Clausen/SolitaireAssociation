@@ -15,8 +15,8 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
       categories: 5,
-      columns: 5,
-      drawPile: 5,
+      columns: 4,
+      drawPile: 12,
       recycles: { min: 0, max: 0 },
       mixing: 0.3,
       slack: 0.6,
@@ -24,8 +24,8 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTY_CONFIG.medium).toMatchObject({
       name: 'Medium',
       categories: 7,
-      columns: 6,
-      drawPile: 9,
+      columns: 5,
+      drawPile: 17,
       recycles: { min: 0, max: 1 },
       mixing: 0.55,
       slack: 0.35,
@@ -33,8 +33,8 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTY_CONFIG.hard).toMatchObject({
       name: 'Hard',
       categories: 9,
-      columns: 7,
-      drawPile: 12,
+      columns: 6,
+      drawPile: 21,
       recycles: { min: 1, max: Number.POSITIVE_INFINITY },
       mixing: 0.8,
       slack: 0.15,
@@ -76,8 +76,8 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('has the Phase 11 generator version', () => {
-    expect(GENERATOR_VERSION).toBe(2);
+  it('has the Phase 12 generator version', () => {
+    expect(GENERATOR_VERSION).toBe(3);
   });
 
   it('has no per-column face-down limit, because the layout is fixed', () => {
@@ -95,16 +95,16 @@ describe('DIFFICULTY_CONFIG', () => {
 
 describe('tableauLayout', () => {
   it('gives each column one more face-down card than the one to its left, starting at 2', () => {
-    expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5, 6]);
-    expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6, 7]);
-    expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7]);
   });
 });
 
 describe('tableauSize', () => {
   it('counts every face-down card plus one face-up card per column', () => {
-    expect(tableauSize(DIFFICULTY_CONFIG.easy)).toBe(25);
-    expect(tableauSize(DIFFICULTY_CONFIG.medium)).toBe(33);
-    expect(tableauSize(DIFFICULTY_CONFIG.hard)).toBe(42);
+    expect(tableauSize(DIFFICULTY_CONFIG.easy)).toBe(18);
+    expect(tableauSize(DIFFICULTY_CONFIG.medium)).toBe(25);
+    expect(tableauSize(DIFFICULTY_CONFIG.hard)).toBe(33);
   });
 });

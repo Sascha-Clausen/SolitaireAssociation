@@ -82,12 +82,12 @@ describe('measureLevel', () => {
 
 describe('findOutOfBand', () => {
   const inBand: LevelMeasurements = {
-    columns: 5,
-    faceDownPerColumn: [2, 3, 4, 5, 6],
-    faceUpPerColumn: [1, 1, 1, 1, 1],
-    drawPile: 5,
+    columns: 4,
+    faceDownPerColumn: [2, 3, 4, 5],
+    faceUpPerColumn: [1, 1, 1, 1],
+    drawPile: 12,
     recycles: 0,
-    draws: 5,
+    draws: 12,
     mixing: 0.3,
     solutionLength: 20,
     lowerBound: 20,
@@ -108,10 +108,10 @@ describe('findOutOfBand', () => {
       findOutOfBand(
         {
           ...inBand,
-          columns: 6,
-          faceDownPerColumn: [2, 3, 4, 5, 6, 7],
-          faceUpPerColumn: [1, 1, 1, 1, 1, 1],
-          drawPile: 7,
+          columns: 5,
+          faceDownPerColumn: [2, 3, 4, 5, 6],
+          faceUpPerColumn: [1, 1, 1, 1, 1],
+          drawPile: 13,
           recycles: 1,
           mixing: 0.46,
           extraMoves: 3,
@@ -121,26 +121,26 @@ describe('findOutOfBand', () => {
     ).toEqual(['columns', 'layout', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
   });
 
-  it.each([3, 4, 6])('rejects a draw pile of %i, other than the exact size', (drawPile) => {
+  it.each([5, 11, 13])('rejects a draw pile of %i, other than the exact size', (drawPile) => {
     expect(findOutOfBand({ ...inBand, drawPile }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
   });
 
   it('rejects a face-down count that is not the staircase', () => {
     expect(
-      findOutOfBand({ ...inBand, faceDownPerColumn: [2, 3, 4, 5, 5] }, DIFFICULTY_CONFIG.easy),
+      findOutOfBand({ ...inBand, faceDownPerColumn: [2, 3, 4, 4] }, DIFFICULTY_CONFIG.easy),
     ).toEqual(['layout']);
   });
 
   it('rejects a column with two face-up cards', () => {
     expect(
-      findOutOfBand({ ...inBand, faceUpPerColumn: [1, 1, 2, 1, 1] }, DIFFICULTY_CONFIG.easy),
+      findOutOfBand({ ...inBand, faceUpPerColumn: [1, 2, 1, 1] }, DIFFICULTY_CONFIG.easy),
     ).toEqual(['layout']);
   });
 
   it('rejects an empty column', () => {
     expect(
       findOutOfBand(
-        { ...inBand, faceDownPerColumn: [2, 3, 4, 5, 0], faceUpPerColumn: [1, 1, 1, 1, 0] },
+        { ...inBand, faceDownPerColumn: [2, 3, 4, 0], faceUpPerColumn: [1, 1, 1, 0] },
         DIFFICULTY_CONFIG.easy,
       ),
     ).toEqual(['layout']);
@@ -237,9 +237,9 @@ describe('generateLevel', () => {
   });
 
   it.each([
-    ['more columns', { columns: 6 }],
-    ['a smaller draw pile', { drawPile: 4 }],
-    ['a larger draw pile', { drawPile: 6 }],
+    ['more columns', { columns: 5 }],
+    ['a smaller draw pile', { drawPile: 11 }],
+    ['a larger draw pile', { drawPile: 13 }],
   ])('refuses a tuned config whose tableau and draw pile miss its card count: %s', (_, change) => {
     const config = { ...DIFFICULTY_CONFIG.easy, ...change };
 

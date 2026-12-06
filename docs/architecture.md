@@ -1,6 +1,6 @@
 # Architecture and Decisions
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 The locked decisions and the rules for changing the game. The layers, key model decisions, dormant parts, persistence and UI style are in [AGENTS.md](../AGENTS.md). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and completed phases in `docs/history.md`.
 
@@ -36,7 +36,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition:
 | Stack selection | Any face-up tableau card starts a stack and carries every card above it. The whole stack must be face-up and single-category. |
 | Single-card access | Category activation and word assignment only from a column top or the waste top. |
 | Category cards | Uniform tableau rules; only foundation interactions differ. |
-| Board width | Generated levels use 5, 6 or 7 columns. |
+| Board width | Generated levels use 4, 5 or 6 columns. |
 | Move costs | Valid actions 1; invalid actions 0; incorrect associations 1; grant and restart 0. |
 | Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
 | Interaction | Tap-first, plus drag. Undo, hints, ads and sound are deferred. |
