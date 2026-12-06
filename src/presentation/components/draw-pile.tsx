@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { CardBack } from './card-back';
 
@@ -32,7 +32,6 @@ export function DrawPile({
 
   return (
     <View testID={testID ?? 'draw-pile'} style={styles.container}>
-      <Text style={styles.label}>{strings.game.drawPile}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={strings.game.drawLabel(remainingCount)}
@@ -93,13 +92,6 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: spacing.xs,
-  },
-  label: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   stack: {
     alignItems: 'center',

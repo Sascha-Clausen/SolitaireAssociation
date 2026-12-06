@@ -85,7 +85,6 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getByText('Foundation')).toBeTruthy();
     expect(screen.getAllByText('Flowers').length).toBeGreaterThan(0);
     expect(screen.getByText('1 / 4')).toBeTruthy();
     expect(screen.getByText('Rose')).toBeTruthy();
@@ -105,7 +104,7 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getAllByText('Empty')).toHaveLength(3);
+    expect(screen.getAllByText('+')).toHaveLength(3);
   });
 
   it('shows the remaining draw cards and only enables recycle when appropriate', async () => {

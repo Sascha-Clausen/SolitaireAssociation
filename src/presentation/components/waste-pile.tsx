@@ -1,10 +1,9 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
-import { colors, radii, spacing, typography } from '../theme';
-import { strings } from '../strings';
+import { radii } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 
@@ -32,7 +31,6 @@ export function WastePile({
   const { isDragging, isCarried } = useDrag();
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
-      <Text style={styles.label}>{strings.game.wastePile}</Text>
       {wastePile.isEmpty ? (
         <View
           style={[
@@ -43,9 +41,7 @@ export function WastePile({
               borderRadius: radii.md,
             },
           ]}
-        >
-          <Text style={styles.emptyText}>{strings.game.emptyWaste}</Text>
-        </View>
+        />
       ) : (
         <ScrollView
           testID="waste-scroll"
@@ -97,30 +93,13 @@ export function WastePile({
 const styles = StyleSheet.create({
   container: {
     flexShrink: 1,
-    gap: spacing.xs,
-  },
-  label: {
-    alignSelf: 'flex-end',
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   empty: {
     alignSelf: 'flex-end',
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: 'rgba(255, 255, 255, 0.32)',
     backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyText: {
-    color: colors.textOnDark,
-    opacity: 0.6,
-    fontSize: 10,
-    fontWeight: '600',
   },
   row: {
     flexDirection: 'row-reverse',

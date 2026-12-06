@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -26,9 +26,18 @@ describe('GameScreen', () => {
     expect(await screen.findByText('First Bloom')).toBeTruthy();
     expect(screen.getByText('0 / 3 categories')).toBeTruthy();
     expect(screen.getByText('Moves left')).toBeTruthy();
-    expect(screen.getByText('Draw pile')).toBeTruthy();
-    expect(screen.getByText('Waste pile')).toBeTruthy();
+    expect(screen.getByTestId('draw-pile')).toBeTruthy();
+    expect(screen.getByTestId('waste-pile')).toBeTruthy();
     expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(5);
+  });
+
+  it('shows no area headings or empty-state labels on a fresh board', async () => {
+    await renderGame('level-001');
+    await screen.findByText('First Bloom');
+
+    const goneLabels = ['Draw pile', 'Waste pile', 'Tableau', 'Foundation', 'Waste empty', 'Empty'];
+    expect(goneLabels.filter((text) => screen.queryAllByText(text).length > 0)).toEqual([]);
+    expect(within(screen.getByTestId('foundation-scroll')).getAllByText('+')).toHaveLength(3);
   });
 
   it('opens the menu and the rules reference', async () => {
