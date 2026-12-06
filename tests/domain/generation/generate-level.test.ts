@@ -85,10 +85,10 @@ describe('findOutOfBand', () => {
     columns: 4,
     faceDownPerColumn: [2, 3, 4, 5],
     faceUpPerColumn: [1, 1, 1, 1],
-    drawPile: 12,
+    drawPile: 50,
     recycles: 0,
-    draws: 12,
-    mixing: 0.3,
+    draws: 50,
+    mixing: 0.45,
     solutionLength: 20,
     lowerBound: 20,
     extraMoves: 0,
@@ -99,8 +99,8 @@ describe('findOutOfBand', () => {
   });
 
   it('accepts mixing at the edges of its band', () => {
-    expect(findOutOfBand({ ...inBand, mixing: 0.15 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
-    expect(findOutOfBand({ ...inBand, mixing: 0.45 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
+    expect(findOutOfBand({ ...inBand, mixing: 0.3 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
+    expect(findOutOfBand({ ...inBand, mixing: 0.6 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
   });
 
   it('names every knob outside its band', () => {
@@ -112,8 +112,8 @@ describe('findOutOfBand', () => {
           faceDownPerColumn: [2, 3, 4, 5, 6],
           faceUpPerColumn: [1, 1, 1, 1, 1],
           drawPile: 1,
-          recycles: 1,
-          mixing: 0.46,
+          recycles: 2,
+          mixing: 0.61,
           extraMoves: 3,
         },
         DIFFICULTY_CONFIG.easy,
@@ -122,11 +122,13 @@ describe('findOutOfBand', () => {
   });
 
   it('rejects a draw pile below its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 1 }, DIFFICULTY_CONFIG.easy)).toEqual(['drawPile']);
+    expect(findOutOfBand({ ...inBand, drawPile: 49 }, DIFFICULTY_CONFIG.easy)).toEqual([
+      'drawPile',
+    ]);
   });
 
   it('accepts a draw pile at the bottom of its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 2 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
+    expect(findOutOfBand({ ...inBand, drawPile: 50 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
   });
 
   it('rejects a face-down count that is not the staircase', () => {
@@ -171,10 +173,14 @@ describe('generateLevel', () => {
       const { level } = generated(7, difficulty);
       const required = level.categories.map((category) => category.requiredCount);
 
+      const target = tableauSize(config) + 50;
+
       expect(level.foundationSlots).toBe(3);
-      expect(level.categories).toHaveLength(config.categories);
       expect(required.every((count) => count >= 3 && count <= 9)).toBe(true);
       expect(level.cards).toHaveLength(required.reduce((total, count) => total + count + 1, 0));
+      // Categories are added until the cards reach the target, and no further.
+      expect(level.cards.length).toBeGreaterThanOrEqual(target);
+      expect(level.cards.length - (required[required.length - 1] + 1)).toBeLessThan(target);
     }
   });
 
@@ -248,14 +254,6 @@ describe('generateLevel', () => {
 
     expect(result.level.name).toBe('Tuned');
     expect(result.level.moves).toBe(result.solution.length * 2);
-  });
-
-  it('refuses a tuned config whose fewest cards cannot fill the tableau', () => {
-    const config = { ...DIFFICULTY_CONFIG.easy, columns: 5 };
-
-    expect(() => generateLevel(3, 'easy', TEST_WORD_BANK, { config })).toThrow(
-      /fewest cards, 20, cannot fill a tableau of 25/,
-    );
   });
 
   describe('onAttempt', () => {
@@ -378,6 +376,7 @@ describe('generateLevel', () => {
           const tableauCards = level.tableau.reduce((total, column) => total + column.length, 0);
 
           expect(level.drawPile).toHaveLength(level.cards.length - tableauSize(config));
+          expect(level.drawPile.length).toBeGreaterThanOrEqual(50);
           expect(tableauCards).toBe(tableauSize(config));
         }),
         runs,

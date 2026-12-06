@@ -11,7 +11,8 @@ export type DifficultyPickerViewModel = {
   readonly options: readonly {
     readonly difficulty: Difficulty;
     readonly name: string;
-    readonly categoryCount: number;
+    /** Tableau columns: the one count a difficulty fixes, since categories vary per level. */
+    readonly columnCount: number;
   }[];
 };
 
@@ -32,7 +33,7 @@ export function selectDifficultyPickerViewModel(
     options: DIFFICULTIES.map((difficulty) => ({
       difficulty,
       name: DIFFICULTY_CONFIG[difficulty].name,
-      categoryCount: DIFFICULTY_CONFIG[difficulty].categories,
+      columnCount: DIFFICULTY_CONFIG[difficulty].columns,
     })),
   };
 }

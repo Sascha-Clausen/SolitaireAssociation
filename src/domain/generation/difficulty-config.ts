@@ -13,13 +13,15 @@ export type Band = { readonly min: number; readonly max: number };
 export type DifficultyConfig = {
   /** The generated level's `name`. */
   readonly name: string;
-  readonly categories: number;
   /** Each category draws its word count (`requiredCount`) from this band. */
   readonly wordsPerCategory: Band;
   readonly foundationSlots: number;
   /** Tableau columns. Their face-down counts are `tableauLayout(config)`. */
   readonly columns: number;
-  /** The draw pile holds the cards left after the tableau: `Σ (1 + requiredCount) − tableauSize(config)`. */
+  /**
+   * The draw pile holds the cards left after the tableau: `Σ (1 + requiredCount) − tableauSize(config)`.
+   * Categories are added until it reaches `drawPile.min`.
+   */
   readonly drawPile: Band;
   /** `RECYCLE_WASTE` actions in the witness solution. */
   readonly recycles: Band;
@@ -54,18 +56,17 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 
 export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> = {
   easy: {
     name: 'Easy',
-    categories: 5,
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 4,
-    drawPile: { min: 2, max: Number.POSITIVE_INFINITY },
-    recycles: { min: 0, max: 0 },
-    mixing: 0.3,
+    drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
+    recycles: { min: 0, max: 1 },
+    mixing: 0.45,
     mixingTolerance: 0.15,
     slack: 0.6,
     maxExtraMoves: 0,
@@ -73,11 +74,10 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
   },
   medium: {
     name: 'Medium',
-    categories: 7,
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 5,
-    drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
+    drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 0, max: 1 },
     mixing: 0.55,
     mixingTolerance: 0.15,
@@ -87,11 +87,10 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
   },
   hard: {
     name: 'Hard',
-    categories: 9,
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 6,
-    drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
+    drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 1, max: Number.POSITIVE_INFINITY },
     mixing: 0.8,
     mixingTolerance: 0.15,

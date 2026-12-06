@@ -120,7 +120,7 @@ export function DifficultyPickerScreen({
             <Pressable
               key={option.difficulty}
               accessibilityRole="button"
-              accessibilityLabel={`${option.name}, ${strings.levelSelect.categories(option.categoryCount)}`}
+              accessibilityLabel={`${option.name}, ${strings.picker.columns(option.columnCount)}`}
               disabled={disabled}
               onPress={() => chooseDifficulty(option.difficulty)}
               testID={`difficulty-${option.difficulty}`}
@@ -133,7 +133,7 @@ export function DifficultyPickerScreen({
               <View style={styles.rowText}>
                 <Text style={styles.difficultyName}>{option.name}</Text>
                 <Text style={styles.difficultyMeta}>
-                  {strings.levelSelect.categories(option.categoryCount)}
+                  {strings.picker.columns(option.columnCount)}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>

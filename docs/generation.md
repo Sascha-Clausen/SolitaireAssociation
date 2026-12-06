@@ -13,8 +13,8 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 
 - `generateLevel(seed, difficulty, wordBank, options?)` is pure. It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 4.
-- The ID is `gen-<difficulty>-<seed>`. With an unchanged generator and word bank, the ID alone rebuilds the level.
+- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
+- The ID is `gen-<difficulty>-<seed>`. With an unchanged generator and word bank and no `avoid`, the ID alone rebuilds the level; with `avoid` it may not (`docs/level-format.md` §11.4).
 - A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
 
 ## 2. Config
@@ -24,10 +24,10 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 - `tableauLayout(config)` returns the face-down count of each column: `[2, 3, …, columns + 1]`.
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
-- `drawPile` is a band. The level's draw pile is its card count minus `tableauSize(config)`; the band's minimum is `categories × (wordsPerCategory.min + 1) − tableauSize(config)`.
+- `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
+- There is no `categories` knob: the count follows from the card target and the drawn word counts.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
 - `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
-- A config whose smallest card count, `categories × (wordsPerCategory.min + 1)`, is below `tableauSize` is rejected, because placement would leave a column short.
 
 Changing a knob means changing the table and the tests in the same commit.
 
@@ -35,10 +35,11 @@ Changing a knob means changing the table and the tests in the same commit.
 
 ### 3.1 Pick the words
 
-1. Start from every bank category, minus the optional `avoid` set (tests and tuning only; the app never passes one). If too few remain, ignore `avoid`.
-2. Pick categories one at a time with the seeded generator, skipping any marked `neverTogether` with one already picked. If too few remain, retry over the whole bank; then fail with `NO_COMPATIBLE_CATEGORIES`.
-3. For each picked category, in order, draw a count from the `wordsPerCategory` band, cap it at the category's word count, and pick that many of its words. The count is the category's `requiredCount`.
-4. Build cards with the ID conventions in `docs/level-format.md` §6.
+1. Shuffle the bank's categories with the seeded generator. Start from that order minus the `avoid` set.
+2. Take categories one at a time, skipping any marked `neverTogether` with one already taken. For each, draw a count from the `wordsPerCategory` band and cap it at the category's word count; that is its `requiredCount`. Stop once the cards (`Σ (1 + requiredCount)`) reach the card target.
+3. If the order runs out first, drop `avoid` and take again over the whole order; then fail with `NO_COMPATIBLE_CATEGORIES`.
+4. Pick `requiredCount` words from each taken category.
+5. Build cards with the ID conventions in `docs/level-format.md` §6.
 
 ### 3.2 Reverse construction
 
@@ -92,22 +93,22 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 `createGeneratedGame(difficulty)`:
 
 1. Read the save to get the previous level's categories. A failed read means none.
-2. Draw up to 50 seeds, generate each without `avoid`, and take the first level that reuses none of the previous categories. If none avoids them, take the first level made.
+2. Draw up to 50 seeds, generate each with the previous categories as `avoid`, and take the first level made.
 3. Save a fresh game and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
 
-`GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and starts fresh. A malformed ID throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
+`GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
 The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
 
 ## 5. Measured behaviour (500-seed sweep)
 
-- Category mixing: Easy 37.5% against a 30% target, Medium 55.6% against 55%, Hard 78.8% against 80%. All are inside the ±15-point band; 6% of Easy seeds need a second construction attempt for mixing.
-- Recycles: Easy 0; Medium 0 or 1; Hard 1 or 2.
-- Solution length (mean, max): Easy 51, 72; Medium 77, 118; Hard 114, 172.
-- Slack: Easy +60.8%, Medium +35.6%, Hard +15.4%.
-- Generation time in Node: Easy mean 1.5 ms, Medium 1.8 ms, Hard 3.9 ms; the sweep limit is 100 ms.
+- Category mixing: Easy 51.0% against a 45% target, Medium 57.3% against 55%, Hard 79.4% against 80%. All are inside the ±15-point band; 9% of Easy seeds need a second construction attempt for mixing.
+- Recycles: Easy 0 or 1; Medium 0 or 1; Hard 1 or 2.
+- Solution length (mean, max): Easy 137, 187; Medium 145, 195; Hard 183, 251. Draws make up about half.
+- Slack: Easy +60.3%, Medium +35.3%, Hard +15.3%.
+- Generation time in Node: Easy mean 4.4 ms, Medium 4.6 ms, Hard 6.6 ms; the sweep limit is 100 ms.
 
-Easy's mixing floor comes from the room left in each column, not from the `mixing` knob: measured with the band off, a 30% mean needs a target near 12%, which the band would then reject. The order Easy < Medium < Hard holds, so this waits for playtesting. A change here is a generator change, not a config tweak.
+Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
 
 ## 6. Tests
 

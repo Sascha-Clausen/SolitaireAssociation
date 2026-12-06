@@ -26,6 +26,7 @@ export const strings = {
     subtitle: 'Pick a difficulty. Every level is new.',
     continue: (name: string) => `Continue (${name})`,
     continueHint: 'Resume your game in progress.',
+    columns: (count: number) => `${count} columns`,
     busy: 'Dealing a new level…',
     errorTitle: 'The level could not be loaded',
     retry: 'Try again',

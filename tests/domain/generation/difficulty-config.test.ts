@@ -14,27 +14,24 @@ describe('DIFFICULTY_CONFIG', () => {
   it('matches the knob table in docs/level-format.md section 11.2', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
-      categories: 5,
       columns: 4,
-      drawPile: { min: 2, max: Number.POSITIVE_INFINITY },
-      recycles: { min: 0, max: 0 },
-      mixing: 0.3,
+      drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
+      recycles: { min: 0, max: 1 },
+      mixing: 0.45,
       slack: 0.6,
     });
     expect(DIFFICULTY_CONFIG.medium).toMatchObject({
       name: 'Medium',
-      categories: 7,
       columns: 5,
-      drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
+      drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
       recycles: { min: 0, max: 1 },
       mixing: 0.55,
       slack: 0.35,
     });
     expect(DIFFICULTY_CONFIG.hard).toMatchObject({
       name: 'Hard',
-      categories: 9,
       columns: 6,
-      drawPile: { min: 3, max: Number.POSITIVE_INFINITY },
+      drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
       recycles: { min: 1, max: Number.POSITIVE_INFINITY },
       mixing: 0.8,
       slack: 0.15,
@@ -51,13 +48,9 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('lets the draw pile start at the cards left over when every category has the fewest words', () => {
+  it('has no category count: categories are added until the draw pile is full', () => {
     for (const difficulty of DIFFICULTIES) {
-      const config = DIFFICULTY_CONFIG[difficulty];
-
-      expect(config.drawPile.min).toBe(
-        config.categories * (config.wordsPerCategory.min + 1) - tableauSize(config),
-      );
+      expect(DIFFICULTY_CONFIG[difficulty]).not.toHaveProperty('categories');
     }
   });
 
@@ -80,7 +73,7 @@ describe('DIFFICULTY_CONFIG', () => {
   });
 
   it('has the Phase 12 generator version', () => {
-    expect(GENERATOR_VERSION).toBe(4);
+    expect(GENERATOR_VERSION).toBe(5);
   });
 
   it('has no per-column face-down limit, because the layout is fixed', () => {

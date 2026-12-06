@@ -93,14 +93,13 @@ export function generateLevel(
   options: GenerateLevelOptions = {},
 ): GenerationResult {
   const config = options.config ?? DIFFICULTY_CONFIG[difficulty];
-  assertCardsFillLayout(config);
   const levelSeed = seed >>> 0;
   const random = createRandom(levelSeed);
 
   const selection = selectWords(
     wordBank,
     {
-      count: config.categories,
+      minCards: tableauSize(config) + config.drawPile.min,
       wordsPerCategory: config.wordsPerCategory,
       avoid: options.avoid ?? [],
     },
@@ -126,21 +125,6 @@ export function generateLevel(
   }
 
   return result;
-}
-
-/**
- * Even with the fewest words in every category, the cards must fill the tableau, or the reverse
- * construction leaves a column short. The rest go to the draw pile. The shipped configs pass by
- * their tests; this guards a tuned config.
- */
-function assertCardsFillLayout(config: DifficultyConfig): void {
-  const fewestCards = config.categories * (config.wordsPerCategory.min + 1);
-  const tableau = tableauSize(config);
-  if (fewestCards < tableau) {
-    throw new Error(
-      `Config "${config.name}": its fewest cards, ${fewestCards}, cannot fill a tableau of ${tableau}.`,
-    );
-  }
 }
 
 /** One reverse construction from the solved state, checked against the difficulty's bands. */
