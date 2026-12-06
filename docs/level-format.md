@@ -1,7 +1,7 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 **Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
@@ -344,23 +344,23 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 
 ### 11.2 Difficulty
 
-From Phase 11:
+From Phase 12 (columns; Phase 11 for the rest):
 
 | Knob | Easy | Medium | Hard |
 |---|---|---|---|
 | Categories | 5 | 7 | 9 |
 | Words per category (`requiredCount`) | 5 | 5 | 5 |
 | Cards (categories × 6) | 30 | 42 | 54 |
-| Tableau columns | 5 | 6 | 7 |
-| Face-down cards per column, left to right | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 | 2, 3, 4, 5, 6, 7, 8 |
-| Tableau cards (face-down + one face-up per column) | 25 | 33 | 42 |
-| Draw pile size (cards − tableau cards) | 5 | 9 | 12 |
+| Tableau columns | 4 | 5 | 6 |
+| Face-down cards per column, left to right | 2, 3, 4, 5 | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 |
+| Tableau cards (face-down + one face-up per column) | 18 | 25 | 33 |
+| Draw pile size (cards − tableau cards) | 12 | 17 | 21 |
 | Recycles in the solution | 0 | 0–1 | ≥ 1 |
 | Category mixing (adjacent tableau pairs of different categories) | ~30% | ~55% | ~80% |
 | Slack over the solution length | +60% | +35% | +15% |
 | Max extra moves over the lower bound (`maxExtraMoves`) | 0 | 0 | 0 |
 
-**Layout.** Column `i` (0-based, left to right) starts with `i + 2` face-down cards and exactly one face-up card on top. With 7 columns, the left-most column holds 2 face-down cards and the right-most holds 8. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
+**Layout.** Column `i` (0-based, left to right) starts with `i + 2` face-down cards and exactly one face-up card on top. With 6 columns, the left-most column holds 2 face-down cards and the right-most holds 7. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
 
 The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile size is exact: it follows from the card count and the layout. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/generation.md`).
 

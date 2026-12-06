@@ -53,7 +53,7 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> = {
   easy: {
@@ -61,8 +61,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     categories: 5,
     wordsPerCategory: 5,
     foundationSlots: 3,
-    columns: 5,
-    drawPile: 5,
+    columns: 4,
+    drawPile: 12,
     recycles: { min: 0, max: 0 },
     mixing: 0.3,
     mixingTolerance: 0.15,
@@ -75,8 +75,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     categories: 7,
     wordsPerCategory: 5,
     foundationSlots: 3,
-    columns: 6,
-    drawPile: 9,
+    columns: 5,
+    drawPile: 17,
     recycles: { min: 0, max: 1 },
     mixing: 0.55,
     mixingTolerance: 0.15,
@@ -89,8 +89,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     categories: 9,
     wordsPerCategory: 5,
     foundationSlots: 3,
-    columns: 7,
-    drawPile: 12,
+    columns: 6,
+    drawPile: 21,
     recycles: { min: 1, max: Number.POSITIVE_INFINITY },
     mixing: 0.8,
     mixingTolerance: 0.15,
