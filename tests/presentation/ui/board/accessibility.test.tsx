@@ -44,10 +44,8 @@ const EMPTY_SLOT: FoundationSlotViewModel = {
   categoryCardId: null,
   categoryId: null,
   categoryName: null,
-  words: [],
   assignedCount: 0,
   requiredCount: 0,
-  progress: 0,
   progressLabel: 'Empty',
   validDestination: false,
 };
@@ -137,7 +135,6 @@ describe('foundation and pile accessibility', () => {
     await render(
       <FoundationSlotView
         slot={{ ...EMPTY_SLOT, validDestination: true }}
-        slotWidth={90}
         cardWidth={60}
         cardHeight={84}
         onPress={noop}
@@ -150,9 +147,7 @@ describe('foundation and pile accessibility', () => {
   });
 
   it('invites activation on an empty slot without a selection', async () => {
-    await render(
-      <FoundationSlotView slot={EMPTY_SLOT} slotWidth={90} cardWidth={60} cardHeight={84} />,
-    );
+    await render(<FoundationSlotView slot={EMPTY_SLOT} cardWidth={60} cardHeight={84} />);
 
     expect(screen.getByTestId('foundation-slot-0')).toHaveProp(
       'accessibilityHint',
@@ -255,7 +250,7 @@ describe('screen sizes', () => {
 
   it('scrolls the foundation horizontally', async () => {
     await render(
-      <Foundation slots={[EMPTY_SLOT]} boardWidth={360} cardWidth={60} cardHeight={84} />,
+      <Foundation slots={[EMPTY_SLOT]} screenWidth={390} cardWidth={60} cardHeight={84} />,
     );
 
     expect(screen.getByTestId('foundation-scroll')).toHaveProp('horizontal', true);

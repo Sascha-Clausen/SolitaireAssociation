@@ -1,6 +1,7 @@
 import {
   calculateCardSize,
   calculateCardWidth,
+  calculateFoundationSpacing,
   cardLayout,
 } from '@/presentation/layout/card-layout';
 
@@ -42,6 +43,39 @@ describe('card layout screen matrix', () => {
 
       if (width >= 375) {
         expect(total).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+});
+
+describe('foundation spacing', () => {
+  it('spreads three slots across a 390 px screen with equal gaps and half-gap edges', () => {
+    expect(calculateFoundationSpacing(390, 3, 60)).toEqual({ gap: 70, edge: 35 });
+  });
+
+  it('spreads three narrower slots across a 375 px screen', () => {
+    expect(calculateFoundationSpacing(375, 3, 45)).toEqual({ gap: 80, edge: 40 });
+  });
+
+  it('rounds gaps down to whole points when the slots do not divide the width evenly', () => {
+    expect(calculateFoundationSpacing(440, 3, 78)).toEqual({ gap: 68, edge: 34 });
+  });
+
+  it('never narrows the gap below the column gap when the slots overflow', () => {
+    expect(calculateFoundationSpacing(300, 6, 60)).toEqual({ gap: 6, edge: 3 });
+  });
+
+  it('fills the screen width to within one point per slot for every iPhone width and column count', () => {
+    for (let width = 375; width <= 440; width += 1) {
+      for (const columns of [5, 6, 7]) {
+        const cardWidth = calculateCardWidth(width, columns);
+        const { gap, edge } = calculateFoundationSpacing(width, 3, cardWidth);
+        const total = 3 * cardWidth + 2 * gap + 2 * edge;
+
+        expect(Number.isInteger(gap)).toBe(true);
+        expect(edge).toBe(gap / 2);
+        expect(total).toBeLessThanOrEqual(width);
+        expect(width - total).toBeLessThan(3);
       }
     }
   });

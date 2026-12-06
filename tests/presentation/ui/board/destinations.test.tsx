@@ -33,10 +33,8 @@ const EMPTY_SLOT: FoundationSlotViewModel = {
   categoryCardId: null,
   categoryId: null,
   categoryName: null,
-  words: [],
   assignedCount: 0,
   requiredCount: 0,
-  progress: 0,
   progressLabel: 'Empty',
   validDestination: true,
 };
@@ -83,17 +81,13 @@ describe('destination highlighting', () => {
   });
 
   it('renders no ring on a valid empty foundation slot', async () => {
-    await render(
-      <FoundationSlotView slot={EMPTY_SLOT} slotWidth={90} cardWidth={60} cardHeight={84} />,
-    );
+    await render(<FoundationSlotView slot={EMPTY_SLOT} cardWidth={60} cardHeight={84} />);
 
     expect(screen.queryByTestId('foundation-destination-0')).toBeNull();
   });
 
   it('renders no ring on a valid active foundation slot', async () => {
-    await render(
-      <FoundationSlotView slot={ACTIVE_SLOT} slotWidth={90} cardWidth={60} cardHeight={84} />,
-    );
+    await render(<FoundationSlotView slot={ACTIVE_SLOT} cardWidth={60} cardHeight={84} />);
 
     expect(screen.queryByTestId('foundation-destination-0')).toBeNull();
   });

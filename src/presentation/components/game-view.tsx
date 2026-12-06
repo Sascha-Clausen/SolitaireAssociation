@@ -130,7 +130,6 @@ function GameBoard({
   const tableauScrollRef: ScrollRef = useRef(null);
   const { width: windowWidth } = useWindowDimensions();
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
-  const boardWidth = windowWidth - cardLayout.boardPadding * 2;
   const cardSize = calculateCardSize(windowWidth, columnCount);
 
   return (
@@ -176,7 +175,7 @@ function GameBoard({
       >
         <Foundation
           slots={viewModel.foundationSlots}
-          boardWidth={boardWidth}
+          screenWidth={windowWidth}
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           onSlotPress={onFoundationSlotPress}

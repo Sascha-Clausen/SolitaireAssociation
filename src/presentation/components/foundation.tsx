@@ -1,53 +1,47 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { calculateFoundationSpacing, cardLayout } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { spacing } from '../theme';
 import { FoundationSlotView } from './foundation-slot-view';
 
 export type FoundationProps = {
   readonly slots: readonly FoundationSlotViewModel[];
-  readonly boardWidth: number;
+  readonly screenWidth: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onSlotPress?: (slotIndex: number) => void;
   readonly scrollRef?: ScrollRef;
 };
 
-const slotGap = spacing.sm;
-
 /**
- * The foundation row. Slots share the available width evenly, so three slots stay usable on
- * every iPhone size.
+ * The foundation row. Every slot is exactly one card in size. The slots are spread across the
+ * full screen width, so the row breaks out of the board padding and reaches the screen edges.
  */
 export function Foundation({
   slots,
-  boardWidth,
+  screenWidth,
   cardWidth,
   cardHeight,
   onSlotPress,
   scrollRef,
 }: FoundationProps) {
   const { isDragging } = useDrag();
-  const slotWidth = Math.max(
-    48,
-    Math.floor((boardWidth - slotGap * Math.max(0, slots.length - 1)) / Math.max(1, slots.length)),
-  );
+  const { gap, edge } = calculateFoundationSpacing(screenWidth, slots.length, cardWidth);
 
   return (
-    <View>
+    <View testID="foundation" style={styles.wrapper}>
       <ScrollView
         ref={scrollRef}
         testID="foundation-scroll"
         scrollEnabled={!isDragging}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={[styles.row, { gap, paddingHorizontal: edge }]}
       >
         {slots.map((slot) => (
           <FoundationSlotView
             key={slot.slotIndex}
             slot={slot}
-            slotWidth={slotWidth}
             cardWidth={cardWidth}
             cardHeight={cardHeight}
             onPress={onSlotPress}
@@ -60,9 +54,12 @@ export function Foundation({
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    marginHorizontal: -cardLayout.boardPadding,
+  },
   row: {
     flexDirection: 'row',
-    gap: slotGap,
+    justifyContent: 'center',
     minWidth: '100%',
   },
 });
