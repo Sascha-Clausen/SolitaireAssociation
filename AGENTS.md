@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 11 are complete, including the iPhone device checks. Phase 12 (level layout: 4/5/6 columns, 3 to 9 words per category, a draw pile of at least 50) is open: `docs/level-layout-plan.md`.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 12 are complete, including the iPhone device checks; no phase is open.
 
 ## Project documents
 

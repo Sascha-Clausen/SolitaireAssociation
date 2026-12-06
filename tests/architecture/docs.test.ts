@@ -18,11 +18,10 @@ const LINE_BUDGETS: Record<string, number> = {
   'docs/generation.md': 225,
   'docs/history.md': 75,
   'docs/ui.md': 200,
-  'docs/level-layout-plan.md': 110,
 };
 
 /** Plans that may still exist because their phase gate is open. */
-const OPEN_PHASE_PLANS = new Set<string>(['docs/level-layout-plan.md']);
+const OPEN_PHASE_PLANS = new Set<string>();
 
 const ROOT = process.cwd();
 const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
