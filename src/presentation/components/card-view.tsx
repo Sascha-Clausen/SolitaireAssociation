@@ -15,6 +15,8 @@ export type CardViewProps = {
   readonly accessibilityHint?: string;
   /** Keeps the card's layout slot but makes it invisible, for example while it is being dragged. */
   readonly hidden?: boolean;
+  /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
+  readonly labelHidden?: boolean;
 };
 
 const hiddenStyle = { opacity: 0 } as const;
@@ -32,6 +34,7 @@ export function CardView({
   testID,
   accessibilityHint: hint,
   hidden = false,
+  labelHidden = false,
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
@@ -57,6 +60,7 @@ export function CardView({
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
         style={style}
+        labelHidden={labelHidden}
       />
     );
   }
@@ -74,6 +78,7 @@ export function CardView({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       style={style}
+      labelHidden={labelHidden}
     />
   );
 }

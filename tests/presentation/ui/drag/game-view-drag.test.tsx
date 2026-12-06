@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
@@ -152,6 +152,11 @@ describe('GameView drag wiring', () => {
       expect(
         screen.queryByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
       ).toBeNull();
+      const buriedCard = state.cards[buried];
+      const buriedLabel = buriedCard.type === 'word' ? buriedCard.text : buriedCard.name;
+      expect(
+        within(screen.getByTestId(`waste-card-${buried}`)).getByText(buriedLabel),
+      ).toBeTruthy();
     });
   });
 

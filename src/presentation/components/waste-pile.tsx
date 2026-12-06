@@ -63,6 +63,7 @@ export function WastePile({
                   onPress={card.isTop ? onCardPress : undefined}
                   testID={`waste-card-${card.id}`}
                   hidden={isCarried(card.id)}
+                  labelHidden={showStrip}
                 />
               </CardEnter>
             );

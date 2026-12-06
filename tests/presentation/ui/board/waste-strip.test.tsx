@@ -72,6 +72,17 @@ describe('WastePile strips', () => {
     ).toBeTruthy();
   });
 
+  it('hides the horizontal word of each covered card, so only the rotated word shows', async () => {
+    await renderWaste();
+
+    const oldest = screen.getByTestId('waste-card-oldest');
+    expect(within(oldest).queryByText('Screwdriver', hidden)).toBeNull();
+    const middle = screen.getByTestId('waste-card-middle');
+    expect(within(middle).queryByText('Flowers', hidden)).toBeNull();
+    expect(within(middle).queryByText('CATEGORY', hidden)).toBeNull();
+    expect(within(screen.getByTestId('waste-card-top')).getByText('Rose')).toBeTruthy();
+  });
+
   it('gives the top card no strip', async () => {
     await renderWaste();
 

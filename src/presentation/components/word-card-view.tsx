@@ -14,6 +14,8 @@ export type WordCardViewProps = {
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
+  /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
+  readonly labelHidden?: boolean;
 };
 
 /**
@@ -31,6 +33,7 @@ export function WordCardView({
   accessibilityLabel,
   accessibilityHint,
   style,
+  labelHidden = false,
 }: WordCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
 
@@ -76,14 +79,18 @@ export function WordCardView({
       ]}
     >
       <View style={styles.content}>
-        <Text
-          numberOfLines={3}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          style={[styles.label, { fontSize }]}
-        >
-          {label}
-        </Text>
+        {labelHidden ? null : (
+          <>
+            <Text
+              numberOfLines={3}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[styles.label, { fontSize }]}
+            >
+              {label}
+            </Text>
+          </>
+        )}
       </View>
     </Pressable>
   );
