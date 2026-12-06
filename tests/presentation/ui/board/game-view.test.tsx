@@ -1,5 +1,9 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { gameReducer } from '@/domain/services/game-reducer';
+import { validateGameAction } from '@/domain/services/move-validator';
 import { initializeGameState } from '@/domain/services/game-initializer';
+import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
@@ -17,6 +21,14 @@ async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; sta
     throw new Error(`Missing test level ${levelId}`);
   }
   return { level, state: initializeGameState(level) };
+}
+
+function apply(state: GameState, action: GameAction): GameState {
+  const validation = validateGameAction(state, action);
+  if (!validation.ok) {
+    throw new Error(`Fixture action was rejected: ${validation.rejection.message}`);
+  }
+  return gameReducer(state, validation.action).state;
 }
 
 describe('GameView', () => {
@@ -97,7 +109,6 @@ describe('GameView', () => {
   });
 
   it('opens the menu and the rules reference', async () => {
-    const user = userEvent.setup();
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
     const { rerender } = await render(<GameView viewModel={viewModel} menuVisible />);
@@ -150,5 +161,53 @@ describe('GameView', () => {
 
     expect(viewModel.drawPile.canDraw).toBe(false);
     expect(viewModel.drawPile.canRecycle).toBe(false);
+  });
+
+  describe('pile row', () => {
+    it('places the waste pile before the draw pile in a row above the board scroll', async () => {
+      const { level, state } = await loadLevel('level-001');
+      const viewModel = selectGameViewModel(state, level);
+
+      await render(<GameView viewModel={viewModel} />);
+
+      const pileRow = screen.getByTestId('pile-row');
+      const pileIds = within(pileRow)
+        .getAllByTestId(/^(waste|draw)-pile$/)
+        .map((node) => node.props.testID);
+      expect(pileIds).toEqual(['waste-pile', 'draw-pile']);
+    });
+
+    it('right-aligns the pile row', async () => {
+      const { level, state } = await loadLevel('level-001');
+      const viewModel = selectGameViewModel(state, level);
+
+      await render(<GameView viewModel={viewModel} />);
+
+      expect(screen.getByTestId('pile-row')).toHaveStyle({ justifyContent: 'flex-end' });
+    });
+
+    it('keeps the pile row outside the scrolling board', async () => {
+      const { level, state } = await loadLevel('level-001');
+      const viewModel = selectGameViewModel(state, level);
+
+      await render(<GameView viewModel={viewModel} />);
+
+      const board = screen.getByTestId('board-scroll');
+      expect(within(board).queryByTestId('pile-row')).toBeNull();
+      expect(within(board).queryByTestId('draw-pile')).toBeNull();
+    });
+
+    it('right-aligns the waste cards so the newest sits beside the draw pile', async () => {
+      const { level, state } = await loadLevel('level-001');
+      const drawn = apply(state, { type: 'DRAW_CARD' });
+      const viewModel = selectGameViewModel(drawn, level);
+      expect(viewModel.wastePile.isEmpty).toBe(false);
+
+      await render(<GameView viewModel={viewModel} />);
+
+      const wasteScroll = screen.getByTestId('waste-scroll');
+      const contentStyle = StyleSheet.flatten(wasteScroll.props.contentContainerStyle);
+      expect(contentStyle).toMatchObject({ justifyContent: 'flex-end' });
+    });
   });
 });

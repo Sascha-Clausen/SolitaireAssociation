@@ -146,6 +146,26 @@ function GameBoard({
 
       <FeedbackBanner feedback={feedback} />
 
+      <View testID="pile-row" style={styles.pileRow}>
+        <View style={styles.wasteSlot}>
+          <WastePile
+            wastePile={viewModel.wastePile}
+            cardWidth={cardSize.width}
+            cardHeight={cardSize.height}
+            onCardPress={onCardPress}
+          />
+        </View>
+        <DrawPile
+          remainingCount={viewModel.drawPile.remainingCount}
+          canDraw={viewModel.drawPile.canDraw}
+          canRecycle={viewModel.drawPile.canRecycle}
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          onDraw={onDraw}
+          onRecycle={onRecycle}
+        />
+      </View>
+
       <ScrollView
         ref={boardClipRef}
         testID="board-scroll"
@@ -171,26 +191,6 @@ function GameBoard({
           scrollRef={tableauScrollRef}
         />
       </ScrollView>
-
-      <View style={styles.bottomBar}>
-        <DrawPile
-          remainingCount={viewModel.drawPile.remainingCount}
-          canDraw={viewModel.drawPile.canDraw}
-          canRecycle={viewModel.drawPile.canRecycle}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onDraw={onDraw}
-          onRecycle={onRecycle}
-        />
-        <View style={styles.wasteSlot}>
-          <WastePile
-            wastePile={viewModel.wastePile}
-            cardWidth={cardSize.width}
-            cardHeight={cardSize.height}
-            onCardPress={onCardPress}
-          />
-        </View>
-      </View>
 
       <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
       <MenuModal
@@ -238,16 +238,17 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     gap: spacing.md,
   },
-  bottomBar: {
+  pileRow: {
     flexDirection: 'row',
+    justifyContent: 'flex-end',
     alignItems: 'flex-start',
     gap: spacing.md,
     paddingHorizontal: cardLayout.boardPadding,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.feltDark,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
   },
   wasteSlot: {
     flex: 1,
