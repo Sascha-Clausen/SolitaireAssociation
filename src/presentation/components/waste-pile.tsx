@@ -17,8 +17,9 @@ export type WastePileProps = {
 };
 
 /**
- * The waste pile as a fanned, horizontally scrollable strip. Only the newest (top) card is
- * pressable; older cards are visible for context but inert.
+ * The waste pile as a fanned, horizontally scrollable strip, right-aligned so the newest (top)
+ * card sits beside the draw pile. Only the top card is pressable; older cards are visible for
+ * context but inert.
  */
 export function WastePile({
   wastePile,
@@ -98,6 +99,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   label: {
+    alignSelf: 'flex-end',
     color: 'rgba(255, 255, 255, 0.72)',
     fontSize: typography.caption.fontSize,
     fontWeight: '700',
@@ -105,6 +107,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   empty: {
+    alignSelf: 'flex-end',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -120,7 +123,8 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexGrow: 1,
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    paddingRight: spacing.sm,
   },
 });
