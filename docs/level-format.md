@@ -291,7 +291,7 @@ Shipped levels only; generated levels are built by the generator (section 11).
 
 ## 8. Shipped level lineup
 
-**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests; the phase-7 and phase-9 component tests use level 1.
+**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests; the game and drag UI tests in `tests/presentation/ui/` use level 1.
 
 | Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
 |---|---:|---:|---:|---:|---:|---:|---:|

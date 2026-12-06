@@ -18,7 +18,7 @@ Source of truth, in this order:
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Open a phase plan before adding features and delete it at its gate; git keeps the detail. Never append "as built" notes to a plan or hard-code test counts in a doc — `docs/history.md` is the historical record. Phase status lives only here (Status) and in `docs/history.md`. `tests/integration/architecture/docs.test.ts` enforces line budgets, links and section references.
+Docs record the current state. Open a phase plan before adding features and delete it at its gate; git keeps the detail. Never append "as built" notes to a plan or hard-code test counts in a doc — `docs/history.md` is the historical record. Phase status lives only here (Status) and in `docs/history.md`. `tests/architecture/docs.test.ts` enforces line budgets, links and section references.
 
 ## Expo has changed — do not trust your training data
 
@@ -76,7 +76,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root and `ServicesProvider`.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings. No game rules in components; no direct AsyncStorage access.
 - `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
-- `tests/` — `unit/`, `integration/`, `components/`, plus `fixtures/`, `fakes/` (in-memory repositories), and `setup.ts`.
+- `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
 Key decisions:
@@ -127,18 +127,18 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 
 | Command | Test files | Code under test | Run when changing |
 |---|---|---|---|
-| `test:domain` | `tests/unit/domain/`, `tests/integration/gameplay/`, `tests/integration/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs |
-| `test:application` | `tests/unit/application/`, `tests/integration/gameplay/`, `tests/integration/architecture/` | `src/application/` | session, use cases, ports, persistence |
-| `test:infrastructure` | `tests/integration/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, composition root |
-| `test:presentation` | `tests/unit/presentation/`, `tests/components/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
-| `test:components` | `tests/components/` | presentation UI only | rendering, interaction, accessibility, motion |
-| `test:generation` | `tests/integration/generation/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
-| `test:fast` | `tests/unit/`, `tests/integration/` | all logic layers | first check after shared edits |
+| `test:domain` | `tests/domain/`, `tests/gameplay/`, `tests/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs |
+| `test:application` | `tests/application/`, `tests/gameplay/`, `tests/architecture/` | `src/application/` | session, use cases, ports, persistence |
+| `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, composition root |
+| `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
+| `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, accessibility, motion |
+| `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
+| `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
-- `tests/components/phase-7/` covers full-game UI flows; `phase-8/` destinations, celebration, accessibility, motion, haptics; `phase-9/` drag-and-drop; `phase-10/` the difficulty picker and New level.
-- `tests/unit/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/integration/infrastructure/word-bank.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
-- `tests/fixtures/`, `tests/fakes/`, and `tests/setup.ts` are shared helpers, not suites. Changing them can affect every layer: run `test:fast`, then `npm test`.
-- Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/integration/architecture`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `difficulty-picker/`, `level-select/`), and the 500-seed sweep in `tests/sweeps/`.
+- `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/data/word-bank.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
+- `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.
+- Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/architecture`.
 - Add new test folders to this table when they are introduced.
 
 ## Expo, native code, and EAS

@@ -52,7 +52,7 @@ Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 
 - A drag starts after a short movement (no long-press) and lifts the waste top or a valid face-up stack. Drop targets are tableau columns and foundation slots; a drop builds the same `GameAction` as a tap.
 - The hit point is the centre of the grabbed card, not the fingertip. Zones are measured at drag start and clipped to the visible part of each ScrollView, so a scrolled-away target cannot be hit.
 - Every board ScrollView sets `scrollEnabled={false}` while a drag is active, which also keeps measured zone rects valid.
-- `GestureDetector` needs a `GestureHandlerRootView` ancestor, so `TestSafeArea` provides one. Reanimated needs its Jest resolver and `setUpTests()`; Worklets needs its mock in `tests/setup.ts`, or Gesture Handler 3 throws on import.
+- `GestureDetector` needs a `GestureHandlerRootView` ancestor, so `TestSafeArea` provides one. Reanimated needs its Jest resolver and `setUpTests()`; Worklets needs its mock in `tests/support/setup.ts`, or Gesture Handler 3 throws on import.
 - Shared values use `.get()` and `.set()` because the React Compiler is on.
 
 The rules of the interaction are in `docs/game-rules.md` §5.6.
