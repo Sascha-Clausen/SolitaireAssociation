@@ -33,10 +33,8 @@ const EMPTY_SLOT: FoundationSlotViewModel = {
   categoryCardId: null,
   categoryId: null,
   categoryName: null,
-  words: [],
   assignedCount: 0,
   requiredCount: 0,
-  progress: 0,
   progressLabel: 'Empty',
   validDestination: true,
 };

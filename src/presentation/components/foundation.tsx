@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    justifyContent: 'center',
     minWidth: '100%',
   },
 });

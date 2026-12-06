@@ -188,7 +188,7 @@ describe('game board components', () => {
 
     const scroll = screen.getByTestId('foundation-scroll');
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toEqual(
-      expect.objectContaining({ gap: 70, paddingHorizontal: 35 }),
+      expect.objectContaining({ gap: 70, paddingHorizontal: 35, justifyContent: 'center' }),
     );
     expect(StyleSheet.flatten(screen.getByTestId('foundation').props.style)).toEqual(
       expect.objectContaining({ marginHorizontal: -12 }),

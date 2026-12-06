@@ -78,9 +78,9 @@ describe('selectGameViewModel', () => {
     expect(slot.categoryName).toBe('Flowers');
     expect(slot.assignedCount).toBe(1);
     expect(slot.requiredCount).toBe(2);
-    expect(slot.progress).toBe(0.5);
+    expect(slot).not.toHaveProperty('progress');
     expect(slot.progressLabel).toBe('1 / 2');
-    expect(slot.words.map((card) => card.label)).toEqual(['Tulip']);
+    expect(slot).not.toHaveProperty('words');
   });
 
   it('maps empty foundation slots', () => {

@@ -57,27 +57,25 @@ describe('foundation spacing', () => {
     expect(calculateFoundationSpacing(375, 3, 45)).toEqual({ gap: 80, edge: 40 });
   });
 
-  it('uses fractional gaps when the slots do not divide the width evenly', () => {
-    const { gap, edge } = calculateFoundationSpacing(440, 3, 78);
-
-    expect(gap).toBeCloseTo(206 / 3);
-    expect(edge).toBeCloseTo(206 / 6);
-    expect(edge * 2).toBeCloseTo(gap);
-    expect(3 * 78 + 2 * gap + 2 * edge).toBeCloseTo(440);
+  it('rounds gaps down to whole points when the slots do not divide the width evenly', () => {
+    expect(calculateFoundationSpacing(440, 3, 78)).toEqual({ gap: 68, edge: 34 });
   });
 
   it('never narrows the gap below the column gap when the slots overflow', () => {
     expect(calculateFoundationSpacing(300, 6, 60)).toEqual({ gap: 6, edge: 3 });
   });
 
-  it('fills the screen width exactly for every iPhone width and column count', () => {
+  it('fills the screen width to within one point per slot for every iPhone width and column count', () => {
     for (let width = 375; width <= 440; width += 1) {
       for (const columns of [5, 6, 7]) {
         const cardWidth = calculateCardWidth(width, columns);
         const { gap, edge } = calculateFoundationSpacing(width, 3, cardWidth);
+        const total = 3 * cardWidth + 2 * gap + 2 * edge;
 
-        expect(2 * edge + 2 * gap + 3 * cardWidth).toBeCloseTo(width);
-        expect(edge).toBeCloseTo(gap / 2);
+        expect(Number.isInteger(gap)).toBe(true);
+        expect(edge).toBe(gap / 2);
+        expect(total).toBeLessThanOrEqual(width);
+        expect(width - total).toBeLessThan(3);
       }
     }
   });

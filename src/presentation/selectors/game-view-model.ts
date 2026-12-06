@@ -47,10 +47,8 @@ export type FoundationSlotViewModel = {
   readonly categoryCardId: CardId | null;
   readonly categoryId: CategoryId | null;
   readonly categoryName: string | null;
-  readonly words: readonly CardViewModel[];
   readonly assignedCount: number;
   readonly requiredCount: number;
-  readonly progress: number;
   readonly progressLabel: string;
   /** True when the selected card can legally go to this slot, including a mismatched word. */
   readonly validDestination: boolean;
@@ -100,7 +98,6 @@ function isValidDestination(
   return action !== null && isGameActionValid(state, action);
 }
 
-const NO_CARDS: readonly CardViewModel[] = [];
 const NO_IDS: readonly CardId[] = [];
 
 function cardToViewModel(
@@ -134,7 +131,6 @@ function categoryName(state: GameState, categoryId: CategoryId | null): string |
 function selectFoundationSlot(
   state: GameState,
   slotIndex: number,
-  selectedCardId: CardId | null,
   selection: Selection | null,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
@@ -147,21 +143,14 @@ function selectFoundationSlot(
   const requiredCount = category?.requiredCount ?? 0;
   const assignedCount = slot?.assignedWordIds.length ?? 0;
 
-  const words =
-    slot?.assignedWordIds
-      .map((cardId) => cardToViewModel(state.cards[cardId], selectedCardId))
-      .filter((card): card is CardViewModel => card !== null) ?? NO_CARDS;
-
   return {
     slotIndex,
     isEmpty: categoryCard === undefined,
     categoryCardId: slot?.categoryCardId ?? null,
     categoryId,
     categoryName: category?.name ?? (categoryCard?.type === 'category' ? categoryCard.name : null),
-    words,
     assignedCount,
     requiredCount,
-    progress: requiredCount > 0 ? Math.min(1, assignedCount / requiredCount) : 0,
     progressLabel: requiredCount > 0 ? `${assignedCount} / ${requiredCount}` : 'Empty',
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
   };
@@ -240,7 +229,7 @@ export function selectGameViewModel(
     remainingCategoryNames,
     tableauColumns,
     foundationSlots: state.foundation.map((_, slotIndex) =>
-      selectFoundationSlot(state, slotIndex, selectedCardId, selection),
+      selectFoundationSlot(state, slotIndex, selection),
     ),
     drawPile: {
       remainingCount: state.drawPile.length,

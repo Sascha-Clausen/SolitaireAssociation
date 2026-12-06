@@ -63,8 +63,9 @@ export type FoundationSpacing = {
 };
 
 /**
- * Spreads `slotCount` cards across the full screen width with equal gaps. The gap never drops
- * below `cardLayout.columnGap`, so overflowing slots scroll instead of colliding.
+ * Spreads `slotCount` cards across the full screen width with equal gaps. The gap is floored to
+ * whole points, so the row never overshoots the screen edge, and it never drops below
+ * `cardLayout.columnGap`, so overflowing slots scroll instead of colliding.
  */
 export function calculateFoundationSpacing(
   screenWidth: number,
@@ -73,6 +74,6 @@ export function calculateFoundationSpacing(
 ): FoundationSpacing {
   const safeSlotCount = Math.max(1, Math.floor(slotCount));
   const freeWidth = screenWidth - safeSlotCount * cardWidth;
-  const gap = Math.max(cardLayout.columnGap, freeWidth / safeSlotCount);
+  const gap = Math.max(cardLayout.columnGap, Math.floor(freeWidth / safeSlotCount));
   return { gap, edge: gap / 2 };
 }
