@@ -3,6 +3,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
+import { wasteFanOffset } from '../layout/card-layout';
 import { radii } from '../theme';
 import { strings } from '../strings';
 import { CardEnter } from './card-enter';
@@ -64,7 +65,7 @@ export function WastePile({
             return (
               <View
                 key={card.id}
-                style={{ marginRight: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
+                style={{ marginRight: index === 0 ? 0 : -wasteFanOffset(cardWidth) }}
               >
                 {card.draggable ? (
                   <DraggableCard

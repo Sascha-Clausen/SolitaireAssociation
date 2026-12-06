@@ -3,7 +3,11 @@ import {
   calculateCardWidth,
   calculateFoundationSpacing,
   cardLayout,
+  wasteFanOffset,
+  wasteFanWidth,
 } from '@/presentation/layout/card-layout';
+import { WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
+import { spacing } from '@/presentation/theme';
 
 describe('card layout', () => {
   it('fits five, six, and seven columns inside an iPhone width', () => {
@@ -46,6 +50,32 @@ describe('card layout screen matrix', () => {
       }
     }
   });
+});
+
+describe('waste fan', () => {
+  it('pulls each newer card 62% over the one before it', () => {
+    expect(wasteFanOffset(50)).toBe(31);
+    expect(wasteFanWidth(50, 3)).toBe(88);
+    expect(wasteFanWidth(50, 1)).toBe(50);
+    expect(wasteFanWidth(50, 0)).toBe(0);
+  });
+
+  // The waste row has no scroll view, so the capped fan plus the draw pile must fit the row.
+  it.each([375, 390, 430, 440, 768])(
+    'fits the capped fan beside the draw pile at %i px',
+    (width) => {
+      for (const columns of [5, 6, 7]) {
+        const cardWidth = calculateCardWidth(width, columns);
+        const row =
+          wasteFanWidth(cardWidth, WASTE_VISIBLE_CARDS) +
+          spacing.md +
+          cardWidth +
+          cardLayout.boardPadding * 2;
+
+        expect(row).toBeLessThanOrEqual(width);
+      }
+    },
+  );
 });
 
 describe('foundation spacing', () => {

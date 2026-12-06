@@ -247,7 +247,12 @@ describe('GameView', () => {
         newestThree.map((id) => `waste-card-${id}`),
       );
       expect(screen.queryByTestId('waste-scroll')).toBeNull();
-      expect(within(screen.getByTestId('waste-pile')).queryAllByText(/\d/)).toHaveLength(0);
+      const labels = viewModel.wastePile.cards.map((card) => card.label);
+      const texts = within(screen.getByTestId('waste-pile'))
+        .queryAllByText(/./)
+        .map((node) => node.props.children);
+      expect(texts.length).toBeGreaterThan(0);
+      expect(texts.every((text) => labels.includes(text))).toBe(true);
 
       expect(screen.getByTestId(`waste-card-${top}`)).toBeEnabled();
       expect(screen.getByTestId(`waste-card-${middle}`)).toBeDisabled();

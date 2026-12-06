@@ -244,8 +244,8 @@ export function selectGameViewModel(
     },
     wastePile: {
       cards: wasteCards,
-      isEmpty: state.wastePile.length === 0,
-      topCardId: state.wastePile.length > 0 ? state.wastePile[state.wastePile.length - 1] : null,
+      isEmpty: wasteCards.length === 0,
+      topCardId: wasteCards.length > 0 ? wasteCards[wasteCards.length - 1].id : null,
     },
   };
 }
