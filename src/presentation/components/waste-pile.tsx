@@ -17,8 +17,9 @@ export type WastePileProps = {
 };
 
 /**
- * The waste pile as a fanned, horizontally scrollable strip, right-aligned so the newest (top)
- * card sits beside the draw pile. Only the top card is pressable; older cards are visible for
+ * The waste pile as a horizontally scrollable strip fanned to the left. The oldest card sits
+ * beside the draw pile; each newer card is further left and overlaps the one before it, so the
+ * newest (top) card is leftmost. Only the top card is pressable; older cards are visible for
  * context but inert.
  */
 export function WastePile({
@@ -70,7 +71,7 @@ export function WastePile({
             return (
               <View
                 key={card.id}
-                style={{ marginLeft: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
+                style={{ marginRight: index === 0 ? 0 : -Math.round(cardWidth * 0.62) }}
               >
                 {card.draggable ? (
                   <DraggableCard
@@ -122,9 +123,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     flexGrow: 1,
-    justifyContent: 'flex-end',
     alignItems: 'center',
   },
 });

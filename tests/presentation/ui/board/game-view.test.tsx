@@ -23,6 +23,19 @@ async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; sta
   return { level, state: initializeGameState(level) };
 }
 
+/** Flattened style of the nearest ancestor that carries a margin: the waste card's fan wrapper. */
+function wrapperMarginStyle(cardNode: ReturnType<typeof screen.getByTestId>) {
+  let node: ReturnType<typeof screen.getByTestId> | null = cardNode;
+  while (node) {
+    const style = StyleSheet.flatten(node.props.style);
+    if (style && ('marginLeft' in style || 'marginRight' in style)) {
+      return style;
+    }
+    node = node.parent;
+  }
+  throw new Error('No margin wrapper found above the card');
+}
+
 function apply(state: GameState, action: GameAction): GameState {
   const validation = validateGameAction(state, action);
   if (!validation.ok) {
@@ -197,17 +210,23 @@ describe('GameView', () => {
       expect(within(board).queryByTestId('draw-pile')).toBeNull();
     });
 
-    it('right-aligns the waste cards so the newest sits beside the draw pile', async () => {
+    it('fans the waste out to the left so the newest card is leftmost', async () => {
       const { level, state } = await loadLevel('level-001');
-      const drawn = apply(state, { type: 'DRAW_CARD' });
+      const drawn = apply(apply(state, { type: 'DRAW_CARD' }), { type: 'DRAW_CARD' });
       const viewModel = selectGameViewModel(drawn, level);
-      expect(viewModel.wastePile.isEmpty).toBe(false);
+      const [, secondCard] = viewModel.wastePile.cards;
+      expect(secondCard).toBeDefined();
 
       await render(<GameView viewModel={viewModel} />);
 
       const wasteScroll = screen.getByTestId('waste-scroll');
       const contentStyle = StyleSheet.flatten(wasteScroll.props.contentContainerStyle);
-      expect(contentStyle).toMatchObject({ justifyContent: 'flex-end' });
+      expect(contentStyle).toMatchObject({ flexDirection: 'row-reverse' });
+      expect(contentStyle).not.toHaveProperty('justifyContent', 'flex-end');
+
+      const wrapper = wrapperMarginStyle(screen.getByTestId(`waste-card-${secondCard.id}`));
+      expect(wrapper.marginRight).toBeLessThan(0);
+      expect(wrapper.marginLeft ?? 0).toBeGreaterThanOrEqual(0);
     });
   });
 });
