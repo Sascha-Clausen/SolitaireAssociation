@@ -90,3 +90,26 @@ export function calculateFoundationSpacing(
   const gap = Math.max(cardLayout.columnGap, Math.floor(freeWidth / safeSlotCount));
   return { gap, edge: gap / 2 };
 }
+
+/** Each newer waste card covers this share of the card before it. */
+const WASTE_OVERLAP = 0.62;
+/** The narrowest strip that still fits a rotated word at the smallest strip font. */
+const MIN_WASTE_STRIP = 22;
+const MIN_WASTE_STRIP_FONT = 11;
+const MAX_WASTE_STRIP_FONT = 14;
+
+/**
+ * The visible strip of a covered waste card: 38% of its width, widened to fit a word written
+ * along the strip.
+ */
+export function wasteStripWidth(cardWidth: number): number {
+  return Math.max(cardWidth - Math.round(cardWidth * WASTE_OVERLAP), MIN_WASTE_STRIP);
+}
+
+/** The font size of the rotated word in a waste strip of `stripWidth` points. */
+export function wasteStripFontSize(stripWidth: number): number {
+  return Math.min(
+    MAX_WASTE_STRIP_FONT,
+    Math.max(MIN_WASTE_STRIP_FONT, Math.round(stripWidth * 0.5)),
+  );
+}
