@@ -9,7 +9,7 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; generated levels use five (Phase 11).
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; each generated category uses 3 to 9 (Phase 12).
 
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
 

@@ -6,7 +6,7 @@ import {
 } from '@/domain/generation/word-bank';
 import type { ValidationIssueCode } from '@/domain/models/validation';
 
-/** The smallest set of categories a bank may have: 9, each with 6 words unique across the bank. */
+/** The smallest set of categories a bank may have: 9, each with 6 words unique across the bank (3 is the minimum). */
 function buildCategories(): WordBankCategory[] {
   return [
     {
@@ -130,12 +130,18 @@ describe('validateWordBank', () => {
     expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_CATEGORIES', 'categories'));
   });
 
-  it('rejects a category with fewer than 6 words, naming its path', () => {
-    const categories = buildCategoriesWithChange(1, ({ words }) => ({ words: words.slice(0, 5) }));
+  it('rejects a category with fewer than 3 words, naming its path', () => {
+    const categories = buildCategoriesWithChange(1, ({ words }) => ({ words: words.slice(0, 2) }));
 
     const result = validateWordBank(buildWordBank({ categories }));
 
     expect(result).toEqual(rejectionWith('WORD_BANK_TOO_FEW_WORDS', 'categories[1].words'));
+  });
+
+  it('accepts a category with 3 words, the fewest a generated category uses', () => {
+    const categories = buildCategoriesWithChange(1, ({ words }) => ({ words: words.slice(0, 3) }));
+
+    expect(validateWordBank(buildWordBank({ categories })).ok).toBe(true);
   });
 
   it.each([

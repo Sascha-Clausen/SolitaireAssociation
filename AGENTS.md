@@ -118,7 +118,7 @@ Key decisions:
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
 - `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`. For a changed behavior, `start --change <test file>` lets Red update or remove that file's existing tests; every other baseline test must stay green.
 - Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also keeps the documentation within budget.
-- Level quality: every shipped level validates and has a scripted solution test within its budget (kept while dormant, as an independent engine check); every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and exact draw pile size.
+- Level quality: every shipped level validates and has a scripted solution test within its budget (kept while dormant, as an independent engine check); every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and a draw pile of the cards left after the tableau.
 
 ### Test suites
 

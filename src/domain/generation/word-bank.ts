@@ -26,7 +26,7 @@ export type WordBankValidationResult =
 /** The number of categories the hardest difficulty picks (Phase 11). */
 const MIN_CATEGORIES = 9;
 
-const MIN_WORDS_PER_CATEGORY = 6;
+const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 

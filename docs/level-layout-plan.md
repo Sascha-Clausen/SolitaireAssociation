@@ -1,6 +1,6 @@
 # Phase 12 — Level layout plan
 
-**Status:** Open. WP0 and WP1 are in progress (PR 1).
+**Status:** Open. WP1 is merged; WP2 is in review (PR 2).
 
 **Goal:** Generated levels get fewer, wider columns (Easy 4, Medium 5, Hard 6), categories of a random 3 to 9 words, and a draw pile of at least 50 cards. Games get longer on purpose: a level holds about 70 to 90 cards, and its shortest solution is about 130 to 170 moves.
 
