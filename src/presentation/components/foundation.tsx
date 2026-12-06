@@ -1,37 +1,29 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { cardLayout } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { spacing } from '../theme';
 import { FoundationSlotView } from './foundation-slot-view';
 
 export type FoundationProps = {
   readonly slots: readonly FoundationSlotViewModel[];
-  readonly boardWidth: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onSlotPress?: (slotIndex: number) => void;
   readonly scrollRef?: ScrollRef;
 };
 
-const slotGap = spacing.sm;
-
 /**
- * The foundation row. Slots share the available width evenly, so three slots stay usable on
- * every iPhone size.
+ * The foundation row. Every slot is exactly one card in size and the row is left-aligned, so the
+ * slots line up with the tableau columns below.
  */
 export function Foundation({
   slots,
-  boardWidth,
   cardWidth,
   cardHeight,
   onSlotPress,
   scrollRef,
 }: FoundationProps) {
   const { isDragging } = useDrag();
-  const slotWidth = Math.max(
-    48,
-    Math.floor((boardWidth - slotGap * Math.max(0, slots.length - 1)) / Math.max(1, slots.length)),
-  );
 
   return (
     <View>
@@ -47,7 +39,6 @@ export function Foundation({
           <FoundationSlotView
             key={slot.slotIndex}
             slot={slot}
-            slotWidth={slotWidth}
             cardWidth={cardWidth}
             cardHeight={cardHeight}
             onPress={onSlotPress}
@@ -62,7 +53,7 @@ export function Foundation({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: slotGap,
+    gap: cardLayout.columnGap,
     minWidth: '100%',
   },
 });

@@ -40,7 +40,7 @@ GameScreen (SafeAreaView top+bottom)
       ├─ pile-row (fixed, right-aligned): WastePile, DrawPile (top card draggable)
       ├─ ScrollView board-scroll (vertical, boardClipRef)
       │  ├─ Foundation         horizontal ScrollView foundation-scroll
-      │  │  └─ FoundationSlotView × slots (drop zone)
+      │  │  └─ FoundationSlotView × slots (card-sized drop zone)
       │  └─ Tableau            horizontal ScrollView tableau-scroll
       │     └─ TableauColumnView × columns (drop zone)
       │        └─ DraggableCard? > CardEnter > CardView
@@ -85,9 +85,9 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 ## 7. iPhone layout
 
 - Portrait only; `userInterfaceStyle` is automatic but the UI is always dark felt.
-- `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Levels use 5 to 7 columns.
+- `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Levels use 5 to 7 columns. This one size is used for every card and pile: tableau, waste, draw pile and foundation.
 - Tableau overlap: `stackCardOffset` shows 66% of a covered face-up card and a 27% strip of a face-down one.
-- Foundation slots share the board width (min 48) and scroll sideways; the tableau also scrolls sideways on narrow phones. The board scrolls vertically below the fixed pile row.
+- Foundation slots are exactly one card in size, empty or filled, left-aligned with the 6-point column gap so they sit above the first columns. An active slot shows its category card with a gold progress badge (`2/5`) and no list of assigned words; VoiceOver reads the category and progress. The foundation and tableau scroll sideways if they ever overflow. The board scrolls vertically below the fixed pile row.
 - Pile row: above the foundation, right-aligned, with the draw pile in the right corner and the waste pile to its left. The waste fans out to the left: its oldest card sits next to the draw pile and each new draw lands further left, on top, so the newest (top) card is the leftmost. A full Hard waste (12 cards, 7 columns) fits on a 375-point phone without scrolling.
 - Screens use `SafeAreaView` with `edges={['top', 'bottom']}`. Tests fake a 390 × 844 frame with 47/34 insets.
 - No local Simulator: layout changes need a check on the physical iPhone in Expo Go.

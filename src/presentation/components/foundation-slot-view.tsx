@@ -2,13 +2,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { colors, radii, spacing, typography } from '../theme';
+import { colors, radii, spacing } from '../theme';
 import { CategoryCardView } from './category-card-view';
 import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
   readonly slot: FoundationSlotViewModel;
-  readonly slotWidth: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onPress?: (slotIndex: number) => void;
@@ -18,12 +17,12 @@ export type FoundationSlotViewProps = {
 };
 
 /**
- * One foundation slot. Empty slots invite a category card; active slots show the category, its
- * assigned words, and a progress bar. It renders data only and never validates an assignment.
+ * One foundation slot, exactly one card in size. Empty slots invite a category card; active slots
+ * show the category card with a progress badge. It renders data only and never validates an
+ * assignment.
  */
 export function FoundationSlotView({
   slot,
-  slotWidth,
   cardWidth,
   cardHeight,
   onPress,
@@ -31,12 +30,7 @@ export function FoundationSlotView({
   clipRef,
 }: FoundationSlotViewProps) {
   const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
-  const innerCardWidth = Math.max(32, Math.min(cardWidth, slotWidth - spacing.sm));
-  const innerCardHeight = Math.max(
-    34,
-    Math.round(Math.min(cardHeight * 0.74, innerCardWidth * 1.15)),
-  );
-  const categoryCardHeight = Math.min(innerCardHeight, Math.round(innerCardWidth * 1.2));
+  const cardSize = { width: cardWidth, height: cardHeight };
   const hint = slot.validDestination
     ? strings.game.destinationHint
     : slot.isEmpty
@@ -44,15 +38,6 @@ export function FoundationSlotView({
       : undefined;
 
   if (slot.isEmpty) {
-    const emptyContent = (
-      <View
-        accessible={false}
-        style={[styles.empty, { width: slotWidth, minHeight: innerCardHeight }]}
-      >
-        <Text style={styles.emptyPlus}>+</Text>
-      </View>
-    );
-
     // The Pressable always renders so the slot keeps one stable, labelled node.
     return (
       <Pressable
@@ -64,8 +49,11 @@ export function FoundationSlotView({
         accessibilityState={{ disabled: !onPress }}
         disabled={!onPress}
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
+        style={cardSize}
       >
-        {emptyContent}
+        <View accessible={false} style={styles.empty}>
+          <Text style={styles.emptyPlus}>+</Text>
+        </View>
       </Pressable>
     );
   }
@@ -78,45 +66,24 @@ export function FoundationSlotView({
       accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}
       accessibilityHint={hint}
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
-      style={[styles.slot, { width: slotWidth }]}
+      style={cardSize}
     >
       <CategoryCardView
         label={slot.categoryName ?? ''}
-        width={innerCardWidth}
-        height={categoryCardHeight}
+        width={cardWidth}
+        height={cardHeight}
         disabled
       />
-      <View style={styles.progressRow}>
-        <Text style={styles.progressLabel}>{slot.progressLabel}</Text>
-      </View>
-      <View style={[styles.progressTrack, { width: innerCardWidth }]}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${Math.round(slot.progress * 100)}%` as `${number}%` },
-          ]}
-        />
-      </View>
-      <View style={styles.words}>
-        {slot.words.map((word) => (
-          <View key={word.id} style={styles.wordChip}>
-            <Text numberOfLines={1} style={styles.wordChipText}>
-              {word.label}
-            </Text>
-          </View>
-        ))}
+      <View pointerEvents="none" style={styles.progressBadge}>
+        <Text style={styles.progressText}>{slot.progressLabel}</Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  slot: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-  },
   empty: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -131,40 +98,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 22,
   },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  progressLabel: {
-    color: colors.textOnDark,
-    fontSize: typography.caption.fontSize,
-    fontWeight: '600',
-  },
-  progressTrack: {
-    height: 4,
+  progressBadge: {
+    position: 'absolute',
+    bottom: spacing.xs,
+    alignSelf: 'center',
     borderRadius: radii.pill,
-    backgroundColor: 'rgba(0, 0, 0, 0.28)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 4,
     backgroundColor: colors.gold,
-  },
-  words: {
-    width: '100%',
-    alignItems: 'center',
-    gap: 2,
-  },
-  wordChip: {
-    maxWidth: '100%',
-    backgroundColor: colors.cardFaceMuted,
-    borderRadius: radii.sm,
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 1,
   },
-  wordChipText: {
+  progressText: {
     color: colors.text,
     fontSize: 9,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });
