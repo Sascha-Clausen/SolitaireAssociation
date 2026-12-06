@@ -150,7 +150,8 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getByText('Empty')).toBeTruthy();
+    expect(screen.queryByText('Empty')).toBeNull();
+    expect(screen.getByLabelText('Draw, 0 cards left')).toBeTruthy();
     await user.press(screen.getByTestId('recycle-button'));
     expect(onRecycle).toHaveBeenCalledTimes(1);
   });
