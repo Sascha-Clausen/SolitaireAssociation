@@ -2,8 +2,8 @@
 module.exports = {
   preset: 'jest-expo',
   resolver: 'react-native-reanimated/jest/resolver',
-  setupFiles: ['react-native-gesture-handler/jestSetup.js', '<rootDir>/tests/setup.ts'],
-  setupFilesAfterEnv: ['<rootDir>/tests/setup-reanimated.ts'],
+  setupFiles: ['react-native-gesture-handler/jestSetup.js', '<rootDir>/tests/support/setup.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/support/setup-reanimated.ts'],
   testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/app/**'],
   coverageDirectory: 'coverage',

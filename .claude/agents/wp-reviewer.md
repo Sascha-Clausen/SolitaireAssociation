@@ -26,7 +26,7 @@ Work through every item and report on each one, even when it is clean.
 3. **Green**: the suites for the touched layers pass (the suite table in `AGENTS.md`), then `npm run typecheck`, `npm run lint` and `npm run format:check`. A WP that is red "until the next WP" is not done: make it green with the smallest change, and report what you took forward.
 4. **Numbers**: for generator changes, run `npm run measure:generation -- --seeds <N>` with more seeds than the implementer used, and compare with the figures they reported and with `docs/generation.md` §5. Look for the band hiding the construction: rejected attempts, base seeds needing a later seed, or a gap between "mixing, first attempts" and "mixing, accepted". A target met only by discarding seeds is a finding.
 5. **Untested promises**: each behavior the docs promise for this WP has a test that fails without it. Check by reading the assertion, not the test name. Old-save compatibility and error paths are the usual gaps.
-6. **Docs**: the docs match the code. No "as built" notes, no test counts, no phase status outside `AGENTS.md` Status and `docs/history.md`; tables that mirror config (`docs/level-format.md` §11.2) match it. `npx jest tests/integration/architecture` passes.
+6. **Docs**: the docs match the code. No "as built" notes, no test counts, no phase status outside `AGENTS.md` Status and `docs/history.md`; tables that mirror config (`docs/level-format.md` §11.2) match it. `npx jest tests/architecture` passes.
 
 Then judge every decision the implementer reported: keep it, or change it and say why.
 

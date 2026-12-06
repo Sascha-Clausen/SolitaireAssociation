@@ -109,9 +109,9 @@ Easy's mixing floor comes from the room left in each column, not from the `mixin
 
 ## 6. Tests
 
-- `tests/unit/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the exact draw pile size, `extraMoves === 0` and every band.
-- `tests/integration/generation/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
-- `tests/integration/infrastructure/word-bank.test.ts`: the shipped bank validates.
+- `tests/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the exact draw pile size, `extraMoves === 0` and every band.
+- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
+- `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
 
 ## 7. Rules for changing the generator
 

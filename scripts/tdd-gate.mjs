@@ -22,12 +22,7 @@ const STATE_DIR = join(ROOT, '.tdd');
 const STATE_FILE = join(STATE_DIR, 'cycle.json');
 const RUN_FILE = join(STATE_DIR, 'last-run.json');
 const LAYERS = ['domain', 'application', 'infrastructure', 'presentation', 'generation'];
-const SHARED_HELPERS = [
-  'tests/fixtures/',
-  'tests/fakes/',
-  'tests/setup.ts',
-  'tests/components/test-utils.tsx',
-];
+const SHARED_HELPERS = ['tests/support/'];
 const FOCUS_OR_SKIP =
   /\b(?:it|test|describe)\.(?:only|skip)\(|\bx(?:it|test|describe)\(|\bf(?:it|describe)\(/;
 const isWindows = process.platform === 'win32';

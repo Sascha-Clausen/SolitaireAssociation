@@ -25,7 +25,7 @@ The brief gives you the files changed this cycle and Green's shortcuts.
 - Names that do not match the docs' vocabulary (`docs/game-rules.md`) or the code around them.
 - Logic in the wrong layer, per the "Architecture" section of `AGENTS.md`. User-facing text belongs in `src/presentation/strings.ts`.
 - Long functions, magic numbers, dead code, needless mutation (the reducer is immutable).
-- Test readability: repeated setup that belongs in `tests/fixtures/`, unclear test names.
+- Test readability: repeated setup that belongs in `tests/support/fixtures/`, unclear test names.
 
 ## How
 
