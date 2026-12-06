@@ -484,7 +484,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 
 ### 12.1 Difficulty picker (start screen)
 
-- Shows **Easy**, **Medium**, **Hard** (each with its category count) and **How to play**.
+- Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).

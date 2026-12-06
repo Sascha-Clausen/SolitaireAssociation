@@ -4,9 +4,11 @@ import {
   createGeneratedGame,
   SEEDS_PER_REQUEST,
 } from '@/application/use-cases/create-generated-game';
+import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { validateWordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
+import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { freshSave, HUB_WORD_BANK, hubBankSeeds } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
@@ -87,38 +89,31 @@ describe('createGeneratedGame', () => {
       },
     },
   ])(
-    'draws another seed when a level reuses a category of the saved level: $previousGame',
+    'leaves out the categories of the saved level, from the first seed: $previousGame',
     async ({ previous }) => {
       const avoid = categoryIds(previous.level);
-      const [reusing] = easySeeds(avoid, 'reusing', 1);
-      const [avoiding] = easySeeds(avoid, 'avoiding', 1);
+      // Made avoiding nothing, this seed's level would reuse a saved category.
+      const [seed] = easySeeds(avoid, 'reusing', 1);
       const games = new InMemoryGameRepository(previous);
       const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
-      const seedSource = seedSourceOf([reusing], avoiding);
+      const seedSource = jest.fn(() => seed);
 
       const result = await createGeneratedGame({ games, wordBank, seedSource }, 'easy');
 
-      expect(result).toEqual({ levelId: `gen-easy-${avoiding}`, failures: [] });
-      expect(seedSource).toHaveBeenCalledTimes(2);
-      // Made avoiding nothing, so the seed and difficulty in the ID rebuild exactly this level.
-      expect(games.saved).toEqual(freshSave(avoiding, 'easy'));
+      const expected = generateLevel(seed, 'easy', TEST_WORD_BANK, { avoid });
+      if (!expected.ok) throw new Error(expected.reason);
+      expect(result).toEqual({ levelId: `gen-easy-${seed}`, failures: [] });
+      expect(seedSource).toHaveBeenCalledTimes(1);
+      expect(categoryIds(games.saved?.level ?? expected.level)).toEqual(
+        expect.not.arrayContaining(avoid),
+      );
+      expect(games.saved).toEqual({
+        level: expected.level,
+        generation: { seed, difficulty: 'easy', generatorVersion: GENERATOR_VERSION },
+        state: initializeGameState(expected.level),
+      });
     },
   );
-
-  it('keeps the first level made when none of the 50 seeds avoids the saved categories', async () => {
-    const previous = freshSave(7, 'easy');
-    const [first, later] = easySeeds(categoryIds(previous.level), 'reusing', 2);
-    const games = new InMemoryGameRepository(previous);
-    const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
-    const seedSource = seedSourceOf([first], later);
-
-    const result = await createGeneratedGame({ games, wordBank, seedSource }, 'easy');
-
-    expect(result).toEqual({ levelId: `gen-easy-${first}`, failures: [] });
-    expect(seedSource).toHaveBeenCalledTimes(SEEDS_PER_REQUEST);
-    expect(games.saveCount).toBe(1);
-    expect(games.saved).toEqual(freshSave(first, 'easy'));
-  });
 
   it('avoids nothing when the save cannot be read, and reports and logs the failure', async () => {
     const previous = freshSave(7, 'easy');

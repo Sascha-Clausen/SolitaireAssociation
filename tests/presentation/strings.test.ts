@@ -6,6 +6,7 @@ describe('strings', () => {
     expect(strings.levelSelect.continueHint('First Bloom')).toBe('Resume First Bloom');
     expect(strings.levelSelect.categories(1)).toBe('1 category');
     expect(strings.levelSelect.categories(3)).toBe('3 categories');
+    expect(strings.picker.columns(4)).toBe('4 columns');
     expect(strings.levelSelect.moves(80)).toBe('80 moves');
   });
 

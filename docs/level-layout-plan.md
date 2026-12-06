@@ -1,6 +1,6 @@
 # Phase 12 — Level layout plan
 
-**Status:** Open. WP1 is merged; WP2 is in review (PR 2).
+**Status:** Open. WP1 and WP2 are merged; WP3 is in review (PR 3).
 
 **Goal:** Generated levels get fewer, wider columns (Easy 4, Medium 5, Hard 6), categories of a random 3 to 9 words, and a draw pile of at least 50 cards. Games get longer on purpose: a level holds about 70 to 90 cards, and its shortest solution is about 130 to 170 moves.
 
@@ -66,7 +66,8 @@ Docs first, then tests, then code (AGENTS.md workflow), through `/tdd-cycle`. Ea
 - `categories` leaves the config; `drawPile` becomes the band `{ min: 50, max: ∞ }`. `selectWords` adds compatible categories until the cards reach `tableauSize + 50`.
 - Avoidance: `generateLevel` uses `avoid` first and drops it when the rest cannot reach the target. `createGeneratedGame` passes the saved level's categories as `avoid` and takes the first seed that generates; the 50-seed retry stays for failures.
 - Word-bank validator: the minimum compatible set becomes the worst case of the hardest difficulty, `ceil((tableauSize(hard) + 50) / 4)` = 21 categories.
-- Recycles: Easy `{ min: 0, max: 1 }`. Retune mixing and slack from `npm run measure:generation`.
+- Recycles: Easy `{ min: 0, max: 1 }`. Retune from `npm run measure:generation`: Easy's mixing target moves from 30% to 45%, because its 4-column tableau with many categories lands near 50%.
+- The difficulty screen shows each difficulty's column count instead of its category count, which now varies per level.
 - Tests: card target reached, avoidance with and without enough categories, the validator minimum, the 500-seed sweep and its 100 ms limit.
 
 ### WP4: Gate

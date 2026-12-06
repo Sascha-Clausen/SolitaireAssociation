@@ -40,14 +40,10 @@ export function freshGeneratedGame(
 
 type SeededLevel = { readonly seed: number; readonly level: LevelDefinition };
 
-const reusesAny = (level: LevelDefinition, avoid: readonly string[]) =>
-  level.categories.some((category) => avoid.includes(category.id));
-
 /**
- * Draws seeds until one makes a level that uses none of the `avoid` categories. Levels are made
- * avoiding nothing, so the seed and difficulty in the ID always rebuild the same level. When no
- * seed avoids them, the first level made is used; when no seed makes a level, this throws with the
- * last seed's reason.
+ * Draws seeds until one makes a level, generated with `avoid` so the generator leaves those
+ * categories out when the rest of the bank can fill the level. When no seed makes a level, this
+ * throws with the last seed's reason.
  */
 function generateFromNewSeeds(
   seedSource: SeedSource,
@@ -55,31 +51,21 @@ function generateFromNewSeeds(
   wordBank: WordBank,
   avoid: readonly string[],
 ): SeededLevel {
-  let firstMade: SeededLevel | null = null;
-
   for (let draw = 1; ; draw += 1) {
     const seed = seedSource() >>> 0;
-    const generated = generateLevel(seed, difficulty, wordBank);
-    if (generated.ok && !reusesAny(generated.level, avoid)) {
+    const generated = generateLevel(seed, difficulty, wordBank, { avoid });
+    if (generated.ok) {
       return { seed, level: generated.level };
     }
-    if (generated.ok) {
-      firstMade ??= { seed, level: generated.level };
-    }
     if (draw === SEEDS_PER_REQUEST) {
-      if (firstMade !== null) {
-        return firstMade;
-      }
-      if (!generated.ok) {
-        throw new LevelGenerationFailedError(difficulty, generated.reason);
-      }
+      throw new LevelGenerationFailedError(difficulty, generated.reason);
     }
   }
 }
 
 /**
- * Generates a level from a new seed and saves it as a fresh game. A level that reuses a category
- * of the saved level is passed over for the next seed (`docs/level-format.md` §11.4).
+ * Generates a level from a new seed and saves it as a fresh game. The saved level's categories are
+ * left out where the bank allows (`docs/level-format.md` §11.4).
  */
 export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,

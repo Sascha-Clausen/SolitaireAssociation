@@ -1,8 +1,8 @@
 import type { WordBank } from '@/domain/generation/word-bank';
 
 /**
- * A small valid word bank for generator tests: 12 categories of 8 words and one never-together
- * pair, so a Hard level's 9 categories can be picked with two to spare. The shipped bank is tested
+ * A small valid word bank for generator tests: 24 categories of 8 words and one never-together
+ * pair, so 23 can be picked together: two more than the 21 a Hard level can need. The shipped bank is tested
  * in `tests/infrastructure/data/`.
  */
 export const TEST_WORD_BANK: WordBank = {
@@ -67,6 +67,66 @@ export const TEST_WORD_BANK: WordBank = {
       id: 'planets',
       name: 'Planets',
       words: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'],
+    },
+    {
+      id: 'birds',
+      name: 'Birds',
+      words: ['Eagle', 'Robin', 'Owl', 'Crow', 'Swan', 'Heron', 'Parrot', 'Finch'],
+    },
+    {
+      id: 'fish',
+      name: 'Fish',
+      words: ['Salmon', 'Trout', 'Cod', 'Tuna', 'Shark', 'Carp', 'Pike', 'Herring'],
+    },
+    {
+      id: 'metals',
+      name: 'Metals',
+      words: ['Iron', 'Copper', 'Gold', 'Silver', 'Tin', 'Zinc', 'Lead', 'Nickel'],
+    },
+    {
+      id: 'clothing',
+      name: 'Clothing',
+      words: ['Shirt', 'Coat', 'Scarf', 'Jacket', 'Sock', 'Glove', 'Hat', 'Dress'],
+    },
+    {
+      id: 'body-parts',
+      name: 'Body Parts',
+      words: ['Arm', 'Leg', 'Knee', 'Elbow', 'Nose', 'Ear', 'Chin', 'Ankle'],
+    },
+    {
+      id: 'kitchen',
+      name: 'Kitchen',
+      words: ['Spoon', 'Fork', 'Knife', 'Ladle', 'Whisk', 'Kettle', 'Pan', 'Grater'],
+    },
+    {
+      id: 'flowers',
+      name: 'Flowers',
+      words: ['Rose', 'Tulip', 'Daisy', 'Lily', 'Orchid', 'Poppy', 'Iris', 'Lotus'],
+    },
+    {
+      id: 'countries',
+      name: 'Countries',
+      words: ['France', 'Spain', 'Italy', 'Peru', 'Chile', 'Japan', 'Egypt', 'Kenya'],
+    },
+    {
+      id: 'gems',
+      name: 'Gems',
+      words: ['Ruby', 'Emerald', 'Diamond', 'Pearl', 'Opal', 'Topaz', 'Sapphire', 'Jade'],
+    },
+    {
+      id: 'shapes',
+      name: 'Shapes',
+      words: ['Circle', 'Square', 'Triangle', 'Oval', 'Cube', 'Sphere', 'Cone', 'Pyramid'],
+    },
+    {
+      id: 'jobs',
+      name: 'Jobs',
+      words: ['Doctor', 'Nurse', 'Pilot', 'Baker', 'Farmer', 'Teacher', 'Lawyer', 'Plumber'],
+    },
+    {
+      id: 'drinks',
+      name: 'Drinks',
+      words: ['Tea', 'Coffee', 'Juice', 'Milk', 'Water', 'Soda', 'Cocoa', 'Lemonade'],
     },
   ],
   neverTogether: [['fruits', 'desserts']],

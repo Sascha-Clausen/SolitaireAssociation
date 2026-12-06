@@ -7,8 +7,8 @@ import type { Random } from './random';
 import { isNeverTogether, wordSlug, type WordBank, type WordBankCategory } from './word-bank';
 
 export type SelectWordsOptions = {
-  /** Categories to pick. */
-  readonly count: number;
+  /** Categories are added until their cards, `Σ (1 + requiredCount)`, reach this many. */
+  readonly minCards: number;
   /** Each category draws its word count from this band, capped at the words it has. */
   readonly wordsPerCategory: Band;
   /** Category IDs to leave out, such as the previous level's. */
@@ -21,8 +21,11 @@ export type SelectedWords = {
   readonly cards: readonly Card[];
 };
 
+type Pick = { readonly source: WordBankCategory; readonly requiredCount: number };
+
 /**
- * Picks the categories and words of a generated level (`docs/generation.md` §3.1). Returns null when no `count` categories can be picked together.
+ * Picks the categories and words of a generated level (`docs/generation.md` §3.1). Returns null
+ * when no compatible categories reach `minCards`.
  */
 export function selectWords(
   wordBank: WordBank,
@@ -34,20 +37,16 @@ export function selectWords(
 
   // `avoid` is dropped when the remaining categories cannot make up a level.
   const picked =
-    pickCompatible(withoutAvoided, wordBank, options.count) ??
-    pickCompatible(order, wordBank, options.count);
+    pickUntilTarget(withoutAvoided, wordBank, options, random) ??
+    pickUntilTarget(order, wordBank, options, random);
   if (picked === null) {
     return null;
   }
 
   const categories: Category[] = [];
   const cards: Card[] = [];
-  for (const source of picked) {
+  for (const { source, requiredCount } of picked) {
     const categoryId = unsafeCategoryId(source.id);
-    const requiredCount = Math.min(
-      random.nextInt(options.wordsPerCategory.min, options.wordsPerCategory.max),
-      source.words.length,
-    );
     categories.push({ id: categoryId, name: source.name, requiredCount });
     cards.push({
       id: unsafeCardId(`category-${source.id}`),
@@ -71,21 +70,31 @@ export function selectWords(
   return { categories, cards };
 }
 
-/** Takes candidates in order, skipping any marked never together with one already taken. */
-function pickCompatible(
+/**
+ * Takes candidates in order, skipping any marked never together with one already taken, and draws
+ * each one's word count, until the cards reach `minCards`.
+ */
+function pickUntilTarget(
   candidates: readonly WordBankCategory[],
   { neverTogether }: WordBank,
-  count: number,
-): WordBankCategory[] | null {
-  const picked: WordBankCategory[] = [];
+  { minCards, wordsPerCategory }: SelectWordsOptions,
+  random: Random,
+): Pick[] | null {
+  const picked: Pick[] = [];
+  let cards = 0;
   for (const candidate of candidates) {
-    if (picked.length === count) {
+    if (cards >= minCards) {
       break;
     }
-    if (!picked.some((taken) => isNeverTogether(neverTogether, taken.id, candidate.id))) {
-      picked.push(candidate);
+    if (!picked.some(({ source }) => isNeverTogether(neverTogether, source.id, candidate.id))) {
+      const requiredCount = Math.min(
+        random.nextInt(wordsPerCategory.min, wordsPerCategory.max),
+        candidate.words.length,
+      );
+      picked.push({ source: candidate, requiredCount });
+      cards += requiredCount + 1;
     }
   }
 
-  return picked.length === count ? picked : null;
+  return cards >= minCards ? picked : null;
 }

@@ -89,6 +89,13 @@ function expectDifficultiesDisabled() {
 }
 
 describe('Difficulty picker', () => {
+  it('shows each difficulty with its column count', async () => {
+    await renderReadyPicker(setup().services);
+
+    expect(screen.getByRole('button', { name: 'Easy, 4 columns' })).toBeVisible();
+    expect(within(screen.getByTestId('difficulty-hard')).getByText('6 columns')).toBeVisible();
+  });
+
   it.each(DIFFICULTIES)(
     'starts a new %s game without asking when nothing is saved',
     async (difficulty) => {

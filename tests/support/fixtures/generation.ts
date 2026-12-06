@@ -28,9 +28,9 @@ export function freshSave(seed: number, difficulty: Difficulty): GameSaveV2 {
 
 /**
  * A valid bank on which some seeds fail: the first category is never together with the other
- * nine, so a seed that shuffles it to the front finds no compatible categories.
+ * 22, so a seed that shuffles it to the front finds no compatible categories.
  */
-const [HUB, ...OTHERS] = TEST_WORD_BANK.categories.slice(0, 10);
+const [HUB, ...OTHERS] = TEST_WORD_BANK.categories.slice(0, 23);
 export const HUB_WORD_BANK: WordBank = {
   version: 1,
   categories: [HUB, ...OTHERS],

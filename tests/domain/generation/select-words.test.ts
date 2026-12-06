@@ -19,7 +19,12 @@ const CATEGORIES: readonly WordBankCategory[] = [
 
 const BANK: WordBank = { version: 1, categories: CATEGORIES, neverTogether: [] };
 
-const OPTIONS: SelectWordsOptions = { count: 4, wordsPerCategory: { min: 4, max: 4 }, avoid: [] };
+/** Four categories of 4 words make exactly the 20-card target. */
+const OPTIONS: SelectWordsOptions = {
+  minCards: 20,
+  wordsPerCategory: { min: 4, max: 4 },
+  avoid: [],
+};
 
 const seeds = fc.integer({ min: 0, max: 2 ** 32 - 1 });
 
@@ -33,7 +38,7 @@ function pickedIds(seed: number, bank: WordBank = BANK, options = OPTIONS): stri
 }
 
 describe('selectWords', () => {
-  it('picks the requested number of distinct categories, each needing every word picked', () => {
+  it('adds distinct categories until the cards reach the target, each needing every word picked', () => {
     fc.assert(
       fc.property(seeds, (seed) => {
         const selection = selectWords(BANK, OPTIONS, createRandom(seed));
@@ -72,7 +77,7 @@ describe('selectWords', () => {
   it('builds one face-up category card and word cards with the section 6 IDs', () => {
     const selection = selectWords(
       { version: 1, categories: [CATEGORIES[5]], neverTogether: [] },
-      { count: 1, wordsPerCategory: { min: 6, max: 6 }, avoid: [] },
+      { minCards: 7, wordsPerCategory: { min: 6, max: 6 }, avoid: [] },
       createRandom(1),
     );
 
@@ -121,6 +126,10 @@ describe('selectWords', () => {
             expect(picked.requiredCount).toBeGreaterThanOrEqual(3);
             expect(picked.requiredCount).toBeLessThanOrEqual(Math.min(9, available ?? 0));
           }
+          const cards = (selection?.categories ?? []).map((picked) => picked.requiredCount + 1);
+          const total = cards.reduce((sum, count) => sum + count, 0);
+          expect(total).toBeGreaterThanOrEqual(20);
+          expect(total - cards[cards.length - 1]).toBeLessThan(20);
           expect(wordCounts(seed)).toEqual(
             (selection?.categories ?? []).map((picked) => ({
               id: picked.id,
@@ -184,7 +193,7 @@ describe('selectWords', () => {
     );
   });
 
-  it('ignores the avoided categories when too few others remain', () => {
+  it('ignores the avoided categories when the others hold too few cards', () => {
     const avoid = ['fruits', 'animals', 'tools', 'vehicles'];
 
     expect(pickedIds(7, BANK, { ...OPTIONS, avoid })).toHaveLength(4);
@@ -203,7 +212,7 @@ describe('selectWords', () => {
     expect(
       pickedIds(3, bank, {
         ...OPTIONS,
-        count: 2,
+        minCards: 10,
         avoid: ['fruits', 'animals', 'tools', 'vehicles'],
       }),
     ).toHaveLength(2);
@@ -216,6 +225,12 @@ describe('selectWords', () => {
       neverTogether: [['fruits', 'animals']],
     };
 
-    expect(selectWords(bank, { ...OPTIONS, count: 2 }, createRandom(1))).toBeNull();
+    expect(selectWords(bank, { ...OPTIONS, minCards: 10 }, createRandom(1))).toBeNull();
+  });
+
+  it('returns null when the whole bank holds too few cards for the target', () => {
+    const bank: WordBank = { version: 1, categories: CATEGORIES.slice(0, 3), neverTogether: [] };
+
+    expect(selectWords(bank, OPTIONS, createRandom(1))).toBeNull();
   });
 });
