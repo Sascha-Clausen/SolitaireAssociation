@@ -50,19 +50,6 @@ export function stackCardOffset(cardHeight: number, coveredFaceUp: boolean): num
     : cardHeight - Math.round(cardHeight * FACE_DOWN_STRIP);
 }
 
-/** A newer waste card covers 62% of the card before it, leaving a 38% strip showing. */
-const WASTE_FAN_OVERLAP = 0.62;
-
-/** How far each newer waste card is pulled over the card before it. */
-export function wasteFanOffset(cardWidth: number): number {
-  return Math.round(cardWidth * WASTE_FAN_OVERLAP);
-}
-
-/** The width of a waste fan of `cardCount` overlapping cards. */
-export function wasteFanWidth(cardWidth: number, cardCount: number): number {
-  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * (cardWidth - wasteFanOffset(cardWidth));
-}
-
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {
   const width = calculateCardWidth(windowWidth, columnCount);
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };
@@ -91,8 +78,8 @@ export function calculateFoundationSpacing(
   return { gap, edge: gap / 2 };
 }
 
-/** Each newer waste card covers this share of the card before it. */
-const WASTE_OVERLAP = 0.62;
+/** A newer waste card covers 62% of the card before it, leaving a 38% strip showing. */
+const WASTE_FAN_OVERLAP = 0.62;
 /** The narrowest strip that still fits a rotated word at the smallest strip font. */
 const MIN_WASTE_STRIP = 22;
 const MIN_WASTE_STRIP_FONT = 11;
@@ -103,7 +90,17 @@ const MAX_WASTE_STRIP_FONT = 14;
  * along the strip.
  */
 export function wasteStripWidth(cardWidth: number): number {
-  return Math.max(cardWidth - Math.round(cardWidth * WASTE_OVERLAP), MIN_WASTE_STRIP);
+  return Math.max(cardWidth - Math.round(cardWidth * WASTE_FAN_OVERLAP), MIN_WASTE_STRIP);
+}
+
+/** How far each newer waste card is pulled over the card before it: all but the strip. */
+export function wasteFanOffset(cardWidth: number): number {
+  return cardWidth - wasteStripWidth(cardWidth);
+}
+
+/** The width of a waste fan of `cardCount` overlapping cards. */
+export function wasteFanWidth(cardWidth: number, cardCount: number): number {
+  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * wasteStripWidth(cardWidth);
 }
 
 /** The font size of the rotated word in a waste strip of `stripWidth` points. */

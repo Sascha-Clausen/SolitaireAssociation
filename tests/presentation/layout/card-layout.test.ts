@@ -55,9 +55,10 @@ describe('card layout screen matrix', () => {
 });
 
 describe('waste fan', () => {
-  it('pulls each newer card 62% over the one before it', () => {
-    expect(wasteFanOffset(50)).toBe(31);
-    expect(wasteFanWidth(50, 3)).toBe(88);
+  it('pulls each newer card over the one before it, leaving its strip showing', () => {
+    expect(wasteFanOffset(50)).toBe(28);
+    expect(wasteFanOffset(78)).toBe(48);
+    expect(wasteFanWidth(50, 3)).toBe(94);
     expect(wasteFanWidth(50, 1)).toBe(50);
     expect(wasteFanWidth(50, 0)).toBe(0);
   });
