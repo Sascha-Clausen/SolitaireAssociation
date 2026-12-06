@@ -11,7 +11,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 - **Coverage:** `src/presentation/` must stay at 80 (branches, functions, lines, statements); global 85.
 - **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. No AsyncStorage in presentation; storage goes through `useServices()` and the application session. Route files stay thin.
 - **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a phase plan.
-- **Doc budgets:** `tests/integration/architecture/docs.test.ts` caps every doc's lines (this file included), checks links and § references, and bans hard-coded test counts.
+- **Doc budgets:** `tests/architecture/docs.test.ts` caps every doc's lines (this file included), checks links and § references, and bans hard-coded test counts.
 - **Expo APIs:** check the SDK 58 docs before touching an Expo, Router, Gesture Handler or Reanimated API (AGENTS.md).
 - **Native modules:** only modules bundled in Expo Go. New animation, blur or SVG libraries need a check first.
 
@@ -94,10 +94,10 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 
 Run `npm run test:presentation` while working (`test:components` for UI only); see the suite table in AGENTS.md.
 
-- `tests/unit/presentation/` — pure selectors, models, layout, strings, haptics, drop zones. Use fixtures from `tests/fixtures/` (`levels.ts`, `engine.ts`) and real domain `validateGameAction` + `gameReducer` to build states.
-- `tests/components/` — RNTL 14: `await render(...)`, `screen`, `userEvent`, `within`, `waitFor`. Wrap screens in `TestSafeArea` (`tests/components/test-utils.tsx`), which also provides the gesture root.
-- Services: `makeServices(levels, save)` and `makeWrapper(services)` from `tests/components/phase-7/test-services.tsx`, backed by the in-memory fakes. Hooks: `renderHook(() => useGame(id), { wrapper })`.
-- Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `useReducedMotion` to force instant motion; `expo-haptics`, AsyncStorage and Worklets are mocked in `tests/setup.ts`.
+- `tests/presentation/` — pure selectors, models, layout, strings, haptics, drop zones. Use fixtures from `@tests/support/fixtures/` (`levels.ts`, `engine.ts`) and real domain `validateGameAction` + `gameReducer` to build states.
+- `tests/presentation/ui/` — RNTL 14: `await render(...)`, `screen`, `userEvent`, `within`, `waitFor`. Wrap screens in `TestSafeArea` (`@tests/support/ui/test-utils`), which also provides the gesture root.
+- Services: `makeServices(levels, save)` and `makeWrapper(services)` from `@tests/support/ui/test-services`, backed by the in-memory fakes. Hooks: `renderHook(() => useGame(id), { wrapper })`.
+- Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `useReducedMotion` to force instant motion; `expo-haptics`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
 - Drag: pass a fake `dragMeasure` to `GameView`/`GameScreen` that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) or accessibility label and role. Give new interactive elements a `testID`, `accessibilityRole` and label.
-- Folders: `phase-7/` flows, `phase-8/` destinations, celebration, accessibility, motion, haptics, `phase-9/` drag, `phase-10/` picker and New level. A new feature gets its own folder; add it to the AGENTS.md suite table.
+- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations, accessibility and motion; `drag/`; `difficulty-picker/`; `level-select/`. A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
