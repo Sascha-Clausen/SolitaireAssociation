@@ -16,10 +16,13 @@ export function CardEnter({ children, animate = true, testID }: CardEnterProps) 
   const reduceMotion = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(animate ? 0 : 1));
   const hasAnimated = useRef(false);
-  const shouldAnimate = animate && !reduceMotion;
+  // Decided once at mount: a card that appeared without the entrance (it landed from a drag, or
+  // was already on screen) never plays it later when `animate` flips.
+  const [animateOnMount] = useState(animate);
+  const shouldAnimate = animateOnMount && !reduceMotion;
 
   useEffect(() => {
-    // Runs once per mount: a later Reduce Motion change never replays the entrance.
+    // Runs once per mount: a later Reduce Motion or `animate` change never replays the entrance.
     if (!shouldAnimate || hasAnimated.current) {
       progress.setValue(1);
       return;

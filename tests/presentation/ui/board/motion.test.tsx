@@ -48,6 +48,23 @@ describe('CardEnter', () => {
 
     expect(timing).not.toHaveBeenCalled();
   });
+
+  it('does not start an animation when animate later turns true', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(
+      <CardEnter animate={false}>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    await rerender(
+      <CardEnter animate>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
+  });
 });
 
 describe('useReducedMotion', () => {
