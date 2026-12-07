@@ -242,6 +242,7 @@ The level loader must reject a level that violates any of these rules. Validatio
 - Every draw pile card has `faceUp: false`.
 - Every non-empty tableau column has a face-up top card.
 - In each tableau column, ordered bottom to top, face-down cards come before face-up cards. A face-up card must not be below a face-down card.
+- A face-up category card is the top card of its column (`docs/game-rules.md` §6.3).
 
 ### 5.5 Foundation and budget validation
 
