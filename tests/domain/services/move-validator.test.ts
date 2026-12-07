@@ -239,7 +239,7 @@ describe('validateGameAction', () => {
   });
 
   describe('MOVE_TABLEAU_STACK from a same-category run', () => {
-    /** Column 0 is a flowers run: Tulip, then Rose on top. Column 1 is a flowers category card. */
+    /** Column 0 is a flowers run: Tulip, then Rose on top. Column 1 is a face-up flowers word. */
     const RUN_SPEC = {
       id: 'level-validator-run',
       moves: 20,
@@ -250,14 +250,14 @@ describe('validateGameAction', () => {
       ],
       tableau: [
         [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
-        [categoryCardId('flowers')],
+        [wordCardId('flowers', 'Daisy')],
         [wordCardId('pets', 'Dog'), categoryCardId('pets')],
       ],
-      drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Cat')],
+      drawPile: [categoryCardId('flowers'), wordCardId('pets', 'Cat')],
       faceUp: {
         [wordCardId('flowers', 'Tulip')]: true,
         [wordCardId('flowers', 'Rose')]: true,
-        [categoryCardId('flowers')]: true,
+        [wordCardId('flowers', 'Daisy')]: true,
       },
     } as const;
 
@@ -292,15 +292,15 @@ describe('validateGameAction', () => {
             wordCardId('flowers', 'Tulip'),
             wordCardId('flowers', 'Rose'),
           ],
-          [categoryCardId('flowers')],
+          [wordCardId('flowers', 'Daisy')],
           [categoryCardId('pets'), wordCardId('pets', 'Cat')],
         ],
-        drawPile: [wordCardId('flowers', 'Daisy')],
+        drawPile: [categoryCardId('flowers')],
         faceUp: {
           [wordCardId('pets', 'Dog')]: true,
           [wordCardId('flowers', 'Tulip')]: true,
           [wordCardId('flowers', 'Rose')]: true,
-          [categoryCardId('flowers')]: true,
+          [wordCardId('flowers', 'Daisy')]: true,
         },
       });
 
@@ -381,19 +381,78 @@ describe('validateGameAction', () => {
     });
   });
 
+  describe('category cards cap their run (docs/game-rules.md §6.3)', () => {
+    /**
+     * Column 0: Tulip under the Flowers cap. Column 1: Rose, a flowers word top. Column 2: empty.
+     * Column 3: a lone Pets cap. The waste top is Daisy after one draw; the draw pile then holds Dog.
+     */
+    const CAP_SPEC = {
+      id: 'level-validator-cap',
+      moves: 20,
+      foundationSlots: 2,
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
+        { id: 'pets', name: 'Pets', words: ['Dog'] },
+      ],
+      tableau: [
+        [wordCardId('flowers', 'Tulip'), categoryCardId('flowers')],
+        [wordCardId('flowers', 'Rose')],
+        [],
+        [categoryCardId('pets')],
+      ],
+      drawPile: [wordCardId('pets', 'Dog'), wordCardId('flowers', 'Daisy')],
+      faceUp: {
+        [wordCardId('flowers', 'Tulip')]: true,
+        [categoryCardId('flowers')]: true,
+      },
+    } as const;
+    const { state: capBoard } = createFixture(CAP_SPEC);
+    const withDaisy = apply(capBoard, { type: 'DRAW_CARD' });
+
+    it.each([
+      [
+        'a word stack onto its own cap',
+        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 1, cardId: rose, toColumnIndex: 0 },
+        withDaisy,
+      ],
+      [
+        'a waste word onto its own cap',
+        { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 0 },
+        withDaisy,
+      ],
+    ] as const)('rejects %s', (_name, action, state) => {
+      expectRejected(state, action, 'DESTINATION_TOP_IS_CATEGORY');
+    });
+
+    it.each([
+      ['a capped run onto a same-category word top', 1],
+      ['a capped run onto an empty column', 2],
+    ] as const)('accepts %s as one move', (_name, toColumnIndex) => {
+      for (const selected of [tulip, catFlowers]) {
+        expectValidAction(
+          capBoard,
+          { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: selected, toColumnIndex },
+          {
+            type: 'MOVE_TABLEAU_STACK',
+            fromColumnIndex: 0,
+            cardIndex: 0,
+            stack: [tulip, catFlowers],
+            toColumnIndex,
+          },
+        );
+      }
+    });
+  });
+
   describe('MOVE_WASTE_TO_TABLEAU', () => {
     const { state: initial } = createFixture(SPEC);
     const afterDraw = apply(initial, { type: 'DRAW_CARD' });
 
-    it('accepts the top waste card onto a same-category column', () => {
-      expectValidAction(
+    it('rejects the top waste card onto its own category card (a cap)', () => {
+      expectRejected(
         afterDraw,
         { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 1 },
-        {
-          type: 'MOVE_WASTE_TO_TABLEAU',
-          cardId: cat,
-          toColumnIndex: 1,
-        },
+        'DESTINATION_TOP_IS_CATEGORY',
       );
     });
 

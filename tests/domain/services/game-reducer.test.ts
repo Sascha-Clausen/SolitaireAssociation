@@ -215,11 +215,11 @@ describe('gameReducer', () => {
         type: 'MOVE_TABLEAU_STACK',
         fromColumnIndex: 0,
         cardId: rose,
-        toColumnIndex: 2,
+        toColumnIndex: 1,
       });
 
       expect(next.tableau[0]).toEqual([]);
-      expect(next.tableau[2]).toEqual([catFlowers, tulip, rose]);
+      expect(next.tableau[1]).toEqual([tulip, rose]);
     });
 
     it('flips an exposed card when a column is emptied of its top card', () => {
@@ -242,11 +242,11 @@ describe('gameReducer', () => {
       const drawn = apply(state, { type: 'DRAW_CARD' }).state;
       const { state: next } = apply(drawn, {
         type: 'MOVE_WASTE_TO_TABLEAU',
-        toColumnIndex: 1,
+        toColumnIndex: 3,
       });
 
       expect(next.wastePile).toEqual([]);
-      expect(next.tableau[1]).toEqual([dog, catPets, cat]);
+      expect(next.tableau[3]).toEqual([cat]);
       expect(next.movesRemaining).toBe(8);
     });
   });
