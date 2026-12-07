@@ -168,7 +168,7 @@ Why this example is valid:
 
 | Field | Type | Rules |
 |---|---|---|
-| `id` | string | Non-empty, unique among shipped levels. Use zero-padded IDs such as `level-001` so lexicographic order matches play order. Generated levels use `gen-<difficulty>-<seed>` (section 11). |
+| `id` | string | Non-empty, unique among shipped levels. Use zero-padded IDs such as `level-001` so lexicographic order matches play order. Generated levels use `gen-<mode>-<seed>` (section 11). |
 | `name` | string | Non-empty display name. |
 | `moves` | integer | Greater than zero. Initial move budget. |
 | `foundationSlots` | integer | Greater than zero. Number of foundation slots. Shipped levels use 3. |
@@ -335,11 +335,11 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 
 | Field | Generated value |
 |---|---|
-| `id` | `gen-<difficulty>-<seed>`, e.g. `gen-hard-2847193`. `<difficulty>` is `easy`, `medium` or `hard`; `<seed>` is a non-negative 32-bit integer in decimal. With the same word bank, generator version and avoided categories, the ID rebuilds exactly the same level (section 11.4). |
-| `name` | `Easy`, `Medium` or `Hard`. |
-| `moves` | `ceil(solutionLength × (1 + slack))` for the difficulty. |
-| `foundationSlots` | 3. |
-| `categories` | Chosen from the word bank until the cards fill the tableau and at least 50 draw pile cards. Each category's `requiredCount` is drawn at random from 3 to 9, capped at the words its bank category has (Phase 12; 5 in Phase 11). |
+| `id` | `gen-<mode>-<seed>`, e.g. `gen-hard-2847193`. `<mode>` is `easy`, `medium`, `hard` or `custom` (the Custom settings of `docs/generation.md` §2.1); `<seed>` is a non-negative 32-bit integer in decimal. For a difficulty, the same word bank, generator version and avoided categories make the ID rebuild exactly the same level (section 11.4); a custom ID does not hold its settings, so it never rebuilds. |
+| `name` | `Easy`, `Medium` or `Hard`; `Custom` for a custom level. |
+| `moves` | `ceil(solutionLength × (1 + slack))`, with the config's slack. |
+| `foundationSlots` | 3 for every difficulty; the setting's value for a custom level. |
+| `categories` | Chosen from the word bank until the cards fill the tableau and at least `drawPile.min` draw pile cards (50 for every difficulty). Each category's `requiredCount` is drawn at random from 3 to 9, capped at the words its bank category has (Phase 12; 5 in Phase 11). |
 | `cards` | IDs follow section 6: `category-<categoryId>` and `word-<categoryId>-<slug>`. |
 | `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. The tableau has the fixed layout of section 11.2. |
 
@@ -360,25 +360,26 @@ From Phase 12:
 | Category mixing (adjacent tableau pairs of different categories) | ~45% | ~55% | ~80% |
 | Slack over the solution length | +60% | +35% | +15% |
 | Max extra moves over the lower bound (`maxExtraMoves`) | 0 | 0 | 0 |
+| Minimum solution length (`minSolutionLength`, a filter) | 0 | 0 | 0 |
 
-**Layout.** Column `i` (0-based, left to right) starts with `i + 2` face-down cards and exactly one face-up card on top. With 6 columns, the left-most column holds 2 face-down cards and the right-most holds 7. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
+**Layout.** Column `i` (0-based, left to right) starts with `firstColumnFaceDown + i` face-down cards (2 for every difficulty) and exactly one face-up card on top. With 6 columns, the left-most column holds 2 face-down cards and the right-most holds 7. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
 
-The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile counts every card in it, category cards included. Categories are added until it reaches 50, so it ends at 50 to 58 (the last category can overshoot); there is no ceiling. The category count is not a knob: it follows from the drawn word counts. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/generation.md`).
+The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. Hard's recycle band has no upper limit; the generator aims at 1 or 2. The draw pile counts every card in it, category cards included. Categories are added until it reaches 50, so it ends at 50 to 58 (the last category can overshoot); there is no ceiling. The category count is not a knob: it follows from the drawn word counts. The config also holds the generator's steering chance for draws, which is not measured on the level (see `docs/generation.md`). Custom levels take their config from `customConfig` instead (`docs/generation.md` §2.1).
 
 ### 11.3 Solvability
 
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
-- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles` (Phase 11 used 5 words per category, so `categories × 6 + draws + recycles`). With `maxExtraMoves = 0`, the solution equals the lower bound.
+- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles` (Phase 11 used 5 words per category, so `categories × 6 + draws + recycles`). With `maxExtraMoves = 0`, the solution equals the lower bound. The solution is also at least `minSolutionLength` actions long.
 - Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. If no seed is accepted, the app shows the "level could not be loaded" error.
-- Every tableau column of a generated level starts with the layout of section 11.2: `i + 2` face-down cards under one face-up card.
+- Every tableau column of a generated level starts with the layout of section 11.2: `firstColumnFaceDown + i` face-down cards under one face-up card.
 
 ### 11.4 Rules
 
 - Generated levels are never written to `src/infrastructure/data/levels/`. They exist in memory and in the save envelope only.
-- The same seed, difficulty, word bank and generator version always give the same level. The domain never calls `Math.random`; the seed comes from the application layer.
+- The same seed, mode, word bank and generator version always give the same level. The domain never calls `Math.random`; the seed comes from the application layer.
 - To vary the categories, a new request passes the saved level's categories as `avoid`. The generator leaves them out unless the rest of the bank cannot reach the card target; then it ignores `avoid` for that level.
-- So the ID alone does not always rebuild the same level: the result also depends on the previous level. The save stores the full definition, so this only matters without a matching save, and then the game starts fresh anyway.
+- So the ID alone does not always rebuild the same level: the result also depends on the previous level. The save stores the full definition, so this only matters without a matching save, and then the game starts fresh anyway. A custom level has no fresh start: without its save it cannot be loaded.
 - A generated level never combines two categories marked `neverTogether` in the word bank.
 
 ---

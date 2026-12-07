@@ -275,6 +275,12 @@ describe('GameSession.load', () => {
     await expect(session.load('gen-easy-x')).rejects.toBeInstanceOf(LevelNotFoundError);
   });
 
+  it('reports a custom level with no save as not found, since its settings are not kept', async () => {
+    const { session } = createTestSession();
+
+    await expect(session.load('gen-custom-7')).rejects.toBeInstanceOf(LevelNotFoundError);
+  });
+
   it('keeps the definition and generation metadata in every later save', async () => {
     const saved = generatedSave();
     const { session, games } = createTestSession({ saved });

@@ -8,10 +8,14 @@ import {
 } from '@/domain/generation/generated-level-id';
 
 describe('generatedLevelId', () => {
-  it('builds gen-<difficulty>-<seed> with the seed in decimal', () => {
+  it('builds gen-<mode>-<seed> with the seed in decimal', () => {
     expect(generatedLevelId('hard', 2847193)).toBe('gen-hard-2847193');
     expect(generatedLevelId('easy', 0)).toBe('gen-easy-0');
     expect(generatedLevelId('medium', 2 ** 32 - 1)).toBe('gen-medium-4294967295');
+  });
+
+  it('builds the custom mode’s ID the same way', () => {
+    expect(generatedLevelId('custom', 7)).toBe('gen-custom-7');
   });
 });
 
@@ -26,14 +30,14 @@ describe('isGeneratedLevelId', () => {
 });
 
 describe('parseGeneratedLevelId', () => {
-  it('reads back the difficulty and seed of any ID generatedLevelId writes', () => {
+  it('reads back the mode and seed of any ID generatedLevelId writes', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom(...DIFFICULTIES),
+        fc.constantFrom(...DIFFICULTIES, 'custom'),
         fc.integer({ min: 0, max: 2 ** 32 - 1 }),
-        (difficulty, seed) => {
-          expect(parseGeneratedLevelId(generatedLevelId(difficulty, seed))).toEqual({
-            difficulty,
+        (mode, seed) => {
+          expect(parseGeneratedLevelId(generatedLevelId(mode, seed))).toEqual({
+            mode,
             seed,
           });
         },
@@ -41,10 +45,15 @@ describe('parseGeneratedLevelId', () => {
       {
         examples: [
           ['easy', 0],
+          ['custom', 7],
           ['hard', 2 ** 32 - 1],
         ],
       },
     );
+  });
+
+  it('reads a custom level ID as the custom mode', () => {
+    expect(parseGeneratedLevelId('gen-custom-7')).toEqual({ mode: 'custom', seed: 7 });
   });
 
   it.each([
@@ -56,6 +65,7 @@ describe('parseGeneratedLevelId', () => {
     ['a missing difficulty', 'gen--1'],
     ['an unknown difficulty', 'gen-expert-1'],
     ['a capitalised difficulty', 'gen-Easy-1'],
+    ['a capitalised custom mode', 'gen-Custom-1'],
     ['no seed part', 'gen-easy'],
     ['an empty seed', 'gen-easy-'],
     ['a negative seed', 'gen-easy--1'],

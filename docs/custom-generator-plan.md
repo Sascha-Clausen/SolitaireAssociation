@@ -39,7 +39,7 @@ Decided by Erik on 2026-12-07.
 | Mixing window | `mixingTolerance` | ±0 to ±50 | 5 | ±15 |
 | Minimum solution length | `minSolutionLength` (new) | 0 to 400 | 10 | 0 |
 | Slack | `slack` | 0 to 200% | 5 | 35% |
-| Draw chance | `steering.draw` | 0 to 1 | 0.05 | 0.4 |
+| Draw chance | `steering.draw` | 0 to 100% | 5 | 40% |
 
 Starting values are Medium's, except recycles (Medium allows 0 or 1; the exact value starts at 1). At 8 columns cards reach their 44-point minimum and the board scrolls sideways, which `docs/ui.md` already covers. Combinations that cannot work, such as a deck smaller than the tableau or recycles with an empty draw pile, end in the timeout message; they are not blocked up front.
 

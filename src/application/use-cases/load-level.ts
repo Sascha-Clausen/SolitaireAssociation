@@ -50,7 +50,7 @@ function startShippedLevel(
 
 /**
  * Makes a level again from the seed and difficulty in its ID: one seed, nothing avoided, as
- * `createGeneratedGame` first made it.
+ * `createGeneratedGame` first made it. A custom ID has no preset to rebuild from, so it is not found.
  */
 async function rebuildGeneratedLevel(
   wordBank: WordBankRepository,
@@ -62,13 +62,18 @@ async function rebuildGeneratedLevel(
     throw new LevelNotFoundError(levelId);
   }
 
-  const { seed, difficulty } = parsed;
-  const generated = generateLevel(seed, difficulty, await wordBank.load());
-  if (!generated.ok) {
-    throw new LevelGenerationFailedError(difficulty, generated.reason);
+  const { seed, mode } = parsed;
+  if (mode === 'custom') {
+    // A custom level has no preset to rebuild from: its settings are kept only in its save.
+    throw new LevelNotFoundError(levelId);
   }
 
-  return { ...freshGeneratedGame(generated.level, seed, difficulty), restored: false, failures };
+  const generated = generateLevel(seed, mode, await wordBank.load());
+  if (!generated.ok) {
+    throw new LevelGenerationFailedError(mode, generated.reason);
+  }
+
+  return { ...freshGeneratedGame(generated.level, seed, mode), restored: false, failures };
 }
 
 /**
