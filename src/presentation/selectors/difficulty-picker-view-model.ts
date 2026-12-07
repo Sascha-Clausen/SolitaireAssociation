@@ -20,16 +20,22 @@ export type DifficultyPickerViewModel = {
  * Only a generated game that is still in progress can be continued: a save of a dormant shipped
  * level, or a completed game, offers nothing.
  */
-export function selectDifficultyPickerViewModel(
+export function selectContinueItem(
   saved: GameSaveV2 | null,
-): DifficultyPickerViewModel {
+): DifficultyPickerViewModel['continueItem'] {
   const inProgress =
     saved !== null &&
     saved.generation !== null &&
     (saved.state.status === GAME_STATUS.PLAYING || saved.state.status === GAME_STATUS.OUT_OF_MOVES);
 
+  return inProgress ? { levelId: saved.level.id, name: saved.level.name } : null;
+}
+
+export function selectDifficultyPickerViewModel(
+  saved: GameSaveV2 | null,
+): DifficultyPickerViewModel {
   return {
-    continueItem: inProgress ? { levelId: saved.level.id, name: saved.level.name } : null,
+    continueItem: selectContinueItem(saved),
     options: DIFFICULTIES.map((difficulty) => ({
       difficulty,
       name: DIFFICULTY_CONFIG[difficulty].name,

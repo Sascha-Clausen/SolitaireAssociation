@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 200,
   'README.md': 95,
-  'docs/game-rules.md': 515,
+  'docs/game-rules.md': 530,
   'docs/level-format.md': 445,
   'docs/architecture.md': 245,
   'docs/generation.md': 225,

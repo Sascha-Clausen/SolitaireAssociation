@@ -1,3 +1,7 @@
+/** `1 slot`, `3 slots`: the count with the singular or plural noun. */
+const countOf = (count: number, singular: string, plural: string) =>
+  `${count} ${count === 1 ? singular : plural}`;
+
 /**
  * User-facing text. Keeping it central makes the screens easy to scan and leaves room for
  * localization later without touching component structure.
@@ -34,7 +38,56 @@ export const strings = {
     replaceBody: (name: string) => `Your ${name} game in progress will be lost.`,
     replaceConfirm: 'Start new game',
     replaceCancel: 'Cancel',
+    customName: 'Custom',
+    customMeta: 'Development only',
+    customLabel: 'Custom, development only',
     howToPlay: 'How to play',
+  },
+  custom: {
+    title: 'Custom',
+    back: 'Back',
+    subtitle: 'Development only. Set the generator, then generate a level to play.',
+    generate: 'Generate',
+    increase: (label: string) => `Increase ${label}`,
+    decrease: (label: string) => `Decrease ${label}`,
+    busy: 'Searching for a level…',
+    errorTitle: 'The level could not be generated',
+    labels: {
+      foundationSlots: 'Foundation slots',
+      columns: 'Tableau columns',
+      firstColumnFaceDown: 'Face-down cards, first column',
+      drawPileMin: 'Minimum draw pile',
+      recycles: 'Recycles',
+      mixing: 'Category mixing',
+      mixingTolerance: 'Mixing window',
+      minSolutionLength: 'Minimum solution length',
+      slack: 'Slack',
+      drawChance: 'Draw chance',
+    },
+    value: {
+      slots: (count: number) => countOf(count, 'slot', 'slots'),
+      columns: (count: number) => countOf(count, 'column', 'columns'),
+      cards: (count: number) => countOf(count, 'card', 'cards'),
+      recycles: (count: number) => countOf(count, 'recycle', 'recycles'),
+      moves: (count: number) => countOf(count, 'move', 'moves'),
+      percent: (value: number) => `${value}%`,
+      points: (value: number) => `±${value} points`,
+    },
+    /** The generator checks a timed-out search reports, named as a tester reads them. */
+    checks: {
+      categories: 'Enough categories',
+      columns: 'Column count',
+      layout: 'Face-down layout',
+      drawPile: 'Draw pile size',
+      recycles: 'Recycle count',
+      mixing: 'Category mixing',
+      extraMoves: 'Extra moves',
+      solutionLength: 'Solution length',
+    },
+    timedOut: (limitSeconds: number, check: string, missed: number, total: number) =>
+      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}. ${check} missed ${missed} of ${countOf(total, 'attempt', 'attempts')}.`,
+    timedOutNoCheck: (limitSeconds: number) =>
+      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}.`,
   },
   game: {
     level: (name: string) => name,
