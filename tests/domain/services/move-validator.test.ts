@@ -30,7 +30,7 @@ const SPEC = {
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
 } as const;
 
-/** Column 0 holds a partial flowers category stack on top of a face-down pets card. */
+/** Column 0 holds a partial flowers category stack (Tulip, Rose, then the cap) on a face-down Cat. */
 const STACK_SPEC = {
   id: 'level-validator-stack',
   moves: 20,
@@ -42,16 +42,16 @@ const STACK_SPEC = {
   tableau: [
     [
       wordCardId('pets', 'Cat'),
-      categoryCardId('flowers'),
       wordCardId('flowers', 'Tulip'),
       wordCardId('flowers', 'Rose'),
+      categoryCardId('flowers'),
     ],
     [wordCardId('pets', 'Dog'), categoryCardId('pets')],
   ],
   drawPile: [wordCardId('flowers', 'Daisy')],
   faceUp: {
-    [categoryCardId('flowers')]: true,
     [wordCardId('flowers', 'Tulip')]: true,
+    [wordCardId('flowers', 'Rose')]: true,
   },
 } as const;
 
@@ -313,69 +313,6 @@ describe('validateGameAction', () => {
           cardIndex: 1,
           stack: [tulip, rose],
           toColumnIndex: 1,
-        },
-      );
-    });
-
-    it('a category card inside a run does not end it: any card of the run moves the whole run', () => {
-      const { state: categoryRun } = createFixture({
-        id: 'level-validator-run-category',
-        moves: 20,
-        foundationSlots: 1,
-        categories: [
-          { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
-          { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
-        ],
-        tableau: [
-          [
-            wordCardId('flowers', 'Tulip'),
-            categoryCardId('flowers'),
-            wordCardId('flowers', 'Rose'),
-          ],
-          [categoryCardId('pets'), wordCardId('pets', 'Dog')],
-          [],
-        ],
-        drawPile: [wordCardId('flowers', 'Daisy'), wordCardId('pets', 'Cat')],
-        faceUp: {
-          [wordCardId('flowers', 'Tulip')]: true,
-          [categoryCardId('flowers')]: true,
-          [wordCardId('flowers', 'Rose')]: true,
-          [wordCardId('pets', 'Dog')]: true,
-        },
-      });
-
-      expectValidAction(
-        categoryRun,
-        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: rose, toColumnIndex: 2 },
-        {
-          type: 'MOVE_TABLEAU_STACK',
-          fromColumnIndex: 0,
-          cardIndex: 0,
-          stack: [tulip, catFlowers, rose],
-          toColumnIndex: 2,
-        },
-      );
-      expectValidAction(
-        categoryRun,
-        { type: 'MOVE_TABLEAU_STACK', fromColumnIndex: 0, cardId: catFlowers, toColumnIndex: 2 },
-        {
-          type: 'MOVE_TABLEAU_STACK',
-          fromColumnIndex: 0,
-          cardIndex: 0,
-          stack: [tulip, catFlowers, rose],
-          toColumnIndex: 2,
-        },
-      );
-      expectValidAction(
-        categoryRun,
-        { type: 'ACTIVATE_CATEGORY', cardId: catFlowers, slotIndex: 0 },
-        {
-          type: 'ACTIVATE_CATEGORY',
-          cardId: catFlowers,
-          categoryId: categoryId('flowers'),
-          slotIndex: 0,
-          source: { kind: 'tableau', columnIndex: 0, cardIndex: 0 },
-          stackWordIds: [tulip, rose],
         },
       );
     });

@@ -372,6 +372,13 @@ describe('validateGameState', () => {
 
       expectIssue(level, state, 'TABLEAU_FACE_UP_BELOW_FACE_DOWN');
     });
+
+    it('rejects a face-up category card that is not the top of its column', () => {
+      const { level, state } = setup();
+      findStateCard(state, TEST_CARD_IDS.categoryFlowers).faceUp = true;
+
+      expectIssue(level, state, 'TABLEAU_CATEGORY_NOT_TOP', 'tableau[0][0]');
+    });
   });
 
   describe('status', () => {

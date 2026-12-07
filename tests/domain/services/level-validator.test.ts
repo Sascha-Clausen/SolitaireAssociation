@@ -381,5 +381,12 @@ describe('validateLevelDefinition', () => {
 
       expectIssue(validateLevelDefinition(raw), 'TABLEAU_FACE_UP_BELOW_FACE_DOWN');
     });
+
+    it('rejects a face-up category card that is not the top of its column', () => {
+      const raw = createRawLevel();
+      findRawCard(raw, TEST_CARD_IDS.categoryFlowers).faceUp = true;
+
+      expectIssue(validateLevelDefinition(raw), 'TABLEAU_CATEGORY_NOT_TOP');
+    });
   });
 });

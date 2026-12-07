@@ -99,7 +99,7 @@ const TWO_CATEGORY_SPEC: LevelSpec = {
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
 };
 
-/** Column 0 holds the whole flowers category as one face-up category stack. */
+/** Column 0 holds the whole flowers category as one category stack: its words under the cap. */
 const FULL_STACK_SPEC: LevelSpec = {
   id: 'level-reducer-full-stack',
   moves: 10,
@@ -109,7 +109,7 @@ const FULL_STACK_SPEC: LevelSpec = {
     { id: 'pets', name: 'Pets', words: ['Dog'] },
   ],
   tableau: [
-    [categoryCardId('flowers'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+    [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
     [categoryCardId('pets')],
   ],
   drawPile: [wordCardId('pets', 'Dog')],
