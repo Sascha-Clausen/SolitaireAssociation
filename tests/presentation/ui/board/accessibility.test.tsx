@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import type { LevelSelectData } from '@/application/use-cases/load-level-select';
 import { CardView } from '@/presentation/components/card-view';
 import { DrawPile } from '@/presentation/components/draw-pile';
@@ -208,6 +209,32 @@ describe('live regions and touch targets', () => {
     await render(<FeedbackBanner feedback={{ message: 'Nope' }} />);
 
     expect(screen.getByTestId('feedback-banner')).toHaveProp('accessibilityLiveRegion', 'polite');
+  });
+
+  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  it('speaks each hint through the screen reader', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    // The React Native Jest setup shares one mock across tests.
+    announce.mockClear();
+
+    await render(<FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.' }} />);
+
+    expect(announce.mock.calls).toEqual([['Rose does not belong to Pets.']]);
+    announce.mockRestore();
+  });
+
+  it('speaks nothing when the banner mounts without a hint', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    announce.mockClear();
+
+    await render(<FeedbackBanner feedback={null} />);
+
+    expect(announce.mock.calls).toEqual([]);
+    announce.mockRestore();
   });
 
   it('gives header buttons a 44 pt touch target', async () => {

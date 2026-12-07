@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { colors, radii, spacing } from '../theme';
 
@@ -17,12 +18,16 @@ export type FeedbackBannerProps = {
  */
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   const reduceMotion = useReducedMotion();
+  useAnnouncement(feedback?.message ?? null);
   const [opacity] = useState(() => new Animated.Value(0));
   // The message still on screen. It outlives `feedback` while the banner fades out.
   const [shown, setShown] = useState<FeedbackViewModel | null>(feedback);
 
   if (feedback !== null && feedback !== shown) {
     setShown(feedback);
+  }
+  if (feedback === null && reduceMotion && shown !== null) {
+    setShown(null);
   }
 
   useEffect(() => {
@@ -37,12 +42,8 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
       return;
     }
 
-    if (shown === null) {
-      return;
-    }
-
-    if (reduceMotion) {
-      setShown(null);
+    // Under Reduce Motion the render above already cleared `shown`, so there is nothing to fade.
+    if (shown === null || reduceMotion) {
       return;
     }
 
