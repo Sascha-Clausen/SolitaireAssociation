@@ -10,6 +10,8 @@ import { useLevelSelect } from '@/presentation/hooks/use-level-select';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { createValidLevel } from '@tests/support/fixtures/levels';
 import {
+  FakeGenerationClock,
+  InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
@@ -36,11 +38,19 @@ function createLevelSelectServices(
     }),
     wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     seedSource: () => 1,
+    customSettings: new InMemoryCustomSettingsRepository(),
+    clock: new FakeGenerationClock(),
     createSession: () => {
       throw new Error('createSession is not used by the level-select hook.');
     },
     createGeneratedGame: async () => {
       throw new Error('createGeneratedGame is not used by the level-select hook.');
+    },
+    loadCustomSettings: async () => {
+      throw new Error('loadCustomSettings is not used by the level-select hook.');
+    },
+    createCustomGame: async () => {
+      throw new Error('createCustomGame is not used by the level-select hook.');
     },
   };
 }

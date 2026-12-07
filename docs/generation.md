@@ -120,7 +120,7 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 
 1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
 2. Read the save for the previous categories and load the word bank, as above.
-3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, until one makes a level or `CUSTOM_TIME_LIMIT_MS` (1000 ms) has passed. Time comes from the `GenerationClock` port. After each failed seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
+3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, until one makes a level or `CUSTOM_TIME_LIMIT_MS` (1000 ms) has passed. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each failed seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
 4. On success, save a fresh game with mode `custom` and return `{ levelId, failures }`. On timeout, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count and the most-missed check. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
 
 `loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is listed.
@@ -146,6 +146,7 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 - `tests/application/use-cases/create-custom-game.test.ts` and `load-custom-settings.test.ts`: the Custom search, its time limit and hint, the settings order and the failure listing, with a fake clock.
 - `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
+- `tests/infrastructure/clock/` and `tests/infrastructure/repositories/async-storage-custom-settings-repository.test.ts`: the system clock, and the stored Custom settings with their fallbacks.
 
 ## 7. Rules for changing the generator
 

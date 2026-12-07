@@ -1,10 +1,12 @@
 export const STORAGE_KEYS = {
   game: '@solitaire-associations/game',
   progress: '@solitaire-associations/progress',
+  customSettings: '@solitaire-associations/custom-settings',
 } as const;
 
 export const GAME_SAVE_VERSION = 2;
 export const PROGRESS_SAVE_VERSION = 1;
+export const CUSTOM_SETTINGS_VERSION = 1;
 
 type Envelope = {
   readonly version: number;

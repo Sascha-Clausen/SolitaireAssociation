@@ -72,7 +72,7 @@ Presentation  ──>  Application  ──>  Domain
 
 - `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators, and `generation/` (seeded RNG, word bank validator, difficulty config, generator, solution replay). **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here, and never call `Math.random`.**
 - `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
-- `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root and `ServicesProvider`.
+- `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root, `ServicesProvider` and the system generation clock.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings. No game rules in components; no direct AsyncStorage access.
 - `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
@@ -97,6 +97,7 @@ Key decisions:
 - Autosave after every applied action, plus a flush on AppState background.
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
+- Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
 
@@ -128,7 +129,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 |---|---|---|---|
 | `test:domain` | `tests/domain/`, `tests/gameplay/`, `tests/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs |
 | `test:application` | `tests/application/`, `tests/gameplay/`, `tests/architecture/` | `src/application/` | session, use cases, ports, persistence |
-| `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, composition root |
+| `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, generation clock, composition root |
 | `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
 | `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, accessibility, motion |
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
