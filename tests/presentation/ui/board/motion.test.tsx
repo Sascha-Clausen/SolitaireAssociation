@@ -165,4 +165,38 @@ describe('board card animations', () => {
 
     expect(timing).toHaveBeenCalledTimes(1);
   });
+
+  it('does not replay the entrance for the card uncovered when the top waste card is taken', async () => {
+    const card = (id: string, label: string, isTop: boolean) => ({
+      id: cardId(id),
+      kind: 'word' as const,
+      label,
+      faceUp: true,
+      selected: false,
+      // As in the view model, only the top waste card is draggable.
+      draggable: isTop,
+      dragStackCardIds: isTop ? [cardId(id)] : [],
+      isTop,
+    });
+    const pile = (cards: WastePileViewModel['cards']): WastePileViewModel => ({
+      cards,
+      isEmpty: false,
+      topCardId: cards[cards.length - 1].id,
+    });
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(
+      <WastePile
+        wastePile={pile([card('word-a', 'Rose', false), card('word-b', 'Tulip', true)])}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+    timing.mockClear();
+
+    await rerender(
+      <WastePile wastePile={pile([card('word-a', 'Rose', true)])} cardWidth={60} cardHeight={84} />,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
+  });
 });

@@ -54,36 +54,38 @@ export function WastePile({
             // The card above uncovers this one while it is dragged, so the strip would repeat the word.
             const showStrip = !card.isTop && card.faceUp && !(above && isCarried(above.id));
             const content = (
-              <CardEnter animate={card.isTop}>
-                <CardView
-                  card={card}
-                  width={cardWidth}
-                  height={cardHeight}
-                  disabled={!card.isTop}
-                  onPress={card.isTop ? onCardPress : undefined}
-                  testID={`waste-card-${card.id}`}
-                  hidden={isCarried(card.id)}
-                  labelHidden={showStrip}
-                />
-              </CardEnter>
+              <CardView
+                card={card}
+                width={cardWidth}
+                height={cardHeight}
+                disabled={!card.isTop}
+                onPress={card.isTop ? onCardPress : undefined}
+                testID={`waste-card-${card.id}`}
+                hidden={isCarried(card.id)}
+                labelHidden={showStrip}
+              />
             );
             return (
               <View
                 key={card.id}
                 style={{ marginRight: index === 0 ? 0 : -wasteFanOffset(cardWidth) }}
               >
-                {card.draggable ? (
-                  <DraggableCard
-                    card={card}
-                    stackCards={[card]}
-                    cardWidth={cardWidth}
-                    cardHeight={cardHeight}
-                  >
-                    {content}
-                  </DraggableCard>
-                ) : (
-                  content
-                )}
+                {/* CardEnter sits outside the drag wrapper: the card under a taken top card turns
+                    draggable, and that must not remount it and replay its entrance. */}
+                <CardEnter animate={card.isTop}>
+                  {card.draggable ? (
+                    <DraggableCard
+                      card={card}
+                      stackCards={[card]}
+                      cardWidth={cardWidth}
+                      cardHeight={cardHeight}
+                    >
+                      {content}
+                    </DraggableCard>
+                  ) : (
+                    content
+                  )}
+                </CardEnter>
                 {showStrip ? (
                   <WasteStrip
                     cardId={card.id}
