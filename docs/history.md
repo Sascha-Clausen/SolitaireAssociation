@@ -1,6 +1,6 @@
 # Delivery History
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-07
 
 One row per completed phase. Detail lives in git history: `git log --grep "Phase 9"`. Open items live in `docs/architecture.md`.
 
@@ -18,5 +18,6 @@ One row per completed phase. Detail lives in git history: `git log --grep "Phase
 | 10 — Level generation | Quick play, seeded generator, word bank, reverse construction, replay proof, save envelope version 2, difficulty picker | Shipped levels, level select and progress became dormant; device check passed 2026-12-04. |
 | 11 — Fixed tableau layout | Staircase deal, 5 words per category, 5/7/9 categories, exact draw pile, `GENERATOR_VERSION` 2 | Automated gate green; iPhone device check passed (recorded 2026-12-05). |
 | 12 — Level layout | 4/5/6 columns, 3 to 9 words per category, categories added until the draw pile holds at least 50 cards, category avoidance inside the generator, Easy mixing target 45%, column counts on the difficulty screen, `GENERATOR_VERSION` 5 | Three PRs (#19 to #21); iPhone device check passed 2026-12-06. |
+| 13 — Category cap | A face-up category card caps its column: words join a category only in a foundation slot, a capped run moves whole to an empty column, a matching word run or a free slot; invariant 16; cap hint and How to play | One PR (#29); seed output unchanged, `GENERATOR_VERSION` stays 5; iPhone device check passed 2026-12-07. |
 
 The plan for a phase is deleted at its gate. Its design rationale moved into `docs/game-rules.md`, `docs/level-format.md` or `docs/generation.md`; its outcome is the row above.
