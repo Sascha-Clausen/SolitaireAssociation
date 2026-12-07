@@ -36,7 +36,6 @@ GameScreen (SafeAreaView top+bottom)
 └─ GameView            — wraps GameBoard in DragProvider when drag callbacks are given
    └─ GameBoard
       ├─ GameHeader            level name, categories, moves, menu, back
-      ├─ FeedbackBanner        transient move feedback
       ├─ pile-row (fixed, right-aligned): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty)
       ├─ ScrollView board-scroll (vertical, boardClipRef)
       │  ├─ Foundation         horizontal ScrollView foundation-scroll
@@ -44,11 +43,14 @@ GameScreen (SafeAreaView top+bottom)
       │  └─ Tableau            horizontal ScrollView tableau-scroll
       │     └─ TableauColumnView × columns (drop zone)
       │        └─ DraggableCard? > CardEnter > CardView
-      ├─ CategoryCelebration, MenuModal, RulesModal
+      ├─ CategoryCelebration   centered category-complete banner
+      ├─ FeedbackBanner        bottom hint pill (floats; never shifts the board)
+      ├─ MenuModal, RulesModal
       ├─ LevelCompletedOverlay, OutOfMovesOverlay
       └─ DragLayer             ghost of the carried cards
 ```
 
+- Transient messages float above the board and never change its layout. A completed category shows only `CategoryCelebration` in the middle of the screen. Every other move message ("X does not belong to Y.", "That move is not allowed.", "+5 moves added.") is a hint, not an error: `FeedbackBanner` shows it as a small, neutral, translucent pill near the bottom edge, with no tone colors. It fades in (instantly under Reduce Motion), ignores touches, and a new hint replaces the current one.
 - `CardView` picks `WordCardView`, `CategoryCardView` or `FaceDownCardView` (`card-back.tsx`); it forwards taps only.
 - Dialogs: `OverlayFrame` (transparent `Modal`, dark backdrop, centered card) + `DialogButton` (`primary` gold, `secondary`, `danger`). `ConfirmModal`, `MenuModal`, `RulesModal` and both overlays use it; reuse it for new dialogs.
 - `CardEnter` is the one-shot enter animation; it is instant under Reduce Motion and for cards that just landed from a drag. It reads `animate` once at mount. In `WastePile` it wraps `DraggableCard?`, so the card uncovered under a taken top card, which turns draggable, keeps its `CardEnter` and does not replay the entrance.
@@ -58,7 +60,7 @@ GameScreen (SafeAreaView top+bottom)
 - `selectors/game-view-model.ts` — `selectGameViewModel(state, level, { selection })` is pure. It returns `GameViewModel`: level name, status flags, moves, category counts, `tableauColumns`, `foundationSlots`, `drawPile`, `wastePile`. Each `CardViewModel` has `label`, `kind`, `faceUp`, `selected`, `draggable`, `dragStackCardIds`. Columns and slots carry `validDestination`, which comes from the domain validator and only feeds VoiceOver hints.
 - `selectors/difficulty-picker-view-model.ts` — Continue entry and difficulty options.
 - `models/selection.ts` (`Selection`, `locateSelection`) and `models/destination.ts` (`Destination`, `destinationAction`) map a tap or drop to a `GameAction`. The engine still decides legality.
-- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback`, haptics and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`) and New level.
+- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback` (hints only; a completed category gives no hint), haptics and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`) and New level.
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
 - `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` — OS Reduce Motion.
 - `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.
