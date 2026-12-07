@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 13 are complete, including the iPhone device checks; no phase is open.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 13 are complete, including the iPhone device checks. Phase 14, a development-only Custom generator mode, is open: see `docs/custom-generator-plan.md`.
 
 ## Project documents
 
