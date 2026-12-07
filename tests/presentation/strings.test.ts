@@ -39,11 +39,13 @@ describe('strings', () => {
     );
   });
 
-  it('explains that a category card moves to a slot together with its own words', () => {
-    const foundation = strings.rules.sections.find(
-      (section) => section.heading === 'The foundation',
-    );
+  it('explains that a category card caps its words and takes them to a slot', () => {
+    const section = (heading: string) =>
+      strings.rules.sections.find((candidate) => candidate.heading === heading)?.body;
 
-    expect(foundation?.body).toMatch(/category card[^.]*together with its own words on top/i);
+    expect(section('Moving cards')).toMatch(/category card[^.]*on top of its own words/i);
+    expect(section('Moving cards')).toMatch(/nothing more can be added/i);
+    expect(section('The foundation')).toMatch(/words join a category only in a foundation slot/i);
+    expect(section('The foundation')).toMatch(/category card on top of its own words/i);
   });
 });

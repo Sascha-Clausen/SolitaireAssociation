@@ -337,6 +337,37 @@ describe('useGame tableau moves', () => {
     expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
     expect(result.current.selectedCardId).toBeNull();
   });
+
+  it('a word stack dropped on its own category card is rejected with the cap message', async () => {
+    const level = createLevelFromSpec({
+      ...TABLEAU_SPEC,
+      id: 'level-tableau-cap',
+      tableau: [[DOG, TULIP, ROSE], [CAT, categoryCardId('flowers')], [], [RED]],
+      drawPile: [
+        LILY,
+        categoryCardId('pets'),
+        categoryCardId('colors'),
+        wordCardId('colors', 'Blue'),
+      ],
+    });
+    const services = makeServices([level]);
+    const { result } = await renderHook(() => useGame(level.id), {
+      wrapper: makeWrapper(services),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    const before = currentState(result);
+
+    await press(result, TULIP);
+    await press(result, categoryCardId('flowers'));
+
+    const after = currentState(result);
+    expect(after.movesRemaining).toBe(before.movesRemaining);
+    expect(after.tableau).toEqual(before.tableau);
+    expect(result.current.feedback?.message).toBe(strings.feedback.categoryCapped);
+    expect(strings.feedback.categoryCapped).toBe(
+      'Words join a category only in a foundation slot.',
+    );
+  });
 });
 
 describe('GameScreen tableau taps', () => {

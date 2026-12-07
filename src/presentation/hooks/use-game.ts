@@ -82,6 +82,7 @@ const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
   'SAME_COLUMN',
   'DESTINATION_TOP_FACE_DOWN',
   'DESTINATION_CATEGORY_MISMATCH',
+  'DESTINATION_TOP_IS_CATEGORY',
   'DRAW_PILE_EMPTY',
   'DRAW_PILE_NOT_EMPTY',
   'WASTE_PILE_EMPTY',
@@ -97,6 +98,9 @@ const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
 
 function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
   if (result.rejection !== null) {
+    if (result.rejection.code === 'DESTINATION_TOP_IS_CATEGORY') {
+      return { message: strings.feedback.categoryCapped };
+    }
     return MOVE_REJECTION_CODES.has(result.rejection.code)
       ? { message: strings.feedback.invalidMove }
       : null;
