@@ -1,7 +1,7 @@
 # Solitaire Associations — Game Rules
 
 **Status:** Canonical implementation reference
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-07
 
 ---
 
@@ -26,7 +26,8 @@ From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see
 | **Stack** | The cards a tableau move carries: the stack start and every card above it in the same column (section 5.2). |
 | **Stack start** | The lowest card of a stack. Any card of a same-category run selects the whole run. |
 | **Single-card operation** | Activating a category card or assigning a word card to a foundation slot. |
-| **Category stack** | A face-up tableau category card with only face-up word cards of its own category above it (section 8.1). |
+| **Category stack** | A face-up tableau category card on top of its column, with the face-up words of its own category directly below it, if any (sections 6.3, 8.1). |
+| **Cap** | A face-up category card in a tableau column. Nothing can be placed on it (section 6.3). |
 | **Face-up** | The card's face is visible and the card can participate in moves. |
 | **Face-down** | The card's face is hidden and the card cannot be selected. |
 | **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
@@ -117,7 +118,7 @@ Example: `Flowers`, category `flowers`.
 
 - Only a **category card** can be activated in a foundation slot.
 - Only a **word card** can be assigned to an active category.
-- In the tableau, both card types follow the same movement rules. A stack may contain both types as long as every card belongs to the same category.
+- In the tableau, a category card is always the top of its run: words join a category only in a foundation slot (section 6.3). A stack may contain both types as long as every card belongs to the same category.
 - Foundation cards are not movable in the MVP.
 
 ---
@@ -137,7 +138,7 @@ For a tableau move, **any face-up card** selects a stack:
 - The selected card must be face-up.
 - Every card above it in the same column must be face-up.
 - Every card in the selected stack must belong to the same category.
-- The stack starts at the lowest card of the same-category run the selected card belongs to. Going down from the selected card, the run takes face-up cards of the same category, word or category cards alike. A category card inside the run does not end it, so words below it belong to the same run.
+- The stack starts at the lowest card of the same-category run the selected card belongs to. Going down from the selected card, the run takes face-up cards of the same category. A category card can only be the top of a run (section 6.3).
 - Cards below the stack stay in the column.
 - A top card with no same-category card below it is a one-card stack.
 
@@ -195,6 +196,7 @@ A tableau move is valid only when all of the following are true:
 9. The destination column is not the source column.
 10. The destination is either empty, or its top card belongs to the same category as the stack.
 11. The destination top card is face-up.
+12. The destination top card is not a category card (section 6.3).
 
 ### 6.2 Execution
 
@@ -206,14 +208,18 @@ A tableau move is valid only when all of the following are true:
 
 ### 6.3 Category cards in the tableau
 
-Category cards follow the same tableau rules as word cards:
+A face-up category card in a column is a **cap**: words join a category only in a foundation slot.
 
-- They can be placed in an empty column.
-- They can be placed on a same-category top card.
-- They can be covered by a same-category stack.
-- They can be part of a same-category stack.
+- A category card can be placed in an empty column or on a same-category word top. That caps the run.
+- Nothing can be placed on a cap, not even with no words under it. A word dropped on it is rejected (`DESTINATION_TOP_IS_CATEGORY`) and costs zero moves.
+- A category stack (the cap and the same-category words below it) moves whole, in one move: to an empty column, onto a same-category word top, or to an empty foundation slot (section 8.1). Any card of it selects the whole stack, so it cannot be split.
 
-A category card covered only by face-up words of its own category can be activated together with them (section 8.1). Covered by any other card, it cannot be activated until it is uncovered. Covering a category card is a legal player choice, but it can make the category temporarily inaccessible.
+| Arriving on | Word or word stack | Category stack (or a lone category card) |
+|---|---|---|
+| Empty column | allowed | allowed |
+| Face-up word of the same category | allowed | allowed |
+| Cap | rejected | n/a |
+| Other category, or face-down | rejected | rejected |
 
 ### 6.4 Destinations that are not tableau moves
 
@@ -256,7 +262,7 @@ A waste card can be moved to a tableau column when:
 - The game status is `PLAYING`.
 - At least one move remains.
 - The destination is empty, or its top card belongs to the same category.
-- The destination top card is face-up.
+- The destination top card is face-up and not a category card (section 6.3).
 
 Execution:
 
@@ -310,7 +316,7 @@ Initial draw pile, bottom to top: `[A, B, C]`.
 Activating a category card is valid only when:
 
 - The selected card is a category card.
-- The card is the top card of its tableau column, the top card of the waste pile, or part of a category stack (a stack, section 5.2, that holds the category card, at any position).
+- The card is the top card of its tableau column, the top card of the waste pile, or the cap of a category stack (section 6.3).
 - The target foundation slot is empty.
 - The game status is `PLAYING`.
 - At least one move remains.
@@ -321,7 +327,7 @@ Execution:
 2. If the card came from a tableau column, apply section 5.5.
 3. Place its card ID in the target slot's `categoryCardId`.
 4. Ensure the card is face-up.
-5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top, whether they sat below or above the category card.
+5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top.
 6. Deduct one move, also for a category stack.
 7. Check for category completion (section 8.3).
 
@@ -475,6 +481,7 @@ The game-state validator must enforce these invariants after initialization and 
 13. Draw pile cards are face-down. Waste pile and foundation cards are face-up.
 14. The status is consistent with the category completion and move-budget rules in section 10.2.
 15. The foundation contains exactly the configured number of slots.
+16. In a tableau column, a face-up category card is the top card.
 
 ---
 

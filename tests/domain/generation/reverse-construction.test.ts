@@ -418,6 +418,26 @@ describe('applyInverseStep', () => {
       );
     });
 
+    it('undoes MOVE_TABLEAU_STACK of a capped run onto a word of its category', () => {
+      const state = board({ tableau: [['f1', 'f2', 'F'], [], []] });
+      const { before, after } = roundTrip(state, unmove(2));
+
+      expect(before.tableau).toEqual([[id('f1')], [id('f2'), id('F')], []]);
+      expect(after).toEqual(state);
+    });
+
+    it('rejects a run left on its own category card (a cap)', () => {
+      const state = board({ tableau: [['F', 'f1'], [], []] });
+
+      expect(rejection(state, unmove(1))).toBe('EXPOSED_TOP_INVALID');
+    });
+
+    it('rejects a run with a category card below its top', () => {
+      const state = board({ tableau: [['f1', 'F', 'f2'], [], []] });
+
+      expect(rejection(state, unmove(2))).toBe('RUN_INVALID');
+    });
+
     it('cannot turn the destination top face-down above a face-up card', () => {
       const state = board({ tableau: [['f1'], ['t1', 't2'], []] });
 
@@ -448,6 +468,12 @@ describe('applyInverseStep', () => {
         'EXPOSED_TOP_INVALID',
       );
       expect(rejection(board({ tableau: [['_f1', 'f2'], [], []] }), unmove)).toBe(
+        'EXPOSED_TOP_INVALID',
+      );
+    });
+
+    it('rejects a card left on its own category card (a cap)', () => {
+      expect(rejection(board({ tableau: [['F', 'f1'], [], []] }), unmove)).toBe(
         'EXPOSED_TOP_INVALID',
       );
     });

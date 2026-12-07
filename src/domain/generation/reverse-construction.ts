@@ -223,7 +223,10 @@ function unmoveStack(
     count >= 1 &&
     count <= from.length &&
     run.every(
-      (cardId) => state.cards[cardId].faceUp && state.cards[cardId].categoryId === categoryId,
+      (cardId, index) =>
+        state.cards[cardId].faceUp &&
+        state.cards[cardId].categoryId === categoryId &&
+        (state.cards[cardId].type === 'word' || index === run.length - 1),
     );
   if (!isRun) {
     return reject('RUN_INVALID');
@@ -318,7 +321,12 @@ function canTakeFrom(state: GameState, remaining: readonly CardId[], cardId: Car
     return true;
   }
 
-  return state.cards[top].faceUp && state.cards[top].categoryId === state.cards[cardId].categoryId;
+  // A category card caps its column, so the forward move can only have landed on a word.
+  return (
+    state.cards[top].faceUp &&
+    state.cards[top].type === 'word' &&
+    state.cards[top].categoryId === state.cards[cardId].categoryId
+  );
 }
 
 /** Puts face-up cards on the target and finishes the step. */

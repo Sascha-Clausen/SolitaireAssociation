@@ -99,7 +99,7 @@ const TWO_CATEGORY_SPEC: LevelSpec = {
   drawPile: [wordCardId('flowers', 'Rose'), wordCardId('pets', 'Cat')],
 };
 
-/** Column 0 holds the whole flowers category as one face-up category stack. */
+/** Column 0 holds the whole flowers category as one category stack: its words under the cap. */
 const FULL_STACK_SPEC: LevelSpec = {
   id: 'level-reducer-full-stack',
   moves: 10,
@@ -109,7 +109,7 @@ const FULL_STACK_SPEC: LevelSpec = {
     { id: 'pets', name: 'Pets', words: ['Dog'] },
   ],
   tableau: [
-    [categoryCardId('flowers'), wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose')],
+    [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
     [categoryCardId('pets')],
   ],
   drawPile: [wordCardId('pets', 'Dog')],
@@ -215,11 +215,11 @@ describe('gameReducer', () => {
         type: 'MOVE_TABLEAU_STACK',
         fromColumnIndex: 0,
         cardId: rose,
-        toColumnIndex: 2,
+        toColumnIndex: 1,
       });
 
       expect(next.tableau[0]).toEqual([]);
-      expect(next.tableau[2]).toEqual([catFlowers, tulip, rose]);
+      expect(next.tableau[1]).toEqual([tulip, rose]);
     });
 
     it('flips an exposed card when a column is emptied of its top card', () => {
@@ -242,11 +242,11 @@ describe('gameReducer', () => {
       const drawn = apply(state, { type: 'DRAW_CARD' }).state;
       const { state: next } = apply(drawn, {
         type: 'MOVE_WASTE_TO_TABLEAU',
-        toColumnIndex: 1,
+        toColumnIndex: 3,
       });
 
       expect(next.wastePile).toEqual([]);
-      expect(next.tableau[1]).toEqual([dog, catPets, cat]);
+      expect(next.tableau[3]).toEqual([cat]);
       expect(next.movesRemaining).toBe(8);
     });
   });

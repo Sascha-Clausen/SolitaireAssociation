@@ -518,6 +518,16 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
           ),
         );
       }
+
+      if (card.faceUp && card.type === 'category' && cardIndex !== column.length - 1) {
+        issues.push(
+          validationIssue(
+            'TABLEAU_CATEGORY_NOT_TOP',
+            `tableau[${columnIndex}][${cardIndex}]`,
+            'A face-up category card must be the top card of its column.',
+          ),
+        );
+      }
     });
   });
 

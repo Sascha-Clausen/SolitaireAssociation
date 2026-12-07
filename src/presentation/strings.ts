@@ -82,7 +82,7 @@ export const strings = {
       },
       {
         heading: 'Moving cards',
-        body: 'Tap a face-up tableau card to pick it up, then tap another column to move it. Cards above the selected card travel with it, and every card in the stack must share a category.',
+        body: 'Tap a face-up tableau card to pick it up, then tap another column to move it. Cards above the selected card travel with it, and every card in the stack must share a category. A category card can go on top of its own words, but then nothing more can be added to that column.',
       },
       {
         heading: 'Drawing',
@@ -90,7 +90,7 @@ export const strings = {
       },
       {
         heading: 'The foundation',
-        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category; word cards join a matching category. A category card can also move to an empty slot together with its own words on top of it.',
+        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category, and words join a category only in a foundation slot. A category card on top of its own words takes them all to an empty slot in one move.',
       },
       {
         heading: 'Moves',
@@ -109,6 +109,7 @@ export const strings = {
     categoryCompleteKicker: 'Category complete',
     categoryCompletedAnnouncement: (name: string) => `Category complete: ${name}`,
     invalidMove: 'That move is not allowed.',
+    categoryCapped: 'Words join a category only in a foundation slot.',
     levelCompleted: 'Level complete!',
     outOfMoves: 'Out of moves',
   },

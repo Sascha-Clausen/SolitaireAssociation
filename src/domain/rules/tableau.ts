@@ -6,6 +6,7 @@ export type TableauDestinationRejectionCode =
   | 'SAME_COLUMN'
   | 'DESTINATION_TOP_FACE_DOWN'
   | 'DESTINATION_CATEGORY_MISMATCH'
+  | 'DESTINATION_TOP_IS_CATEGORY'
   | 'CARD_UNKNOWN';
 
 export type TableauDestinationResult =
@@ -24,7 +25,8 @@ function reject(code: TableauDestinationRejectionCode, message: string): Tableau
  * Validates a tableau destination for a stack or waste card of `categoryId`.
  *
  * The destination must exist, differ from the source column, and be either empty or topped by a
- * face-up card of the same category.
+ * face-up word of the same category. A face-up category card caps its column: nothing can be
+ * placed on it (docs/game-rules.md §6.3).
  */
 export function validateTableauDestination(
   state: GameState,
@@ -59,6 +61,13 @@ export function validateTableauDestination(
     return reject(
       'DESTINATION_CATEGORY_MISMATCH',
       'The destination top card belongs to a different category.',
+    );
+  }
+
+  if (topCard.type === 'category') {
+    return reject(
+      'DESTINATION_TOP_IS_CATEGORY',
+      'Words join a category only in a foundation slot.',
     );
   }
 

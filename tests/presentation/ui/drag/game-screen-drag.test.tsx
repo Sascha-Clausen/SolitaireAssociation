@@ -12,8 +12,8 @@ import { TestSafeArea } from '@tests/support/ui/test-utils';
 const level = createValidLevel();
 
 /**
- * Column 0 is a two-card face-up stack of flowers ([Flowers category, Tulip]); column 1 is a lone
- * Rose, a legal landing spot for that whole stack.
+ * Column 0 is a two-card flowers category stack ([Tulip, Flowers cap]); column 1 is a lone Rose,
+ * a legal landing spot for that whole stack (docs/game-rules.md §6.3).
  */
 function createStackLevel(): LevelDefinition {
   const base = createValidLevel();
@@ -22,16 +22,18 @@ function createStackLevel(): LevelDefinition {
     ...base,
     id: 'level-stack',
     cards: base.cards.map((card) =>
-      card.id === categoryFlowers || card.id === rose ? { ...card, faceUp: true } : card,
+      card.id === tulip || card.id === categoryFlowers || card.id === rose
+        ? { ...card, faceUp: true }
+        : card,
     ),
-    tableau: [[categoryFlowers, tulip], [rose], [categoryPets, cat]],
+    tableau: [[tulip, categoryFlowers], [rose], [categoryPets, cat]],
     drawPile: [dog],
   };
 }
 
 /**
- * Column 0 is a two-word face-up stack ([Tulip, Rose], Rose on top); column 1 is a lone Flowers
- * category card, a legal landing spot for that whole stack.
+ * Column 0 is a two-word face-up stack ([Tulip, Rose], Rose on top); column 1 is empty, a legal
+ * landing spot for that whole stack. The Flowers card waits in the draw pile.
  */
 function createWordStackLevel(): LevelDefinition {
   const base = createValidLevel();
@@ -40,16 +42,15 @@ function createWordStackLevel(): LevelDefinition {
     ...base,
     id: 'level-word-stack-drag',
     cards: base.cards.map((card) =>
-      card.id === categoryFlowers || card.id === rose ? { ...card, faceUp: true } : card,
+      card.id === tulip || card.id === rose ? { ...card, faceUp: true } : card,
     ),
-    tableau: [[tulip, rose], [categoryFlowers], [categoryPets, cat]],
-    drawPile: [dog],
+    tableau: [[tulip, rose], [], [categoryPets, cat]],
+    drawPile: [dog, categoryFlowers],
   };
 }
 
 /**
- * Column 0 is a face-up flowers run with the category card in the middle
- * ([Tulip, Flowers category, Rose], Rose on top); column 1 is empty.
+ * Column 0 is a whole flowers category stack ([Tulip, Rose, Flowers cap]); column 1 is empty.
  */
 function createMixedRunLevel(): LevelDefinition {
   const base = createValidLevel();
@@ -62,7 +63,7 @@ function createMixedRunLevel(): LevelDefinition {
         ? { ...card, faceUp: true }
         : card,
     ),
-    tableau: [[tulip, categoryFlowers, rose], [], [categoryPets, cat]],
+    tableau: [[tulip, rose, categoryFlowers], [], [categoryPets, cat]],
     drawPile: [dog],
   };
 }
@@ -189,12 +190,12 @@ describe('GameScreen drag', () => {
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 
-  it('dragging the middle category card of a run carries the word below it too', async () => {
+  it('dragging the middle word of a category stack carries the whole stack', async () => {
     const runLevel = createMixedRunLevel();
     await renderDragGame(runLevel);
 
     // Source centre is (25, 335); +100 x, +65 y lands in column 1 (x 100-190, y 300-500).
-    await dragCard(TEST_CARD_IDS.categoryFlowers, 100, 65);
+    await dragCard(TEST_CARD_IDS.rose, 100, 65);
 
     await waitFor(() =>
       expect(screen.getByLabelText(strings.game.movesRemaining(runLevel.moves - 1))).toBeTruthy(),

@@ -45,8 +45,8 @@ const FOUNDATION_SPEC: LevelSpec = {
 };
 
 /**
- * Column 0 holds a category stack: the face-up Flowers card covered only by Tulip, on top of a
- * face-down Cat. Two foundation slots start empty.
+ * Column 0 holds a category stack: Tulip under the Flowers cap, on top of a face-down Cat. Two
+ * foundation slots start empty.
  */
 const CATEGORY_STACK_SPEC: LevelSpec = {
   id: 'level-category-stack',
@@ -57,9 +57,9 @@ const CATEGORY_STACK_SPEC: LevelSpec = {
     { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
     { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
   ],
-  tableau: [[CAT, FLOWERS, TULIP], [DOG], [categoryCardId('pets')]],
+  tableau: [[CAT, TULIP, FLOWERS], [DOG], [categoryCardId('pets')]],
   drawPile: [ROSE],
-  faceUp: { [FLOWERS]: true },
+  faceUp: { [TULIP]: true },
 };
 
 /**
@@ -81,7 +81,7 @@ const WORD_STACK_SPEC: LevelSpec = {
 };
 
 /**
- * Column 0 is a flowers category stack: the Flowers card with Tulip and Rose on top. Column 1
+ * Column 0 is a flowers category stack: Tulip and Rose under the Flowers cap. Column 1
  * holds a face-down pets card. Two foundation slots start empty.
  */
 const CATEGORY_RUN_SPEC: LevelSpec = {
@@ -93,7 +93,7 @@ const CATEGORY_RUN_SPEC: LevelSpec = {
     { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
     { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
   ],
-  tableau: [[FLOWERS, TULIP, ROSE], [CAT, categoryCardId('pets')], [DOG]],
+  tableau: [[TULIP, ROSE, FLOWERS], [CAT, categoryCardId('pets')], [DOG]],
   drawPile: [wordCardId('flowers', 'Daisy')],
   faceUp: { [FLOWERS]: true, [TULIP]: true, [ROSE]: true, [categoryCardId('pets')]: true },
 };

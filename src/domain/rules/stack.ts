@@ -31,8 +31,8 @@ function reject(code: StackRejectionCode, message: string): MovableStackResult {
 
 /**
  * Finds the lowest card of the stack that a selected card belongs to: the lowest face-up card of
- * the same category below it, word or category card alike. So a click on any card of a run
- * selects the whole run, and a category card inside the run does not end it.
+ * the same category below it. So a click on any card of a run selects the whole run. A category
+ * card can only be the top of a run, because it caps its column (docs/game-rules.md §6.3).
  */
 function findStackStart(state: GameState, column: readonly CardId[], cardIndex: number): number {
   const selected = state.cards[column[cardIndex]];
