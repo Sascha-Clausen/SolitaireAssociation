@@ -85,9 +85,31 @@ describe('GameView', () => {
     const banner = screen.getByTestId('feedback-banner');
     expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
     const style = StyleSheet.flatten(banner.props.style);
-    expect(style).toMatchObject({ position: 'absolute' });
+    expect(style).toMatchObject({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+    });
     expect(style.bottom).toEqual(expect.any(Number));
     expect(banner).toHaveProp('pointerEvents', 'none');
+  });
+
+  it('centers the feedback pill and sizes it to its text', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    const message = 'Rose does not belong to Pets.';
+
+    await render(<GameView viewModel={viewModel} feedback={{ message }} />);
+
+    const banner = screen.getByTestId('feedback-banner');
+    const pill = within(banner).getByTestId('feedback-pill');
+    expect(within(pill).getByText(message)).toBeTruthy();
+    const pillStyle = StyleSheet.flatten(pill.props.style);
+    expect(pillStyle.left).toBeUndefined();
+    expect(pillStyle.right).toBeUndefined();
+    expect(pillStyle.width).toBeUndefined();
+    expect(pillStyle.maxWidth).toEqual(expect.any(Number));
   });
 
   it('shows the completion overlay with a next-level action', async () => {

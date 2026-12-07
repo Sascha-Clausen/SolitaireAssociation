@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
+import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { strings } from '../strings';
 import { colors, radii, shadows, spacing } from '../theme';
@@ -19,6 +20,11 @@ export type CategoryCelebrationProps = {
  */
 export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
   const reduceMotion = useReducedMotion();
+  useAnnouncement(
+    celebration === null
+      ? null
+      : strings.feedback.categoryCompletedAnnouncement(celebration.categoryName),
+  );
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {

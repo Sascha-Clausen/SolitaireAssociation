@@ -26,6 +26,12 @@ describe('strings', () => {
     expect(strings.overlays.completedBody('First Bloom')).toBe('You finished First Bloom.');
   });
 
+  it('formats the category-complete announcement', () => {
+    expect(strings.feedback.categoryCompletedAnnouncement('Flowers')).toBe(
+      'Category complete: Flowers',
+    );
+  });
+
   it('keeps the rules reference complete', () => {
     expect(strings.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(strings.rules.sections.map((section) => section.heading)).toEqual(

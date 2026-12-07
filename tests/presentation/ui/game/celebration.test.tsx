@@ -1,4 +1,5 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { CategoryCelebration } from '@/presentation/components/category-celebration';
@@ -56,6 +57,20 @@ describe('CategoryCelebration', () => {
     await render(<CategoryCelebration celebration={null} />);
 
     expect(screen.queryByTestId('category-celebration')).toBeNull();
+  });
+
+  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  it('speaks the completed category through the screen reader', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    // The React Native Jest setup shares one mock across tests.
+    announce.mockClear();
+
+    await render(<CategoryCelebration celebration={{ id: 1, categoryName: 'Flowers' }} />);
+
+    expect(announce.mock.calls).toEqual([['Category complete: Flowers']]);
+    announce.mockRestore();
   });
 });
 

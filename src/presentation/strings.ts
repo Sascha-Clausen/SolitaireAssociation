@@ -107,6 +107,7 @@ export const strings = {
       `${word} does not belong to ${category}.`,
     movesGranted: (amount: number) => `+${amount} moves added.`,
     categoryCompleteKicker: 'Category complete',
+    categoryCompletedAnnouncement: (name: string) => `Category complete: ${name}`,
     invalidMove: 'That move is not allowed.',
     levelCompleted: 'Level complete!',
     outOfMoves: 'Out of moves',

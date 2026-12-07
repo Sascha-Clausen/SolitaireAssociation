@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { colors, radii, spacing } from '../theme';
 
@@ -17,23 +18,49 @@ export type FeedbackBannerProps = {
  */
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   const reduceMotion = useReducedMotion();
+  useAnnouncement(feedback?.message ?? null);
   const [opacity] = useState(() => new Animated.Value(0));
+  // The message still on screen. It outlives `feedback` while the banner fades out.
+  const [shown, setShown] = useState<FeedbackViewModel | null>(feedback);
+
+  if (feedback !== null && feedback !== shown) {
+    setShown(feedback);
+  }
+  if (feedback === null && reduceMotion && shown !== null) {
+    setShown(null);
+  }
 
   useEffect(() => {
-    if (feedback === null) {
+    if (feedback !== null) {
+      if (reduceMotion) {
+        opacity.setValue(1);
+        return;
+      }
+
+      opacity.setValue(0);
+      Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
       return;
     }
 
-    if (reduceMotion) {
-      opacity.setValue(1);
+    // Under Reduce Motion the render above already cleared `shown`, so there is nothing to fade.
+    if (shown === null || reduceMotion) {
       return;
     }
 
-    opacity.setValue(0);
-    Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [feedback, opacity, reduceMotion]);
+    let cancelled = false;
+    Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(
+      ({ finished }) => {
+        if (finished && !cancelled) {
+          setShown(null);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [feedback, opacity, reduceMotion, shown]);
 
-  if (feedback === null) {
+  if (shown === null) {
     return null;
   }
 
@@ -45,7 +72,9 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
       pointerEvents="none"
       style={[styles.container, { opacity }]}
     >
-      <Text style={styles.text}>{feedback.message}</Text>
+      <View testID="feedback-pill" style={styles.pill}>
+        <Text style={styles.text}>{shown.message}</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -53,10 +82,14 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
+    left: 0,
+    right: 0,
     bottom: spacing.lg,
     alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+  pill: {
+    maxWidth: 360,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.lg,
