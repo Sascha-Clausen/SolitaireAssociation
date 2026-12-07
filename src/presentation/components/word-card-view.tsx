@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { wordCardFontSize } from '../layout/card-layout';
 import { colors, radii, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
+import { CardTopStrip } from './card-top-strip';
 
 export type WordCardViewProps = {
   readonly label: string;
@@ -16,6 +18,8 @@ export type WordCardViewProps = {
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
+  /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
+  readonly topStripHeight?: number;
 };
 
 /**
@@ -34,6 +38,7 @@ export function WordCardView({
   accessibilityHint,
   style,
   labelHidden = false,
+  topStripHeight,
 }: WordCardViewProps) {
   const radius = Math.max(radii.sm, Math.round(width * 0.12));
 
@@ -52,7 +57,7 @@ export function WordCardView({
     );
   }
 
-  const fontSize = Math.max(9, Math.round(width / 4.6));
+  const fontSize = wordCardFontSize(width);
 
   return (
     <Pressable
@@ -78,8 +83,17 @@ export function WordCardView({
         style,
       ]}
     >
+      {labelHidden || topStripHeight === undefined ? null : (
+        <CardTopStrip
+          label={label}
+          cardWidth={width}
+          height={topStripHeight}
+          fontWeight="600"
+          cardTestID={testID}
+        />
+      )}
       <View style={styles.content}>
-        {labelHidden ? null : (
+        {labelHidden || topStripHeight !== undefined ? null : (
           <>
             <Text
               numberOfLines={3}

@@ -3,10 +3,13 @@ import {
   calculateCardWidth,
   calculateFoundationSpacing,
   cardLayout,
+  stackCardOffset,
+  tableauStripHeight,
   wasteFanOffset,
   wasteFanWidth,
   wasteStripFontSize,
   wasteStripWidth,
+  wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 import { WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 import { spacing } from '@/presentation/theme';
@@ -158,4 +161,23 @@ describe('waste strip', () => {
       }
     },
   );
+});
+
+describe('tableau strip', () => {
+  it('sizes the word card font from the card width, at least 9 points', () => {
+    expect(wordCardFontSize(60)).toBe(13);
+    expect(wordCardFontSize(87)).toBe(19);
+    expect(wordCardFontSize(30)).toBe(9);
+  });
+
+  it('fits one line of the word font plus a 3-point border in the tableau strip', () => {
+    expect(tableauStripHeight(60)).toBe(16 + 6);
+    expect(tableauStripHeight(87)).toBe(24 + 6);
+    expect(tableauStripHeight(44)).toBe(Math.round(1.25 * wordCardFontSize(44)) + 6);
+  });
+
+  it('pulls every tableau card up by all but the strip, whatever the covered card shows', () => {
+    expect(stackCardOffset(60, 84)).toBe(84 - 22);
+    expect(stackCardOffset(87, 122)).toBe(122 - 30);
+  });
 });

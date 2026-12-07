@@ -17,6 +17,8 @@ export type CardViewProps = {
   readonly hidden?: boolean;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
+  /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
+  readonly topStripHeight?: number;
 };
 
 const hiddenStyle = { opacity: 0 } as const;
@@ -35,6 +37,7 @@ export function CardView({
   accessibilityHint: hint,
   hidden = false,
   labelHidden = false,
+  topStripHeight,
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
@@ -61,6 +64,7 @@ export function CardView({
         accessibilityHint={accessibilityHint}
         style={style}
         labelHidden={labelHidden}
+        topStripHeight={topStripHeight}
       />
     );
   }
@@ -79,6 +83,7 @@ export function CardView({
       accessibilityHint={accessibilityHint}
       style={style}
       labelHidden={labelHidden}
+      topStripHeight={topStripHeight}
     />
   );
 }

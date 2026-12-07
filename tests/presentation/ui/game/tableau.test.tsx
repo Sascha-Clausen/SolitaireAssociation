@@ -12,6 +12,9 @@ import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
+import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
+import { tableauStripHeight, wordCardFontSize } from '@/presentation/layout/card-layout';
+import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import type { TableauColumnViewModel } from '@/presentation/selectors/game-view-model';
 import { strings } from '@/presentation/strings';
@@ -93,42 +96,132 @@ describe('tableau column view', () => {
     expect(onCardPress).toHaveBeenCalledWith('word-b');
   });
 
-  it('tucks each card under the one it covers by a third of the old face-down strip', async () => {
-    const card = (id: string, faceUp: boolean) => ({
-      id: cardId(id),
-      kind: 'word' as const,
-      label: id,
-      faceUp,
-      selected: false,
-      draggable: false,
-      dragStackCardIds: [],
+  const stripCard = (id: string, faceUp: boolean, kind: 'word' | 'category' = 'word') => ({
+    id: cardId(id),
+    kind,
+    label: `Label ${id}`,
+    faceUp,
+    selected: false,
+    draggable: false,
+    dragStackCardIds: [] as readonly CardId[],
+  });
+  const stripColumn: TableauColumnViewModel = {
+    columnIndex: 2,
+    cards: [
+      stripCard('down-a', false),
+      stripCard('down-b', false),
+      stripCard('up-c', true, 'category'),
+      stripCard('up-d', true),
+      stripCard('up-e', true),
+    ],
+    isEmpty: false,
+    topCardId: cardId('up-e'),
+    validDestination: false,
+  };
+  const STRIP_WIDTH = 60;
+  const STRIP_HEIGHT = 84;
+  const marginTopOf = (id: string): unknown => {
+    let node = screen.getByTestId(`tableau-card-${id}`).parent;
+    while (node && StyleSheet.flatten(node.props.style)?.marginTop === undefined) {
+      node = node.parent;
+    }
+    return node ? StyleSheet.flatten(node.props.style).marginTop : undefined;
+  };
+
+  it('leaves the same strip showing on every covered card, face-up or face-down', async () => {
+    await render(
+      <TableauColumnView column={stripColumn} cardWidth={STRIP_WIDTH} cardHeight={STRIP_HEIGHT} />,
+    );
+
+    // One line of the 13-point word font at a 16-point line height, plus a 3-point border twice.
+    expect(tableauStripHeight(STRIP_WIDTH)).toBe(22);
+    const step = tableauStripHeight(STRIP_WIDTH) - STRIP_HEIGHT;
+    expect(marginTopOf('down-a')).toBe(0);
+    for (const id of ['down-b', 'up-c', 'up-d', 'up-e']) {
+      expect(marginTopOf(id)).toBe(step);
+    }
+  });
+
+  it('writes the word of each covered face-up card on one line in its top strip', async () => {
+    await render(
+      <TableauColumnView column={stripColumn} cardWidth={STRIP_WIDTH} cardHeight={STRIP_HEIGHT} />,
+    );
+
+    for (const id of ['up-c', 'up-d']) {
+      const strip = screen.getByTestId(`tableau-card-${id}-strip`);
+      expect(StyleSheet.flatten(strip.props.style).height).toBe(tableauStripHeight(STRIP_WIDTH));
+      const text = within(strip).getByText(`Label ${id}`);
+      expect(text.props.numberOfLines).toBe(1);
+      expect(text.props.adjustsFontSizeToFit).toBe(true);
+      expect(text.props.minimumFontScale).toBe(0.8);
+      expect(text.props.ellipsizeMode).toBe('tail');
+      expect(StyleSheet.flatten(text.props.style).fontSize).toBe(wordCardFontSize(STRIP_WIDTH));
+      // The word is written once, in the strip, not also in the middle of the face.
+      expect(
+        within(screen.getByTestId(`tableau-card-${id}`)).getAllByText(`Label ${id}`),
+      ).toHaveLength(1);
+    }
+    expect(within(screen.getByTestId('tableau-card-up-c')).queryByText('CATEGORY')).toBeNull();
+    expect(screen.getByTestId('tableau-card-up-c').props.accessibilityLabel).toBe(
+      strings.game.categoryCardLabel('Label up-c'),
+    );
+    expect(screen.getByTestId('tableau-card-up-d').props.accessibilityLabel).toBe(
+      strings.game.wordCardLabel('Label up-d'),
+    );
+  });
+
+  it('draws no strip on the top card or on face-down cards', async () => {
+    await render(
+      <TableauColumnView column={stripColumn} cardWidth={STRIP_WIDTH} cardHeight={STRIP_HEIGHT} />,
+    );
+
+    for (const id of ['down-a', 'down-b', 'up-e']) {
+      expect(screen.queryByTestId(`tableau-card-${id}-strip`)).toBeNull();
+    }
+    expect(screen.getByText('Label up-e')).toBeTruthy();
+  });
+
+  it('shows the full face of the card below a run while that run is carried', async () => {
+    const runColumn: TableauColumnViewModel = {
+      ...stripColumn,
+      cards: stripColumn.cards.map((card) =>
+        card.id === cardId('up-e')
+          ? { ...card, draggable: true, dragStackCardIds: [cardId('up-e')] }
+          : card,
+      ),
+    };
+    let dragApi!: ReturnType<typeof useDrag>;
+    function Probe() {
+      dragApi = useDrag();
+      return null;
+    }
+    const sourceRef = { current: null };
+    await render(
+      <TestSafeArea>
+        <DragProvider
+          onDragStart={(id) => [id]}
+          onDrop={async () => 'rejected' as const}
+          measure={async () => ({ x: 0, y: 0, width: STRIP_WIDTH, height: STRIP_HEIGHT })}
+        >
+          <Probe />
+          <TableauColumnView column={runColumn} cardWidth={STRIP_WIDTH} cardHeight={STRIP_HEIGHT} />
+        </DragProvider>
+      </TestSafeArea>,
+    );
+    expect(screen.getByTestId('tableau-card-up-d-strip')).toBeTruthy();
+
+    await act(async () => {
+      dragApi.startDrag({
+        cards: [runColumn.cards[4]],
+        sourceRef,
+        cardWidth: STRIP_WIDTH,
+        cardHeight: STRIP_HEIGHT,
+      });
     });
-    const column: TableauColumnViewModel = {
-      columnIndex: 2,
-      cards: [card('down-a', false), card('down-b', false), card('up-c', true), card('up-d', true)],
-      isEmpty: false,
-      topCardId: cardId('up-d'),
-      validDestination: false,
-    };
-    const height = 84;
-    await render(<TableauColumnView column={column} cardWidth={60} cardHeight={height} />);
 
-    // The face-down strip used to be 80% of the card height; it is now a third of that.
-    const faceDownStep = Math.round((height * 0.8) / 3);
-    const faceUpStep = height - Math.round(height * 0.34);
-    const marginTopOf = (id: string): unknown => {
-      let node = screen.getByTestId(`tableau-card-${id}`).parent;
-      while (node && StyleSheet.flatten(node.props.style)?.marginTop === undefined) {
-        node = node.parent;
-      }
-      return node ? StyleSheet.flatten(node.props.style).marginTop : undefined;
-    };
-
-    // A card's overlap depends on the card it covers, so a face-up card on a face-down card
-    // also leaves only the short face-down strip showing.
-    expect(marginTopOf('down-b')).toBe(faceDownStep - height);
-    expect(marginTopOf('up-c')).toBe(faceDownStep - height);
-    expect(marginTopOf('up-d')).toBe(faceUpStep - height);
+    expect(screen.queryByTestId('tableau-card-up-d-strip')).toBeNull();
+    expect(within(screen.getByTestId('tableau-card-up-d')).getByText('Label up-d')).toBeTruthy();
+    expect(screen.getByTestId('tableau-card-up-c-strip')).toBeTruthy();
   });
 });
 
