@@ -23,7 +23,6 @@ describe('strings', () => {
       'Rose does not belong to Pets.',
     );
     expect(strings.feedback.movesGranted(5)).toBe('+5 moves added.');
-    expect(strings.feedback.categoryCompleted('Flowers')).toBe('Flowers complete!');
     expect(strings.overlays.completedBody('First Bloom')).toBe('You finished First Bloom.');
   });
 

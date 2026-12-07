@@ -122,17 +122,6 @@ function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
     };
   }
 
-  if (outcome.kind === 'CATEGORY_COMPLETED') {
-    const category = result.state.categories.find(
-      (candidate) => candidate.id === outcome.categoryId,
-    );
-
-    return {
-      message: strings.feedback.categoryCompleted(category?.name ?? 'Category'),
-      tone: 'success',
-    };
-  }
-
   if (outcome.kind === 'MOVES_GRANTED') {
     return { message: strings.feedback.movesGranted(outcome.amount), tone: 'info' };
   }
