@@ -51,7 +51,7 @@ GameScreen (SafeAreaView top+bottom)
 
 - `CardView` picks `WordCardView`, `CategoryCardView` or `FaceDownCardView` (`card-back.tsx`); it forwards taps only.
 - Dialogs: `OverlayFrame` (transparent `Modal`, dark backdrop, centered card) + `DialogButton` (`primary` gold, `secondary`, `danger`). `ConfirmModal`, `MenuModal`, `RulesModal` and both overlays use it; reuse it for new dialogs.
-- `CardEnter` is the one-shot enter animation; it is instant under Reduce Motion and for cards that just landed from a drag.
+- `CardEnter` is the one-shot enter animation; it is instant under Reduce Motion and for cards that just landed from a drag. It reads `animate` once at mount. In `WastePile` it wraps `DraggableCard?`, so the card uncovered under a taken top card, which turns draggable, keeps its `CardEnter` and does not replay the entrance.
 
 ## 4. View models and hooks
 

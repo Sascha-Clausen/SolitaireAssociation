@@ -173,8 +173,9 @@ describe('board card animations', () => {
       label,
       faceUp: true,
       selected: false,
-      draggable: false,
-      dragStackCardIds: [],
+      // As in the view model, only the top waste card is draggable.
+      draggable: isTop,
+      dragStackCardIds: isTop ? [cardId(id)] : [],
       isTop,
     });
     const pile = (cards: WastePileViewModel['cards']): WastePileViewModel => ({
