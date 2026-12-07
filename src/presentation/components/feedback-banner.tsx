@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { colors, radii, spacing } from '../theme';
 
@@ -45,7 +45,9 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
       pointerEvents="none"
       style={[styles.container, { opacity }]}
     >
-      <Text style={styles.text}>{feedback.message}</Text>
+      <View testID="feedback-pill" style={styles.pill}>
+        <Text style={styles.text}>{feedback.message}</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -53,10 +55,14 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
+    left: 0,
+    right: 0,
     bottom: spacing.lg,
     alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+  pill: {
+    maxWidth: 360,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.lg,
