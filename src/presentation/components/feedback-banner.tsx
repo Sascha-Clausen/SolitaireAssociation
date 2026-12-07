@@ -18,22 +18,48 @@ export type FeedbackBannerProps = {
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   const reduceMotion = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(0));
+  // The message still on screen. It outlives `feedback` while the banner fades out.
+  const [shown, setShown] = useState<FeedbackViewModel | null>(feedback);
+
+  if (feedback !== null && feedback !== shown) {
+    setShown(feedback);
+  }
 
   useEffect(() => {
-    if (feedback === null) {
+    if (feedback !== null) {
+      if (reduceMotion) {
+        opacity.setValue(1);
+        return;
+      }
+
+      opacity.setValue(0);
+      Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+      return;
+    }
+
+    if (shown === null) {
       return;
     }
 
     if (reduceMotion) {
-      opacity.setValue(1);
+      setShown(null);
       return;
     }
 
-    opacity.setValue(0);
-    Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [feedback, opacity, reduceMotion]);
+    let cancelled = false;
+    Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(
+      ({ finished }) => {
+        if (finished && !cancelled) {
+          setShown(null);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [feedback, opacity, reduceMotion, shown]);
 
-  if (feedback === null) {
+  if (shown === null) {
     return null;
   }
 
@@ -46,7 +72,7 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
       style={[styles.container, { opacity }]}
     >
       <View testID="feedback-pill" style={styles.pill}>
-        <Text style={styles.text}>{feedback.message}</Text>
+        <Text style={styles.text}>{shown.message}</Text>
       </View>
     </Animated.View>
   );

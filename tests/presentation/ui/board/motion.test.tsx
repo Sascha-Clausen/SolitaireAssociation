@@ -103,6 +103,54 @@ describe('FeedbackBanner', () => {
     expect(timing).not.toHaveBeenCalled();
     expect(screen.getByTestId('feedback-banner')).toHaveStyle({ opacity: 1 });
   });
+
+  it('keeps the old message on screen while it fades out, then removes the banner', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() } as never);
+    let finish: ((result: { finished: boolean }) => void) | undefined;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (callback?: (result: { finished: boolean }) => void) => {
+            finish = callback;
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as never,
+    );
+    const { rerender } = await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
+    // Let useReducedMotion read the OS setting, then drop the fade-in call.
+    await act(async () => {});
+    timing.mockClear();
+
+    await rerender(<FeedbackBanner feedback={null} />);
+
+    expect(screen.getByText('Not a match')).toBeOnTheScreen();
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
+
+    await act(async () => finish?.({ finished: true }));
+
+    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
+  });
+
+  it('removes the banner at once with no timing animation under Reduce Motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() } as never);
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
+    // Let useReducedMotion read the OS setting before the message clears.
+    await act(async () => {});
+    timing.mockClear();
+
+    await rerender(<FeedbackBanner feedback={null} />);
+
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
+  });
 });
 
 describe('useReducedMotion', () => {
