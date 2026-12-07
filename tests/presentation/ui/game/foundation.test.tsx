@@ -200,7 +200,8 @@ describe('useGame foundation', () => {
     expect(after.completedCategoryIds).toContain('flowers');
     expect(after.foundation[0].categoryCardId).toBeNull();
     expect(after.foundation[0].assignedWordIds).toEqual([]);
-    expect(result.current.feedback?.message).toContain('complete!');
+    expect(result.current.feedback).toBeNull();
+    expect(result.current.celebration?.categoryName).toBe('Flowers');
   });
 
   it('no selection is a no-op', async () => {

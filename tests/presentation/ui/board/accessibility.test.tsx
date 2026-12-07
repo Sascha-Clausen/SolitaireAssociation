@@ -205,7 +205,7 @@ describe('live regions and touch targets', () => {
   });
 
   it('announces feedback', async () => {
-    await render(<FeedbackBanner feedback={{ message: 'Nope', tone: 'info' }} />);
+    await render(<FeedbackBanner feedback={{ message: 'Nope' }} />);
 
     expect(screen.getByTestId('feedback-banner')).toHaveProp('accessibilityLiveRegion', 'polite');
   });

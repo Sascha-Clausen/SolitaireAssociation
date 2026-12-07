@@ -106,7 +106,6 @@ export const strings = {
     incorrectAssociation: (word: string, category: string) =>
       `${word} does not belong to ${category}.`,
     movesGranted: (amount: number) => `+${amount} moves added.`,
-    categoryCompleted: (name: string) => `${name} complete!`,
     categoryCompleteKicker: 'Category complete',
     invalidMove: 'That move is not allowed.',
     levelCompleted: 'Level complete!',

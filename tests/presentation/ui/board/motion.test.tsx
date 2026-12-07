@@ -1,6 +1,7 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { CardEnter } from '@/presentation/components/card-enter';
+import { FeedbackBanner } from '@/presentation/components/feedback-banner';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { WastePile } from '@/presentation/components/waste-pile';
 import { useReducedMotion } from '@/presentation/hooks/use-reduced-motion';
@@ -64,6 +65,43 @@ describe('CardEnter', () => {
     );
 
     expect(timing).not.toHaveBeenCalled();
+  });
+});
+
+describe('FeedbackBanner', () => {
+  it('fades in with one timing animation when it mounts with a message', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
+
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1 }));
+  });
+
+  it('renders nothing and starts no animation when feedback is null', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+
+    await render(<FeedbackBanner feedback={null} />);
+
+    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
+    expect(timing).not.toHaveBeenCalled();
+  });
+
+  it('starts no timing animation and shows at full opacity under Reduce Motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() } as never);
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(<FeedbackBanner feedback={null} />);
+    // Let useReducedMotion read the OS setting before the message arrives.
+    await act(async () => {});
+    timing.mockClear();
+
+    await rerender(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
+
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.getByTestId('feedback-banner')).toHaveStyle({ opacity: 1 });
   });
 });
 
