@@ -1,6 +1,6 @@
 # Phase 13 — Category cap plan
 
-**Status:** Open. Approved by Erik on 2026-12-07; in progress on one PR.
+**Status:** Open. WP0 to WP2 and the automated part of WP3 are done on one PR; the iPhone device check is open.
 
 **Goal:** A category card in a tableau column becomes a **cap**. Words join a category only in a foundation slot. A category card may still be put on a fitting word run, but then nothing more can be added to that column. The capped run (its words with the category card on top) moves as one stack in one move, to a free column or a free foundation slot.
 
@@ -69,7 +69,7 @@ Docs first, then tests, then code (AGENTS.md), through `/tdd-cycle`. One PR, one
 
 ### WP3: Gate
 
-- Confirm seed output is unchanged (compare levels for a seed range before and after); bump `GENERATOR_VERSION` only if it changed.
+- Seed output is unchanged: seeds 1 to 500 per difficulty give byte-identical levels and solutions before and after, so `GENERATOR_VERSION` stays 5.
 - `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test:coverage`.
 - iPhone device check in Expo Go: drag and tap a word onto a cap (rejected, message, VoiceOver hint absent), cap a run from the waste and from a column, move a capped run to an empty column and to a free slot, complete a category that way, restore a game saved before the change.
 - After the device check: delete this plan, add the Phase 13 row to `docs/history.md`, update Status in `AGENTS.md`.
