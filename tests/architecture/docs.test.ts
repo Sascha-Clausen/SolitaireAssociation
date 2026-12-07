@@ -13,7 +13,6 @@ const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 200,
   'README.md': 95,
   'docs/game-rules.md': 515,
-  'docs/category-cap-plan.md': 90,
   'docs/level-format.md': 445,
   'docs/architecture.md': 245,
   'docs/generation.md': 225,
@@ -22,7 +21,7 @@ const LINE_BUDGETS: Record<string, number> = {
 };
 
 /** Plans that may still exist because their phase gate is open. */
-const OPEN_PHASE_PLANS = new Set<string>(['docs/category-cap-plan.md']);
+const OPEN_PHASE_PLANS = new Set<string>();
 
 const ROOT = process.cwd();
 const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
