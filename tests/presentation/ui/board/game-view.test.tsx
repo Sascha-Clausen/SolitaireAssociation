@@ -74,19 +74,20 @@ describe('GameView', () => {
     });
   });
 
-  it('shows association feedback above the board', async () => {
+  it('shows association feedback as a floating hint that ignores touches', async () => {
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
 
     await render(
-      <GameView
-        viewModel={viewModel}
-        feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }}
-      />,
+      <GameView viewModel={viewModel} feedback={{ message: 'Rose does not belong to Pets.' }} />,
     );
 
-    expect(screen.getByTestId('feedback-banner')).toBeTruthy();
+    const banner = screen.getByTestId('feedback-banner');
     expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
+    const style = StyleSheet.flatten(banner.props.style);
+    expect(style).toMatchObject({ position: 'absolute' });
+    expect(style.bottom).toEqual(expect.any(Number));
+    expect(banner).toHaveProp('pointerEvents', 'none');
   });
 
   it('shows the completion overlay with a next-level action', async () => {

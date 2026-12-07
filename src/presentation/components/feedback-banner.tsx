@@ -1,11 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing } from '../theme';
 
-export type FeedbackTone = 'info' | 'success' | 'error';
-
 export type FeedbackViewModel = {
   readonly message: string;
-  readonly tone: FeedbackTone;
 };
 
 export type FeedbackBannerProps = {
@@ -13,26 +10,21 @@ export type FeedbackBannerProps = {
 };
 
 /**
- * A slim, non-blocking banner for association feedback and other short messages.
+ * A small floating hint over the board for association feedback and other short messages.
+ * It ignores touches, so it never blocks a card underneath.
  */
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   if (feedback === null) {
     return null;
   }
 
-  const toneStyle =
-    feedback.tone === 'success'
-      ? styles.success
-      : feedback.tone === 'error'
-        ? styles.error
-        : styles.info;
-
   return (
     <View
       testID="feedback-banner"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.container, toneStyle]}
+      pointerEvents="none"
+      style={styles.container}
     >
       <Text style={styles.text}>{feedback.message}</Text>
     </View>
@@ -41,29 +33,20 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: spacing.md,
-    marginTop: spacing.xs,
+    position: 'absolute',
+    left: spacing.xl,
+    right: spacing.xl,
+    bottom: spacing.lg,
+    alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  info: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-  },
-  success: {
-    backgroundColor: 'rgba(46, 125, 50, 0.9)',
-    borderColor: colors.success,
-  },
-  error: {
-    backgroundColor: 'rgba(192, 57, 43, 0.92)',
-    borderColor: colors.danger,
+    borderRadius: radii.lg,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
   text: {
     color: colors.textOnDark,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     textAlign: 'center',
   },
 });

@@ -143,8 +143,6 @@ function GameBoard({
         onBackPress={onExit}
       />
 
-      <FeedbackBanner feedback={feedback} />
-
       <View testID="pile-row" style={styles.pileRow}>
         <View style={styles.wasteSlot}>
           <WastePile
@@ -190,6 +188,8 @@ function GameBoard({
           scrollRef={tableauScrollRef}
         />
       </ScrollView>
+
+      <FeedbackBanner feedback={feedback} />
 
       <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
       <MenuModal

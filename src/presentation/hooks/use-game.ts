@@ -98,7 +98,7 @@ const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
 function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
   if (result.rejection !== null) {
     return MOVE_REJECTION_CODES.has(result.rejection.code)
-      ? { message: strings.feedback.invalidMove, tone: 'info' }
+      ? { message: strings.feedback.invalidMove }
       : null;
   }
 
@@ -118,12 +118,11 @@ function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
         word?.type === 'word' ? word.text : 'That word',
         category?.name ?? 'that category',
       ),
-      tone: 'error',
     };
   }
 
   if (outcome.kind === 'MOVES_GRANTED') {
-    return { message: strings.feedback.movesGranted(outcome.amount), tone: 'info' };
+    return { message: strings.feedback.movesGranted(outcome.amount) };
   }
 
   return null;

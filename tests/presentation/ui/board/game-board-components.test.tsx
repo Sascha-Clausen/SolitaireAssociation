@@ -312,9 +312,7 @@ describe('game board components', () => {
     const { rerender } = await render(<FeedbackBanner feedback={null} />);
     expect(screen.queryByTestId('feedback-banner')).toBeNull();
 
-    await rerender(
-      <FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }} />,
-    );
+    await rerender(<FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.' }} />);
     expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
   });
 
