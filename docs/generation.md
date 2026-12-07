@@ -49,7 +49,7 @@ Changing a knob means changing the table and the tests in the same commit.
 | `slack` | `slack` (%) | 0 to 200 | 5 | 35 |
 | `drawChance` | `steering.draw` (%) | 0 to 100 | 5 | 40 |
 
-Words per category stay 3 to 9 and `maxExtraMoves` stays 0. A combination that makes no level returns a failed generation; `isValidCustomSettings` does not reject it up front.
+Words per category stay 3 to 9 and `maxExtraMoves` stays 0. A combination that makes no level within the time limit fails with a timeout (section 4); `isValidCustomSettings` does not reject it up front.
 
 ## 3. Algorithm
 
@@ -103,7 +103,7 @@ Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the
 1. `validateLevelDefinition(level)` must pass.
 2. `replaySolution` runs the solution from `initializeGameState(level)`: every action must validate and the final status must be `LEVEL_COMPLETED` with `movesUsed <= moves`.
 3. A failed band check starts another construction attempt from the same random sequence, up to `ATTEMPTS_PER_SEED` (5) per seed.
-4. If a seed fails, the application tries the next seed, up to 50 (`SEEDS_PER_REQUEST`).
+4. If a seed fails, the application tries the next seed, up to 50 (`SEEDS_PER_REQUEST`), or for Custom until the time limit (section 4).
 5. The optional `onAttempt` callback in `GenerateLevelOptions` receives every construction attempt: its number from 1, its `measureLevel` result, and the knobs it missed (empty when accepted). It never changes the result. `npm run measure:generation` uses it to report rejected attempts.
 
 Steps 1 and 2 pass by construction; they guard against a generator bug.
@@ -116,6 +116,15 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 2. Draw up to 50 seeds, generate each with the previous categories as `avoid`, and take the first level made.
 3. Save a fresh game and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
 
+`createCustomGame(settings)`:
+
+1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
+2. Read the save for the previous categories and load the word bank, as above.
+3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, until one makes a level or `CUSTOM_TIME_LIMIT_MS` (1000 ms) has passed. Time comes from the `GenerationClock` port. After each failed seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
+4. On success, save a fresh game with mode `custom` and return `{ levelId, failures }`. On timeout, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count and the most-missed check. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
+
+`loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is listed.
+
 `GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID without a matching save, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
 The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
@@ -127,12 +136,14 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 - Solution length (mean, max): Easy 137, 187; Medium 145, 195; Hard 183, 251. Draws make up about half.
 - Slack: Easy +60.3%, Medium +35.3%, Hard +15.3%.
 - Generation time in Node: Easy mean 4.4 ms, Medium 4.6 ms, Hard 6.6 ms; the sweep limit is 100 ms.
+- Custom starting settings (`npm run measure:generation -- --seeds 500 --difficulty custom`): every base seed makes its level on the first seed, with no rejected attempt. Generation takes 6.4 ms on average (p90 8.0 ms, max 14.0 ms), far inside the 1000 ms limit. Mixing 57.3% against 55%, slack +35.3%, solution length 158.8 on average.
 
 Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
 
 ## 6. Tests
 
 - `tests/domain/generation/`: RNG, word-bank validator, config, custom settings, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
+- `tests/application/use-cases/create-custom-game.test.ts` and `load-custom-settings.test.ts`: the Custom search, its time limit and hint, the settings order and the failure listing, with a fake clock.
 - `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
 

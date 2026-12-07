@@ -4,10 +4,12 @@ import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import GameRoute from '@/app/game/[levelId]';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
+import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
 import type { LevelDefinition } from '@/domain/models/level-definition';
+import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import type { AppServices } from '@/infrastructure/services/composition-root';
@@ -84,6 +86,23 @@ function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 {
   }
 
   return { ...freshSave(seed, difficulty), state: replayed.state };
+}
+
+/** A Custom game as `createCustomGame` saves it: the first seed that makes a level from the starting settings. */
+function customSave(): GameSaveV2 {
+  const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
+  for (let seed = 1; seed <= 100; seed += 1) {
+    const generated = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
+    if (generated.ok) {
+      return {
+        level: generated.level,
+        generation: { seed, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+        state: initializeGameState(generated.level),
+      };
+    }
+  }
+
+  throw new Error('No seed from 1 to 100 makes a Custom level from the starting settings.');
 }
 
 /** Services whose `createGeneratedGame` is a mock around the real one. New seeds are always 1. */
@@ -428,6 +447,17 @@ describe('New level and the screen', () => {
     const level = await loadShippedLevel('level-001');
     const { services } = setup(null, [level]);
     const { user } = await renderScreen(services, level.id);
+
+    await press(user, 'game-menu-button');
+
+    expect(screen.getByTestId('menu-restart-button')).toBeVisible();
+    expect(screen.queryByTestId('menu-new-level-button')).toBeNull();
+  });
+
+  it('offers no New level in the menu of a Custom game', async () => {
+    const saved = customSave();
+    const { services } = setup(saved);
+    const { user } = await renderScreen(services, saved.level.id);
 
     await press(user, 'game-menu-button');
 

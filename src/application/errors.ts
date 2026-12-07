@@ -1,5 +1,5 @@
 import { DIFFICULTY_CONFIG, type Difficulty } from '../domain/generation/difficulty-config';
-import type { GenerationFailureReason } from '../domain/generation/generate-level';
+import type { GenerationFailureReason, Knob } from '../domain/generation/generate-level';
 
 export class LevelGenerationFailedError extends Error {
   readonly difficulty: Difficulty;
@@ -27,5 +27,27 @@ export class GameSessionNotLoadedError extends Error {
   constructor() {
     super('GameSession.load must be called before using the session.');
     this.name = 'GameSessionNotLoadedError';
+  }
+}
+
+/** A check a Custom attempt can miss: no deck (`categories`), or a generator knob. */
+export type CustomCheck = 'categories' | Knob;
+
+/** The check that the most attempts missed, and how many did. */
+export type MostMissedCheck = { readonly check: CustomCheck; readonly missed: number };
+
+/**
+ * A Custom search ran out of time. `attempts` counts the construction attempts and the seeds with
+ * no deck; `mostMissed` names the check that failed most often, or is `null` when none did.
+ */
+export class CustomGenerationTimedOutError extends Error {
+  readonly attempts: number;
+  readonly mostMissed: MostMissedCheck | null;
+
+  constructor(attempts: number, mostMissed: MostMissedCheck | null) {
+    super('No Custom level was generated within the time limit.');
+    this.name = 'CustomGenerationTimedOutError';
+    this.attempts = attempts;
+    this.mostMissed = mostMissed;
   }
 }

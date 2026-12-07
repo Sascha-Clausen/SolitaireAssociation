@@ -2,7 +2,9 @@
 /**
  * Measures the level generator over many seeds and prints a report.
  *
- *   npm run measure:generation -- [--seeds 500] [--difficulty easy,hard] [--json report.json]
+ *   npm run measure:generation -- [--seeds 500] [--difficulty easy,hard,custom] [--json report.json]
+ *
+ * `custom` measures the Custom starting settings (`DEFAULT_CUSTOM_SETTINGS`).
  *
  * The measurement runs in Jest (`scripts/measure-generation.measure.ts`) so the `@/` alias and
  * TypeScript work as in the tests. It is never part of `npm test`.
@@ -21,7 +23,7 @@ const option = (name) => {
 
 if (args.includes('--help')) {
   console.log(
-    'Usage: npm run measure:generation -- [--seeds N] [--difficulty easy,medium,hard] [--json FILE]',
+    'Usage: npm run measure:generation -- [--seeds N] [--difficulty easy,medium,hard,custom] [--json FILE]',
   );
   process.exit(0);
 }
@@ -32,9 +34,11 @@ if (!/^[1-9]\d*$/.test(seeds)) {
   process.exit(2);
 }
 const difficulties = option('difficulty') ?? '';
-const unknown = difficulties.split(',').filter((d) => d && !['easy', 'medium', 'hard'].includes(d));
+const unknown = difficulties
+  .split(',')
+  .filter((d) => d && !['easy', 'medium', 'hard', 'custom'].includes(d));
 if (unknown.length > 0) {
-  console.error(`Unknown difficulty: ${unknown.join(', ')}. Use easy, medium or hard.`);
+  console.error(`Unknown difficulty: ${unknown.join(', ')}. Use easy, medium, hard or custom.`);
   process.exit(2);
 }
 

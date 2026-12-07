@@ -323,7 +323,7 @@ Do not edit a level file to repair a save. If a saved game does not validate aga
 
 Save files are separate from level files and use their own versioned envelope. Autosave and restore behavior is in [AGENTS.md](../AGENTS.md) ("Persistence").
 
-From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata (seed, difficulty, generator version) for a generated level. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save is treated as absent. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. Version-1 saves are discarded. See `docs/generation.md`.
+From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata for a generated level: the seed, the mode in `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save is treated as absent. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. A Custom game's settings are kept in their own entry, not in this save (`docs/generation.md` §4). Version-1 saves are discarded. See `docs/generation.md`.
 
 ---
 
@@ -371,7 +371,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
 - The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles` (Phase 11 used 5 words per category, so `categories × 6 + draws + recycles`). With `maxExtraMoves = 0`, the solution equals the lower bound. The solution is also at least `minSolutionLength` actions long.
-- Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. If no seed is accepted, the app shows the "level could not be loaded" error.
+- Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. If no seed is accepted, the app shows the "level could not be loaded" error. A Custom request tries seeds for 1000 ms instead and then fails with `CustomGenerationTimedOutError`, which names the most-missed check (`docs/generation.md` §4).
 - Every tableau column of a generated level starts with the layout of section 11.2: `firstColumnFaceDown + i` face-down cards under one face-up card.
 
 ### 11.4 Rules

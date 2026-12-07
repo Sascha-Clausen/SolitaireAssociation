@@ -1,11 +1,11 @@
-import type { Difficulty } from '../../domain/generation/difficulty-config';
+import type { GeneratedMode } from '../../domain/generation/generated-level-id';
 import type { GameState } from '../../domain/models/game-state';
 import type { LevelDefinition } from '../../domain/models/level-definition';
 
-/** How a generated level was made. */
+/** How a generated level was made. `difficulty` holds the mode: a difficulty, or `custom`. */
 export type GenerationMetadata = {
   readonly seed: number;
-  readonly difficulty: Difficulty;
+  readonly difficulty: GeneratedMode;
   readonly generatorVersion: number;
 };
 
