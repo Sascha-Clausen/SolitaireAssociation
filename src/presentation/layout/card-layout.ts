@@ -35,19 +35,27 @@ export function calculateCardWidth(
   return Math.floor(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
 }
 
-/** A face-up card in a column leaves 66% of the card it covers showing. */
-const FACE_UP_OVERLAP = 0.34;
-/** A face-down card in a column shows a strip of 80% / 3 (about 27%) of its height. */
-const FACE_DOWN_STRIP = 0.8 / 3;
+/** The word font on a card face: the card width ÷ 4.6, rounded, at least 9 points. */
+export function wordCardFontSize(cardWidth: number): number {
+  return Math.max(9, Math.round(cardWidth / 4.6));
+}
+
+/** The line height of a tableau strip, as a multiple of the word font size. */
+const STRIP_LINE_HEIGHT = 1.25;
+/** The border above and below the word in a tableau strip. */
+const STRIP_BORDER = 3;
 
 /**
- * How far a tableau card is pulled up over the card below it. The overlap depends on the covered
- * card: a face-down card is tucked away to a short strip, a face-up card shows most of its face.
+ * The strip every covered tableau card shows along its top, face-up or face-down: one line of the
+ * word font plus a small border above and below.
  */
-export function stackCardOffset(cardHeight: number, coveredFaceUp: boolean): number {
-  return coveredFaceUp
-    ? Math.round(cardHeight * FACE_UP_OVERLAP)
-    : cardHeight - Math.round(cardHeight * FACE_DOWN_STRIP);
+export function tableauStripHeight(cardWidth: number): number {
+  return Math.round(wordCardFontSize(cardWidth) * STRIP_LINE_HEIGHT) + STRIP_BORDER * 2;
+}
+
+/** How far a tableau card is pulled up over the card below it: all but the strip. */
+export function stackCardOffset(cardWidth: number, cardHeight: number): number {
+  return cardHeight - tableauStripHeight(cardWidth);
 }
 
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {

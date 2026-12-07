@@ -3,7 +3,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
-import { stackCardOffset } from '../layout/card-layout';
+import { stackCardOffset, tableauStripHeight } from '../layout/card-layout';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
 import { radii } from '../theme';
@@ -35,6 +35,8 @@ export function TableauColumnView({
   clipRef,
 }: TableauColumnViewProps) {
   const { isCarried, isLanded } = useDrag();
+  const offset = stackCardOffset(cardWidth, cardHeight);
+  const stripHeight = tableauStripHeight(cardWidth);
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
     { clipRef, extendToClipBottom: true },
@@ -71,6 +73,9 @@ export function TableauColumnView({
         const run = column.cards.filter((candidate) =>
           card.dragStackCardIds.includes(candidate.id),
         );
+        // A covered face-up card writes its word in its strip, unless the cards above are carried.
+        const above = column.cards[index + 1];
+        const showStrip = card.faceUp && above !== undefined && !isCarried(above.id);
         const content = (
           <CardEnter animate={!isLanded(card.id)}>
             <CardView
@@ -82,6 +87,7 @@ export function TableauColumnView({
               testID={`tableau-card-${card.id}`}
               accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
               hidden={isCarried(card.id)}
+              topStripHeight={showStrip ? stripHeight : undefined}
             />
           </CardEnter>
         );
@@ -89,8 +95,7 @@ export function TableauColumnView({
           <View
             key={card.id}
             style={{
-              marginTop:
-                index === 0 ? 0 : -stackCardOffset(cardHeight, column.cards[index - 1].faceUp),
+              marginTop: index === 0 ? 0 : -offset,
             }}
           >
             {card.draggable ? (

@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { stackCardOffset } from '../layout/card-layout';
+import { stackCardOffset, tableauStripHeight } from '../layout/card-layout';
 import { dragConfig } from './drag-config';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
@@ -14,11 +14,7 @@ import type { Rect } from './drop-zones';
  * stack's first card in the run, so the grabbed card stays under the finger.
  */
 function leadingOffset(drag: ActiveDrag): number {
-  let total = 0;
-  for (let index = 0; index < (drag.grabIndex ?? 0); index += 1) {
-    total += stackCardOffset(drag.cardHeight, drag.cards[index].faceUp);
-  }
-  return total;
+  return (drag.grabIndex ?? 0) * stackCardOffset(drag.cardWidth, drag.cardHeight);
 }
 
 /** Full-screen overlay that renders the carried cards above the board while dragging. */
@@ -99,9 +95,7 @@ export function DragLayer() {
               key={card.id}
               style={{
                 marginTop:
-                  index === 0
-                    ? 0
-                    : -stackCardOffset(activeDrag.cardHeight, activeDrag.cards[index - 1].faceUp),
+                  index === 0 ? 0 : -stackCardOffset(activeDrag.cardWidth, activeDrag.cardHeight),
               }}
             >
               <CardView
@@ -109,6 +103,11 @@ export function DragLayer() {
                 width={activeDrag.cardWidth}
                 height={activeDrag.cardHeight}
                 disabled
+                topStripHeight={
+                  card.faceUp && index < activeDrag.cards.length - 1
+                    ? tableauStripHeight(activeDrag.cardWidth)
+                    : undefined
+                }
               />
             </View>
           ))}

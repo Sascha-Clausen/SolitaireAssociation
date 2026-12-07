@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { StyleSheet, View } from 'react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragLayer } from '@/presentation/drag/drag-layer';
 import { dragConfig } from '@/presentation/drag/drag-config';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
-import { stackCardOffset } from '@/presentation/layout/card-layout';
+import { stackCardOffset, tableauStripHeight } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -84,12 +84,20 @@ describe('DragLayer', () => {
     expect(screen.getByText('Banana')).toBeTruthy();
   });
 
-  it('exposes the stack offset used by tableau columns', () => {
-    expect(stackCardOffset(H, true)).toBe(Math.round(H * 0.34));
-  });
-
-  it('tucks a card over a face-down card so only a third of the old face-down strip shows', () => {
-    expect(stackCardOffset(H, false)).toBe(H - Math.round((H * 0.8) / 3));
+  it('stacks the carried cards with the tableau strip and writes covered words in it', async () => {
+    await setup();
+    await start();
+    const strip = tableauStripHeight(W);
+    expect(stackCardOffset(W, H)).toBe(H - strip);
+    const coveredStrip = screen.getByTestId(`card-${A}-strip`);
+    expect(StyleSheet.flatten(coveredStrip.props.style).height).toBe(strip);
+    expect(within(coveredStrip).getByText('Apple')).toBeTruthy();
+    expect(screen.queryByTestId(`card-${B}-strip`)).toBeNull();
+    let node = screen.getByTestId(`card-${B}`).parent;
+    while (node && StyleSheet.flatten(node.props.style)?.marginTop === undefined) {
+      node = node.parent;
+    }
+    expect(node && StyleSheet.flatten(node.props.style).marginTop).toBe(-stackCardOffset(W, H));
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {
@@ -113,7 +121,7 @@ describe('DragLayer', () => {
     });
     expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
       left: SOURCE.x - LAYER.x,
-      top: SOURCE.y - stackCardOffset(H, cards[0].faceUp) - LAYER.y,
+      top: SOURCE.y - stackCardOffset(W, H) - LAYER.y,
     });
   });
 

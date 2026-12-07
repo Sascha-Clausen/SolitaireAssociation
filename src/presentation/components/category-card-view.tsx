@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
+import { CardTopStrip } from './card-top-strip';
 
 export type CategoryCardViewProps = {
   readonly label: string;
@@ -16,6 +17,8 @@ export type CategoryCardViewProps = {
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
+  /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
+  readonly topStripHeight?: number;
 };
 
 /**
@@ -36,6 +39,7 @@ export function CategoryCardView({
   accessibilityHint,
   style,
   labelHidden = false,
+  topStripHeight,
 }: CategoryCardViewProps) {
   if (!faceUp) {
     return (
@@ -79,8 +83,17 @@ export function CategoryCardView({
         style,
       ]}
     >
+      {labelHidden || topStripHeight === undefined ? null : (
+        <CardTopStrip
+          label={label}
+          cardWidth={width}
+          height={topStripHeight}
+          fontWeight="700"
+          cardTestID={testID}
+        />
+      )}
       <View style={styles.content}>
-        {labelHidden ? null : (
+        {labelHidden || topStripHeight !== undefined ? null : (
           <>
             <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
               CATEGORY
