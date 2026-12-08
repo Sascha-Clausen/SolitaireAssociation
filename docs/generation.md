@@ -129,6 +129,17 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 
 The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
 
+### 4.1 Solver
+
+`solveLevel(level, options)` in `src/domain/generation/solver.ts` scores a level by playing it. It is pure and seeded; it never calls `Math.random`.
+
+- It plays only progress moves through `validateGameAction` and `gameReducer`: a matching `ASSIGN_WORD` whenever one exists, otherwise a random choice among `ACTIVATE_CATEGORY` (into the first empty slot), `DRAW_CARD` and `RECYCLE_WASTE`. Tableau moves, waste-to-tableau moves, incorrect associations and `GRANT_MOVES` are never played. The witness solution needs none of them (section 3.2).
+- A branch ends `SOLVED` at `LEVEL_COMPLETED`, `OUT_OF_MOVES` when the budget (`level.moves`, or `maxMoves`) runs out, or `DEAD_END` when no progress move is valid or it makes a full pass through the draw pile and the waste (every card drawn once, plus one recycle) without an activation or assignment.
+- Branches fork at choice points. The first branch records each random choice with more than one option; every later branch resumes a recorded choice point that still has an untried option, takes one, and plays on at random. Forking stops at `maxBranches` (default `BRANCH_LIMIT`, 10), when no untried option is left, or when `shouldStop()` returns true between branches.
+- The result counts solved, dead-end and out-of-moves branches, the fewest moves of a solved branch, the best progress (cards assigned or removed) and the shortest solved path, which replays through `replaySolution`.
+
+---
+
 ## 5. Measured behaviour (500-seed sweep)
 
 - Category mixing: Easy 51.0% against a 45% target, Medium 57.3% against 55%, Hard 79.4% against 80%. All are inside the ±15-point band; 9% of Easy seeds need a second construction attempt for mixing.
