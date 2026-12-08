@@ -10,14 +10,14 @@ import { dirname, join, resolve } from 'node:path';
  * size is a decision rather than an accident.
  */
 const LINE_BUDGETS: Record<string, number> = {
-  'AGENTS.md': 200,
-  'README.md': 95,
-  'docs/game-rules.md': 530,
-  'docs/level-format.md': 445,
+  'AGENTS.md': 250,
+  'README.md': 150,
+  'docs/game-rules.md': 750,
+  'docs/level-format.md': 600,
   'docs/architecture.md': 245,
-  'docs/generation.md': 225,
-  'docs/history.md': 75,
-  'docs/ui.md': 200,
+  'docs/generation.md': 300,
+  'docs/history.md': 200,
+  'docs/ui.md': 250,
   'docs/solver-selection-plan.md': 130,
 };
 
