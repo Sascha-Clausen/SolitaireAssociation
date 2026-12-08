@@ -86,13 +86,13 @@ describe('describeCustomGenerationError', () => {
     const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 });
 
     expect(describeCustomGenerationError(error)).toBe(
-      'No level could be generated with these settings within 1 second. Category mixing missed 180 of 200 attempts.',
+      'No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
     );
   });
 
   it('words a timeout with no missed check without naming one', () => {
     expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null))).toBe(
-      'No level could be generated with these settings within 1 second.',
+      'No level could be generated with these settings within 5 seconds.',
     );
   });
 

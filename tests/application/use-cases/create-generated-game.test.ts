@@ -5,6 +5,10 @@ import {
   SEEDS_PER_REQUEST,
 } from '@/application/use-cases/create-generated-game';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
+import { measureLevel } from '@/domain/generation/generate-level';
+import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
+import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import { solveLevel } from '@/domain/generation/solver';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { validateWordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -13,10 +17,14 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { freshSave, HUB_WORD_BANK, hubBankSeeds } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import {
+  FakeGenerationClock,
   InMemoryGameRepository,
   InMemoryWordBankRepository,
   RecordingLogger,
 } from '@tests/support/fakes/in-memory-repositories';
+
+/** One candidate and one branch: the first level made is saved, as before selection. */
+const ONE = { candidates: 1, branches: 1 } as const;
 
 const categoryIds = (level: LevelDefinition) => level.categories.map((category) => category.id);
 
@@ -60,7 +68,10 @@ describe('createGeneratedGame', () => {
       const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
       const seedSource = jest.fn(() => drawn);
 
-      const result = await createGeneratedGame({ games, wordBank, seedSource }, difficulty);
+      const result = await createGeneratedGame(
+        { games, wordBank, seedSource, clock: new FakeGenerationClock(), selection: ONE },
+        difficulty,
+      );
 
       expect(result).toEqual({ levelId: `gen-${difficulty}-${seed}`, failures: [] });
       expect(seedSource).toHaveBeenCalledTimes(1);
@@ -98,7 +109,10 @@ describe('createGeneratedGame', () => {
       const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
       const seedSource = jest.fn(() => seed);
 
-      const result = await createGeneratedGame({ games, wordBank, seedSource }, 'easy');
+      const result = await createGeneratedGame(
+        { games, wordBank, seedSource, clock: new FakeGenerationClock(), selection: ONE },
+        'easy',
+      );
 
       const expected = generateLevel(seed, 'easy', TEST_WORD_BANK, { avoid });
       if (!expected.ok) throw new Error(expected.reason);
@@ -125,7 +139,10 @@ describe('createGeneratedGame', () => {
     const logger = new RecordingLogger();
     const seedSource = jest.fn(() => seed);
 
-    const result = await createGeneratedGame({ games, wordBank, seedSource, logger }, 'easy');
+    const result = await createGeneratedGame(
+      { games, wordBank, seedSource, logger, clock: new FakeGenerationClock(), selection: ONE },
+      'easy',
+    );
 
     expect(result).toEqual({
       levelId: `gen-easy-${seed}`,
@@ -145,7 +162,14 @@ describe('createGeneratedGame', () => {
     const logger = new RecordingLogger();
 
     const result = await createGeneratedGame(
-      { games, wordBank, seedSource: () => 7, logger },
+      {
+        games,
+        wordBank,
+        seedSource: () => 7,
+        logger,
+        clock: new FakeGenerationClock(),
+        selection: ONE,
+      },
       'easy',
     );
 
@@ -165,7 +189,10 @@ describe('createGeneratedGame', () => {
     const wordBank = new InMemoryWordBankRepository(HUB_WORD_BANK);
     const seedSource = seedSourceOf(failing, good);
 
-    const result = await createGeneratedGame({ games, wordBank, seedSource }, 'easy');
+    const result = await createGeneratedGame(
+      { games, wordBank, seedSource, clock: new FakeGenerationClock(), selection: ONE },
+      'easy',
+    );
 
     expect(result).toEqual({ levelId: `gen-easy-${good}`, failures: [] });
     expect(seedSource).toHaveBeenCalledTimes(50);
@@ -182,9 +209,10 @@ describe('createGeneratedGame', () => {
     // A 51st draw would succeed, so drawing too often cannot loop for ever.
     const seedSource = seedSourceOf(failing, good);
 
-    const error: unknown = await createGeneratedGame({ games, wordBank, seedSource }, 'easy').catch(
-      (caught: unknown) => caught,
-    );
+    const error: unknown = await createGeneratedGame(
+      { games, wordBank, seedSource, clock: new FakeGenerationClock(), selection: ONE },
+      'easy',
+    ).catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({
       name: 'LevelGenerationFailedError',
@@ -196,5 +224,70 @@ describe('createGeneratedGame', () => {
     expect(seedSource).toHaveBeenCalledTimes(50);
     expect(games.saveCount).toBe(0);
     expect(games.saved).toBe(previous);
+  });
+  describe('choosing among candidates', () => {
+    /** The seed that selection picks among these seeds' easy levels, scored as the app does. */
+    function expectedWinner(seeds: readonly number[], branches: number) {
+      const candidates = seeds.map((seed) => {
+        const generated = generateLevel(seed, 'easy', TEST_WORD_BANK);
+        if (!generated.ok) throw new Error(generated.reason);
+        return {
+          seed,
+          lowerBound: measureLevel(generated.level, generated.solution).lowerBound,
+          solver: solveLevel(generated.level, { seed, maxBranches: branches }),
+        };
+      });
+      return selectMostInterestingLevel(candidates).best.seed;
+    }
+
+    it('generates CANDIDATE_LIMIT levels by default and saves the most interesting', async () => {
+      const seeds = Array.from({ length: CANDIDATE_LIMIT }, (_, index) => index + 1);
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const seedSource = seedSourceOf(seeds, 999);
+      const clock = new FakeGenerationClock();
+
+      const result = await createGeneratedGame({ games, wordBank, seedSource, clock }, 'easy');
+
+      const winner = expectedWinner(seeds, BRANCH_LIMIT);
+      expect(seedSource).toHaveBeenCalledTimes(CANDIDATE_LIMIT);
+      expect(result).toEqual({ levelId: `gen-easy-${winner}`, failures: [] });
+      expect(games.saved).toEqual(freshSave(winner, 'easy'));
+    });
+
+    it('honours a smaller candidate and branch count', async () => {
+      const seeds = [4, 8, 15];
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const seedSource = seedSourceOf(seeds, 999);
+      const clock = new FakeGenerationClock();
+
+      await createGeneratedGame(
+        { games, wordBank, seedSource, clock, selection: { candidates: 3, branches: 2 } },
+        'easy',
+      );
+
+      expect(seedSource).toHaveBeenCalledTimes(3);
+      expect(games.saved).toEqual(freshSave(expectedWinner(seeds, 2), 'easy'));
+    });
+
+    it('yields to the UI between seeds', async () => {
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const clock = new FakeGenerationClock();
+
+      await createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource: seedSourceOf([1, 2, 3], 4),
+          clock,
+          selection: { candidates: 3, branches: 1 },
+        },
+        'easy',
+      );
+
+      expect(clock.yields).toBe(2);
+    });
   });
 });

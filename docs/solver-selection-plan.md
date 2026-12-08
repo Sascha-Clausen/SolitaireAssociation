@@ -1,6 +1,6 @@
 # Phase 15 — Solver-based level selection plan
 
-**Status:** Open. No work package has started.
+**Status:** Open. WP0 to WP4 are done; the WP5 device check is open.
 
 **Goal:** Generated levels should be more fun to play. The app generates several candidate levels, runs a simple random solver on each, and keeps the most interesting one. A level is more interesting when its shortest solve takes many moves compared with its lower bound, and when it has dead ends.
 

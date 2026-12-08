@@ -199,7 +199,7 @@ describe('Custom settings search', () => {
     expect(within(error).getByText('The level could not be generated')).toBeVisible();
     expect(
       within(error).getByText(
-        'No level could be generated with these settings within 1 second. Category mixing missed 180 of 200 attempts.',
+        'No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
       ),
     ).toBeVisible();
     expect(screen.queryByTestId('custom-busy')).toBeNull();
@@ -222,7 +222,7 @@ describe('Custom settings search', () => {
 
     const error = await screen.findByTestId('custom-error');
     expect(
-      within(error).getByText('No level could be generated with these settings within 1 second.'),
+      within(error).getByText('No level could be generated with these settings within 5 seconds.'),
     ).toBeVisible();
   });
 
@@ -257,7 +257,7 @@ describe('Custom settings search', () => {
     });
 
     expect(announce).toHaveBeenLastCalledWith(
-      'The level could not be generated. No level could be generated with these settings within 1 second. Category mixing missed 180 of 200 attempts.',
+      'The level could not be generated. No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
     );
     announce.mockRestore();
   });

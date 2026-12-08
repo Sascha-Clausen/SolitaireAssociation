@@ -62,6 +62,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | Risk | Mitigation |
 |---|---|
 | A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`). |
+| Choosing among candidate levels makes a new game slow on the iPhone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4). |
 | A generator or word-bank change breaks a game in progress | The save stores the full definition. |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
 | VoiceOver silence on iOS after a move | Known open item; do not claim accessibility done until fixed. |
