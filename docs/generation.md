@@ -138,6 +138,15 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 - Branches fork at choice points. The first branch records each random choice with more than one option; every later branch resumes a recorded choice point that still has an untried option, takes one, and plays on at random. Forking stops at `maxBranches` (default `BRANCH_LIMIT`, 10), when no untried option is left, or when `shouldStop()` returns true between branches.
 - The result counts solved, dead-end and out-of-moves branches, the fewest moves of a solved branch, the best progress (cards assigned or removed) and the shortest solved path, which replays through `replaySolution`.
 
+### 4.2 Choosing the most interesting level
+
+`selectMostInterestingLevel(candidates, options)` in `src/domain/generation/level-selection.ts` ranks candidates by their solver results and returns the best with every ranked candidate.
+
+- A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
+- Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
+- `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`.
+
 ---
 
 ## 5. Measured behaviour (500-seed sweep)
