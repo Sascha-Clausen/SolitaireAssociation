@@ -1,15 +1,28 @@
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
+import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
+import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { LevelRepository } from '@/application/ports/level-repository';
 import type { ProgressRepository } from '@/application/ports/progress-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import {
+  createCustomGame,
+  type CreateCustomGameResult,
+} from '@/application/use-cases/create-custom-game';
+import {
   createGeneratedGame,
   type CreateGeneratedGameResult,
 } from '@/application/use-cases/create-generated-game';
+import {
+  loadCustomSettings,
+  type LoadCustomSettingsResult,
+} from '@/application/use-cases/load-custom-settings';
+import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { systemGenerationClock } from '../clock/system-generation-clock';
+import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
 import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
 import { JsonLevelRepository } from '../repositories/json-level-repository';
@@ -21,10 +34,14 @@ export type AppServices = {
   readonly levels: LevelRepository;
   readonly games: GameRepository;
   readonly progress: ProgressRepository;
+  readonly customSettings: CustomSettingsRepository;
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
+  readonly clock: GenerationClock;
   readonly createSession: () => GameSession;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
+  readonly loadCustomSettings: () => Promise<LoadCustomSettingsResult>;
+  readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };
 
 export type CreateAppServicesOptions = {
@@ -53,15 +70,22 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const progress = new AsyncStorageProgressRepository(storage);
   const wordBank = new JsonWordBankRepository();
   const seedSource = options.seedSource ?? randomSeed;
+  const customSettings = new AsyncStorageCustomSettingsRepository(storage);
+  const clock = systemGenerationClock;
 
   return {
     levels,
     games,
     progress,
+    customSettings,
     wordBank,
     seedSource,
+    clock,
     createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
     createGeneratedGame: (difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, logger }, difficulty),
+    loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
+    createCustomGame: (settings) =>
+      createCustomGame({ customSettings, games, wordBank, seedSource, clock, logger }, settings),
   };
 }

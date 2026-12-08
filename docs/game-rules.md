@@ -492,6 +492,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
+- In a development build (`__DEV__`), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). A release build shows no Custom row.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
@@ -503,10 +504,22 @@ User-facing text lives in `src/presentation/strings.ts`.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**.
-- **New level** exists only for generated levels and uses the same difficulty. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
+- **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
 - Opening the next or new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 - VoiceOver is told about the busy state and generation failures through announcements, because live regions are Android-only.
+
+### 12.3 Custom settings (development only)
+
+- Reached only from the **Custom** row in a development build. In a release build `/custom` redirects to the start screen.
+- **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
+- Ten settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack and draw chance. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
+- On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Generate keeps the last saved values.
+- **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
+- With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
+- If no level is found within 1 second, the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 1 second." followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
+- Generate is the retry. VoiceOver: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.

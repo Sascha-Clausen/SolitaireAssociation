@@ -48,6 +48,15 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
+  it('gives every preset a first column of 2 face-down cards and no minimum solution length', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(DIFFICULTY_CONFIG[difficulty]).toMatchObject({
+        firstColumnFaceDown: 2,
+        minSolutionLength: 0,
+      });
+    }
+  });
+
   it('has no category count: categories are added until the draw pile is full', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty]).not.toHaveProperty('categories');
@@ -94,6 +103,15 @@ describe('tableauLayout', () => {
     expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5]);
     expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6]);
     expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7]);
+  });
+
+  it('starts the first column at firstColumnFaceDown, 0 included', () => {
+    expect(tableauLayout({ ...DIFFICULTY_CONFIG.easy, firstColumnFaceDown: 0 })).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(tableauLayout({ ...DIFFICULTY_CONFIG.hard, firstColumnFaceDown: 4 })).toEqual([
+      4, 5, 6, 7, 8, 9,
+    ]);
   });
 });
 

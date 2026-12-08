@@ -312,4 +312,34 @@ describe('Difficulty picker', () => {
 
     expect(within(screen.getByTestId('rules-modal')).getByText('New levels')).toBeVisible();
   });
+
+  describe('Custom row', () => {
+    const globals = globalThis as unknown as { __DEV__: boolean };
+
+    afterEach(() => {
+      globals.__DEV__ = true;
+    });
+
+    it('shows Custom under Hard in a development build and opens the Custom settings', async () => {
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
+
+      const custom = screen.getByTestId('custom-button');
+      expect(within(custom).getByText('Custom')).toBeVisible();
+      expect(within(custom).getByText('Development only')).toBeVisible();
+      await user.press(custom);
+
+      expect(mockPush).toHaveBeenCalledWith('/custom');
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('shows no Custom row in a release build', async () => {
+      globals.__DEV__ = false;
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.queryByTestId('custom-button')).toBeNull();
+      expect(screen.getByTestId('difficulty-hard')).toBeVisible();
+    });
+  });
 });

@@ -8,6 +8,10 @@ function openLevel(levelId: string) {
   router.push({ pathname: '/game/[levelId]', params: { levelId } });
 }
 
+function openCustom() {
+  router.push('/custom');
+}
+
 export default function DifficultyPickerRoute() {
   const { viewModel, loading, generating, error, generate, retry, reload } =
     useDifficultyPicker(openLevel);
@@ -37,6 +41,8 @@ export default function DifficultyPickerRoute() {
         onContinue={openLevel}
         onHowToPlay={() => setRulesVisible(true)}
         onRetry={retry}
+        showCustom={__DEV__}
+        onCustom={openCustom}
       />
       <RulesModal visible={rulesVisible} onClose={() => setRulesVisible(false)} />
     </>

@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
+import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import {
+  FakeGenerationClock,
+  InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
@@ -23,6 +27,9 @@ export function makeServices(
   const progress = new InMemoryProgressRepository();
   const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
   const seedSource = () => 1;
+  const customSettings = new InMemoryCustomSettingsRepository();
+  // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
+  const clock = new FakeGenerationClock(CUSTOM_TIME_LIMIT_MS);
 
   return {
     levels: levelRepository,
@@ -30,10 +37,15 @@ export function makeServices(
     progress,
     wordBank,
     seedSource,
+    customSettings,
+    clock,
     createSession: () =>
       wrapSession(createGameSession({ levels: levelRepository, games, progress, wordBank })),
     createGeneratedGame: (difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource }, difficulty),
+    loadCustomSettings: () => loadCustomSettings({ customSettings }),
+    createCustomGame: (settings) =>
+      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),
   };
 }
 

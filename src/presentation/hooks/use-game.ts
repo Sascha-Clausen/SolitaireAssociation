@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { GameSession } from '@/application/game-session';
 import type { GameSessionActionResult } from '@/application/game-session-types';
+import type { GenerationMetadata } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
@@ -67,6 +68,11 @@ type LoadedGame = {
   /** `null` for a shipped level. */
   readonly difficulty: Difficulty | null;
 };
+
+/** The preset a generated game was made at. A Custom game has none, so it offers no New level. */
+function presetOf(generation: GenerationMetadata | null): Difficulty | null {
+  return generation === null || generation.difficulty === 'custom' ? null : generation.difficulty;
+}
 
 function toError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
@@ -250,7 +256,7 @@ export function useGame(levelId: string): UseGameResult {
           levelId,
           level: result.level,
           state: result.state,
-          difficulty: result.generation?.difficulty ?? null,
+          difficulty: presetOf(result.generation),
         });
         setError(null);
         return findNextLevelId();

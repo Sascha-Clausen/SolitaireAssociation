@@ -31,7 +31,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition:
 | Area | Decision |
 |---|---|
 | Level flow | Quick play only. The player picks a difficulty and the app generates the level. |
-| Generated level | An ordinary `LevelDefinition` with ID `gen-<difficulty>-<seed>`. The rules do not change for it. |
+| Generated level | An ordinary `LevelDefinition` with ID `gen-<mode>-<seed>`. The rules do not change for it. |
 | Recycle order | `drawPile = [...wastePile].reverse()`, all recycled cards face-down. The draw sequence repeats. |
 | Stack selection | Any face-up tableau card starts a stack and carries every card above it. The whole stack must be face-up and single-category. |
 | Single-card access | Category activation and word assignment only from a column top or the waste top. |

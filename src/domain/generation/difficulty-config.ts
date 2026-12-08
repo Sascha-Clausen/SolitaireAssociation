@@ -18,6 +18,8 @@ export type DifficultyConfig = {
   readonly foundationSlots: number;
   /** Tableau columns. Their face-down counts are `tableauLayout(config)`. */
   readonly columns: number;
+  /** Face-down cards in the leftmost tableau column. Each column to the right holds one more. */
+  readonly firstColumnFaceDown: number;
   /**
    * The draw pile holds the cards left after the tableau: `Σ (1 + requiredCount) − tableauSize(config)`.
    * Categories are added until it reaches `drawPile.min`.
@@ -33,6 +35,8 @@ export type DifficultyConfig = {
   readonly slack: number;
   /** The most tableau and waste-to-tableau moves the witness may add over the lower bound. */
   readonly maxExtraMoves: number;
+  /** The fewest moves the witness solution may take. A filter: a shorter one is rejected. */
+  readonly minSolutionLength: number;
   /** Chances that steer the reverse construction's random choices. Not measured on the level. */
   readonly steering: Steering;
 };
@@ -42,12 +46,9 @@ export type Steering = {
   readonly draw: number;
 };
 
-/** Face-down cards in the leftmost tableau column. Each column to the right holds one more. */
-const FIRST_COLUMN_FACE_DOWN = 2;
-
 /** The face-down card count of each tableau column, left to right. */
 export function tableauLayout(config: DifficultyConfig): readonly number[] {
-  return Array.from({ length: config.columns }, (_, column) => FIRST_COLUMN_FACE_DOWN + column);
+  return Array.from({ length: config.columns }, (_, column) => config.firstColumnFaceDown + column);
 }
 
 /** Cards dealt to the tableau: every face-down card plus one face-up card per column. */
@@ -64,12 +65,14 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 4,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 0, max: 1 },
     mixing: 0.45,
     mixingTolerance: 0.15,
     slack: 0.6,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
     steering: { draw: 0.5 },
   },
   medium: {
@@ -77,12 +80,14 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 5,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 0, max: 1 },
     mixing: 0.55,
     mixingTolerance: 0.15,
     slack: 0.35,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
     steering: { draw: 0.4 },
   },
   hard: {
@@ -90,12 +95,14 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 6,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 1, max: Number.POSITIVE_INFINITY },
     mixing: 0.8,
     mixingTolerance: 0.15,
     slack: 0.15,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
     steering: { draw: 0.3 },
   },
 };

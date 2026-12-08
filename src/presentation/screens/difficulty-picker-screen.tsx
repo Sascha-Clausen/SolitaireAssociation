@@ -17,6 +17,9 @@ export type DifficultyPickerScreenProps = {
   readonly onContinue: (levelId: string) => void;
   readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
+  /** Shows the development-only Custom row under Hard. */
+  readonly showCustom: boolean;
+  readonly onCustom: () => void;
 };
 
 /**
@@ -32,6 +35,8 @@ export function DifficultyPickerScreen({
   onContinue,
   onHowToPlay,
   onRetry,
+  showCustom,
+  onCustom,
 }: DifficultyPickerScreenProps) {
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
@@ -117,28 +122,27 @@ export function DifficultyPickerScreen({
 
         <View style={styles.list}>
           {options.map((option) => (
-            <Pressable
+            <PickerRow
               key={option.difficulty}
-              accessibilityRole="button"
+              testID={`difficulty-${option.difficulty}`}
               accessibilityLabel={`${option.name}, ${strings.picker.columns(option.columnCount)}`}
+              name={option.name}
+              meta={strings.picker.columns(option.columnCount)}
               disabled={disabled}
               onPress={() => chooseDifficulty(option.difficulty)}
-              testID={`difficulty-${option.difficulty}`}
-              style={({ pressed }) => [
-                styles.difficultyRow,
-                pressed ? styles.pressed : null,
-                disabled ? styles.disabled : null,
-              ]}
-            >
-              <View style={styles.rowText}>
-                <Text style={styles.difficultyName}>{option.name}</Text>
-                <Text style={styles.difficultyMeta}>
-                  {strings.picker.columns(option.columnCount)}
-                </Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+            />
           ))}
+
+          {showCustom ? (
+            <PickerRow
+              testID="custom-button"
+              accessibilityLabel={strings.picker.customLabel}
+              name={strings.picker.customName}
+              meta={strings.picker.customMeta}
+              disabled={disabled}
+              onPress={onCustom}
+            />
+          ) : null}
         </View>
 
         <Pressable
@@ -162,6 +166,39 @@ export function DifficultyPickerScreen({
         testID="replace-game-modal"
       />
     </SafeAreaView>
+  );
+}
+
+type PickerRowProps = {
+  readonly testID: string;
+  readonly accessibilityLabel: string;
+  readonly name: string;
+  readonly meta: string;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+};
+
+/** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
+function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }: PickerRowProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.difficultyRow,
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+      ]}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.difficultyName}>{name}</Text>
+        <Text style={styles.difficultyMeta}>{meta}</Text>
+      </View>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
   );
 }
 

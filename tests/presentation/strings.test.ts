@@ -48,4 +48,46 @@ describe('strings', () => {
     expect(section('The foundation')).toMatch(/words join a category only in a foundation slot/i);
     expect(section('The foundation')).toMatch(/category card on top of its own words/i);
   });
+
+  it('formats each Custom setting value with its unit', () => {
+    expect(strings.custom.value.slots(1)).toBe('1 slot');
+    expect(strings.custom.value.slots(3)).toBe('3 slots');
+    expect(strings.custom.value.columns(5)).toBe('5 columns');
+    expect(strings.custom.value.cards(0)).toBe('0 cards');
+    expect(strings.custom.value.cards(1)).toBe('1 card');
+    expect(strings.custom.value.recycles(1)).toBe('1 recycle');
+    expect(strings.custom.value.recycles(4)).toBe('4 recycles');
+    expect(strings.custom.value.percent(55)).toBe('55%');
+    expect(strings.custom.value.points(15)).toBe('±15 points');
+    expect(strings.custom.value.moves(0)).toBe('0 moves');
+    expect(strings.custom.value.moves(1)).toBe('1 move');
+  });
+
+  it('names each Custom check the way a tester reads it', () => {
+    expect(strings.custom.checks).toEqual({
+      categories: 'Enough categories',
+      columns: 'Column count',
+      layout: 'Face-down layout',
+      drawPile: 'Draw pile size',
+      recycles: 'Recycle count',
+      mixing: 'Category mixing',
+      extraMoves: 'Extra moves',
+      solutionLength: 'Solution length',
+    });
+  });
+
+  it('words the timeout with the most-missed check and its count', () => {
+    expect(strings.custom.timedOut(1, 'Category mixing', 180, 200)).toBe(
+      'No level could be generated with these settings within 1 second. Category mixing missed 180 of 200 attempts.',
+    );
+    expect(strings.custom.timedOut(1, 'Draw pile size', 1, 1)).toBe(
+      'No level could be generated with these settings within 1 second. Draw pile size missed 1 of 1 attempt.',
+    );
+  });
+
+  it('words the timeout without a check when none was missed', () => {
+    expect(strings.custom.timedOutNoCheck(1)).toBe(
+      'No level could be generated with these settings within 1 second.',
+    );
+  });
 });

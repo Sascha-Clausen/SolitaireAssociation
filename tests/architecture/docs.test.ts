@@ -12,17 +12,16 @@ import { dirname, join, resolve } from 'node:path';
 const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 200,
   'README.md': 95,
-  'docs/game-rules.md': 515,
+  'docs/game-rules.md': 530,
   'docs/level-format.md': 445,
   'docs/architecture.md': 245,
   'docs/generation.md': 225,
   'docs/history.md': 75,
   'docs/ui.md': 200,
-  'docs/custom-generator-plan.md': 110,
 };
 
 /** Plans that may still exist because their phase gate is open. */
-const OPEN_PHASE_PLANS = new Set<string>(['docs/custom-generator-plan.md']);
+const OPEN_PHASE_PLANS = new Set<string>();
 
 const ROOT = process.cwd();
 const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;

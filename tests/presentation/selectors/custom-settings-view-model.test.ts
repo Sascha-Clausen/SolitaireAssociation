@@ -1,0 +1,160 @@
+import fc from 'fast-check';
+import { CustomGenerationTimedOutError } from '@/application/errors';
+import {
+  CUSTOM_SETTING_RANGES,
+  DEFAULT_CUSTOM_SETTINGS,
+  isValidCustomSettings,
+  type CustomSettingKey,
+  type CustomSettings,
+} from '@/domain/generation/custom-settings';
+import {
+  describeCustomGenerationError,
+  selectCustomSettingsViewModel,
+  stepCustomSetting,
+  type CustomSettingRow,
+} from '@/presentation/selectors/custom-settings-view-model';
+
+const KEYS = Object.keys(CUSTOM_SETTING_RANGES) as CustomSettingKey[];
+
+function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRow {
+  const row = selectCustomSettingsViewModel(settings, { inProgressName: null }).rows.find(
+    (candidate) => candidate.key === key,
+  );
+  if (!row) {
+    throw new Error(`No row for ${key}`);
+  }
+  return row;
+}
+
+describe('selectCustomSettingsViewModel', () => {
+  it('lists the ten settings in plan order, each with its label and value text', () => {
+    const { rows } = selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, {
+      inProgressName: null,
+    });
+
+    expect(rows.map((row) => [row.key, row.label, row.valueText])).toEqual([
+      ['foundationSlots', 'Foundation slots', '3 slots'],
+      ['columns', 'Tableau columns', '5 columns'],
+      ['firstColumnFaceDown', 'Face-down cards, first column', '2 cards'],
+      ['drawPileMin', 'Minimum draw pile', '50 cards'],
+      ['recycles', 'Recycles', '1 recycle'],
+      ['mixing', 'Category mixing', '55%'],
+      ['mixingTolerance', 'Mixing window', '±15 points'],
+      ['minSolutionLength', 'Minimum solution length', '0 moves'],
+      ['slack', 'Slack', '35%'],
+      ['drawChance', 'Draw chance', '40%'],
+    ]);
+  });
+
+  it('gives each row its value and its range', () => {
+    expect(rowOf(DEFAULT_CUSTOM_SETTINGS, 'drawPileMin')).toMatchObject({
+      value: 50,
+      min: 0,
+      max: 120,
+    });
+  });
+
+  it('says which way each stepper can still move at its range ends', () => {
+    const atMin = { ...DEFAULT_CUSTOM_SETTINGS, foundationSlots: 1 };
+    const atMax = { ...DEFAULT_CUSTOM_SETTINGS, columns: 8 };
+
+    expect(rowOf(atMin, 'foundationSlots')).toMatchObject({
+      canDecrement: false,
+      canIncrement: true,
+    });
+    expect(rowOf(atMax, 'columns')).toMatchObject({ canDecrement: true, canIncrement: false });
+    expect(rowOf(DEFAULT_CUSTOM_SETTINGS, 'columns')).toMatchObject({
+      canDecrement: true,
+      canIncrement: true,
+    });
+  });
+
+  it('carries the name of the game in progress, for the replace dialog', () => {
+    expect(
+      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: 'Custom' })
+        .inProgressName,
+    ).toBe('Custom');
+    expect(
+      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: null })
+        .inProgressName,
+    ).toBeNull();
+  });
+});
+
+describe('describeCustomGenerationError', () => {
+  it('names the most-missed check and its count when the search times out', () => {
+    const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 });
+
+    expect(describeCustomGenerationError(error)).toBe(
+      'No level could be generated with these settings within 1 second. Category mixing missed 180 of 200 attempts.',
+    );
+  });
+
+  it('words a timeout with no missed check without naming one', () => {
+    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null))).toBe(
+      'No level could be generated with these settings within 1 second.',
+    );
+  });
+
+  it('passes any other failure through its message', () => {
+    expect(describeCustomGenerationError(new Error('Could not read the word bank.'))).toBe(
+      'Could not read the word bank.',
+    );
+    expect(describeCustomGenerationError('plain text')).toBe('plain text');
+  });
+});
+
+describe('stepCustomSetting', () => {
+  it('moves a setting by its step', () => {
+    expect(stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, 'drawPileMin', 1).drawPileMin).toBe(55);
+    expect(stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, 'drawPileMin', -1).drawPileMin).toBe(45);
+    expect(stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, 'columns', 1).columns).toBe(6);
+  });
+
+  it('changes only the setting it was asked to step', () => {
+    expect(stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, 'mixing', 1)).toEqual({
+      ...DEFAULT_CUSTOM_SETTINGS,
+      mixing: 60,
+    });
+  });
+
+  it('stops at the ends of the range', () => {
+    expect(
+      stepCustomSetting({ ...DEFAULT_CUSTOM_SETTINGS, foundationSlots: 6 }, 'foundationSlots', 1)
+        .foundationSlots,
+    ).toBe(6);
+    expect(
+      stepCustomSetting({ ...DEFAULT_CUSTOM_SETTINGS, foundationSlots: 1 }, 'foundationSlots', -1)
+        .foundationSlots,
+    ).toBe(1);
+    expect(
+      stepCustomSetting({ ...DEFAULT_CUSTOM_SETTINGS, recycles: 4 }, 'recycles', 1).recycles,
+    ).toBe(4);
+  });
+
+  it('does not change the settings it was given', () => {
+    const before = { ...DEFAULT_CUSTOM_SETTINGS };
+
+    stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, 'slack', 1);
+
+    expect(DEFAULT_CUSTOM_SETTINGS).toEqual(before);
+  });
+
+  it('keeps every value valid over any run of steps', () => {
+    const step = fc.record({
+      key: fc.constantFrom(...KEYS),
+      direction: fc.constantFrom(1 as const, -1 as const),
+    });
+
+    fc.assert(
+      fc.property(fc.array(step, { maxLength: 80 }), (steps) => {
+        const end = steps.reduce(
+          (settings, { key, direction }) => stepCustomSetting(settings, key, direction),
+          DEFAULT_CUSTOM_SETTINGS,
+        );
+
+        expect(isValidCustomSettings(end)).toBe(true);
+      }),
+    );
+  });
+});

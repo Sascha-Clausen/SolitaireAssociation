@@ -3,7 +3,13 @@ import type { GameState } from '../domain/models/game-state';
 import type { LevelDefinition } from '../domain/models/level-definition';
 import type { GenerationMetadata } from './ports/game-repository';
 
-export type PersistenceOperation = 'loadGame' | 'saveGame' | 'loadProgress' | 'saveProgress';
+export type PersistenceOperation =
+  | 'loadGame'
+  | 'saveGame'
+  | 'loadProgress'
+  | 'saveProgress'
+  | 'loadCustomSettings'
+  | 'saveCustomSettings';
 
 /**
  * A storage failure that did not prevent gameplay from continuing. The UI can show a warning

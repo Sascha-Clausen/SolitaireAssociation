@@ -4,9 +4,10 @@ import type {
   GameSaveV2,
   GenerationMetadata,
 } from '@/application/ports/game-repository';
-import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import {
+  GENERATED_MODES,
   generatedLevelId,
+  type GeneratedMode,
   isGeneratedLevelId,
   MAX_SEED,
 } from '@/domain/generation/generated-level-id';
@@ -36,13 +37,13 @@ function parseGeneration(value: unknown): GenerationMetadata | null | undefined 
   if (
     !isNonNegativeInteger(seed) ||
     seed > MAX_SEED ||
-    !DIFFICULTIES.includes(difficulty as Difficulty) ||
+    !GENERATED_MODES.includes(difficulty as GeneratedMode) ||
     !isPositiveInteger(generatorVersion)
   ) {
     return undefined;
   }
 
-  return { seed, difficulty: difficulty as Difficulty, generatorVersion };
+  return { seed, difficulty: difficulty as GeneratedMode, generatorVersion };
 }
 
 /** A generated level's ID is made from its metadata; a shipped level has none. */

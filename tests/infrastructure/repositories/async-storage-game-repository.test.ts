@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { EMPTY_PLAYER_PROGRESS } from '@/application/ports/progress-repository';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -25,6 +26,23 @@ function createGeneratedSave(): GameSaveV2 {
     generation: { seed: 7, difficulty: 'hard', generatorVersion: GENERATOR_VERSION },
     state: initializeGameState(result.level),
   };
+}
+
+/** A save of the first seed that makes a Custom level from the starting settings. */
+function createCustomSave(): GameSaveV2 {
+  const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
+  for (let seed = 1; seed <= 100; seed += 1) {
+    const result = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
+    if (result.ok) {
+      return {
+        level: result.level,
+        generation: { seed, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+        state: initializeGameState(result.level),
+      };
+    }
+  }
+
+  throw new Error('No seed from 1 to 100 makes a Custom level from the starting settings.');
 }
 
 async function writeRawSave(data: unknown, version: number = GAME_SAVE_VERSION): Promise<void> {
@@ -59,6 +77,22 @@ describe('AsyncStorageGameRepository', () => {
     await repository.save(save);
 
     await expect(repository.load()).resolves.toEqual(save);
+  });
+
+  it('round-trips a Custom game, its custom metadata, and its state', async () => {
+    const save = createCustomSave();
+
+    await repository.save(save);
+
+    await expect(repository.load()).resolves.toEqual(save);
+  });
+
+  it('returns null when a custom save names a seed its level ID does not', async () => {
+    const save = createCustomSave();
+    const generation = { ...save.generation, seed: (save.generation?.seed ?? 0) + 1 };
+    await writeRawSave({ ...save, generation });
+
+    await expect(repository.load()).resolves.toBeNull();
   });
 
   it('returns null when no save exists', async () => {

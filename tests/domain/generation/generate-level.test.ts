@@ -1,5 +1,12 @@
 import fc from 'fast-check';
 import {
+  CUSTOM_SETTING_RANGES,
+  customConfig,
+  DEFAULT_CUSTOM_SETTINGS,
+  type CustomSettingKey,
+  type CustomSettings,
+} from '@/domain/generation/custom-settings';
+import {
   DIFFICULTIES,
   DIFFICULTY_CONFIG,
   tableauLayout,
@@ -116,9 +123,17 @@ describe('findOutOfBand', () => {
           mixing: 0.61,
           extraMoves: 3,
         },
-        DIFFICULTY_CONFIG.easy,
+        { ...DIFFICULTY_CONFIG.easy, minSolutionLength: 21 },
       ),
-    ).toEqual(['columns', 'layout', 'drawPile', 'recycles', 'mixing', 'extraMoves']);
+    ).toEqual([
+      'columns',
+      'layout',
+      'drawPile',
+      'recycles',
+      'mixing',
+      'extraMoves',
+      'solutionLength',
+    ]);
   });
 
   it('rejects a draw pile below its band', () => {
@@ -150,6 +165,22 @@ describe('findOutOfBand', () => {
         DIFFICULTY_CONFIG.easy,
       ),
     ).toEqual(['layout']);
+  });
+
+  it('rejects a solution shorter than minSolutionLength, naming solutionLength', () => {
+    const config = { ...DIFFICULTY_CONFIG.easy, minSolutionLength: 21 };
+
+    expect(findOutOfBand(inBand, config)).toEqual(['solutionLength']);
+  });
+
+  it('accepts a solution exactly at minSolutionLength', () => {
+    const config = { ...DIFFICULTY_CONFIG.easy, minSolutionLength: 20 };
+
+    expect(findOutOfBand(inBand, config)).toEqual([]);
+  });
+
+  it('never rejects on solution length when minSolutionLength is 0', () => {
+    expect(findOutOfBand({ ...inBand, solutionLength: 0 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
   });
 });
 
@@ -245,6 +276,77 @@ describe('generateLevel', () => {
       reason: 'KNOBS_OUT_OF_BAND',
       knobs: ['mixing'],
     });
+  });
+
+  it('rejects a level whose witness solution is shorter than minSolutionLength', () => {
+    const solutionLength = generated(3, 'easy').solution.length;
+    const config = { ...DIFFICULTY_CONFIG.easy, minSolutionLength: 1000 };
+
+    expect(solutionLength).toBeLessThan(1000);
+    expect(generateLevel(3, 'easy', TEST_WORD_BANK, { config })).toEqual({
+      ok: false,
+      reason: 'KNOBS_OUT_OF_BAND',
+      knobs: ['solutionLength'],
+    });
+  });
+
+  it('needs a config to build a custom level, since no preset holds its values', () => {
+    expect(() => generateLevel(7, 'custom', TEST_WORD_BANK)).toThrow('options.config');
+  });
+
+  it('builds a custom level from its config, named Custom with the ID gen-custom-<seed>', () => {
+    const result = generateLevel(1, 'custom', TEST_WORD_BANK, {
+      config: customConfig(DEFAULT_CUSTOM_SETTINGS),
+    });
+    if (!result.ok) throw new Error(result.reason);
+
+    expect(result.level.id).toBe('gen-custom-1');
+    expect(result.level.name).toBe('Custom');
+  });
+
+  it('builds or fails for any valid custom settings, never throws, and keeps every band', () => {
+    const setting = (key: CustomSettingKey) => {
+      const { min, max, step } = CUSTOM_SETTING_RANGES[key];
+      return fc.integer({ min: 0, max: (max - min) / step }).map((index) => min + index * step);
+    };
+    const settings = fc.record(
+      Object.fromEntries(
+        (Object.keys(CUSTOM_SETTING_RANGES) as CustomSettingKey[]).map((key) => [
+          key,
+          setting(key),
+        ]),
+      ) as Record<CustomSettingKey, fc.Arbitrary<number>>,
+    ) as fc.Arbitrary<CustomSettings>;
+    const corner = (override: Partial<CustomSettings>) => ({
+      ...DEFAULT_CUSTOM_SETTINGS,
+      ...override,
+    });
+
+    fc.assert(
+      fc.property(settings, fc.integer({ min: 0, max: 2 ** 32 - 1 }), (custom, seed) => {
+        const config = customConfig(custom);
+        const result = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
+        if (!result.ok) return;
+
+        const { level, solution } = result;
+        expect(validateLevelDefinition(level).ok).toBe(true);
+        expect(level.foundationSlots).toBe(custom.foundationSlots);
+        expect(solution.length).toBeGreaterThanOrEqual(custom.minSolutionLength);
+        expect(findOutOfBand(measureLevel(level, solution), config)).toEqual([]);
+        const replay = replaySolution(level, solution);
+        expect(replay.ok && replay.movesUsed).toBeLessThanOrEqual(level.moves);
+      }),
+      {
+        numRuns: SEEDS_PER_DIFFICULTY,
+        examples: [
+          [corner({ drawPileMin: 0, recycles: 4 }), 1],
+          [corner({ foundationSlots: 1, columns: 8, firstColumnFaceDown: 6 }), 2],
+          [corner({ firstColumnFaceDown: 0, columns: 3, drawPileMin: 120 }), 3],
+          [corner({ mixing: 100, mixingTolerance: 0, slack: 0, drawChance: 100 }), 4],
+          [corner({ mixing: 0, drawChance: 0, minSolutionLength: 400 }), 5],
+        ],
+      },
+    );
   });
 
   it('can take a tuned config in place of the difficulty’s', () => {

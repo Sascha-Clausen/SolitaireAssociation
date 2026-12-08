@@ -1,4 +1,5 @@
 import { GENERATOR_VERSION, type Difficulty } from '../../domain/generation/difficulty-config';
+import type { GeneratedMode } from '../../domain/generation/generated-level-id';
 import { generateLevel } from '../../domain/generation/generate-level';
 import type { WordBank } from '../../domain/generation/word-bank';
 import type { LevelDefinition } from '../../domain/models/level-definition';
@@ -29,11 +30,11 @@ export const SEEDS_PER_REQUEST = 50;
 export function freshGeneratedGame(
   level: LevelDefinition,
   seed: number,
-  difficulty: Difficulty,
+  mode: GeneratedMode,
 ): GameSaveV2 {
   return {
     level,
-    generation: { seed, difficulty, generatorVersion: GENERATOR_VERSION },
+    generation: { seed, difficulty: mode, generatorVersion: GENERATOR_VERSION },
     state: initializeGameState(level),
   };
 }

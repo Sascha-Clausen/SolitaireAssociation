@@ -1,4 +1,6 @@
+import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { systemGenerationClock } from '@/infrastructure/clock/system-generation-clock';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
@@ -164,5 +166,63 @@ describe('composition root', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it('creates a Custom game that a new session restores', async () => {
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+
+    const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
+
+    expect(result).toEqual({ levelId: 'gen-custom-7', failures: [] });
+    const loaded = await services.createSession().load('gen-custom-7');
+    expect(loaded.restored).toBe(true);
+  });
+
+  it('saves the Custom settings and loads them again after a restart', async () => {
+    const storage = new MemoryStorage();
+    const settings: CustomSettings = { ...DEFAULT_CUSTOM_SETTINGS, drawChance: 60, slack: 40 };
+    const services = createAppServices({ storage, seedSource: () => 1 });
+
+    await expect(services.createCustomGame(settings)).resolves.toMatchObject({ failures: [] });
+
+    const restarted = createAppServices({ storage });
+    await expect(restarted.loadCustomSettings()).resolves.toEqual({ settings, failures: [] });
+  });
+
+  it('loads the starting Custom settings when none are saved', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    await expect(services.loadCustomSettings()).resolves.toEqual({
+      settings: DEFAULT_CUSTOM_SETTINGS,
+      failures: [],
+    });
+  });
+
+  it('uses the system generation clock for the Custom search', () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    expect(services.clock).toBe(systemGenerationClock);
+  });
+
+  it('lists a failed Custom settings save, logs it, and still makes the level', async () => {
+    const storage = new MemoryStorage();
+    const logger = new RecordingLogger();
+    const services = createAppServices({ storage, seedSource: () => 7, logger });
+    const error = new Error('write failed');
+    storage.failSet = error;
+
+    const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
+
+    expect(result).toEqual({
+      levelId: 'gen-custom-7',
+      failures: [
+        { operation: 'saveCustomSettings', error },
+        { operation: 'saveGame', error },
+      ],
+    });
+    expect(logger.warnings).toEqual([
+      { message: 'Failed to saveCustomSettings.', error },
+      { message: 'Failed to saveGame.', error },
+    ]);
   });
 });

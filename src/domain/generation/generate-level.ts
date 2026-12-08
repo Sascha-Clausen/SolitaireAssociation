@@ -8,10 +8,9 @@ import {
   DIFFICULTY_CONFIG,
   tableauLayout,
   tableauSize,
-  type Difficulty,
   type DifficultyConfig,
 } from './difficulty-config';
-import { generatedLevelId } from './generated-level-id';
+import { generatedLevelId, type GeneratedMode } from './generated-level-id';
 import { createRandom, type Random } from './random';
 import { replaySolution } from './replay-solution';
 import {
@@ -24,14 +23,14 @@ import { selectWords } from './select-words';
 import type { WordBank } from './word-bank';
 
 /**
- * Builds a level and its witness solution from a seed (`docs/generation.md` §3). Pure: the same seed, difficulty, word bank and generator version always
+ * Builds a level and its witness solution from a seed (`docs/generation.md` §3). Pure: the same seed, mode, word bank and generator version always
  * give the same result.
  */
 
 export type GenerateLevelOptions = {
   /** Category IDs to leave out when enough others remain, such as the previous level's. */
   readonly avoid?: readonly string[];
-  /** Replaces the difficulty's config, for tuning and tests. */
+  /** Replaces a preset's config, for tuning and tests. Required for `custom`: see `customConfig`. */
   readonly config?: DifficultyConfig;
   /** Called once per construction attempt, for tuning; it never changes the result. */
   readonly onAttempt?: (report: AttemptReport) => void;
@@ -72,7 +71,8 @@ export type LevelMeasurements = {
   readonly extraMoves: number;
 };
 
-export type Knob = 'columns' | 'layout' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves';
+export type Knob =
+  'columns' | 'layout' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves' | 'solutionLength';
 
 /** Floating-point noise allowed when comparing shares and budgets. */
 const EPSILON = 1e-9;
@@ -88,11 +88,11 @@ export const ATTEMPTS_PER_SEED = 5;
 
 export function generateLevel(
   seed: number,
-  difficulty: Difficulty,
+  mode: GeneratedMode,
   wordBank: WordBank,
   options: GenerateLevelOptions = {},
 ): GenerationResult {
-  const config = options.config ?? DIFFICULTY_CONFIG[difficulty];
+  const config = options.config ?? presetConfig(mode);
   const levelSeed = seed >>> 0;
   const random = createRandom(levelSeed);
 
@@ -110,7 +110,7 @@ export function generateLevel(
   }
 
   const solved = createSolvedState({
-    levelId: generatedLevelId(difficulty, levelSeed),
+    levelId: generatedLevelId(mode, levelSeed),
     categories: selection.categories,
     cards: selection.cards,
     columns: config.columns,
@@ -125,6 +125,15 @@ export function generateLevel(
   }
 
   return result;
+}
+
+/** The config of a preset. A custom level has none, so it must come with `options.config`. */
+function presetConfig(mode: GeneratedMode): DifficultyConfig {
+  if (mode === 'custom') {
+    throw new Error('Custom levels need options.config (see customConfig).');
+  }
+
+  return DIFFICULTY_CONFIG[mode];
 }
 
 /** One reverse construction from the solved state, checked against the difficulty's bands. */
@@ -233,6 +242,7 @@ export function findOutOfBand(measured: LevelMeasurements, config: DifficultyCon
       ),
     ],
     ['extraMoves', measured.extraMoves <= config.maxExtraMoves],
+    ['solutionLength', measured.solutionLength >= config.minSolutionLength],
   ];
 
   return checks.filter(([, passes]) => !passes).map(([knob]) => knob);
