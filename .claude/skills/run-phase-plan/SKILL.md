@@ -1,7 +1,7 @@
 ---
 name: run-phase-plan
 description: Coordinate a phase plan in project threads, work package by work package (implement, review, commit), then run the final gate and report.
-disable-model-invocation: true
+disable-model-invocation: false
 argument-hint: <docs/…-plan.md> [model overrides]
 ---
 
