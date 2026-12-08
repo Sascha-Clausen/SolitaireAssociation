@@ -158,13 +158,28 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 - Generation time in Node: Easy mean 4.4 ms, Medium 4.6 ms, Hard 6.6 ms; the sweep limit is 100 ms.
 - Custom starting settings (`npm run measure:generation -- --seeds 500 --difficulty custom`): every base seed makes its level on the first seed, with no rejected attempt. Generation takes 6.4 ms on average (p90 8.0 ms, max 14.0 ms), far inside the time limit. Mixing 57.3% against 55%, slack +35.3%, solution length 158.8 on average.
 
+### 5.1 Selection (`npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom`)
+
+Ten candidates and ten branches per request, unsolved last.
+
+| | Easy | Medium | Hard | Custom start |
+|---|---|---|---|---|
+| Candidates with a solved branch | 96.8% | 68.0% | 18.6% | 69.8% |
+| Branches: solved / dead end / out of moves | 43 / 51 / 6% | 22 / 49 / 28% | 5 / 78 / 17% | 24 / 56 / 20% |
+| Relative moves, first candidate → winner (mean) | 1.19 → 1.45 | 1.13 → 1.31 | 1.02 → 1.07 | 1.10 → 1.29 |
+| Winner solved | 100% | 100% | 92% | 100% |
+| Request time in Node, mean (max) | 235 (349) ms | 298 (440) ms | 397 (578) ms | 275 (369) ms |
+
+A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves. No Custom request reached the 5-second limit in Node; the iPhone is slower, and the device check decides.
+
 Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
 
 ## 6. Tests
 
 - `tests/domain/generation/`: RNG, word-bank validator, config, custom settings, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
 - `tests/application/use-cases/create-custom-game.test.ts` and `load-custom-settings.test.ts`: the Custom search, its time limit and hint, the settings order and the failure listing, with a fake clock.
-- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
+- `tests/domain/generation/solver.test.ts`, `solver-forking.test.ts` and `level-selection.test.ts`: the solver's action set, outcomes, forking and determinism, and the ranking. `create-generated-game.test.ts` and `create-custom-game.test.ts` cover choosing among candidates.
+- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit, and the selection sweep: 20 requests per difficulty, every winner's solver solution replays, at most 1500 ms per request on average in Node.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
 - `tests/infrastructure/clock/` and `tests/infrastructure/repositories/async-storage-custom-settings-repository.test.ts`: the system clock, and the stored Custom settings with their fallbacks.
 
@@ -173,4 +188,5 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 - Never call `Math.random` in the domain and never weaken the replay check.
 - A new layout, difficulty or word rule is a phase plan, not a quiet config edit.
 - Bump `GENERATOR_VERSION` when the output for a seed changes; update the table in `docs/level-format.md` §11.2 in the same commit.
+- A change to the solver, the ranking or `selection-config.ts` updates section 5.1 from `npm run measure:selection`.
 - Keep the measured numbers in section 5 current after a sweep: take them from `npm run measure:generation`, which also reports rejected attempts and mixing before the band filters it.
