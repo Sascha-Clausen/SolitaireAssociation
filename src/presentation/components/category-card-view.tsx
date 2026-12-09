@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { WordCount } from '../selectors/game-view-model';
 import { colors, radii, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
+import { WordCountBadge } from './word-count-badge';
 
 export type CategoryCardViewProps = {
   readonly label: string;
@@ -19,6 +21,8 @@ export type CategoryCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** The `current / total` pill, drawn only while the full face shows. */
+  readonly wordCount?: WordCount | null;
 };
 
 /**
@@ -40,6 +44,7 @@ export function CategoryCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  wordCount,
 }: CategoryCardViewProps) {
   if (!faceUp) {
     return (
@@ -109,6 +114,12 @@ export function CategoryCardView({
           </>
         )}
       </View>
+      {wordCount && !labelHidden && topStripHeight === undefined ? (
+        <WordCountBadge
+          wordCount={wordCount}
+          testID={testID ? `${testID}-word-count` : undefined}
+        />
+      ) : null}
     </Pressable>
   );
 }

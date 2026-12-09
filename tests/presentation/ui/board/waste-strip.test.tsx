@@ -126,4 +126,21 @@ describe('WastePile strips', () => {
       strings.game.categoryCardLabel('Flowers'),
     );
   });
+
+  it('shows the word count on the top category card but not on a covered one', async () => {
+    const withCount = (card: WasteCardViewModel): WasteCardViewModel => ({
+      ...card,
+      wordCount: { current: 0, total: 4 },
+    });
+    await renderWaste(
+      pile([
+        wasteCard('oldest', 'Screwdriver', false),
+        withCount(wasteCard('middle', 'Flowers', false, 'category')),
+        withCount(wasteCard('top', 'Tools', true, 'category')),
+      ]),
+    );
+
+    expect(screen.getAllByText('0 / 4')).toHaveLength(1);
+    expect(within(screen.getByTestId('waste-card-top')).getByText('0 / 4')).toBeTruthy();
+  });
 });

@@ -8,8 +8,15 @@ import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
+import { strings } from '../strings';
 
 export type CardKind = 'word' | 'category';
+
+/** Words of a category shown on its card: `current / total` (docs/game-rules.md §8.5). */
+export type WordCount = {
+  readonly current: number;
+  readonly total: number;
+};
 
 export type CardViewModel = {
   readonly id: CardId;
@@ -20,6 +27,8 @@ export type CardViewModel = {
   readonly draggable: boolean;
   /** Cards that move together when this card is dragged; empty when not draggable. */
   readonly dragStackCardIds: readonly CardId[];
+  /** Set on a face-up category card; null on word cards and face-down cards. */
+  readonly wordCount?: WordCount | null;
 };
 
 export type TableauColumnViewModel = {
@@ -103,10 +112,41 @@ const NO_IDS: readonly CardId[] = [];
 /** The waste pile shows only its newest cards; older ones stay hidden. */
 export const WASTE_VISIBLE_CARDS = 3;
 
+/**
+ * The count on a face-up category card: `current` is the words of its own category directly
+ * below it in a tableau column, 0 anywhere else. Word cards and face-down cards get none.
+ */
+function wordCountOf(state: GameState, card: Card, current: number): WordCount | null {
+  if (card.type !== 'category' || !card.faceUp) {
+    return null;
+  }
+
+  const total =
+    state.categories.find((category) => category.id === card.categoryId)?.requiredCount ?? 0;
+  return { current, total };
+}
+
+/** Face-up words of the card's own category directly below it in its column. */
+function wordsBelow(state: GameState, column: readonly CardId[], cardIndex: number): number {
+  const card = state.cards[column[cardIndex]];
+  let count = 0;
+  for (let index = cardIndex - 1; index >= 0; index -= 1) {
+    const below = state.cards[column[index]];
+    if (!below || !below.faceUp || below.type !== 'word' || below.categoryId !== card?.categoryId) {
+      break;
+    }
+    count += 1;
+  }
+
+  return count;
+}
+
 function cardToViewModel(
+  state: GameState,
   card: Card | undefined,
   selectedCardId: CardId | null,
   dragStackCardIds: readonly CardId[] = [],
+  wordsUnder = 0,
 ): CardViewModel | null {
   if (!card) {
     return null;
@@ -120,6 +160,7 @@ function cardToViewModel(
     selected: card.id === selectedCardId,
     draggable: dragStackCardIds.length > 0,
     dragStackCardIds,
+    wordCount: wordCountOf(state, card, wordsUnder),
   };
 }
 
@@ -154,7 +195,8 @@ function selectFoundationSlot(
     categoryName: category?.name ?? (categoryCard?.type === 'category' ? categoryCard.name : null),
     assignedCount,
     requiredCount,
-    progressLabel: requiredCount > 0 ? `${assignedCount} / ${requiredCount}` : 'Empty',
+    progressLabel:
+      requiredCount > 0 ? strings.game.wordCount(assignedCount, requiredCount) : 'Empty',
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
   };
 }
@@ -179,12 +221,14 @@ export function selectGameViewModel(
 
   const tableauColumns: TableauColumnViewModel[] = state.tableau.map((column, columnIndex) => {
     const cards = column
-      .map((cardId) => {
+      .map((cardId, cardIndex) => {
         const stack = isPlaying ? getMovableTableauStack(state, columnIndex, cardId) : null;
         return cardToViewModel(
+          state,
           state.cards[cardId],
           selectedCardId,
           stack?.ok ? stack.stack : NO_IDS,
+          wordsBelow(state, column, cardIndex),
         );
       })
       .filter((card): card is CardViewModel => card !== null);
@@ -204,6 +248,7 @@ export function selectGameViewModel(
       // The last visible card is the newest card of the whole pile.
       const isTop = index === visible.length - 1;
       const card = cardToViewModel(
+        state,
         state.cards[cardId],
         selectedCardId,
         isPlaying && isTop && state.cards[cardId]?.faceUp ? [cardId] : NO_IDS,

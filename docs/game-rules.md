@@ -392,6 +392,13 @@ Category progress is derived from the number of assigned words:
 
 Progress is not stored as a separate mutable field.
 
+The board shows a word count `current / total` on every face-up category card, where `total` is `category.requiredCount`:
+
+- In a foundation slot, `current` is the number of assigned words.
+- In a tableau column, `current` is the number of face-up words of its own category directly below it (its category stack, section 6.3); on face-down cards or alone, it is 0.
+- On the waste pile, `current` is 0. A covered waste card whose full face is hidden (its word is written in its visible strip) shows no count; while the card above it is dragged, its full face and count show.
+- A face-down category card shows no count.
+
 ---
 
 ## 9. Move costs
