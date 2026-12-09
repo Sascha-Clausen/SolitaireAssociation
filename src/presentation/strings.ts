@@ -105,6 +105,9 @@ export const strings = {
     faceDownCard: 'Face-down card',
     wordCardLabel: (label: string) => `${label}, word card`,
     categoryCardLabel: (label: string) => `${label}, category card`,
+    wordCount: (current: number, total: number) => `${current} / ${total}`,
+    categoryCardCountLabel: (label: string, current: number, total: number) =>
+      `${label}, category card, ${current} of ${total} words`,
     selectCardHint: 'Select this card, then tap a destination.',
     destinationHint: 'Tap to move the selected card here.',
     activateCategoryHint: 'Tap to activate this category.',

@@ -1,6 +1,6 @@
 # Delivery History
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 
 One row per completed phase. Detail lives in git history: `git log --grep "Phase 9"`. Open items live in `docs/architecture.md`.
 
@@ -21,5 +21,6 @@ One row per completed phase. Detail lives in git history: `git log --grep "Phase
 | 13 — Category cap | A face-up category card caps its column: words join a category only in a foundation slot, a capped run moves whole to an empty column, a matching word run or a free slot; invariant 16; cap hint and How to play | One PR (#29); seed output unchanged, `GENERATOR_VERSION` stays 5; iPhone device check passed 2026-12-07. |
 | 14 — Custom generator | Development-only Custom mode: ten settings with − / + steppers, saved in their own versioned entry; `firstColumnFaceDown` and `minSolutionLength` config fields, solution-length check, `gen-custom-<seed>` IDs restored only from their save, a 1-second search on a `performance.now` clock with a most-missed-check timeout message | One PR (#32); preset output unchanged, `GENERATOR_VERSION` stays 5; iPhone device check passed 2026-12-07. |
 | 15 — Solver-based level selection | Each request generates up to 10 candidate levels and solves each with a progress-only random solver (matching assignment first, otherwise a random activation, draw or recycle) that forks at choice points into up to 10 branches; dead end = a full draw/waste pass without progress; the winner has the highest fewest-solved-moves relative to the lower bound, then the most dead ends, unsolved last (`UNSOLVED_RANK`); knobs in `selection-config.ts`; Custom search 5 seconds; `measure:selection` and a selection sweep | Two PRs (#33 plan, then the phase); seed output unchanged, `GENERATOR_VERSION` stays 5; iPhone device check passed 2026-12-09. |
+| 16 — Word count on category cards | Every face-up category card shows the gold `current / total` pill of the foundation slots (shared `WordCountBadge`): the words of its own category directly below it in a tableau column, 0 on the waste pile; none on covered waste cards or face-down cards; VoiceOver reads the count | Presentation only (`CardViewModel.wordCount`); no engine, generator or save change. |
 
 The plan for a phase is deleted at its gate. Its design rationale moved into `docs/game-rules.md`, `docs/level-format.md` or `docs/generation.md`; its outcome is the row above.

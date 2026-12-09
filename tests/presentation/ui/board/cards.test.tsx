@@ -145,4 +145,53 @@ describe('card views', () => {
       backgroundColor: colors.categoryCard,
     });
   });
+
+  describe('word count', () => {
+    const category = (wordCount: CardViewModel['wordCount']): CardViewModel => ({
+      id: unsafeCardId('category-fruit'),
+      kind: 'category',
+      label: 'Fruit',
+      faceUp: true,
+      selected: false,
+      draggable: false,
+      dragStackCardIds: [],
+      wordCount,
+    });
+
+    it('shows current / total in a gold pill on a face-up category card', async () => {
+      await render(<CardView card={category({ current: 2, total: 5 })} width={60} height={84} />);
+
+      expect(screen.getByText('2 / 5')).toBeTruthy();
+      expect(screen.getByTestId('card-category-fruit-word-count')).toHaveStyle({
+        backgroundColor: colors.gold,
+      });
+    });
+
+    it('shows no count on a covered card that writes its label in its top strip', async () => {
+      await render(
+        <CardView
+          card={category({ current: 0, total: 5 })}
+          width={60}
+          height={84}
+          topStripHeight={14}
+        />,
+      );
+
+      expect(screen.queryByText('0 / 5')).toBeNull();
+    });
+
+    it('shows no count when the face is left blank', async () => {
+      await render(
+        <CardView card={category({ current: 0, total: 5 })} width={60} height={84} labelHidden />,
+      );
+
+      expect(screen.queryByText('0 / 5')).toBeNull();
+    });
+
+    it('shows no count without a word count', async () => {
+      await render(<CardView card={category(null)} width={60} height={84} />);
+
+      expect(screen.queryByTestId('card-category-fruit-word-count')).toBeNull();
+    });
+  });
 });

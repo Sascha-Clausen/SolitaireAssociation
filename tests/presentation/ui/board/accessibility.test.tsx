@@ -98,6 +98,24 @@ describe('card labels and hints', () => {
     expect(screen.getByLabelText('Flowers, category card')).toBeOnTheScreen();
   });
 
+  it('reads the word count of a category card', async () => {
+    await render(
+      <CardView
+        card={{
+          ...WORD,
+          kind: 'category',
+          label: 'Flowers',
+          wordCount: { current: 2, total: 5 },
+        }}
+        width={60}
+        height={84}
+        onPress={noop}
+      />,
+    );
+
+    expect(screen.getByLabelText('Flowers, category card, 2 of 5 words')).toBeOnTheScreen();
+  });
+
   it('labels a face-down card without revealing it', async () => {
     await render(<CardView card={{ ...WORD, faceUp: false }} width={60} height={84} />);
 

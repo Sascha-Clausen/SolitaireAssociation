@@ -23,6 +23,19 @@ export type CardViewProps = {
 
 const hiddenStyle = { opacity: 0 } as const;
 
+/** The VoiceOver label. A face-down card never reveals its word. */
+function cardLabel(card: CardViewModel): string {
+  if (!card.faceUp) {
+    return strings.game.faceDownCard;
+  }
+  if (card.kind === 'word') {
+    return strings.game.wordCardLabel(card.label);
+  }
+  return card.wordCount
+    ? strings.game.categoryCardCountLabel(card.label, card.wordCount.current, card.wordCount.total)
+    : strings.game.categoryCardLabel(card.label);
+}
+
 /**
  * Renders the right card face for a view-model card. It only forwards taps; it never decides
  * whether a move is legal.
@@ -41,12 +54,7 @@ export function CardView({
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
-  // A face-down card never reveals its word to VoiceOver.
-  const accessibilityLabel = card.faceUp
-    ? card.kind === 'category'
-      ? strings.game.categoryCardLabel(card.label)
-      : strings.game.wordCardLabel(card.label)
-    : strings.game.faceDownCard;
+  const accessibilityLabel = cardLabel(card);
   const accessibilityHint = card.faceUp ? (hint ?? strings.game.selectCardHint) : undefined;
 
   if (card.kind === 'category') {
@@ -65,6 +73,7 @@ export function CardView({
         style={style}
         labelHidden={labelHidden}
         topStripHeight={topStripHeight}
+        wordCount={card.wordCount}
       />
     );
   }

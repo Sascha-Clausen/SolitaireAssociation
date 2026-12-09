@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { colors, radii, spacing } from '../theme';
+import { radii } from '../theme';
 import { CategoryCardView } from './category-card-view';
 import { strings } from '../strings';
 
@@ -73,10 +73,8 @@ export function FoundationSlotView({
         width={cardWidth}
         height={cardHeight}
         disabled
+        wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
       />
-      <View pointerEvents="none" style={styles.progressBadge}>
-        <Text style={styles.progressText}>{slot.progressLabel}</Text>
-      </View>
     </Pressable>
   );
 }
@@ -97,19 +95,5 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 22,
-  },
-  progressBadge: {
-    position: 'absolute',
-    bottom: spacing.xs,
-    alignSelf: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-  },
-  progressText: {
-    color: colors.text,
-    fontSize: 9,
-    fontWeight: '700',
   },
 });

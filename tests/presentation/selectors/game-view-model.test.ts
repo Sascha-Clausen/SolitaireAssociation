@@ -319,3 +319,117 @@ describe('selectGameViewModel waste pile visibility', () => {
     expect(wastePile.cards.map((card) => card.isTop)).toEqual([false, true]);
   });
 });
+
+describe('category word count', () => {
+  const RUN_SPEC = {
+    id: 'level-word-count',
+    name: 'Word Count Level',
+    moves: 20,
+    foundationSlots: 2,
+    categories: [
+      { id: 'fruit', name: 'Fruit', words: ['Apple', 'Pear', 'Plum'] },
+      { id: 'tools', name: 'Tools', words: ['Saw', 'Drill'] },
+    ],
+    tableau: [
+      [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), categoryCardId('fruit')],
+      [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+      [wordCardId('tools', 'Drill')],
+    ],
+    drawPile: [wordCardId('fruit', 'Plum')],
+  };
+
+  function cardIn(viewModel: ReturnType<typeof selectGameViewModel>, id: string) {
+    const card = viewModel.tableauColumns
+      .flatMap((column) => column.cards)
+      .concat(viewModel.wastePile.cards)
+      .find((candidate) => candidate.id === cardId(id));
+    if (!card) {
+      throw new Error(`No card ${id} in the view model`);
+    }
+    return card;
+  }
+
+  it('counts the face-up words of its own category directly below a tableau category card', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Apple')]: true, [wordCardId('fruit', 'Pear')]: true },
+    });
+
+    const card = cardIn(selectGameViewModel(state, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 2, total: 3 });
+  });
+
+  it('stops the run at a face-down card', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Pear')]: true },
+    });
+
+    const card = cardIn(selectGameViewModel(state, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 1, total: 3 });
+  });
+
+  it('shows 0 for a category card on face-down cards or alone in its column', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), wordCardId('fruit', 'Plum')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [categoryCardId('fruit')],
+      ],
+      drawPile: [wordCardId('tools', 'Drill')],
+    });
+
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(cardIn(viewModel, categoryCardId('tools')).wordCount).toEqual({ current: 0, total: 2 });
+    expect(cardIn(viewModel, categoryCardId('fruit')).wordCount).toEqual({ current: 0, total: 3 });
+  });
+
+  it('shows 0 for a face-up category card on the waste pile', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), wordCardId('fruit', 'Plum')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [wordCardId('tools', 'Drill')],
+      ],
+      drawPile: [categoryCardId('fruit')],
+    });
+    const drawn = apply(state, { type: 'DRAW_CARD' });
+
+    const card = cardIn(selectGameViewModel(drawn, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 0, total: 3 });
+  });
+
+  it('gives word cards and face-down category cards no count', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [categoryCardId('fruit'), wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [wordCardId('tools', 'Drill')],
+      ],
+    });
+
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(cardIn(viewModel, categoryCardId('fruit')).wordCount).toBeNull();
+    expect(cardIn(viewModel, wordCardId('fruit', 'Pear')).wordCount).toBeNull();
+  });
+
+  it('keeps the count when the game is no longer playing', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Pear')]: true },
+    });
+    const over: GameState = { ...state, status: GAME_STATUS.OUT_OF_MOVES };
+
+    const card = cardIn(selectGameViewModel(over, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 1, total: 3 });
+  });
+});
