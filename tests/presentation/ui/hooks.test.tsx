@@ -1,3 +1,4 @@
+import { createOptionsStore } from '@/application/options/options-store';
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
@@ -40,6 +41,7 @@ function createLevelSelectServices(
     seedSource: () => 1,
     customSettings: new InMemoryCustomSettingsRepository(),
     clock: new FakeGenerationClock(),
+    options: createOptionsStore({ repository: null }),
     createSession: () => {
       throw new Error('createSession is not used by the level-select hook.');
     },

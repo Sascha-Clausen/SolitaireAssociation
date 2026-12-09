@@ -29,6 +29,10 @@ export type CreateGeneratedGameDependencies = {
   readonly clock: GenerationClock;
   readonly logger?: SessionLogger;
   readonly selection?: SelectionSettings;
+  /** How long a request may search; defaults to `QUICK_PLAY_TIME_LIMIT_MS`. */
+  readonly timeLimitMs?: number;
+  /** Seeds drawn at most per request; defaults to `SEEDS_PER_REQUEST`. */
+  readonly seedsPerRequest?: number;
 };
 
 export type CreateGeneratedGameResult = {
@@ -38,6 +42,9 @@ export type CreateGeneratedGameResult = {
 
 /** Seeds tried for one request before it fails (`docs/level-format.md` §11). */
 export const SEEDS_PER_REQUEST = 50;
+
+/** How long a quick play request may search: it keeps the best level found by then. */
+export const QUICK_PLAY_TIME_LIMIT_MS = 3000;
 
 /** The game not yet played on the level that this seed and difficulty made. */
 export function freshGeneratedGame(
@@ -53,18 +60,25 @@ export function freshGeneratedGame(
 }
 
 /**
- * Draws seeds until `candidateLimit` of them make a level, or `SEEDS_PER_REQUEST` seeds are drawn,
- * and solves each level. Levels are generated with `avoid` so the generator leaves those
+ * Draws seeds until `candidateLimit` of them make a level, the seed cap is reached or the time
+ * limit has passed, and solves each level; the solver stops between branches once the time is up. Levels are generated with `avoid` so the generator leaves those
  * categories out when the rest of the bank can fill the level. Yields to the UI between seeds.
  * When no seed makes a level, this throws with the last seed's reason.
  */
 async function generateCandidates(
-  dependencies: Pick<CreateGeneratedGameDependencies, 'seedSource' | 'clock' | 'selection'>,
+  dependencies: Pick<
+    CreateGeneratedGameDependencies,
+    'seedSource' | 'clock' | 'selection' | 'timeLimitMs' | 'seedsPerRequest'
+  >,
   difficulty: Difficulty,
   wordBank: WordBank,
   avoid: readonly string[],
 ): Promise<SolvedCandidate[]> {
   const limit = candidateLimit(dependencies.selection);
+  const seedCap = dependencies.seedsPerRequest ?? SEEDS_PER_REQUEST;
+  const timeLimit = dependencies.timeLimitMs ?? QUICK_PLAY_TIME_LIMIT_MS;
+  const started = dependencies.clock.now();
+  const timeIsUp = () => dependencies.clock.now() - started >= timeLimit;
   const candidates: SolvedCandidate[] = [];
   let lastReason: GenerationFailureReason = 'NO_COMPATIBLE_CATEGORIES';
   for (let draw = 1; ; draw += 1) {
@@ -72,12 +86,12 @@ async function generateCandidates(
     const generated = generateLevel(seed, difficulty, wordBank, { avoid });
     if (generated.ok) {
       candidates.push(
-        solveCandidate(seed, generated.level, generated.solution, dependencies.selection),
+        solveCandidate(seed, generated.level, generated.solution, dependencies.selection, timeIsUp),
       );
     } else {
       lastReason = generated.reason;
     }
-    if (candidates.length >= limit || draw === SEEDS_PER_REQUEST) {
+    if (candidates.length >= limit || draw >= seedCap || timeIsUp()) {
       if (candidates.length === 0) {
         throw new LevelGenerationFailedError(difficulty, lastReason);
       }

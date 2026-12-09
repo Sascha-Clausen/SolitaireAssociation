@@ -83,7 +83,7 @@ describe('selectCustomSettingsViewModel', () => {
 
 describe('describeCustomGenerationError', () => {
   it('names the most-missed check and its count when the search times out', () => {
-    const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 });
+    const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000);
 
     expect(describeCustomGenerationError(error)).toBe(
       'No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
@@ -91,8 +91,14 @@ describe('describeCustomGenerationError', () => {
   });
 
   it('words a timeout with no missed check without naming one', () => {
-    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null))).toBe(
+    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 5000))).toBe(
       'No level could be generated with these settings within 5 seconds.',
+    );
+  });
+
+  it('names the time limit the search ran with', () => {
+    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 12000))).toBe(
+      'No level could be generated with these settings within 12 seconds.',
     );
   });
 

@@ -1,5 +1,4 @@
 import { CustomGenerationTimedOutError } from '@/application/errors';
-import { CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import {
   CUSTOM_SETTING_RANGES,
   type CustomSettingKey,
@@ -94,7 +93,7 @@ export function stepCustomSetting(
  */
 export function describeCustomGenerationError(cause: unknown): string {
   if (cause instanceof CustomGenerationTimedOutError) {
-    const seconds = CUSTOM_TIME_LIMIT_MS / 1000;
+    const seconds = cause.timeLimitMs / 1000;
     if (cause.mostMissed === null) {
       return strings.custom.timedOutNoCheck(seconds);
     }

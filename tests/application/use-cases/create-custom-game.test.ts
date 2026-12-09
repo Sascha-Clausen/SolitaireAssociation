@@ -187,6 +187,33 @@ describe('createCustomGame', () => {
     expect(games.saved).toBe(previous);
   });
 
+  it('takes the time limit as a dependency and reports it in the timeout', async () => {
+    const seedSource = seedSourceOf(Array.from({ length: 50 }, (_, index) => index + 1));
+    // Each yield moves the clock 1000 ms, so a 2000 ms limit is up after the third seed.
+    const clock = new FakeGenerationClock(1000);
+    const { dependencies } = setUp({ seedSource, clock });
+
+    const error: unknown = await createCustomGame(
+      { ...dependencies, timeLimitMs: 2000 },
+      UNFILLABLE,
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(CustomGenerationTimedOutError);
+    expect(error).toMatchObject({ attempts: 3, timeLimitMs: 2000 });
+    expect(seedSource).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports the default time limit in the timeout', async () => {
+    const seedSource = seedSourceOf(Array.from({ length: 50 }, (_, index) => index + 1));
+    const { dependencies } = setUp({ seedSource, clock: new FakeGenerationClock(2500) });
+
+    const error: unknown = await createCustomGame(dependencies, UNFILLABLE).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toMatchObject({ timeLimitMs: CUSTOM_TIME_LIMIT_MS });
+  });
+
   it('names categories as the most-missed check when no seed can fill the deck', async () => {
     const seedSource = seedSourceOf(Array.from({ length: 50 }, (_, index) => index + 1));
     const clock = new FakeGenerationClock(500);

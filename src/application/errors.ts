@@ -43,11 +43,14 @@ export type MostMissedCheck = { readonly check: CustomCheck; readonly missed: nu
 export class CustomGenerationTimedOutError extends Error {
   readonly attempts: number;
   readonly mostMissed: MostMissedCheck | null;
+  /** The time limit the search ran with, in milliseconds. */
+  readonly timeLimitMs: number;
 
-  constructor(attempts: number, mostMissed: MostMissedCheck | null) {
+  constructor(attempts: number, mostMissed: MostMissedCheck | null, timeLimitMs: number) {
     super('No Custom level was generated within the time limit.');
     this.name = 'CustomGenerationTimedOutError';
     this.attempts = attempts;
     this.mostMissed = mostMissed;
+    this.timeLimitMs = timeLimitMs;
   }
 }

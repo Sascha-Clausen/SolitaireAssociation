@@ -7,6 +7,8 @@ import type { LevelRepository } from '@/application/ports/level-repository';
 import type { ProgressRepository } from '@/application/ports/progress-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
+import type { AppOptions } from '@/application/options/app-options';
+import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
 import type { UndoMode } from '@/application/undo-mode';
 import {
   createCustomGame,
@@ -20,11 +22,13 @@ import {
   loadCustomSettings,
   type LoadCustomSettingsResult,
 } from '@/application/use-cases/load-custom-settings';
+import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { systemGenerationClock } from '../clock/system-generation-clock';
 import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
+import { AsyncStorageOptionsRepository } from '../repositories/async-storage-options-repository';
 import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
 import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
@@ -39,6 +43,8 @@ export type AppServices = {
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
   readonly clock: GenerationClock;
+  /** The development options (`docs/game-rules.md` §12.4), read when each request starts. */
+  readonly options: OptionsStore;
   readonly createSession: () => GameSession;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<LoadCustomSettingsResult>;
@@ -57,6 +63,13 @@ export type CreateAppServicesOptions = {
   readonly seedSource?: SeedSource;
   /** Overrides `UNDO_MODE`, for tests. */
   readonly undoMode?: UndoMode;
+  /** Starting options over the defaults, for tests. */
+  readonly options?: Partial<AppOptions>;
+  /**
+   * Reads and saves the options in storage. Defaults to `__DEV__`: a release build uses the
+   * defaults only (`docs/game-rules.md` §12.4).
+   */
+  readonly persistOptions?: boolean;
 };
 
 const consoleLogger: SessionLogger = {
@@ -82,6 +95,24 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
   const undoMode = options.undoMode ?? UNDO_MODE;
+  const persistOptions = options.persistOptions ?? __DEV__;
+  const appOptions = createOptionsStore({
+    repository: persistOptions ? new AsyncStorageOptionsRepository(storage) : null,
+    logger,
+    initial: options.options,
+  });
+
+  /** Waits for the saved options once, then snapshots them for one generation request. */
+  const requestOptions = async () => {
+    await appOptions.load();
+    const current = appOptions.get();
+    const selection: SelectionSettings = {
+      candidates: current.candidateLimit,
+      branches: current.branchLimit,
+      unsolvedRank: current.unsolvedRank,
+    };
+    return { selection, current };
+  };
 
   return {
     levels,
@@ -91,11 +122,40 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     wordBank,
     seedSource,
     clock,
+    options: appOptions,
     createSession: () => createGameSession({ levels, games, progress, wordBank, logger, undoMode }),
-    createGeneratedGame: (difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource, clock, logger }, difficulty),
+    createGeneratedGame: async (difficulty) => {
+      const { selection, current } = await requestOptions();
+      return createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource,
+          clock,
+          logger,
+          selection,
+          timeLimitMs: current.quickPlayTimeLimitMs,
+          seedsPerRequest: current.seedsPerRequest,
+        },
+        difficulty,
+      );
+    },
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
-    createCustomGame: (settings) =>
-      createCustomGame({ customSettings, games, wordBank, seedSource, clock, logger }, settings),
+    createCustomGame: async (settings) => {
+      const { selection, current } = await requestOptions();
+      return createCustomGame(
+        {
+          customSettings,
+          games,
+          wordBank,
+          seedSource,
+          clock,
+          logger,
+          selection,
+          timeLimitMs: current.customTimeLimitMs,
+        },
+        settings,
+      );
+    },
   };
 }

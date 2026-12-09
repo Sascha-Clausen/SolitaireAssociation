@@ -1,3 +1,4 @@
+import { createOptionsStore } from '@/application/options/options-store';
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
@@ -41,6 +42,7 @@ export function makeServices(
     seedSource,
     customSettings,
     clock,
+    options: createOptionsStore({ repository: null }),
     createSession: () =>
       wrapSession(
         createGameSession({ levels: levelRepository, games, progress, wordBank, undoMode }),

@@ -12,11 +12,11 @@ describe('LevelGenerationFailedError', () => {
 
 describe('CustomGenerationTimedOutError', () => {
   it('keeps the attempt count and the most-missed check, which may be absent', () => {
-    const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 });
+    const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000);
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe('CustomGenerationTimedOutError');
     expect(error).toMatchObject({ attempts: 200, mostMissed: { check: 'mixing', missed: 180 } });
-    expect(new CustomGenerationTimedOutError(0, null).mostMissed).toBeNull();
+    expect(new CustomGenerationTimedOutError(0, null, 5000).mostMissed).toBeNull();
   });
 });
