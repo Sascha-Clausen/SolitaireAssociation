@@ -143,11 +143,23 @@ function columnOfCard(state: GameState, cardId: CardId): number | null {
   return index === -1 ? null : index;
 }
 
-/** Card moves get the move cue. Draws, recycles and grants are not card moves. */
-function isCardMove(action: GameAction): boolean {
-  return (
-    action.type !== 'DRAW_CARD' && action.type !== 'RECYCLE_WASTE' && action.type !== 'GRANT_MOVES'
-  );
+/** The haptic an applied action gets. */
+type AppliedCue = 'select' | 'move';
+
+/**
+ * Every applied player action gets a cue: a draw or recycle the light selection tick, a card move
+ * the move impact. A grant or restart gets none.
+ */
+function appliedCueOf(action: GameAction): AppliedCue | null {
+  switch (action.type) {
+    case 'DRAW_CARD':
+    case 'RECYCLE_WASTE':
+      return 'select';
+    case 'GRANT_MOVES':
+      return null;
+    default:
+      return 'move';
+  }
 }
 
 /**
@@ -322,7 +334,7 @@ export function useGame(levelId: string): UseGameResult {
   const runOperation = useCallback(
     async (
       operation: (session: GameSession) => Promise<GameSessionActionResult>,
-      cardMove: boolean,
+      appliedCue: AppliedCue | null,
     ): Promise<GameSessionActionResult | null> => {
       const session = sessionRef.current;
       if (!session || busyRef.current) {
@@ -359,9 +371,13 @@ export function useGame(levelId: string): UseGameResult {
           haptics.warning();
         }
 
-        // A valid card move is an applied action. Category completion keeps only the success cue.
-        if (cardMove && result.rejection === null && result.outcome?.kind === 'APPLIED') {
-          haptics.move();
+        // Only an applied player action gets its cue. Category completion keeps only the success cue.
+        if (
+          appliedCue !== null &&
+          result.rejection === null &&
+          result.outcome?.kind === 'APPLIED'
+        ) {
+          haptics[appliedCue]();
         }
 
         if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
@@ -385,7 +401,7 @@ export function useGame(levelId: string): UseGameResult {
 
   const runAction = useCallback(
     (action: GameAction) => {
-      void runOperation((session) => session.dispatch(action), isCardMove(action));
+      void runOperation((session) => session.dispatch(action), appliedCueOf(action));
     },
     [runOperation],
   );
@@ -546,7 +562,7 @@ export function useGame(levelId: string): UseGameResult {
         return 'cancelled';
       }
 
-      const result = await runOperation((s) => s.dispatch(action), isCardMove(action));
+      const result = await runOperation((s) => s.dispatch(action), appliedCueOf(action));
       if (result === null) {
         setSelectionBoth(null);
         return 'cancelled';
@@ -564,12 +580,12 @@ export function useGame(levelId: string): UseGameResult {
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
-    void runOperation((session) => session.grantAdditionalMoves(5), false);
+    void runOperation((session) => session.grantAdditionalMoves(5), null);
   }, [runOperation]);
   const restart = useCallback(async () => {
     setCelebration(null);
     setNewLevelError(null);
-    await runOperation((session) => session.restart(), false);
+    await runOperation((session) => session.restart(), null);
   }, [runOperation]);
 
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
