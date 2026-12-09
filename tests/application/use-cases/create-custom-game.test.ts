@@ -3,13 +3,17 @@ import { createGameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
+import type { SelectionSettings } from '@/application/use-cases/select-level';
 import {
   customConfig,
   DEFAULT_CUSTOM_SETTINGS,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
-import { ATTEMPTS_PER_SEED, generateLevel } from '@/domain/generation/generate-level';
+import { ATTEMPTS_PER_SEED, generateLevel, measureLevel } from '@/domain/generation/generate-level';
+import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
+import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { freshSave, HUB_WORD_BANK } from '@tests/support/fixtures/generation';
@@ -96,7 +100,11 @@ type SetUpOptions = {
   readonly seedSource: SeedSource;
   readonly clock?: FakeGenerationClock;
   readonly customSettings?: InMemoryCustomSettingsRepository;
+  readonly selection?: SelectionSettings;
 };
+
+/** One candidate and one branch: the first level made is saved, as before selection. */
+const ONE: SelectionSettings = { candidates: 1, branches: 1 };
 
 function setUp(options: SetUpOptions) {
   const games = new InMemoryGameRepository(options.saved ?? null);
@@ -111,6 +119,7 @@ function setUp(options: SetUpOptions) {
     customSettings,
     clock,
     logger,
+    selection: options.selection ?? ONE,
   };
 
   return { dependencies, games, customSettings, clock, logger, wordBank };
@@ -156,12 +165,12 @@ describe('createCustomGame', () => {
     expect(games.saved?.generation?.seed).toBe(good);
   });
 
-  it('gives up once 1000 ms have passed, and leaves the game save as it was', async () => {
+  it('gives up once 5000 ms have passed with no level, and leaves the game save as it was', async () => {
     const previous = freshSave(7, 'easy');
     const seedSource = seedSourceOf(Array.from({ length: 50 }, (_, index) => index + 1));
-    // Each yield moves the clock 250 ms, from a start that is not 0. The fifth failed seed ends
-    // exactly 1000 ms after the start, so the search stops there without a fifth yield.
-    const clock = new FakeGenerationClock(250);
+    // Each yield moves the clock 1250 ms, from a start that is not 0. The fifth failed seed ends
+    // exactly 5000 ms after the start, so the search stops there without a fifth yield.
+    const clock = new FakeGenerationClock(1250);
     clock.time = 5000;
     const { dependencies, games } = setUp({ saved: previous, seedSource, clock });
 
@@ -169,7 +178,7 @@ describe('createCustomGame', () => {
       (caught: unknown) => caught,
     );
 
-    expect(CUSTOM_TIME_LIMIT_MS).toBe(1000);
+    expect(CUSTOM_TIME_LIMIT_MS).toBe(5000);
     expect(error).toBeInstanceOf(CustomGenerationTimedOutError);
     expect(error).toMatchObject({ name: 'CustomGenerationTimedOutError', attempts: 5 });
     expect(seedSource).toHaveBeenCalledTimes(5);
@@ -180,7 +189,7 @@ describe('createCustomGame', () => {
 
   it('names categories as the most-missed check when no seed can fill the deck', async () => {
     const seedSource = seedSourceOf(Array.from({ length: 50 }, (_, index) => index + 1));
-    const clock = new FakeGenerationClock(100);
+    const clock = new FakeGenerationClock(500);
     const { dependencies } = setUp({ seedSource, clock });
 
     const error: unknown = await createCustomGame(dependencies, UNFILLABLE).catch(
@@ -197,7 +206,7 @@ describe('createCustomGame', () => {
     // No preset solution is near 400 moves, so every construction attempt misses this knob.
     const longSolutions: CustomSettings = { ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 400 };
     const seedSource = seedSourceOf(Array.from({ length: 200 }, (_, index) => index + 1));
-    const clock = new FakeGenerationClock(100);
+    const clock = new FakeGenerationClock(500);
     const { dependencies } = setUp({ seedSource, clock });
 
     const error: unknown = await createCustomGame(dependencies, longSolutions).catch(
@@ -220,7 +229,7 @@ describe('createCustomGame', () => {
       minSolutionLength: 400,
     };
     const seedSource = seedSourceOf(Array.from({ length: 200 }, (_, index) => index + 1));
-    const clock = new FakeGenerationClock(100);
+    const clock = new FakeGenerationClock(500);
     const { dependencies } = setUp({ seedSource, clock });
 
     const error: unknown = await createCustomGame(dependencies, tied).catch(
@@ -332,5 +341,80 @@ describe('createCustomGame', () => {
     expect(loaded.restored).toBe(true);
     expect(loaded.level).toEqual(games.saved?.level);
     expect(loaded.state).toEqual(games.saved?.state);
+  });
+  describe('choosing among candidates', () => {
+    const goodSeeds = seedsWith('ok', DEFAULT_CUSTOM_SETTINGS, TEST_WORD_BANK, CANDIDATE_LIMIT);
+
+    /** The seed that selection picks among these seeds' Custom levels, scored as the app does. */
+    function expectedWinner(seeds: readonly number[], branches: number | readonly number[]) {
+      const candidates = seeds.map((candidateSeed, index) => {
+        const generated = generateLevel(candidateSeed, 'custom', TEST_WORD_BANK, {
+          config: customConfig(DEFAULT_CUSTOM_SETTINGS),
+        });
+        if (!generated.ok) throw new Error(generated.reason);
+        return {
+          seed: candidateSeed,
+          lowerBound: measureLevel(generated.level, generated.solution).lowerBound,
+          solver: solveLevel(generated.level, {
+            seed: candidateSeed,
+            maxBranches: typeof branches === 'number' ? branches : branches[index],
+          }),
+        };
+      });
+      return selectMostInterestingLevel(candidates).best.seed;
+    }
+
+    it('solves CANDIDATE_LIMIT levels within the time limit and saves the most interesting', async () => {
+      const seedSource = seedSourceOf(goodSeeds);
+      const clock = new FakeGenerationClock();
+      const { dependencies, games } = setUp({ seedSource, clock, selection: {} });
+
+      const result = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
+
+      const winner = expectedWinner(goodSeeds, BRANCH_LIMIT);
+      expect(seedSource).toHaveBeenCalledTimes(CANDIDATE_LIMIT);
+      expect(clock.yields).toBe(CANDIDATE_LIMIT - 1);
+      expect(result).toEqual({ levelId: `gen-custom-${winner}`, failures: [] });
+      expect(games.saved?.level).toEqual(customLevel(winner, DEFAULT_CUSTOM_SETTINGS));
+    });
+
+    it('keeps the best level found so far when the time runs out', async () => {
+      const seedSource = seedSourceOf(goodSeeds);
+      // Each yield moves the clock 2500 ms. The time is up while the third level is solved, so
+      // it gets one branch, and the search ends after it.
+      const clock = new FakeGenerationClock(2500);
+      const { dependencies, games } = setUp({
+        seedSource,
+        clock,
+        selection: { candidates: 10, branches: 2 },
+      });
+
+      const result = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
+
+      const winner = expectedWinner(goodSeeds.slice(0, 3), [2, 2, 1]);
+      expect(seedSource).toHaveBeenCalledTimes(3);
+      expect(result.levelId).toBe(`gen-custom-${winner}`);
+      expect(games.saved?.generation?.seed).toBe(winner);
+    });
+
+    it('asks the clock between solver branches and stops solving once the time is up', async () => {
+      const [only] = goodSeeds;
+      const clock = new FakeGenerationClock();
+      clock.time = 100;
+      // Time jumps past the limit as soon as the solver asks after its first branch.
+      const now = jest.spyOn(clock, 'now');
+      now.mockReturnValueOnce(100).mockReturnValue(100 + CUSTOM_TIME_LIMIT_MS);
+      const { dependencies, games } = setUp({
+        seedSource: seedSourceOf([only]),
+        clock,
+        selection: { candidates: 5, branches: 10 },
+      });
+
+      const result = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
+
+      expect(result.levelId).toBe(`gen-custom-${only}`);
+      expect(games.saveCount).toBe(1);
+      expect(now.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
   });
 });

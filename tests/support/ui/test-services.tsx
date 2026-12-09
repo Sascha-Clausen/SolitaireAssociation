@@ -42,7 +42,7 @@ export function makeServices(
     createSession: () =>
       wrapSession(createGameSession({ levels: levelRepository, games, progress, wordBank })),
     createGeneratedGame: (difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource }, difficulty),
+      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
     createCustomGame: (settings) =>
       createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),

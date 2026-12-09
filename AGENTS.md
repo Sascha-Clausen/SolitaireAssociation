@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 14 are complete, including the iPhone device checks. Phase 15, solver-based level selection, is open: see `docs/solver-selection-plan.md`.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 15 are complete, including the iPhone device checks; no phase is open.
 
 ## Project documents
 
@@ -43,7 +43,8 @@ npm run test:application    # application, gameplay, architecture suites
 npm run test:infrastructure # repositories, storage, levels
 npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
-npm run test:generation     # 500-seed sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
+npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
+npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch

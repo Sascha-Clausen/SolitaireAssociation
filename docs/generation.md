@@ -113,21 +113,41 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 `createGeneratedGame(difficulty)`:
 
 1. Read the save to get the previous level's categories. A failed read means none.
-2. Draw up to 50 seeds, generate each with the previous categories as `avoid`, and take the first level made.
-3. Save a fresh game and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
+2. Draw seeds, generate each with the previous categories as `avoid`, and solve each level made (section 4.1), until `CANDIDATE_LIMIT` levels are solved or 50 seeds are drawn. Between seeds the search yields to the UI through the `GenerationClock` port, so the spinner keeps turning.
+3. Pick the most interesting level (section 4.2) and save it as a fresh game with its own seed and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
 
 `createCustomGame(settings)`:
 
 1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
 2. Read the save for the previous categories and load the word bank, as above.
-3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, until one makes a level or `CUSTOM_TIME_LIMIT_MS` (1000 ms) has passed. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each failed seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
-4. On success, save a fresh game with mode `custom` and return `{ levelId, failures }`. On timeout, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count and the most-missed check. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
+3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, and solve each level made, until `CANDIDATE_LIMIT` levels are solved or `CUSTOM_TIME_LIMIT_MS` (5000 ms) has passed. The solver checks the time between branches, so a level found late gets fewer branches. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
+4. If at least one level was made, save the most interesting as a fresh game with mode `custom` and return `{ levelId, failures }`. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count and the most-missed check. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
 
 `loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is listed.
 
 `GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID without a matching save, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
 The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
+
+### 4.1 Solver
+
+`solveLevel(level, options)` in `src/domain/generation/solver.ts` scores a level by playing it. It is pure and seeded; it never calls `Math.random`.
+
+- It plays only progress moves through `validateGameAction` and `gameReducer`: a matching `ASSIGN_WORD` whenever one exists, otherwise a random choice among `ACTIVATE_CATEGORY` (into the first empty slot), `DRAW_CARD` and `RECYCLE_WASTE`. Tableau moves, waste-to-tableau moves, incorrect associations and `GRANT_MOVES` are never played. The witness solution needs none of them (section 3.2).
+- A branch ends `SOLVED` at `LEVEL_COMPLETED`, `OUT_OF_MOVES` when the budget (`level.moves`, or `maxMoves`) runs out, or `DEAD_END` when no progress move is valid or it makes a full pass through the draw pile and the waste (every card drawn once, plus one recycle) without an activation or assignment.
+- Branches fork at choice points. The first branch records each random choice with more than one option; every later branch resumes a recorded choice point that still has an untried option, takes one, and plays on at random. Forking stops at `maxBranches` (default `BRANCH_LIMIT`, 10), when no untried option is left, or when `shouldStop()` returns true between branches.
+- The result counts solved, dead-end and out-of-moves branches, the fewest moves of a solved branch, the best progress (cards assigned or removed) and the shortest solved path, which replays through `replaySolution`.
+
+### 4.2 Choosing the most interesting level
+
+`selectMostInterestingLevel(candidates, options)` in `src/domain/generation/level-selection.ts` ranks candidates by their solver results and returns the best with every ranked candidate.
+
+- A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
+- Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
+- `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`.
+
+---
 
 ## 5. Measured behaviour (500-seed sweep)
 
@@ -136,7 +156,21 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 - Solution length (mean, max): Easy 137, 187; Medium 145, 195; Hard 183, 251. Draws make up about half.
 - Slack: Easy +60.3%, Medium +35.3%, Hard +15.3%.
 - Generation time in Node: Easy mean 4.4 ms, Medium 4.6 ms, Hard 6.6 ms; the sweep limit is 100 ms.
-- Custom starting settings (`npm run measure:generation -- --seeds 500 --difficulty custom`): every base seed makes its level on the first seed, with no rejected attempt. Generation takes 6.4 ms on average (p90 8.0 ms, max 14.0 ms), far inside the 1000 ms limit. Mixing 57.3% against 55%, slack +35.3%, solution length 158.8 on average.
+- Custom starting settings (`npm run measure:generation -- --seeds 500 --difficulty custom`): every base seed makes its level on the first seed, with no rejected attempt. Generation takes 6.4 ms on average (p90 8.0 ms, max 14.0 ms), far inside the time limit. Mixing 57.3% against 55%, slack +35.3%, solution length 158.8 on average.
+
+### 5.1 Selection (`npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom`)
+
+Ten candidates and ten branches per request, unsolved last.
+
+| | Easy | Medium | Hard | Custom start |
+|---|---|---|---|---|
+| Candidates with a solved branch | 96.8% | 68.0% | 18.6% | 69.8% |
+| Branches: solved / dead end / out of moves | 43 / 51 / 6% | 22 / 49 / 28% | 5 / 78 / 17% | 24 / 56 / 20% |
+| Relative moves, first candidate → winner (mean) | 1.19 → 1.45 | 1.13 → 1.31 | 1.02 → 1.07 | 1.10 → 1.29 |
+| Winner solved | 100% | 100% | 92% | 100% |
+| Request time in Node, mean (max) | 235 (349) ms | 298 (440) ms | 397 (578) ms | 275 (369) ms |
+
+A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves. No Custom request reached the 5-second limit in Node; the iPhone is slower, and the device check decides.
 
 Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
 
@@ -144,7 +178,8 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 
 - `tests/domain/generation/`: RNG, word-bank validator, config, custom settings, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
 - `tests/application/use-cases/create-custom-game.test.ts` and `load-custom-settings.test.ts`: the Custom search, its time limit and hint, the settings order and the failure listing, with a fake clock.
-- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
+- `tests/domain/generation/solver.test.ts`, `solver-forking.test.ts` and `level-selection.test.ts`: the solver's action set, outcomes, forking and determinism, and the ranking. `create-generated-game.test.ts` and `create-custom-game.test.ts` cover choosing among candidates.
+- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit, and the selection sweep: 20 requests per difficulty, every winner's solver solution replays, at most 1500 ms per request on average in Node.
 - `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
 - `tests/infrastructure/clock/` and `tests/infrastructure/repositories/async-storage-custom-settings-repository.test.ts`: the system clock, and the stored Custom settings with their fallbacks.
 
@@ -153,4 +188,5 @@ Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) 
 - Never call `Math.random` in the domain and never weaken the replay check.
 - A new layout, difficulty or word rule is a phase plan, not a quiet config edit.
 - Bump `GENERATOR_VERSION` when the output for a seed changes; update the table in `docs/level-format.md` §11.2 in the same commit.
+- A change to the solver, the ranking or `selection-config.ts` updates section 5.1 from `npm run measure:selection`.
 - Keep the measured numbers in section 5 current after a sweep: take them from `npm run measure:generation`, which also reports rejected attempts and mixing before the band filters it.

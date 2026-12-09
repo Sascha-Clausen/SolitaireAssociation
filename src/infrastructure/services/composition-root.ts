@@ -83,7 +83,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     clock,
     createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
     createGeneratedGame: (difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource, logger }, difficulty),
+      createGeneratedGame({ games, wordBank, seedSource, clock, logger }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
     createCustomGame: (settings) =>
       createCustomGame({ customSettings, games, wordBank, seedSource, clock, logger }, settings),
