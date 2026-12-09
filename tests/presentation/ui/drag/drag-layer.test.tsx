@@ -121,7 +121,20 @@ describe('DragLayer', () => {
     });
     expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
       left: SOURCE.x - LAYER.x,
-      top: SOURCE.y - stackCardOffset(W, H) - LAYER.y,
+      top: SOURCE.y - tableauStripHeight(W) - LAYER.y,
+    });
+  });
+
+  it('lifts the ghost one tableau strip per card above the grabbed card', async () => {
+    const C = 'card-c' as CardId;
+    const run = [makeCard(A, 'Apple'), makeCard(B, 'Banana'), makeCard(C, 'Cherry')];
+    await setup();
+    await act(async () => {
+      drag.startDrag({ cards: run, grabIndex: 2, sourceRef, cardWidth: W, cardHeight: H });
+    });
+    expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
+      left: SOURCE.x - LAYER.x,
+      top: SOURCE.y - 2 * tableauStripHeight(W) - LAYER.y,
     });
   });
 

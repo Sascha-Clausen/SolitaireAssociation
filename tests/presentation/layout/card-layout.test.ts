@@ -4,6 +4,7 @@ import {
   calculateFoundationSpacing,
   cardLayout,
   stackCardOffset,
+  stackCardStep,
   tableauStripHeight,
   wasteFanOffset,
   wasteFanWidth,
@@ -179,5 +180,21 @@ describe('tableau strip', () => {
   it('pulls every tableau card up by all but the strip, whatever the covered card shows', () => {
     expect(stackCardOffset(60, 84)).toBe(84 - 22);
     expect(stackCardOffset(87, 122)).toBe(122 - 30);
+  });
+
+  it('steps a tableau card by the strip height, the distance between neighbouring tops', () => {
+    for (const width of [44, 60, 87]) {
+      expect(stackCardStep(width)).toBe(tableauStripHeight(width));
+    }
+  });
+
+  it('makes the step and the overlap add up to the card height', () => {
+    for (const [width, height] of [
+      [44, 62],
+      [60, 84],
+      [87, 122],
+    ]) {
+      expect(stackCardOffset(width, height) + stackCardStep(width)).toBe(height);
+    }
   });
 });
