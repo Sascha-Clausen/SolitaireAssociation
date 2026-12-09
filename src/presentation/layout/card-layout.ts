@@ -58,6 +58,11 @@ export function stackCardOffset(cardWidth: number, cardHeight: number): number {
   return cardHeight - tableauStripHeight(cardWidth);
 }
 
+/** The distance between the tops of two neighbouring cards in a tableau column: the strip. */
+export function stackCardStep(cardWidth: number): number {
+  return tableauStripHeight(cardWidth);
+}
+
 export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {
   const width = calculateCardWidth(windowWidth, columnCount);
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };

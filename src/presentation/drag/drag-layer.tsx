@@ -4,17 +4,17 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { stackCardOffset, tableauStripHeight } from '../layout/card-layout';
+import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { dragConfig } from './drag-config';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
 
 /**
- * How far the ghost's top sits above the grabbed card: the offsets of the cards above the
- * stack's first card in the run, so the grabbed card stays under the finger.
+ * How far the ghost's top sits above the grabbed card: one tableau strip per card above the
+ * grabbed card in the run, so the grabbed card stays under the finger.
  */
 function leadingOffset(drag: ActiveDrag): number {
-  return (drag.grabIndex ?? 0) * stackCardOffset(drag.cardWidth, drag.cardHeight);
+  return (drag.grabIndex ?? 0) * stackCardStep(drag.cardWidth);
 }
 
 /** Full-screen overlay that renders the carried cards above the board while dragging. */
