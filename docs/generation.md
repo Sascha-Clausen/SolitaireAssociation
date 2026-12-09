@@ -113,15 +113,15 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 `createGeneratedGame(difficulty)`:
 
 1. Read the save to get the previous level's categories. A failed read means none.
-2. Draw seeds, generate each with the previous categories as `avoid`, and solve each level made (section 4.1), until `CANDIDATE_LIMIT` levels are solved or 50 seeds are drawn. Between seeds the search yields to the UI through the `GenerationClock` port, so the spinner keeps turning.
-3. Pick the most interesting level (section 4.2) and save it as a fresh game with its own seed and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
+2. Draw seeds, generate each with the previous categories as `avoid`, and solve each level made (section 4.1), until the candidate limit is reached, `SEEDS_PER_REQUEST` seeds are drawn, or the quick play time limit (`QUICK_PLAY_TIME_LIMIT_MS`, 3000 ms) has passed. The solver checks the time between branches, as for Custom. Between seeds the search yields to the UI through the `GenerationClock` port, so the spinner keeps turning.
+3. Pick the most interesting level (section 4.2) and save it as a fresh game with its own seed and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level by then, throw `LevelGenerationFailedError` and leave the save as it was.
 
 `createCustomGame(settings)`:
 
 1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
 2. Read the save for the previous categories and load the word bank, as above.
-3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, and solve each level made, until `CANDIDATE_LIMIT` levels are solved or `CUSTOM_TIME_LIMIT_MS` (5000 ms) has passed. The solver checks the time between branches, so a level found late gets fewer branches. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
-4. If at least one level was made, save the most interesting as a fresh game with mode `custom` and return `{ levelId, failures }`. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count and the most-missed check. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
+3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, and solve each level made, until the candidate limit is reached or the Custom time limit (`CUSTOM_TIME_LIMIT_MS`, 5000 ms) has passed. The solver checks the time between branches, so a level found late gets fewer branches. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
+4. If at least one level was made, save the most interesting as a fresh game with mode `custom` and return `{ levelId, failures }`. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count, the most-missed check and the time limit used. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
 
 `loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is listed.
 
@@ -145,7 +145,7 @@ The save envelope is version 2 and stores the full definition, so a game in prog
 - A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
 - Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
 - `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
-- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`.
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`. They, the two time limits and `SEEDS_PER_REQUEST` are the defaults; the app takes the values from the development options (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
 
 ---
 

@@ -20,14 +20,16 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `Stack` (no headers, felt background), light status bar | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; reloads the save on refocus |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
 | `src/app/custom.tsx` | In a release build `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
+| `src/app/options.tsx` | In a release build `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard.
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard and an Options row under Custom.
 - `custom-settings-screen.tsx` — development only: ten stepper rows, Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
+- `options-screen.tsx` — development only: option stepper rows in three sections, Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
 - `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView` plus two `ConfirmModal`s.
 - `level-select-screen.tsx` — dormant.
 
@@ -79,7 +81,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - `drag-context.tsx` — `DragProvider` and `useDrag()`: active drag, shared translation values, zone registry, `startDrag`/`finishDrag`/`cancelDrag`, `isCarried`, `isLanded`, `boardClipRef`. Outside a provider `useDrag()` is inert, so components render without gestures.
 - `draggable-card.tsx` — `usePanGesture` (`minDistance` 7, `enabled` = `card.draggable`) in a `GestureDetector`; gesture test ID `drag-card-<id>`.
 - `use-drop-zone.ts` — registers a `Destination` with an optional clip ref (the parent ScrollView). `drop-zones.ts` — pure `findDropTarget`.
-- `drag-layer.tsx` — renders the ghost stack; `drag-config.ts` — distances, snap-back time, ghost scale.
+- `drag-layer.tsx` — renders the ghost stack. Start distance, snap-back time and ghost scale come from the options (`useAppOptions`, `docs/game-rules.md` §12.4).
 - Drag is blocked while a menu, rules, confirm or end overlay is open. Every board ScrollView sets `scrollEnabled={!isDragging}`. Shared values use `.get()`/`.set()` (React Compiler).
 
 ## 6. Styling
