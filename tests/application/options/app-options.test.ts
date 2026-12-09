@@ -1,0 +1,127 @@
+import fc from 'fast-check';
+import {
+  CHOICE_OPTIONS,
+  DEFAULT_APP_OPTIONS,
+  NUMERIC_OPTION_RANGES,
+  readAppOptions,
+  stepAppOption,
+  type AppOptions,
+  type NumericOptionKey,
+} from '@/application/options/app-options';
+
+const NUMERIC_KEYS = Object.keys(NUMERIC_OPTION_RANGES) as NumericOptionKey[];
+
+function isWithinRange(options: AppOptions): boolean {
+  return (
+    NUMERIC_KEYS.every((key) => {
+      const { min, max } = NUMERIC_OPTION_RANGES[key];
+      return options[key] >= min && options[key] <= max;
+    }) &&
+    CHOICE_OPTIONS.unsolvedRank.includes(options.unsolvedRank) &&
+    CHOICE_OPTIONS.undoMode.includes(options.undoMode)
+  );
+}
+
+describe('app options', () => {
+  it('defaults to the values the app shipped with', () => {
+    expect(DEFAULT_APP_OPTIONS).toEqual({
+      quickPlayTimeLimitMs: 3000,
+      customTimeLimitMs: 5000,
+      seedsPerRequest: 50,
+      candidateLimit: 10,
+      branchLimit: 10,
+      unsolvedRank: 'last',
+      undoMode: 'charge',
+      undoDepth: 50,
+      dragMinDistance: 7,
+      dragSnapBackMs: 180,
+      dragGhostScale: 1.05,
+    });
+    expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
+  });
+
+  describe('readAppOptions', () => {
+    it.each([null, undefined, 'options', 42, []])('reads %p as all defaults', (raw) => {
+      expect(readAppOptions(raw)).toEqual(DEFAULT_APP_OPTIONS);
+    });
+
+    it('keeps every valid field', () => {
+      const stored: AppOptions = {
+        quickPlayTimeLimitMs: 1500,
+        customTimeLimitMs: 12000,
+        seedsPerRequest: 100,
+        candidateLimit: 3,
+        branchLimit: 25,
+        unsolvedRank: 'first',
+        undoMode: 'refund',
+        undoDepth: 5,
+        dragMinDistance: 0,
+        dragSnapBackMs: 600,
+        dragGhostScale: 1.3,
+      };
+      expect(readAppOptions(stored)).toEqual(stored);
+    });
+
+    it('gives an invalid field its default and keeps the others', () => {
+      expect(
+        readAppOptions({
+          candidateLimit: 4,
+          branchLimit: 0,
+          seedsPerRequest: '50',
+          dragGhostScale: Number.NaN,
+          undoMode: 'free',
+          unsolvedRank: 'first',
+          extra: true,
+        }),
+      ).toEqual({
+        ...DEFAULT_APP_OPTIONS,
+        candidateLimit: 4,
+        unsolvedRank: 'first',
+      });
+    });
+
+    it('always returns options within range', () => {
+      fc.assert(
+        fc.property(fc.anything(), fc.dictionary(fc.string(), fc.anything()), (raw, record) => {
+          return isWithinRange(readAppOptions(raw)) && isWithinRange(readAppOptions(record));
+        }),
+      );
+    });
+  });
+
+  describe('stepAppOption', () => {
+    it('moves a number by its step', () => {
+      expect(
+        stepAppOption(DEFAULT_APP_OPTIONS, 'quickPlayTimeLimitMs', 1).quickPlayTimeLimitMs,
+      ).toBe(3500);
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'dragSnapBackMs', -1).dragSnapBackMs).toBe(160);
+    });
+
+    it('keeps decimal steps exact', () => {
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'dragGhostScale', 1).dragGhostScale).toBe(1.06);
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'dragGhostScale', -1).dragGhostScale).toBe(1.04);
+    });
+
+    it('stops at the ends of a range', () => {
+      const atMin = { ...DEFAULT_APP_OPTIONS, candidateLimit: 1 };
+      const atMax = { ...DEFAULT_APP_OPTIONS, candidateLimit: 30 };
+      expect(stepAppOption(atMin, 'candidateLimit', -1).candidateLimit).toBe(1);
+      expect(stepAppOption(atMax, 'candidateLimit', 1).candidateLimit).toBe(30);
+    });
+
+    it('walks a choice through its list and stops at the ends', () => {
+      const refund = stepAppOption(DEFAULT_APP_OPTIONS, 'undoMode', 1);
+      expect(refund.undoMode).toBe('refund');
+      expect(stepAppOption(refund, 'undoMode', 1).undoMode).toBe('refund');
+      expect(stepAppOption(refund, 'undoMode', -1).undoMode).toBe('charge');
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', 1).unsolvedRank).toBe('last');
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', -1).unsolvedRank).toBe('first');
+    });
+
+    it('leaves the input unchanged', () => {
+      const before = { ...DEFAULT_APP_OPTIONS };
+      stepAppOption(before, 'branchLimit', 1);
+      expect(before).toEqual(DEFAULT_APP_OPTIONS);
+    });
+  });
+});

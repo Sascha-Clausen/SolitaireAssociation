@@ -119,7 +119,7 @@ Layering: the store and the options type live in `src/application/options/` (no 
 | Generation | Solver branches | 10 | 1 – 50 | 1 | "10 branches" |
 | Generation | Unsolved levels rank | Last | First / Last | — | "Last" |
 | Gameplay | Undo | Charge | Charge / Refund | — | "Charge (move stays spent)" |
-| Gameplay | Undo depth | 50 | 1 – 200 | 1 (5 above 20) | "50 moves" |
+| Gameplay | Undo depth | 50 | 1 – 100 | 1 | "50 moves" |
 | Drag | Drag starts after | 7 pt | 0 – 30 | 1 | "7 pt" |
 | Drag | Snap-back time | 180 ms | 0 – 600 | 20 | "180 ms" |
 | Drag | Dragged card scale | 1.05 | 1.00 – 1.30 | 0.01 | "105%" |
