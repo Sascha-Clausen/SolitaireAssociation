@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { UndoMode } from '@/application/undo-mode';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
@@ -21,6 +22,7 @@ export function makeServices(
   levels: readonly LevelDefinition[],
   saved: GameSaveV2 | null = null,
   wrapSession: (session: GameSession) => GameSession = (session) => session,
+  undoMode?: UndoMode,
 ): AppServices {
   const levelRepository = new InMemoryLevelRepository(levels);
   const games = new InMemoryGameRepository(saved);
@@ -40,7 +42,9 @@ export function makeServices(
     customSettings,
     clock,
     createSession: () =>
-      wrapSession(createGameSession({ levels: levelRepository, games, progress, wordBank })),
+      wrapSession(
+        createGameSession({ levels: levelRepository, games, progress, wordBank, undoMode }),
+      ),
     createGeneratedGame: (difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),

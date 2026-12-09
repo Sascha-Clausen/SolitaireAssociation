@@ -414,6 +414,7 @@ The board shows a word count `current / total` on every face-up category card, w
 | Correct word assignment | 1 |
 | Incorrect word association | 1 |
 | Grant additional moves | 0 |
+| Undo the last card movement | 0 (the budget rule is in section 10.6) |
 | Restart the level | 0 |
 | Select or deselect a card | 0 |
 | Flip a newly exposed tableau card | 0 |
@@ -445,9 +446,9 @@ This guarantees that a winning move which uses the last move completes the level
 
 | Status | Allowed actions |
 |---|---|
-| `PLAYING` | All gameplay actions, grant moves, restart. |
-| `OUT_OF_MOVES` | Grant moves, restart. Gameplay actions are rejected. |
-| `LEVEL_COMPLETED` | Restart/replay, navigation. Gameplay actions and granting moves are rejected. |
+| `PLAYING` | All gameplay actions, grant moves, undo, restart. |
+| `OUT_OF_MOVES` | Grant moves, restart; undo in refund mode only. Gameplay actions are rejected. |
+| `LEVEL_COMPLETED` | Restart/replay, navigation. Gameplay actions, granting moves and undo are rejected. |
 
 ### 10.4 Granting additional moves
 
@@ -466,6 +467,24 @@ This guarantees that a winning move which uses the last move completes the level
 - The category and card state returns to the level's initial state.
 - Player progress, such as completed levels, is retained. (Completed-level progress is dormant from Phase 10: generated levels do not record it.)
 - Restart costs zero moves.
+
+### 10.6 Undo
+
+Undo takes back the last **card movement**. It is an application-level operation on an in-memory history, not a reducer action.
+
+- Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
+- Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. They stay spent.
+- The board comes from the snapshot taken before that card movement. `movesRemaining` never does; it is computed from the current value, then the status is resolved (section 10.2).
+- One source constant, `UNDO_MODE` in the composition root, picks the budget rule:
+
+| Mode | `movesRemaining` after Undo | Undo at `OUT_OF_MOVES` |
+|---|---|---|
+| `charge` (active) | unchanged: the undone move stays spent | no |
+| `refund` | current value + 1: the undone move comes back | yes, back to `PLAYING` |
+
+- Undo is unavailable at `LEVEL_COMPLETED` and with an empty history.
+- The history holds at most 50 snapshots (the oldest is dropped), is never saved, and is cleared by a restart or a load. After a relaunch it is empty.
+- Undo saves the restored state like any applied action. A rejected or unavailable undo saves nothing.
 
 ---
 
@@ -510,7 +529,8 @@ User-facing text lives in `src/presentation/strings.ts`.
 - The header shows the level name; for a generated level, the difficulty.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
-- Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**.
+- Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
+- A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.

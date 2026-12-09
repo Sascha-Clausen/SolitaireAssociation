@@ -6,6 +6,8 @@ import { OverlayFrame } from './overlay-frame';
 
 export type OutOfMovesOverlayProps = {
   readonly visible: boolean;
+  /** Given only when undo is available out of moves (refund mode); then Undo comes first. */
+  readonly onUndo?: () => void;
   readonly onGrantMoves?: () => void;
   readonly onRestart?: () => void;
   readonly onLevelSelect?: () => void;
@@ -13,6 +15,7 @@ export type OutOfMovesOverlayProps = {
 
 export function OutOfMovesOverlay({
   visible,
+  onUndo,
   onGrantMoves,
   onRestart,
   onLevelSelect,
@@ -25,9 +28,17 @@ export function OutOfMovesOverlay({
         <Text style={styles.body}>{strings.overlays.outOfMovesBody}</Text>
       </View>
       <View style={styles.actions}>
+        {onUndo ? (
+          <DialogButton
+            label={strings.overlays.undo}
+            tone="primary"
+            onPress={onUndo}
+            testID="out-of-moves-undo-button"
+          />
+        ) : null}
         <DialogButton
           label={strings.overlays.grantMoves}
-          tone="primary"
+          tone={onUndo ? 'secondary' : 'primary'}
           onPress={onGrantMoves}
           testID="grant-moves-button"
         />

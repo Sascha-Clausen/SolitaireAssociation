@@ -45,8 +45,10 @@ GameScreen (SafeAreaView top+bottom)
       │  └─ Tableau            horizontal ScrollView tableau-scroll
       │     └─ TableauColumnView × columns (drop zone)
       │        └─ DraggableCard? > CardEnter > CardView
-      ├─ CategoryCelebration   centered category-complete banner
-      ├─ FeedbackBanner        bottom hint pill (floats; never shifts the board)
+      ├─ board-area (flex 1, wraps the ScrollView above)
+      │  ├─ CategoryCelebration   centered category-complete banner
+      │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
+      ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; all disabled during a drag
       ├─ MenuModal, RulesModal
       ├─ LevelCompletedOverlay, OutOfMovesOverlay
       └─ DragLayer             ghost of the carried cards
@@ -64,7 +66,7 @@ GameScreen (SafeAreaView top+bottom)
 - `models/selection.ts` (`Selection`, `locateSelection`) and `models/destination.ts` (`Destination`, `destinationAction`) map a tap or drop to a `GameAction`. The engine still decides legality.
 - `selectors/custom-settings-view-model.ts` — the Custom rows (label, value text, whether each stepper can move), `stepCustomSetting` (one step, clamped to the range) and `describeCustomGenerationError` (the timeout text, with the most-missed check).
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps values (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
-- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback` (hints only; a completed category gives no hint), haptics (a successful draw or recycle gets the `select` tick, a card move `move`) and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`) and New level.
+- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback` (hints only; a completed category gives no hint), haptics (a successful draw or recycle gets the `select` tick, a card move `move`) and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`), undo (`canUndo` from the session, `undo`) and New level.
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
 - `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` — OS Reduce Motion.
 - `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.

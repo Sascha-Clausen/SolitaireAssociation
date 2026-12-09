@@ -16,6 +16,9 @@ import { flushGame } from './use-cases/flush-game';
 import { grantAdditionalMoves } from './use-cases/grant-moves';
 import { loadLevel } from './use-cases/load-level';
 import { restartLevel } from './use-cases/restart-level';
+import { undoGameAction } from './use-cases/undo-game-action';
+import { isUndoable, pushUndo, type UndoHistory } from './undo-history';
+import { canUndo, type UndoMode } from './undo-mode';
 
 export type GameSessionDependencies = {
   readonly levels: LevelRepository;
@@ -23,13 +26,18 @@ export type GameSessionDependencies = {
   readonly progress: ProgressRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
+  /** The undo budget rule (`docs/game-rules.md` §10.6). Defaults to `charge`. */
+  readonly undoMode?: UndoMode;
 };
 
 /**
  * The single entry point for player actions.
  *
  * Presentation code reads state through `getState` and sends intents through `dispatch`,
- * `restart`, or `grantAdditionalMoves`. It never calls the domain reducer or repositories.
+ * `restart`, `grantAdditionalMoves` or `undo`. It never calls the domain reducer or repositories.
+ *
+ * The session keeps an in-memory undo history: a snapshot before each applied card movement.
+ * Incorrect associations and grants add none; `load` and `restart` clear it.
  */
 export type GameSession = {
   load(levelId: string): Promise<GameSessionLoadResult>;
@@ -38,12 +46,16 @@ export type GameSession = {
   dispatch(action: GameAction): Promise<GameSessionActionResult>;
   restart(): Promise<GameSessionActionResult>;
   grantAdditionalMoves(amount: number): Promise<GameSessionActionResult>;
+  canUndo(): boolean;
+  undo(): Promise<GameSessionActionResult>;
   flush(): Promise<GameSessionActionResult>;
 };
 
 export function createGameSession(dependencies: GameSessionDependencies): GameSession {
   let game: ActiveGame | null = null;
   let state: GameState | null = null;
+  let history: UndoHistory = [];
+  const undoMode = dependencies.undoMode ?? 'charge';
 
   const requireGame = (): ActiveGame => {
     if (game === null) {
@@ -65,11 +77,16 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     const result = await loadLevel(dependencies, levelId);
     game = { level: result.level, generation: result.generation };
     state = result.state;
+    history = [];
     return result;
   };
 
   const dispatch = async (action: GameAction): Promise<GameSessionActionResult> => {
-    const result = await applyGameAction(dependencies, requireGame(), requireState(), action);
+    const previous = requireState();
+    const result = await applyGameAction(dependencies, requireGame(), previous, action);
+    if (result.outcome !== null && isUndoable(action, result.outcome)) {
+      history = pushUndo(history, previous);
+    }
     state = result.state;
     return result;
   };
@@ -77,6 +94,7 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   const restart = async (): Promise<GameSessionActionResult> => {
     const result = await restartLevel(dependencies, requireGame());
     state = result.state;
+    history = [];
     return result;
   };
 
@@ -84,6 +102,19 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     const result = await grantAdditionalMoves(dependencies, requireGame(), requireState(), amount);
     state = result.state;
     return result;
+  };
+
+  const undo = async (): Promise<GameSessionActionResult> => {
+    const undone = await undoGameAction(
+      dependencies,
+      undoMode,
+      requireGame(),
+      requireState(),
+      history,
+    );
+    state = undone.result.state;
+    history = undone.history;
+    return undone.result;
   };
 
   // Flush only saves. It must not write its snapshot back, or an action applied while the
@@ -98,6 +129,8 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     dispatch,
     restart,
     grantAdditionalMoves: grantMoves,
+    canUndo: () => state !== null && canUndo(undoMode, state, history.length),
+    undo,
     flush,
   };
 }

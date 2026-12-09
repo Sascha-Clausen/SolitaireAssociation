@@ -39,7 +39,8 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition:
 | Board width | Generated levels use 4, 5 or 6 columns. |
 | Move costs | Valid actions 1; invalid actions 0; incorrect associations 1; grant and restart 0. |
 | Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
-| Interaction | Tap-first, plus drag. Undo, hints, ads and sound are deferred. |
+| Interaction | Tap-first, plus drag. Hints, ads and sound are deferred. |
+| Undo | Card movements only, from an in-memory snapshot stack in `GameSession` (depth 50, never saved). The budget rule (`charge` or `refund`) is the `UNDO_MODE` constant in the composition root; `docs/game-rules.md` §10.6. |
 
 ## 5. Architecture
 

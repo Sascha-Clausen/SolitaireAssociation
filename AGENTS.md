@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 16 are complete, including the iPhone device checks; no phase is open.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 16 are complete, including the iPhone device checks. Phase 17 (undo, `docs/undo-plan.md`) is open.
 
 ## Project documents
 
@@ -83,6 +83,7 @@ Key decisions:
 
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
+- Undo is an application-level snapshot stack in `GameSession` (card movements only, depth 50, in memory). `UNDO_MODE` in the composition root switches the budget rule between `charge` and `refund` (`docs/game-rules.md` §10.6).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
 - Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a phase plan.

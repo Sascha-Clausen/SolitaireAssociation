@@ -12,6 +12,7 @@ import type { GameViewModel } from '../selectors/game-view-model';
 import { DrawPile } from './draw-pile';
 import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
+import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { Foundation } from './foundation';
 import { GameHeader } from './game-header';
 import { LevelCompletedOverlay } from './level-completed-overlay';
@@ -26,6 +27,8 @@ export type GameViewProps = {
   readonly feedback?: FeedbackViewModel | null;
   readonly celebration?: CategoryCelebrationViewModel | null;
   readonly hasNextLevel?: boolean;
+  /** Buttons in the bar under the board, built by the screen. Disabled during a drag. */
+  readonly actions?: readonly GameActionBarItem[];
   readonly menuVisible?: boolean;
   readonly rulesVisible?: boolean;
   readonly onMenuPress?: () => void;
@@ -44,6 +47,8 @@ export type GameViewProps = {
   readonly newLevelPending?: boolean;
   readonly newLevelError?: string | null;
   readonly onGrantMoves?: () => void;
+  /** Undo from the out-of-moves overlay; given only when undo is available there. */
+  readonly onOutOfMovesUndo?: () => void;
   readonly onDraw?: () => void;
   readonly onRecycle?: () => void;
   readonly onCardPress?: (cardId: CardId) => void;
@@ -101,6 +106,7 @@ function GameBoard({
   withDragLayer = false,
   viewModel,
   feedback = null,
+  actions = [],
   hasNextLevel = false,
   menuVisible = false,
   rulesVisible = false,
@@ -118,6 +124,7 @@ function GameBoard({
   newLevelPending,
   newLevelError,
   onGrantMoves,
+  onOutOfMovesUndo,
   onDraw,
   onRecycle,
   onCardPress,
@@ -163,35 +170,38 @@ function GameBoard({
         />
       </View>
 
-      <ScrollView
-        ref={boardClipRef}
-        testID="board-scroll"
-        scrollEnabled={!isDragging}
-        style={styles.board}
-        contentContainerStyle={styles.boardContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Foundation
-          slots={viewModel.foundationSlots}
-          screenWidth={windowWidth}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onSlotPress={onFoundationSlotPress}
-          scrollRef={foundationScrollRef}
-        />
-        <Tableau
-          columns={viewModel.tableauColumns}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onCardPress={onCardPress}
-          onColumnPress={onColumnPress}
-          scrollRef={tableauScrollRef}
-        />
-      </ScrollView>
+      <View testID="board-area" style={styles.boardArea}>
+        <ScrollView
+          ref={boardClipRef}
+          testID="board-scroll"
+          scrollEnabled={!isDragging}
+          style={styles.board}
+          contentContainerStyle={styles.boardContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Foundation
+            slots={viewModel.foundationSlots}
+            screenWidth={windowWidth}
+            cardWidth={cardSize.width}
+            cardHeight={cardSize.height}
+            onSlotPress={onFoundationSlotPress}
+            scrollRef={foundationScrollRef}
+          />
+          <Tableau
+            columns={viewModel.tableauColumns}
+            cardWidth={cardSize.width}
+            cardHeight={cardSize.height}
+            onCardPress={onCardPress}
+            onColumnPress={onColumnPress}
+            scrollRef={tableauScrollRef}
+          />
+        </ScrollView>
 
-      <FeedbackBanner feedback={feedback} />
+        <FeedbackBanner feedback={feedback} />
 
-      <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
+        <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
+      </View>
+      <GameActionBar items={actions} disabled={isDragging} />
       <MenuModal
         visible={menuVisible}
         onClose={onCloseMenu ?? (() => undefined)}
@@ -214,6 +224,7 @@ function GameBoard({
       />
       <OutOfMovesOverlay
         visible={viewModel.isOutOfMoves}
+        onUndo={onOutOfMovesUndo}
         onGrantMoves={onGrantMoves}
         onRestart={onRestart}
         onLevelSelect={onLevelSelect}
@@ -227,6 +238,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.felt,
+  },
+  boardArea: {
+    flex: 1,
   },
   board: {
     flex: 1,

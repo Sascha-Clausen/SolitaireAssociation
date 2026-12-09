@@ -7,6 +7,7 @@ import type { LevelRepository } from '@/application/ports/level-repository';
 import type { ProgressRepository } from '@/application/ports/progress-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
+import type { UndoMode } from '@/application/undo-mode';
 import {
   createCustomGame,
   type CreateCustomGameResult,
@@ -44,10 +45,18 @@ export type AppServices = {
   readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };
 
+/**
+ * The undo budget rule (`docs/game-rules.md` §10.6). Flip this one line to switch the app
+ * between `charge` (the undone move stays spent) and `refund` (the undone move comes back).
+ */
+export const UNDO_MODE: UndoMode = 'charge';
+
 export type CreateAppServicesOptions = {
   readonly storage?: KeyValueStorage;
   readonly logger?: SessionLogger;
   readonly seedSource?: SeedSource;
+  /** Overrides `UNDO_MODE`, for tests. */
+  readonly undoMode?: UndoMode;
 };
 
 const consoleLogger: SessionLogger = {
@@ -72,6 +81,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
+  const undoMode = options.undoMode ?? UNDO_MODE;
 
   return {
     levels,
@@ -81,7 +91,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     wordBank,
     seedSource,
     clock,
-    createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
+    createSession: () => createGameSession({ levels, games, progress, wordBank, logger, undoMode }),
     createGeneratedGame: (difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock, logger }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),

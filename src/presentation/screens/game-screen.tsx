@@ -40,6 +40,8 @@ export function GameScreen({
     draw,
     recycle,
     grantMoves,
+    canUndo,
+    undo,
     pressCard,
     pressColumn,
     pressFoundationSlot,
@@ -178,9 +180,21 @@ export function GameScreen({
         newLevelError={newLevelError}
         feedback={feedback}
         celebration={celebration}
+        actions={[
+          {
+            id: 'undo',
+            label: strings.game.undo,
+            icon: '↶',
+            disabled: !canUndo,
+            onPress: undo,
+            testID: 'undo-button',
+            accessibilityHint: strings.game.undoHint,
+          },
+        ]}
         onDraw={draw}
         onRecycle={recycle}
         onGrantMoves={grantMoves}
+        onOutOfMovesUndo={canUndo ? undo : undefined}
         onCardPress={pressCard}
         onColumnPress={pressColumn}
         onFoundationSlotPress={pressFoundationSlot}

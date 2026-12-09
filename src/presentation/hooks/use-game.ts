@@ -42,6 +42,10 @@ export type UseGameResult = {
   readonly draw: () => void;
   readonly recycle: () => void;
   readonly grantMoves: () => void;
+  /** True when the session has a card movement to take back (`docs/game-rules.md` §10.6). */
+  readonly canUndo: boolean;
+  /** Takes back the last card movement and shows "Move undone." */
+  readonly undo: () => void;
   readonly pressCard: (cardId: CardId) => void;
   readonly pressColumn: (columnIndex: number) => void;
   readonly pressFoundationSlot: (slotIndex: number) => void;
@@ -182,6 +186,7 @@ export function useGame(levelId: string): UseGameResult {
   const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
   const celebrationIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
   const busyRef = useRef(false);
   const [nextLevelId, setNextLevelId] = useState<string | null>(null);
   const [newLevelPending, setNewLevelPending] = useState(false);
@@ -208,6 +213,7 @@ export function useGame(levelId: string): UseGameResult {
     setStateSessionKey(sessionKey);
     setSelection(null);
     setBusy(false);
+    setCanUndo(false);
     setFeedback(null);
     setCelebration(null);
     setNextLevelId(null);
@@ -270,6 +276,7 @@ export function useGame(levelId: string): UseGameResult {
           state: result.state,
           difficulty: presetOf(result.generation),
         });
+        setCanUndo(session.canUndo());
         setError(null);
         return findNextLevelId();
       })
@@ -352,6 +359,7 @@ export function useGame(levelId: string): UseGameResult {
           return null;
         }
         setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
+        setCanUndo(session.canUndo());
         setError(null);
         const outcome = result.outcome;
         if (outcome?.kind === 'CATEGORY_COMPLETED') {
@@ -582,6 +590,18 @@ export function useGame(levelId: string): UseGameResult {
   const grantMoves = useCallback(() => {
     void runOperation((session) => session.grantAdditionalMoves(5), null);
   }, [runOperation]);
+  const undo = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session || busyRef.current || !session.canUndo()) {
+      return;
+    }
+    setCelebration(null);
+    void runOperation((current) => current.undo(), null).then((result) => {
+      if (result !== null && sessionRef.current === session) {
+        setFeedback({ message: strings.feedback.moveUndone });
+      }
+    });
+  }, [runOperation]);
   const restart = useCallback(async () => {
     setCelebration(null);
     setNewLevelError(null);
@@ -644,6 +664,8 @@ export function useGame(levelId: string): UseGameResult {
       draw,
       recycle,
       grantMoves,
+      canUndo,
+      undo,
       pressCard,
       pressColumn,
       pressFoundationSlot,
@@ -672,6 +694,8 @@ export function useGame(levelId: string): UseGameResult {
       draw,
       recycle,
       grantMoves,
+      canUndo,
+      undo,
       pressCard,
       pressColumn,
       pressFoundationSlot,
