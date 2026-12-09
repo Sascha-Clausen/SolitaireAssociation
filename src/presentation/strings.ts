@@ -96,6 +96,8 @@ export const strings = {
     movesLeft: 'Moves left',
     menu: 'Menu',
     back: 'Back',
+    undo: 'Undo',
+    undoHint: 'Takes back your last card move',
     draw: 'Draw',
     recycleWaste: 'Recycle waste',
     cardsLeft: (count: number) => `${count} left`,
@@ -162,6 +164,7 @@ export const strings = {
     incorrectAssociation: (word: string, category: string) =>
       `${word} does not belong to ${category}.`,
     movesGranted: (amount: number) => `+${amount} moves added.`,
+    moveUndone: 'Move undone.',
     categoryCompleteKicker: 'Category complete',
     categoryCompletedAnnouncement: (name: string) => `Category complete: ${name}`,
     invalidMove: 'That move is not allowed.',
@@ -178,6 +181,7 @@ export const strings = {
     outOfMovesTitle: 'Out of moves',
     outOfMovesBody: 'You have used every move. Add five more to keep playing.',
     grantMoves: 'Get +5 moves',
+    undo: 'Undo',
     restart: 'Restart level',
   },
   newLevel: {
