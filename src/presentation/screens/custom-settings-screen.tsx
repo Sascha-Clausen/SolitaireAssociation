@@ -1,21 +1,11 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type AccessibilityActionEvent,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
+import { StepperRow } from '../components/stepper-row';
 import { useAnnouncement } from '../hooks/use-announcement';
-import type {
-  CustomSettingRow,
-  CustomSettingsViewModel,
-} from '../selectors/custom-settings-view-model';
+import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
 
@@ -104,7 +94,16 @@ export function CustomSettingsScreen({
 
         <View style={styles.list}>
           {viewModel.rows.map((row) => (
-            <SettingRow key={row.key} row={row} disabled={locked} onStep={onStep} />
+            <StepperRow
+              key={row.key}
+              label={row.label}
+              valueText={row.valueText}
+              canDecrement={row.canDecrement}
+              canIncrement={row.canIncrement}
+              disabled={locked}
+              onStep={(direction) => onStep(row.key, direction)}
+              testID={`custom-${row.key}`}
+            />
           ))}
         </View>
 
@@ -137,80 +136,6 @@ export function CustomSettingsScreen({
   );
 }
 
-type SettingRowProps = {
-  readonly row: CustomSettingRow;
-  readonly disabled: boolean;
-  readonly onStep: (key: CustomSettingKey, direction: 1 | -1) => void;
-};
-
-/**
- * One setting: its label and value, and a − and + stepper. The row is one adjustable control for
- * VoiceOver, so swiping up or down steps it; the buttons serve touch.
- */
-function SettingRow({ row, disabled, onStep }: SettingRowProps) {
-  const adjust = (event: AccessibilityActionEvent) => {
-    const { actionName } = event.nativeEvent;
-    if (actionName === 'increment') {
-      onStep(row.key, 1);
-    } else if (actionName === 'decrement') {
-      onStep(row.key, -1);
-    }
-  };
-  const decrementDisabled = disabled || !row.canDecrement;
-  const incrementDisabled = disabled || !row.canIncrement;
-
-  return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={row.label}
-      accessibilityValue={{ text: row.valueText }}
-      accessibilityState={{ disabled }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={adjust}
-      style={styles.row}
-      testID={`custom-${row.key}`}
-    >
-      <View style={styles.rowText}>
-        <Text style={styles.label}>{row.label}</Text>
-        <Text style={styles.value} testID={`custom-${row.key}-value`}>
-          {row.valueText}
-        </Text>
-      </View>
-      <View style={styles.stepper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={strings.custom.decrease(row.label)}
-          disabled={decrementDisabled}
-          onPress={() => onStep(row.key, -1)}
-          testID={`custom-${row.key}-decrement`}
-          style={({ pressed }) => [
-            styles.stepButton,
-            pressed ? styles.pressed : null,
-            decrementDisabled ? styles.disabled : null,
-          ]}
-        >
-          <Text style={styles.stepText}>−</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={strings.custom.increase(row.label)}
-          disabled={incrementDisabled}
-          onPress={() => onStep(row.key, 1)}
-          testID={`custom-${row.key}-increment`}
-          style={({ pressed }) => [
-            styles.stepButton,
-            pressed ? styles.pressed : null,
-            incrementDisabled ? styles.disabled : null,
-          ]}
-        >
-          <Text style={styles.stepText}>+</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -239,50 +164,6 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 64,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  label: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  value: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  stepper: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  stepButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  stepText: {
-    color: colors.textOnDark,
-    fontSize: 22,
-    fontWeight: '700',
   },
   backButton: {
     alignSelf: 'flex-start',

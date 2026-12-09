@@ -1,0 +1,85 @@
+import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { selectOptionsViewModel } from '@/presentation/selectors/options-view-model';
+
+describe('selectOptionsViewModel', () => {
+  it('groups the options in three sections, in screen order', () => {
+    const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS);
+
+    expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
+      [
+        'Generation',
+        [
+          'quickPlayTimeLimitMs',
+          'customTimeLimitMs',
+          'seedsPerRequest',
+          'candidateLimit',
+          'branchLimit',
+          'unsolvedRank',
+        ],
+      ],
+      ['Gameplay', ['undoMode', 'undoDepth']],
+      ['Drag', ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale']],
+    ]);
+  });
+
+  it('labels each row and shows its value with a unit', () => {
+    const rows = selectOptionsViewModel(DEFAULT_APP_OPTIONS).sections.flatMap(
+      (section) => section.rows,
+    );
+
+    expect(rows.map((row) => [row.label, row.valueText])).toEqual([
+      ['Quick play time limit', '3.0 s'],
+      ['Custom time limit', '5 s'],
+      ['Seeds per request', '50 seeds'],
+      ['Candidate levels', '10 levels'],
+      ['Solver branches', '10 branches'],
+      ['Unsolved levels rank', 'Last'],
+      ['Undo', 'Charge (move stays spent)'],
+      ['Undo depth', '50 moves'],
+      ['Drag starts after', '7 pt'],
+      ['Snap-back time', '180 ms'],
+      ['Dragged card scale', '105%'],
+    ]);
+  });
+
+  it('names the other choices and singular counts', () => {
+    const rows = selectOptionsViewModel({
+      ...DEFAULT_APP_OPTIONS,
+      unsolvedRank: 'first',
+      undoMode: 'refund',
+      candidateLimit: 1,
+      branchLimit: 1,
+      undoDepth: 1,
+      quickPlayTimeLimitMs: 1500,
+    }).sections.flatMap((section) => section.rows);
+    const text = Object.fromEntries(rows.map((row) => [row.key, row.valueText]));
+
+    expect(text).toMatchObject({
+      unsolvedRank: 'First',
+      undoMode: 'Refund (move comes back)',
+      candidateLimit: '1 level',
+      branchLimit: '1 branch',
+      undoDepth: '1 move',
+      quickPlayTimeLimitMs: '1.5 s',
+    });
+  });
+
+  it('disables a stepper at the end of its range or choice list', () => {
+    const rows = selectOptionsViewModel({
+      ...DEFAULT_APP_OPTIONS,
+      candidateLimit: 1,
+      dragGhostScale: 1.3,
+      undoMode: 'charge',
+    }).sections.flatMap((section) => section.rows);
+    const limits = Object.fromEntries(
+      rows.map((row) => [row.key, [row.canDecrement, row.canIncrement]]),
+    );
+
+    expect(limits).toMatchObject({
+      candidateLimit: [false, true],
+      dragGhostScale: [true, false],
+      undoMode: [false, true],
+      branchLimit: [true, true],
+    });
+  });
+});

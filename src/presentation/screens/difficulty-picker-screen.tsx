@@ -17,9 +17,10 @@ export type DifficultyPickerScreenProps = {
   readonly onContinue: (levelId: string) => void;
   readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
-  /** Shows the development-only Custom row under Hard. */
+  /** Shows the development-only Custom row under Hard and the Options row under Custom. */
   readonly showCustom: boolean;
   readonly onCustom: () => void;
+  readonly onOptions: () => void;
 };
 
 /**
@@ -37,6 +38,7 @@ export function DifficultyPickerScreen({
   onRetry,
   showCustom,
   onCustom,
+  onOptions,
 }: DifficultyPickerScreenProps) {
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
@@ -141,6 +143,17 @@ export function DifficultyPickerScreen({
               meta={strings.picker.customMeta}
               disabled={disabled}
               onPress={onCustom}
+            />
+          ) : null}
+
+          {showCustom ? (
+            <PickerRow
+              testID="options-button"
+              accessibilityLabel={strings.picker.optionsLabel}
+              name={strings.picker.optionsName}
+              meta={strings.picker.optionsMeta}
+              disabled={disabled}
+              onPress={onOptions}
             />
           ) : null}
         </View>
