@@ -73,37 +73,47 @@ describe('useGame haptics', () => {
     expect(success).not.toHaveBeenCalled();
   });
 
-  it('does not fire the move haptic for a draw', async () => {
+  it('fires the selection haptic for a draw', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
     await waitFor(() => expect(result.current.busy).toBe(false));
 
+    expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
+    expect(warning).not.toHaveBeenCalled();
   });
 
-  it('does not fire the move haptic for an invalid move', async () => {
+  it('fires the selection haptic for a recycle', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await act(async () => result.current.draw());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    select.mockClear();
+    await act(async () => result.current.recycle());
+    await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(1));
     await waitFor(() => expect(result.current.busy).toBe(false));
 
+    expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
-    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning).not.toHaveBeenCalled();
   });
 
-  it('fires the warning haptic for an invalid move', async () => {
+  it('fires only the warning haptic for an invalid move', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    select.mockClear();
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.busy).toBe(false));
 
     expect(warning).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
   });
 
   it('stays silent for a status rejection', async () => {
@@ -111,10 +121,15 @@ describe('useGame haptics', () => {
 
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    select.mockClear();
+    move.mockClear();
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.busy).toBe(false));
 
     expect(warning).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
   });
 
   it('fires the success haptic when a category completes', async () => {
