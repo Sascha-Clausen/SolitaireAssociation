@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragLayer } from '@/presentation/drag/drag-layer';
-import { dragConfig } from '@/presentation/drag/drag-config';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { stackCardOffset, tableauStripHeight } from '@/presentation/layout/card-layout';
@@ -46,12 +45,15 @@ function Probe() {
   return <View ref={ref} collapsable={false} testID="source" />;
 }
 
+/** A config away from the defaults, so the layer is seen to read it. */
+const CONFIG = { minDistance: 7, snapBackMs: 400, ghostScale: 1.2 };
+
 async function setup() {
   const measure = async (ref: ViewRef) => (ref === sourceRef ? SOURCE : LAYER);
   const onDrop = jest.fn(async () => 'rejected' as const);
   await render(
     <TestSafeArea>
-      <DragProvider onDragStart={() => [A, B]} onDrop={onDrop} measure={measure}>
+      <DragProvider onDragStart={() => [A, B]} onDrop={onDrop} measure={measure} config={CONFIG}>
         <Probe />
         <DragLayer />
       </DragProvider>
@@ -110,7 +112,7 @@ describe('DragLayer', () => {
     expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
       left: SOURCE.x - LAYER.x,
       top: SOURCE.y - LAYER.y,
-      transform: [{ translateX: 15 }, { translateY: 25 }, { scale: dragConfig.ghostScale }],
+      transform: [{ translateX: 15 }, { translateY: 25 }, { scale: CONFIG.ghostScale }],
     });
   });
 
@@ -171,7 +173,12 @@ describe('DragLayer', () => {
       expect(screen.getByTestId('drag-ghost')).toBeTruthy();
 
       await act(async () => {
-        jest.advanceTimersByTime(dragConfig.snapBackMs + 50);
+        jest.advanceTimersByTime(CONFIG.snapBackMs - 100);
+      });
+      expect(drag.activeDrag?.phase).toBe('returning');
+
+      await act(async () => {
+        jest.advanceTimersByTime(150);
       });
       await act(async () => {});
 

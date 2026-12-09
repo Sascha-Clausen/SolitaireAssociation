@@ -3,7 +3,12 @@ import { createRef, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
-import { dragConfig } from '@/presentation/drag/drag-config';
+import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import {
+  DEFAULT_DRAG_CONFIG,
+  dragConfigOf,
+  type DragConfig,
+} from '@/presentation/drag/drag-config';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
@@ -36,7 +41,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   const onDrop = jest.fn(async (_d: Destination | null) => options?.dropResult ?? 'moved');
   const onDragCancel = jest.fn();
   const measure = jest.fn(async (ref: ViewRef) => rects.get(ref) ?? null);
-  const providerProps: { blocked?: boolean; resetKey?: string } = {};
+  const providerProps: { blocked?: boolean; resetKey?: string; config?: DragConfig } = {};
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TestSafeArea>
       <DragProvider
@@ -62,9 +67,26 @@ const startInput = (sourceRef: ViewRef) => ({
   cardHeight: 70,
 });
 
-describe('dragConfig', () => {
-  it('holds the drag tunables in one place', () => {
-    expect(dragConfig).toEqual({ minDistance: 7, snapBackMs: 180, ghostScale: 1.05 });
+describe('drag config', () => {
+  it('takes the drag tunables from the options', () => {
+    expect(dragConfigOf({ ...DEFAULT_APP_OPTIONS, dragMinDistance: 12 })).toEqual({
+      minDistance: 12,
+      snapBackMs: 180,
+      ghostScale: 1.05,
+    });
+    expect(DEFAULT_DRAG_CONFIG).toEqual({ minDistance: 7, snapBackMs: 180, ghostScale: 1.05 });
+  });
+
+  it('is the default config unless the provider is given one', async () => {
+    const t = setup({});
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    expect(result.current.config).toEqual(DEFAULT_DRAG_CONFIG);
+
+    const config = { minDistance: 3, snapBackMs: 400, ghostScale: 1.2 };
+    const u = setup({});
+    u.providerProps.config = config;
+    const { result: configured } = await renderHook(() => useDrag(), { wrapper: u.wrapper });
+    expect(configured.current.config).toEqual(config);
   });
 });
 

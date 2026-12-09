@@ -30,7 +30,9 @@ const WRONG_RED: GameAction = {
   slotIndex: 0,
 };
 
-async function loadedSession(undoMode?: UndoMode, moves?: number) {
+type UndoOptions = { readonly mode: UndoMode; readonly depth?: number };
+
+async function loadedSession(undoMode?: UndoMode | UndoOptions, moves?: number) {
   const fixture = createEngineFixture();
   const level = moves === undefined ? fixture.level : { ...fixture.level, moves };
   const games = new InMemoryGameRepository();
@@ -39,10 +41,18 @@ async function loadedSession(undoMode?: UndoMode, moves?: number) {
     games,
     progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
     wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
-    ...(undoMode === undefined ? {} : { undoMode }),
+    ...(undoMode === undefined ? {} : undoOptionsOf(undoMode)),
   });
   await session.load(level.id);
   return { session, level, games, initial: initializeGameState(level) };
+}
+
+function undoOptionsOf(undo: UndoMode | UndoOptions) {
+  const options = typeof undo === 'string' ? { mode: undo } : undo;
+  return {
+    getUndoMode: () => options.mode,
+    ...(options.depth === undefined ? {} : { getUndoDepth: () => options.depth as number }),
+  };
 }
 
 describe('GameSession undo', () => {
@@ -160,6 +170,41 @@ describe('GameSession undo', () => {
     });
 
     await expect(session.undo()).rejects.toBeInstanceOf(GameSessionNotLoadedError);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('reads the undo mode at each undo, so a change applies mid-game', async () => {
+    const fixture = createEngineFixture();
+    let mode: UndoMode = 'charge';
+    const session = createGameSession({
+      levels: new InMemoryLevelRepository([fixture.level]),
+      games: new InMemoryGameRepository(),
+      progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
+      wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+      getUndoMode: () => mode,
+    });
+    const loaded = await session.load(fixture.level.id);
+    const start = loaded.state.movesRemaining;
+    await session.dispatch({ type: 'DRAW_CARD' });
+    await session.dispatch({ type: 'RECYCLE_WASTE' });
+
+    const charged = await session.undo();
+    mode = 'refund';
+    const refunded = await session.undo();
+
+    expect(charged.state.movesRemaining).toBe(start - 2);
+    expect(refunded.state.movesRemaining).toBe(start - 1);
+  });
+
+  it('keeps at most the undo depth it reads', async () => {
+    const { session } = await loadedSession({ mode: 'charge', depth: 2 });
+    await session.dispatch({ type: 'DRAW_CARD' });
+    await session.dispatch({ type: 'RECYCLE_WASTE' });
+    await session.dispatch({ type: 'DRAW_CARD' });
+
+    await session.undo();
+    await session.undo();
+
     expect(session.canUndo()).toBe(false);
   });
 });

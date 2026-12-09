@@ -1,7 +1,7 @@
 import type { GameAction, GameActionOutcome } from '../domain/models/game-action';
 import type { GameState } from '../domain/models/game-state';
 
-/** The most snapshots the session keeps; older ones are dropped. */
+/** The default for the most snapshots the session keeps; older ones are dropped. */
 export const MAX_UNDO_DEPTH = 50;
 
 /** Snapshots taken before each undoable action, oldest first. In memory only, never saved. */
@@ -15,9 +15,13 @@ export function isUndoable(action: GameAction, outcome: GameActionOutcome): bool
   return action.type !== 'GRANT_MOVES' && outcome.kind !== 'INCORRECT_ASSOCIATION';
 }
 
-export function pushUndo(history: UndoHistory, state: GameState): UndoHistory {
+export function pushUndo(
+  history: UndoHistory,
+  state: GameState,
+  depth: number = MAX_UNDO_DEPTH,
+): UndoHistory {
   const next = [...history, state];
-  return next.length > MAX_UNDO_DEPTH ? next.slice(next.length - MAX_UNDO_DEPTH) : next;
+  return next.length > depth ? next.slice(next.length - depth) : next;
 }
 
 export function popUndo(

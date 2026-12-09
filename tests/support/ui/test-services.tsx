@@ -33,6 +33,10 @@ export function makeServices(
   const customSettings = new InMemoryCustomSettingsRepository();
   // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
   const clock = new FakeGenerationClock(CUSTOM_TIME_LIMIT_MS);
+  const options = createOptionsStore({
+    repository: null,
+    initial: undoMode === undefined ? {} : { undoMode },
+  });
 
   return {
     levels: levelRepository,
@@ -42,10 +46,17 @@ export function makeServices(
     seedSource,
     customSettings,
     clock,
-    options: createOptionsStore({ repository: null }),
+    options,
     createSession: () =>
       wrapSession(
-        createGameSession({ levels: levelRepository, games, progress, wordBank, undoMode }),
+        createGameSession({
+          levels: levelRepository,
+          games,
+          progress,
+          wordBank,
+          getUndoMode: () => options.get().undoMode,
+          getUndoDepth: () => options.get().undoDepth,
+        }),
       ),
     createGeneratedGame: (difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),

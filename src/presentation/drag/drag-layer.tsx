@@ -5,7 +5,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
-import { dragConfig } from './drag-config';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
 
@@ -19,7 +18,8 @@ function leadingOffset(drag: ActiveDrag): number {
 
 /** Full-screen overlay that renders the carried cards above the board while dragging. */
 export function DragLayer() {
-  const { activeDrag, translationX, translationY, measure, endReturn } = useDrag();
+  const { activeDrag, translationX, translationY, measure, endReturn, config } = useDrag();
+  const { snapBackMs, ghostScale } = config;
   const reducedMotion = useReducedMotion();
   const layerRef: ViewRef = useRef(null);
   const [layer, setLayer] = useState<Rect | null>(null);
@@ -50,20 +50,20 @@ export function DragLayer() {
       endReturn();
       return;
     }
-    translationX.set(withTiming(0, { duration: dragConfig.snapBackMs }));
+    translationX.set(withTiming(0, { duration: snapBackMs }));
     translationY.set(
-      withTiming(0, { duration: dragConfig.snapBackMs }, (finished) => {
+      withTiming(0, { duration: snapBackMs }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(endReturn);
       }),
     );
-  }, [isActive, phase, reducedMotion, translationX, translationY, endReturn]);
+  }, [isActive, phase, reducedMotion, translationX, translationY, endReturn, snapBackMs]);
 
   const ghostStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: translationX.get() },
       { translateY: translationY.get() },
-      { scale: dragConfig.ghostScale },
+      { scale: ghostScale },
     ],
   }));
 

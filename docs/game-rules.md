@@ -475,7 +475,7 @@ Undo takes back the last **card movement**. It is an application-level operation
 - Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
 - Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. They stay spent.
 - The board comes from the snapshot taken before that card movement. `movesRemaining` never does; it is computed from the current value, then the status is resolved (section 10.2).
-- The **Undo** option (section 12.4; default `UNDO_MODE`, `charge`) picks the budget rule. It is read at each undo, so a change applies at once, also mid-game:
+- The **Undo** option (section 12.4; default `charge`) picks the budget rule. It is read at each undo, so a change applies at once, also mid-game:
 
 | Mode | `movesRemaining` after Undo | Undo at `OUT_OF_MOVES` |
 |---|---|---|

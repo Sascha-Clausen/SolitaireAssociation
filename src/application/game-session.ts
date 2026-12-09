@@ -17,7 +17,7 @@ import { grantAdditionalMoves } from './use-cases/grant-moves';
 import { loadLevel } from './use-cases/load-level';
 import { restartLevel } from './use-cases/restart-level';
 import { undoGameAction } from './use-cases/undo-game-action';
-import { isUndoable, pushUndo, type UndoHistory } from './undo-history';
+import { isUndoable, MAX_UNDO_DEPTH, pushUndo, type UndoHistory } from './undo-history';
 import { canUndo, type UndoMode } from './undo-mode';
 
 export type GameSessionDependencies = {
@@ -26,8 +26,10 @@ export type GameSessionDependencies = {
   readonly progress: ProgressRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
-  /** The undo budget rule (`docs/game-rules.md` §10.6). Defaults to `charge`. */
-  readonly undoMode?: UndoMode;
+  /** The undo budget rule (`docs/game-rules.md` §10.6), read at each undo. Defaults to `charge`. */
+  readonly getUndoMode?: () => UndoMode;
+  /** The most snapshots kept, read at each push. Defaults to `MAX_UNDO_DEPTH`. */
+  readonly getUndoDepth?: () => number;
 };
 
 /**
@@ -55,7 +57,8 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   let game: ActiveGame | null = null;
   let state: GameState | null = null;
   let history: UndoHistory = [];
-  const undoMode = dependencies.undoMode ?? 'charge';
+  const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? 'charge';
+  const undoDepth = (): number => dependencies.getUndoDepth?.() ?? MAX_UNDO_DEPTH;
 
   const requireGame = (): ActiveGame => {
     if (game === null) {
@@ -85,7 +88,7 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     const previous = requireState();
     const result = await applyGameAction(dependencies, requireGame(), previous, action);
     if (result.outcome !== null && isUndoable(action, result.outcome)) {
-      history = pushUndo(history, previous);
+      history = pushUndo(history, previous, undoDepth());
     }
     state = result.state;
     return result;
@@ -107,7 +110,7 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   const undo = async (): Promise<GameSessionActionResult> => {
     const undone = await undoGameAction(
       dependencies,
-      undoMode,
+      undoMode(),
       requireGame(),
       requireState(),
       history,
@@ -129,7 +132,7 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     dispatch,
     restart,
     grantAdditionalMoves: grantMoves,
-    canUndo: () => state !== null && canUndo(undoMode, state, history.length),
+    canUndo: () => state !== null && canUndo(undoMode(), state, history.length),
     undo,
     flush,
   };

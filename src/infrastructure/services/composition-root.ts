@@ -9,7 +9,6 @@ import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { AppOptions } from '@/application/options/app-options';
 import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
-import type { UndoMode } from '@/application/undo-mode';
 import {
   createCustomGame,
   type CreateCustomGameResult,
@@ -51,18 +50,10 @@ export type AppServices = {
   readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };
 
-/**
- * The undo budget rule (`docs/game-rules.md` §10.6). Flip this one line to switch the app
- * between `charge` (the undone move stays spent) and `refund` (the undone move comes back).
- */
-export const UNDO_MODE: UndoMode = 'charge';
-
 export type CreateAppServicesOptions = {
   readonly storage?: KeyValueStorage;
   readonly logger?: SessionLogger;
   readonly seedSource?: SeedSource;
-  /** Overrides `UNDO_MODE`, for tests. */
-  readonly undoMode?: UndoMode;
   /** Starting options over the defaults, for tests. */
   readonly options?: Partial<AppOptions>;
   /**
@@ -94,13 +85,14 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
-  const undoMode = options.undoMode ?? UNDO_MODE;
   const persistOptions = options.persistOptions ?? __DEV__;
   const appOptions = createOptionsStore({
     repository: persistOptions ? new AsyncStorageOptionsRepository(storage) : null,
     logger,
     initial: options.options,
   });
+  // Start reading the saved options now, so drag and undo see them before the first request.
+  void appOptions.load();
 
   /** Waits for the saved options once, then snapshots them for one generation request. */
   const requestOptions = async () => {
@@ -123,7 +115,16 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     seedSource,
     clock,
     options: appOptions,
-    createSession: () => createGameSession({ levels, games, progress, wordBank, logger, undoMode }),
+    createSession: () =>
+      createGameSession({
+        levels,
+        games,
+        progress,
+        wordBank,
+        logger,
+        getUndoMode: () => appOptions.get().undoMode,
+        getUndoDepth: () => appOptions.get().undoDepth,
+      }),
     createGeneratedGame: async (difficulty) => {
       const { selection, current } = await requestOptions();
       return createGeneratedGame(

@@ -222,4 +222,32 @@ describe('GameScreen drag', () => {
     }
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
+
+  it('starts a drag after the Drag starts after option, and follows a change', async () => {
+    const services = makeServices([level]);
+    await services.options.set({ ...services.options.get(), dragMinDistance: 12 });
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={level.id} dragMeasure={dragMeasure} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    await screen.findByText(level.name);
+    const minDistance = () =>
+      (
+        getByGestureTestId(`drag-card-${TEST_CARD_IDS.categoryPets}`) as unknown as {
+          config: { minDist?: number };
+        }
+      ).config.minDist;
+
+    expect(minDistance()).toBe(12);
+
+    await act(async () => {
+      await services.options.set({ ...services.options.get(), dragMinDistance: 20 });
+    });
+
+    expect(minDistance()).toBe(20);
+  });
 });

@@ -97,4 +97,15 @@ describe('options wiring', () => {
       JSON.parse((await storage.getItem(STORAGE_KEYS.options)) as string).data.branchLimit,
     ).toBe(DEFAULT_APP_OPTIONS.branchLimit);
   });
+
+  it('starts reading the saved options as soon as the services are created', async () => {
+    const storage = await storageWithOptions(4);
+    const getItem = jest.spyOn(storage, 'getItem');
+
+    const services = createAppServices({ storage, persistOptions: true });
+
+    expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.options);
+    await services.options.load();
+    expect(services.options.get().candidateLimit).toBe(4);
+  });
 });

@@ -10,6 +10,7 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
+import { useAppOptions } from './use-app-options';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { haptics } from '../haptics';
@@ -187,6 +188,7 @@ export function useGame(levelId: string): UseGameResult {
   const celebrationIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
+  const { undoMode } = useAppOptions();
   const busyRef = useRef(false);
   const [nextLevelId, setNextLevelId] = useState<string | null>(null);
   const [newLevelPending, setNewLevelPending] = useState(false);
@@ -198,6 +200,14 @@ export function useGame(levelId: string): UseGameResult {
     selectionRef.current = next;
     setSelection(next);
   }, []);
+
+  // The Undo option is read at each undo, so a change can make undo (un)available mid-game.
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (session !== null && loadedLevel !== null) {
+      setCanUndo(session.canUndo());
+    }
+  }, [undoMode, loadedLevel]);
 
   const setBusyBoth = useCallback((next: boolean) => {
     busyRef.current = next;

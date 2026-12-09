@@ -17,6 +17,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
+import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
 
 export type ViewRef = RefObject<ComponentRef<typeof View> | null>;
@@ -67,6 +68,7 @@ export type DragContextValue = {
   readonly finishDrag: (translation: Point) => Promise<DropResult>;
   readonly endReturn: () => void;
   readonly cancelDrag: () => void;
+  readonly config: DragConfig;
 };
 
 const inertValue = (): DragContextValue => ({
@@ -84,6 +86,7 @@ const inertValue = (): DragContextValue => ({
   finishDrag: async () => 'cancelled',
   endReturn: () => {},
   cancelDrag: () => {},
+  config: DEFAULT_DRAG_CONFIG,
 });
 
 const DragContext = createContext<DragContextValue>(inertValue());
@@ -122,6 +125,8 @@ type Props = {
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly blocked?: boolean;
   readonly resetKey?: string;
+  /** Start distance, snap-back time and ghost scale; defaults to `DEFAULT_DRAG_CONFIG`. */
+  readonly config?: DragConfig;
 };
 
 export function DragProvider({
@@ -132,6 +137,7 @@ export function DragProvider({
   measure = defaultMeasure,
   blocked = false,
   resetKey,
+  config = DEFAULT_DRAG_CONFIG,
 }: Props) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [landedIds, setLandedIds] = useState<readonly CardId[]>([]);
@@ -278,8 +284,10 @@ export function DragProvider({
       finishDrag,
       endReturn,
       cancelDrag,
+      config,
     }),
     [
+      config,
       measure,
       activeDrag,
       translationX,
