@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10
 
-One row per completed phase. Detail lives in git history: `git log --grep "Phase 9"`. Open items live in `docs/architecture.md`.
+One row per completed phase, added by the phase's own PR; merging it means the iPhone checks passed. Detail lives in git history: `git log --grep "Phase 9"`. Open items live in `docs/architecture.md`.
 
 | Phase | Delivered | Notes |
 |---|---|---|

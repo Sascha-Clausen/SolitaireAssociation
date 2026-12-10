@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 22 are complete, including the iPhone device checks; no phase is open.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Completed phases are the rows of `docs/history.md`; an open phase is a plan file under `docs/`.
 
 ## Project documents
 
@@ -19,7 +19,13 @@ Source of truth, in this order:
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Open a phase plan before adding features and delete it at its gate; git keeps the detail. Never append "as built" notes to a plan or hard-code test counts in a doc — `docs/history.md` is the historical record. Phase status lives only here (Status) and in `docs/history.md`. `tests/architecture/docs.test.ts` enforces line budgets, links and section references.
+Docs record the current state. Never append "as built" notes to a plan or hard-code test counts in a doc — `docs/history.md` is the historical record, and the only place that counts phases. `tests/architecture/docs.test.ts` enforces line budgets, links and section references.
+
+Plans and phases:
+
+- Plan first for any change beyond a one-line fix, and wait for the user's go. A change that fits one PR is planned in the thread reply (`/ship-change`); a change with three or more work packages gets a `<topic>-plan.md` under `docs/` (`/run-phase-plan`). Plans need no entry in `docs.test.ts`.
+- Name plans, branches and commits by topic, not by phase number. The number is taken when the history row is written: the next free row in `docs/history.md`. If master gains that number before the merge, take the next one while merging master.
+- The PR closes its own phase: it adds the history row and deletes its plan, and its body lists the iPhone checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
 
 ## Expo has changed — do not trust your training data
 
