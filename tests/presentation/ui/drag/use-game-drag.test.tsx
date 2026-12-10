@@ -1,6 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSession } from '@/application/game-session';
-import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -9,39 +8,9 @@ import { useGame, type DropResult } from '@/presentation/hooks/use-game';
 import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engine';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 const SLOT_0: Destination = { kind: 'foundation', slotIndex: 0 };
-
-/** Records every dispatched action; optionally holds dispatches until released. */
-function createDispatchSpy() {
-  const dispatched: GameAction[] = [];
-  const pending: (() => void)[] = [];
-  const gate = { hold: false };
-
-  const wrapSession = (session: GameSession): GameSession => ({
-    ...session,
-    dispatch: (action) => {
-      dispatched.push(action);
-      if (!gate.hold) {
-        return session.dispatch(action);
-      }
-      return new Promise((resolve, reject) => {
-        pending.push(() => {
-          session.dispatch(action).then(resolve, reject);
-        });
-      });
-    },
-  });
-
-  const releaseAll = () => {
-    while (pending.length > 0) {
-      pending.shift()?.();
-    }
-  };
-
-  return { dispatched, gate, wrapSession, releaseAll };
-}
 
 async function renderGame(
   level: LevelDefinition = createValidLevel(),

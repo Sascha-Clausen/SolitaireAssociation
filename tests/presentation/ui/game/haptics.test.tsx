@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { GameSession } from '@/application/game-session';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { haptics } from '@/presentation/haptics';
@@ -10,7 +11,7 @@ import {
   createFixture,
   wordCardId,
 } from '@tests/support/fixtures/engine';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 jest.mock('@/presentation/haptics', () => ({
   haptics: { select: jest.fn(), move: jest.fn(), success: jest.fn(), warning: jest.fn() },
@@ -28,8 +29,11 @@ beforeEach(() => {
   warning.mockClear();
 });
 
-async function renderGame(level: LevelDefinition) {
-  const services = makeServices([level]);
+async function renderGame(
+  level: LevelDefinition,
+  wrapSession?: (session: GameSession) => GameSession,
+) {
+  const services = makeServices([level], null, wrapSession);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
   return hook;
@@ -130,6 +134,82 @@ describe('useGame haptics', () => {
     expect(warning).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     expect(move).not.toHaveBeenCalled();
+  });
+
+  it('fires the warning haptic once when a drag is dropped on no target', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    select.mockClear();
+
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('fires the warning haptic once when a drag is dropped on its own source column', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    select.mockClear();
+
+    await act(async () => {
+      await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+    });
+
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('fires the warning haptic for a cancelled drop while Sound is off', async () => {
+    const level = createFixture(ONE_DRAW_SPEC).level;
+    const services = makeServices([level]);
+    await services.playerSettings.set({ soundEnabled: false });
+    const { result } = await renderHook(() => useGame(level.id), {
+      wrapper: makeWrapper(services),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+
+    expect(warning).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires no warning haptic when a drag is cancelled by the system', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+
+    await act(async () => result.current.cancelDrag());
+
+    expect(warning).not.toHaveBeenCalled();
+    expect(result.current.selectedCardId).toBeNull();
+  });
+
+  it('fires no warning haptic for a drop refused while another action is in flight', async () => {
+    const spy = createDispatchSpy();
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level, spy.wrapSession);
+    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    spy.gate.hold = true;
+    await act(async () => {
+      result.current.draw();
+    });
+    await waitFor(() => expect(result.current.busy).toBe(true));
+
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+    expect(warning).not.toHaveBeenCalled();
+
+    await act(async () => {
+      spy.releaseAll();
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
   });
 
   it('fires the success haptic when a category completes', async () => {
