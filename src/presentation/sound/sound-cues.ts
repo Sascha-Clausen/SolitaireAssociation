@@ -1,6 +1,6 @@
 import type { AudioSource } from 'expo-audio';
 
-/** The sound cues of `docs/sound-plan.md` §2.1. One cue plays per action. */
+/** The sound cues of `docs/game-rules.md` §12.5. One cue plays per action. */
 export type SoundCue =
   | 'select'
   | 'place'

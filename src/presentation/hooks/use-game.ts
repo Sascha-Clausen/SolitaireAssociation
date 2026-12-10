@@ -173,7 +173,7 @@ function appliedCueOf(action: GameAction): AppliedCue | null {
   }
 }
 
-/** The sound an applied player action plays when nothing louder happens (`docs/sound-plan.md` §2.1). */
+/** The sound an applied player action plays when nothing louder happens (`docs/game-rules.md` §12.5). */
 function soundCueOf(action: GameAction): SoundCue {
   switch (action.type) {
     case 'DRAW_CARD':
