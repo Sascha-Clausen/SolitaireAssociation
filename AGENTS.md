@@ -102,6 +102,7 @@ Key decisions:
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
 - Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
 - Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a release build ignores it (`docs/level-format.md` §10).
+- Player settings (the Sound switch) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
 
