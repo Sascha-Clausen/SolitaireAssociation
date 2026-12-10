@@ -1,5 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
+import type { AssociationCost } from '@/application/association-cost';
+import { selectRulesSections } from '../selectors/rules-view-model';
 import { strings } from '../strings';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
@@ -7,18 +9,20 @@ import { OverlayFrame } from './overlay-frame';
 export type RulesModalProps = {
   readonly visible: boolean;
   readonly onClose: () => void;
+  /** The Wrong association option; the "Moves" text follows it. Defaults to `charge`. */
+  readonly associationCost?: AssociationCost;
 };
 
 /**
  * The static rules reference. The canonical rules live in `docs/game-rules.md`; this is the
  * short player-facing summary.
  */
-export function RulesModal({ visible, onClose }: RulesModalProps) {
+export function RulesModal({ visible, onClose, associationCost = 'charge' }: RulesModalProps) {
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="rules-modal">
       <Text style={styles.title}>{strings.rules.title}</Text>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.sections}>
-        {strings.rules.sections.map((section) => (
+        {selectRulesSections(associationCost).map((section) => (
           <View key={section.heading} style={styles.section}>
             <Text style={styles.heading}>{section.heading}</Text>
             <Text style={styles.body}>{section.body}</Text>

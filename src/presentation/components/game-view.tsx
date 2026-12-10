@@ -19,6 +19,7 @@ import { GameHeader } from './game-header';
 import { LevelCompletedOverlay } from './level-completed-overlay';
 import { MenuModal } from './menu-modal';
 import { OutOfMovesOverlay } from './out-of-moves-overlay';
+import type { AssociationCost } from '@/application/association-cost';
 import { RulesModal } from './rules-modal';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
@@ -32,6 +33,8 @@ export type GameViewProps = {
   readonly actions?: readonly GameActionBarItem[];
   readonly menuVisible?: boolean;
   readonly rulesVisible?: boolean;
+  /** The Wrong association option, for the rules text. */
+  readonly associationCost?: AssociationCost;
   readonly onMenuPress?: () => void;
   readonly onCloseMenu?: () => void;
   readonly onShowRules?: () => void;
@@ -115,6 +118,7 @@ function GameBoard({
   hasNextLevel = false,
   menuVisible = false,
   rulesVisible = false,
+  associationCost = 'charge',
   onMenuPress,
   onCloseMenu,
   onShowRules,
@@ -215,7 +219,11 @@ function GameBoard({
         onShowRules={onShowRules}
         onExit={onExit}
       />
-      <RulesModal visible={rulesVisible} onClose={onCloseRules ?? (() => undefined)} />
+      <RulesModal
+        visible={rulesVisible}
+        associationCost={associationCost}
+        onClose={onCloseRules ?? (() => undefined)}
+      />
       <LevelCompletedOverlay
         visible={viewModel.isLevelCompleted}
         levelName={viewModel.levelName}

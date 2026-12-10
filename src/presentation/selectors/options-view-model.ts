@@ -42,7 +42,7 @@ export const OPTION_SECTIONS: readonly {
       'unsolvedRank',
     ],
   },
-  { title: strings.options.sections.gameplay, keys: ['undoMode', 'undoDepth'] },
+  { title: strings.options.sections.gameplay, keys: ['associationCost', 'undoMode', 'undoDepth'] },
   {
     title: strings.options.sections.drag,
     keys: ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale'],

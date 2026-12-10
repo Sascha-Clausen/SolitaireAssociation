@@ -169,6 +169,7 @@ export function GameScreen({
         dragBlocked={restartConfirmVisible || newLevelConfirmVisible}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
+        associationCost={options.associationCost}
         onMenuPress={() => setMenuVisible(true)}
         onCloseMenu={() => setMenuVisible(false)}
         onShowRules={handleShowRules}

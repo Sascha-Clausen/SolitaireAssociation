@@ -181,6 +181,9 @@ export const strings = {
   rules: {
     title: 'How to play',
     close: 'Got it',
+    movesHeading: 'Moves',
+    movesFreeAssociation:
+      'Every valid move costs one move. Invalid moves are free. An incorrect association is free too: the word stays where it was.',
     sections: [
       {
         heading: 'The goal',
