@@ -10,6 +10,18 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
 }));
 
+// expo-audio has no native module under Jest. Each player records its calls; tests that check
+// cues mock `src/presentation/sound/sound-player` instead.
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(async () => undefined),
+  createAudioPlayer: jest.fn(() => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(async () => undefined),
+    remove: jest.fn(),
+  })),
+}));
+
 // The React Native Jest preset mocks `AppState.addEventListener` without returning a
 // subscription. The real API always returns one, and `useGame` removes it on unmount.
 // A plain function (not a jest.fn) survives `resetMocks` and `mockRestore` in tests.
