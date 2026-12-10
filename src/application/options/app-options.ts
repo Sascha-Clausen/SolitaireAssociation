@@ -4,6 +4,7 @@ import {
   UNSOLVED_RANK,
   type UnsolvedRank,
 } from '../../domain/generation/selection-config';
+import type { AssociationCost } from '../association-cost';
 import type { UndoMode } from '../undo-mode';
 
 /**
@@ -17,6 +18,7 @@ export type AppOptions = {
   readonly candidateLimit: number;
   readonly branchLimit: number;
   readonly unsolvedRank: UnsolvedRank;
+  readonly associationCost: AssociationCost;
   readonly undoMode: UndoMode;
   readonly undoDepth: number;
   readonly dragMinDistance: number;
@@ -25,7 +27,7 @@ export type AppOptions = {
 };
 
 export type AppOptionKey = keyof AppOptions;
-export type ChoiceOptionKey = 'unsolvedRank' | 'undoMode';
+export type ChoiceOptionKey = 'unsolvedRank' | 'associationCost' | 'undoMode';
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
 export type NumericOptionRange = {
@@ -41,6 +43,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   candidateLimit: CANDIDATE_LIMIT,
   branchLimit: BRANCH_LIMIT,
   unsolvedRank: UNSOLVED_RANK,
+  associationCost: 'charge',
   undoMode: 'charge',
   undoDepth: 50,
   dragMinDistance: 7,
@@ -63,6 +66,7 @@ export const NUMERIC_OPTION_RANGES: Readonly<Record<NumericOptionKey, NumericOpt
 /** Each choice option's values, in the order its stepper walks them. */
 export const CHOICE_OPTIONS = {
   unsolvedRank: ['first', 'last'],
+  associationCost: ['charge', 'free'],
   undoMode: ['charge', 'refund'],
 } as const satisfies { readonly [K in ChoiceOptionKey]: readonly AppOptions[K][] };
 

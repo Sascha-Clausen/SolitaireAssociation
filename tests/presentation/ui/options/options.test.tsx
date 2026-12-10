@@ -83,6 +83,16 @@ describe('Options screen', () => {
     expect(services.options.get().undoMode).toBe('refund');
   });
 
+  it('makes a wrong association free from the Gameplay section', async () => {
+    const { user, services } = await renderOptions();
+    expect(screen.getByTestId('option-associationCost-value')).toHaveTextContent('Costs 1 move');
+
+    await user.press(screen.getByTestId('option-associationCost-increment'));
+
+    expect(screen.getByTestId('option-associationCost-value')).toHaveTextContent('Free');
+    expect(services.options.get().associationCost).toBe('free');
+  });
+
   it('lets VoiceOver adjust a row', async () => {
     const { services } = await renderOptions();
 

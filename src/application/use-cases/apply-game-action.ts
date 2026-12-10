@@ -1,5 +1,6 @@
 import type { GameAction } from '../../domain/models/game-action';
 import type { GameState } from '../../domain/models/game-state';
+import { DEFAULT_MOVE_RULES, type MoveRules } from '../../domain/models/move-rules';
 import { gameReducer } from '../../domain/services/game-reducer';
 import { validateGameAction } from '../../domain/services/move-validator';
 import type {
@@ -46,7 +47,8 @@ async function persistLevelCompletion(
 /**
  * Validates and applies one player action.
  *
- * Rejected actions are returned without saving. Applied actions are saved immediately, and a
+ * Rejected actions are returned without saving. `rules` sets the move costs that can change at
+ * run time (`docs/game-rules.md` §9). Applied actions are saved immediately, and a
  * level-completing action also records progress unless the level is generated. Storage failures
  * are returned in `failures` and never undo the applied state.
  */
@@ -55,6 +57,7 @@ export async function applyGameAction(
   { level, generation }: ActiveGame,
   state: GameState,
   action: GameAction,
+  rules: MoveRules = DEFAULT_MOVE_RULES,
 ): Promise<GameSessionActionResult> {
   const validation = validateGameAction(state, action);
   if (!validation.ok) {
@@ -66,7 +69,7 @@ export async function applyGameAction(
     };
   }
 
-  const { state: nextState, outcome } = gameReducer(state, validation.action);
+  const { state: nextState, outcome } = gameReducer(state, validation.action, rules);
   const failures: PersistenceFailure[] = [];
 
   const saveFailure = await saveGame(

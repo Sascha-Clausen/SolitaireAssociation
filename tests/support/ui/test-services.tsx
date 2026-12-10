@@ -54,6 +54,7 @@ export function makeServices(
           games,
           progress,
           wordBank,
+          getAssociationCost: () => options.get().associationCost,
           getUndoMode: () => options.get().undoMode,
           getUndoDepth: () => options.get().undoDepth,
         }),

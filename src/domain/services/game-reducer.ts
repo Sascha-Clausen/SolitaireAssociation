@@ -1,6 +1,7 @@
 import type { FoundationSlot } from '../entities/foundation-slot';
 import type { CardSource, GameActionOutcome, ValidatedGameAction } from '../models/game-action';
 import type { CardRegistry, GameState } from '../models/game-state';
+import { DEFAULT_MOVE_RULES, type MoveRules } from '../models/move-rules';
 import { resolveGameStatus } from '../rules/completion';
 import { GAME_STATUS } from '../value-objects/game-status';
 import type { CardId } from '../value-objects/card-id';
@@ -160,7 +161,11 @@ function completeCategoryIfFull(
  * The reducer never re-validates: `validateGameAction` must be called first. It also never
  * mutates the input state, so it is safe to freeze states in tests.
  */
-export function gameReducer(state: GameState, action: ValidatedGameAction): GameReducerResult {
+export function gameReducer(
+  state: GameState,
+  action: ValidatedGameAction,
+  rules: MoveRules = DEFAULT_MOVE_RULES,
+): GameReducerResult {
   switch (action.type) {
     case 'DRAW_CARD': {
       const cards = setCardFaceUp(state.cards, action.cardId, true);
@@ -250,10 +255,13 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
 
     case 'ASSIGN_WORD': {
       if (!action.matchesCategory) {
-        const next = withResolvedStatus({
-          ...state,
-          movesRemaining: state.movesRemaining - 1,
-        });
+        const next =
+          rules.incorrectAssociationCost === 0
+            ? state
+            : withResolvedStatus({
+                ...state,
+                movesRemaining: state.movesRemaining - rules.incorrectAssociationCost,
+              });
 
         return {
           state: next,

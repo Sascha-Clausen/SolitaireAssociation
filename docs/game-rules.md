@@ -32,7 +32,7 @@ From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see
 | **Face-down** | The card's face is hidden and the card cannot be selected. |
 | **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
 | **Invalid action** | An action rejected by the engine. Invalid actions cost zero moves. |
-| **Incorrect association** | A valid word-assignment attempt where the word does not belong to the target category. It costs one move and the word stays where it was. |
+| **Incorrect association** | A valid word-assignment attempt where the word does not belong to the target category. It costs one move, or none when the **Wrong association** option is `free` (section 9), and the word stays where it was. |
 
 ---
 
@@ -359,7 +359,7 @@ If the word's category matches the slot's category:
 If the word's category does **not** match the slot's category:
 
 - This is an **incorrect association**, not an invalid action.
-- Deduct one move.
+- Deduct its cost (section 9): one move, or none when the option is `free`.
 - Leave the word card exactly where it was. For a word stack, the whole stack stays.
 - Return a structured result so the UI can show feedback such as "Tulip does not belong to Pets."
 - Check the out-of-moves status.
@@ -412,7 +412,7 @@ The board shows a word count `current / total` on every face-up category card, w
 | Activate a category card | 1 |
 | Activate a category stack (category card and its words) | 1 |
 | Correct word assignment | 1 |
-| Incorrect word association | 1 |
+| Incorrect word association | 1, or 0 when the **Wrong association** option is `free` |
 | Grant additional moves | 0 |
 | Undo the last card movement | 0 (the budget rule is in section 10.6) |
 | Restart the level | 0 |
@@ -420,7 +420,7 @@ The board shows a word count `current / total` on every face-up category card, w
 | Flip a newly exposed tableau card | 0 |
 | Invalid or rejected action | 0 |
 
-Only valid actions consume moves. An incorrect association is a valid attempt and consumes one move.
+Only valid actions consume moves. An incorrect association is a valid attempt. The **Wrong association** option (section 12.4; default `charge`) decides its cost: `charge` deducts one move, `free` deducts none. It is read at each action, so a change applies at once, also mid-game. A free association still returns its outcome and feedback, and the board and counter stay as they were.
 
 ---
 
@@ -473,7 +473,7 @@ This guarantees that a winning move which uses the last move completes the level
 Undo takes back the last **card movement**. It is an application-level operation on an in-memory history, not a reducer action.
 
 - Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
-- Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. They stay spent.
+- Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. A charged association stays spent. With `refund` undo and `free` associations, no move is lost for good.
 - The board comes from the snapshot taken before that card movement. `movesRemaining` never does; it is computed from the current value, then the status is resolved (section 10.2).
 - The **Undo** option (section 12.4; default `charge`) picks the budget rule. It is read at each undo, so a change applies at once, also mid-game:
 
@@ -564,6 +564,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 | Generation | Candidate levels | 10 | 1 – 30 | 1 |
 | Generation | Solver branches | 10 | 1 – 50 | 1 |
 | Generation | Unsolved levels rank | Last | First / Last | — |
+| Gameplay | Wrong association | Costs 1 move | Costs 1 move / Free | — |
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |

@@ -18,7 +18,8 @@ function isWithinRange(options: AppOptions): boolean {
       return options[key] >= min && options[key] <= max;
     }) &&
     CHOICE_OPTIONS.unsolvedRank.includes(options.unsolvedRank) &&
-    CHOICE_OPTIONS.undoMode.includes(options.undoMode)
+    CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
+    CHOICE_OPTIONS.associationCost.includes(options.associationCost)
   );
 }
 
@@ -31,6 +32,7 @@ describe('app options', () => {
       candidateLimit: 10,
       branchLimit: 10,
       unsolvedRank: 'last',
+      associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
       dragMinDistance: 7,
@@ -53,6 +55,7 @@ describe('app options', () => {
         candidateLimit: 3,
         branchLimit: 25,
         unsolvedRank: 'first',
+        associationCost: 'free',
         undoMode: 'refund',
         undoDepth: 5,
         dragMinDistance: 0,
@@ -70,6 +73,7 @@ describe('app options', () => {
           seedsPerRequest: '50',
           dragGhostScale: Number.NaN,
           undoMode: 'free',
+          associationCost: 'refund',
           unsolvedRank: 'first',
           extra: true,
         }),
@@ -116,6 +120,9 @@ describe('app options', () => {
       expect(stepAppOption(refund, 'undoMode', -1).undoMode).toBe('charge');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', 1).unsolvedRank).toBe('last');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', -1).unsolvedRank).toBe('first');
+      const free = stepAppOption(DEFAULT_APP_OPTIONS, 'associationCost', 1);
+      expect(free.associationCost).toBe('free');
+      expect(stepAppOption(free, 'associationCost', -1).associationCost).toBe('charge');
     });
 
     it('leaves the input unchanged', () => {

@@ -17,7 +17,7 @@ describe('selectOptionsViewModel', () => {
           'unsolvedRank',
         ],
       ],
-      ['Gameplay', ['undoMode', 'undoDepth']],
+      ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
       ['Drag', ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale']],
     ]);
   });
@@ -34,6 +34,7 @@ describe('selectOptionsViewModel', () => {
       ['Candidate levels', '10 levels'],
       ['Solver branches', '10 branches'],
       ['Unsolved levels rank', 'Last'],
+      ['Wrong association', 'Costs 1 move'],
       ['Undo', 'Charge (move stays spent)'],
       ['Undo depth', '50 moves'],
       ['Drag starts after', '7 pt'],
@@ -46,6 +47,7 @@ describe('selectOptionsViewModel', () => {
     const rows = selectOptionsViewModel({
       ...DEFAULT_APP_OPTIONS,
       unsolvedRank: 'first',
+      associationCost: 'free',
       undoMode: 'refund',
       candidateLimit: 1,
       branchLimit: 1,
@@ -56,6 +58,7 @@ describe('selectOptionsViewModel', () => {
 
     expect(text).toMatchObject({
       unsolvedRank: 'First',
+      associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
@@ -79,6 +82,7 @@ describe('selectOptionsViewModel', () => {
       candidateLimit: [false, true],
       dragGhostScale: [true, false],
       undoMode: [false, true],
+      associationCost: [false, true],
       branchLimit: [true, true],
     });
   });
