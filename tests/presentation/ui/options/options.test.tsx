@@ -42,7 +42,7 @@ async function renderOptions(services: AppServices = makeServices([])) {
 }
 
 describe('Options screen', () => {
-  it('shows the three sections and every current value', async () => {
+  it('shows the sections and every current value', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);

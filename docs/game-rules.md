@@ -573,7 +573,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
-- A last section, **Sound**, holds one choice row, **Sound**: On (default) / Off. It is a player setting, not a development option: it has its own entry, a release build keeps it, and turning it on plays the tap sound (section 12.5).
+- A last section, **Sound**, holds one choice row, **Sound**: Off / On (default), so − turns it off and + turns it on. It is a player setting, not a development option: it has its own entry, a release build keeps it, and turning it on plays the tap sound (section 12.5).
 
 ### 12.5 Sound
 

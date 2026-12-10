@@ -100,6 +100,12 @@ export const strings = {
       generation: 'Generation',
       gameplay: 'Gameplay',
       drag: 'Drag',
+      sound: 'Sound',
+    },
+    sound: {
+      label: 'Sound',
+      on: 'On',
+      off: 'Off',
     },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',

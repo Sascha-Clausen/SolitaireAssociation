@@ -1,16 +1,11 @@
-import { useCallback, useSyncExternalStore } from 'react';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useCallback } from 'react';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import type { SoundCue } from '@/presentation/sound/sound-cues';
+import { usePlayerSettings } from './use-player-settings';
 
 /** Returns a function that plays a cue while Sound is on; it does nothing while Sound is off. */
 export function useSound(): (cue: SoundCue) => void {
-  const { playerSettings } = useServices();
-  const { soundEnabled } = useSyncExternalStore(
-    playerSettings.subscribe,
-    playerSettings.get,
-    playerSettings.get,
-  );
+  const { soundEnabled } = usePlayerSettings();
   return useCallback(
     (cue: SoundCue) => {
       if (soundEnabled) {
