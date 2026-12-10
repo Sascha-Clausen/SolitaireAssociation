@@ -20,6 +20,7 @@ import {
   selectGameViewModel,
   type CardViewModel,
   type GameViewModel,
+  type SlotPulse,
 } from '../selectors/game-view-model';
 import { strings } from '../strings';
 
@@ -37,6 +38,8 @@ export type UseGameResult = {
   readonly feedback: FeedbackViewModel | null;
   /** Set briefly when a category completes; cleared after 1.2 s. */
   readonly celebration: CategoryCelebrationViewModel | null;
+  /** Set when a word joins a category that stays open; any later result clears it. */
+  readonly pulse: SlotPulse | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly nextLevelId: string | null;
@@ -167,6 +170,11 @@ function appliedCueOf(action: GameAction): AppliedCue | null {
   }
 }
 
+/** The foundation slot a word action targets; only a correct assignment there pulses it. */
+function pulseSlotOf(action: GameAction): number | null {
+  return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
+}
+
 /**
  * Loads one level through `GameSession` and projects it into a view model.
  *
@@ -186,6 +194,8 @@ export function useGame(levelId: string): UseGameResult {
   const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
   const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
   const celebrationIdRef = useRef(0);
+  const [pulse, setPulse] = useState<SlotPulse | null>(null);
+  const pulseIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const { undoMode } = useAppOptions();
@@ -226,6 +236,7 @@ export function useGame(levelId: string): UseGameResult {
     setCanUndo(false);
     setFeedback(null);
     setCelebration(null);
+    setPulse(null);
     setNextLevelId(null);
     setNewLevelPending(false);
     setNewLevelError(null);
@@ -352,6 +363,7 @@ export function useGame(levelId: string): UseGameResult {
     async (
       operation: (session: GameSession) => Promise<GameSessionActionResult>,
       appliedCue: AppliedCue | null,
+      pulseSlot: number | null = null,
     ): Promise<GameSessionActionResult | null> => {
       const session = sessionRef.current;
       if (!session || busyRef.current) {
@@ -380,6 +392,12 @@ export function useGame(levelId: string): UseGameResult {
           setCelebration({ id: celebrationIdRef.current, categoryName });
         }
         setFeedback(toFeedback(result));
+        if (pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
+          pulseIdRef.current += 1;
+          setPulse({ id: pulseIdRef.current, slotIndex: pulseSlot });
+        } else {
+          setPulse(null);
+        }
 
         // Status rejections (out of moves, level complete) stay silent; the overlay explains them.
         if (
@@ -419,7 +437,11 @@ export function useGame(levelId: string): UseGameResult {
 
   const runAction = useCallback(
     (action: GameAction) => {
-      void runOperation((session) => session.dispatch(action), appliedCueOf(action));
+      void runOperation(
+        (session) => session.dispatch(action),
+        appliedCueOf(action),
+        pulseSlotOf(action),
+      );
     },
     [runOperation],
   );
@@ -580,7 +602,11 @@ export function useGame(levelId: string): UseGameResult {
         return 'cancelled';
       }
 
-      const result = await runOperation((s) => s.dispatch(action), appliedCueOf(action));
+      const result = await runOperation(
+        (s) => s.dispatch(action),
+        appliedCueOf(action),
+        pulseSlotOf(action),
+      );
       if (result === null) {
         setSelectionBoth(null);
         return 'cancelled';
@@ -655,8 +681,10 @@ export function useGame(levelId: string): UseGameResult {
 
   const viewModel = useMemo(
     () =>
-      level !== null && state !== null ? selectGameViewModel(state, level, { selection }) : null,
-    [level, state, selection],
+      level !== null && state !== null
+        ? selectGameViewModel(state, level, { selection, pulse })
+        : null,
+    [level, state, selection, pulse],
   );
 
   return useMemo(
@@ -669,6 +697,7 @@ export function useGame(levelId: string): UseGameResult {
       selectedCardId: selection?.cardId ?? null,
       feedback,
       celebration,
+      pulse,
       busy,
       nextLevelId,
       draw,
@@ -699,6 +728,7 @@ export function useGame(levelId: string): UseGameResult {
       selection,
       feedback,
       celebration,
+      pulse,
       busy,
       nextLevelId,
       draw,

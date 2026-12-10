@@ -61,6 +61,14 @@ export type FoundationSlotViewModel = {
   readonly progressLabel: string;
   /** True when the selected card can legally go to this slot, including a mismatched word. */
   readonly validDestination: boolean;
+  /** The id of this slot's Word joins category pulse, or `null` (`docs/game-rules.md` §8.2). */
+  readonly pulseKey: number | null;
+};
+
+/** A word just joined the category in this slot; a new id plays the animation again. */
+export type SlotPulse = {
+  readonly id: number;
+  readonly slotIndex: number;
 };
 
 export type DrawPileViewModel = {
@@ -91,6 +99,7 @@ export type SelectGameViewOptions = {
   /** Phase 7 compatibility; prefer `selection`. */
   readonly selectedCardId?: CardId | null;
   readonly selection?: Selection | null;
+  readonly pulse?: SlotPulse | null;
 };
 
 /** Asks the domain validator whether the selection can move to the destination. */
@@ -176,6 +185,7 @@ function selectFoundationSlot(
   state: GameState,
   slotIndex: number,
   selection: Selection | null,
+  pulse: SlotPulse | null,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -198,6 +208,7 @@ function selectFoundationSlot(
     progressLabel:
       requiredCount > 0 ? strings.game.wordCount(assignedCount, requiredCount) : 'Empty',
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
+    pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
   };
 }
 
@@ -279,7 +290,7 @@ export function selectGameViewModel(
     remainingCategoryNames,
     tableauColumns,
     foundationSlots: state.foundation.map((_, slotIndex) =>
-      selectFoundationSlot(state, slotIndex, selection),
+      selectFoundationSlot(state, slotIndex, selection, options.pulse ?? null),
     ),
     drawPile: {
       remainingCount: state.drawPile.length,

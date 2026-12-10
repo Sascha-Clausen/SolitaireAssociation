@@ -48,6 +48,7 @@ const EMPTY_SLOT: FoundationSlotViewModel = {
   assignedCount: 0,
   requiredCount: 0,
   progressLabel: 'Empty',
+  pulseKey: null,
   validDestination: false,
 };
 
