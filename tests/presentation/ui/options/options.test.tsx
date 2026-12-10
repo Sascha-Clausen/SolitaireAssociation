@@ -42,7 +42,7 @@ async function renderOptions(services: AppServices = makeServices([])) {
 }
 
 describe('Options screen', () => {
-  it('shows the three sections and every current value', async () => {
+  it('shows the four sections and every current value', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);
@@ -51,6 +51,8 @@ describe('Options screen', () => {
     expect(screen.getByText('Generation')).toBeVisible();
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
+    expect(screen.getByText('Motion')).toBeVisible();
+    expect(screen.getByTestId('option-joinAnimation-value')).toHaveTextContent('Dip and pop');
     expect(screen.getByTestId('option-quickPlayTimeLimitMs-value')).toHaveTextContent('3.0 s');
     expect(screen.getByTestId('option-branchLimit-value')).toHaveTextContent('4 branches');
     expect(screen.getByTestId('option-undoMode-value')).toHaveTextContent(
