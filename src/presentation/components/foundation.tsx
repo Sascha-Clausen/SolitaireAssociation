@@ -13,6 +13,7 @@ export type FoundationProps = {
   readonly onSlotPress?: (slotIndex: number) => void;
   readonly scrollRef?: ScrollRef;
   readonly joinAnimation?: JoinAnimation;
+  readonly onCompletionDone?: (key: number) => void;
 };
 
 /**
@@ -27,6 +28,7 @@ export function Foundation({
   onSlotPress,
   scrollRef,
   joinAnimation,
+  onCompletionDone,
 }: FoundationProps) {
   const { isDragging } = useDrag();
   const { gap, edge } = calculateFoundationSpacing(screenWidth, slots.length, cardWidth);
@@ -50,6 +52,7 @@ export function Foundation({
             onPress={onSlotPress}
             clipRef={scrollRef}
             joinAnimation={joinAnimation}
+            onCompletionDone={onCompletionDone}
           />
         ))}
       </ScrollView>

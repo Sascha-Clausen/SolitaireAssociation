@@ -18,6 +18,8 @@ export type FoundationSlotViewProps = {
   readonly clipRef?: ViewRef;
   /** The Word joins category style (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The completion animation with this key has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (key: number) => void;
 };
 
 /**
@@ -33,6 +35,7 @@ export function FoundationSlotView({
   testID,
   clipRef,
   joinAnimation = 'dip',
+  onCompletionDone,
 }: FoundationSlotViewProps) {
   const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
   const cardSize = { width: cardWidth, height: cardHeight };
@@ -43,7 +46,9 @@ export function FoundationSlotView({
       : undefined;
 
   if (slot.isEmpty) {
-    // The Pressable always renders so the slot keeps one stable, labelled node.
+    const completing = slot.completing ?? null;
+    // The Pressable always renders so the slot keeps one stable, labelled node. A completing
+    // category is only a look: the slot keeps the empty slot's label, hint and press.
     return (
       <Pressable
         ref={dropRef}
@@ -56,9 +61,28 @@ export function FoundationSlotView({
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
         style={cardSize}
       >
-        <View accessible={false} style={styles.empty}>
-          <Text style={styles.emptyPlus}>+</Text>
-        </View>
+        {completing === null ? (
+          <View accessible={false} style={styles.empty}>
+            <Text style={styles.emptyPlus}>+</Text>
+          </View>
+        ) : (
+          <CompleteAnimationView
+            key={completing.key}
+            playKey={completing.key}
+            style={joinAnimation}
+            radius={categoryCardRadius(cardWidth)}
+            playOnMount
+            onDone={() => onCompletionDone?.(completing.key)}
+          >
+            <CategoryCardView
+              label={completing.categoryName}
+              width={cardWidth}
+              height={cardHeight}
+              disabled
+              wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+            />
+          </CompleteAnimationView>
+        )}
       </Pressable>
     );
   }
@@ -92,6 +116,7 @@ export function FoundationSlotView({
 }
 
 const JoinAnimationView = FOUNDATION_MOTION.join;
+const CompleteAnimationView = FOUNDATION_MOTION.complete;
 
 const styles = StyleSheet.create({
   empty: {

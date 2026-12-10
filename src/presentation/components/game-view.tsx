@@ -38,6 +38,8 @@ export type GameViewProps = {
   readonly associationCost?: AssociationCost;
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (key: number) => void;
   readonly onMenuPress?: () => void;
   readonly onCloseMenu?: () => void;
   readonly onShowRules?: () => void;
@@ -123,6 +125,7 @@ function GameBoard({
   rulesVisible = false,
   associationCost = 'charge',
   joinAnimation = 'dip',
+  onCompletionDone,
   onMenuPress,
   onCloseMenu,
   onShowRules,
@@ -200,6 +203,7 @@ function GameBoard({
             onSlotPress={onFoundationSlotPress}
             scrollRef={foundationScrollRef}
             joinAnimation={joinAnimation}
+            onCompletionDone={onCompletionDone}
           />
           <Tableau
             columns={viewModel.tableauColumns}

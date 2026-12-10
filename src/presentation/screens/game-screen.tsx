@@ -53,6 +53,7 @@ export function GameScreen({
     cancelDrag,
     nextLevelId,
     celebration,
+    onCompletionDone,
     canCreateNewLevel,
     newLevelPending,
     newLevelError,
@@ -172,6 +173,7 @@ export function GameScreen({
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}
         joinAnimation={options.joinAnimation}
+        onCompletionDone={onCompletionDone}
         onMenuPress={() => setMenuVisible(true)}
         onCloseMenu={() => setMenuVisible(false)}
         onShowRules={handleShowRules}

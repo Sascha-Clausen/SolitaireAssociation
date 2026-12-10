@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { FOUNDATION_MOTION } from '@/presentation/components/foundation-motion';
@@ -6,7 +6,12 @@ import { Pulse } from '@/presentation/components/foundation-motion/pulse';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { FoundationSlotViewModel } from '@/presentation/selectors/game-view-model';
-import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixtures/engine';
+import {
+  cardId,
+  categoryCardId,
+  createEngineFixture,
+  wordCardId,
+} from '@tests/support/fixtures/engine';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -157,6 +162,99 @@ describe('FoundationSlotView pulse', () => {
     );
 
     expect(timing).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('FoundationSlotView completing category (docs/game-rules.md §8.3)', () => {
+  const empty: FoundationSlotViewModel = {
+    slotIndex: 0,
+    isEmpty: true,
+    categoryCardId: null,
+    categoryId: null,
+    categoryName: null,
+    assignedCount: 0,
+    requiredCount: 0,
+    progressLabel: 'Empty',
+    validDestination: false,
+    pulseKey: null,
+    completing: { key: 4, categoryName: 'Flowers', requiredCount: 2 },
+  };
+
+  it('shows the card at full count, plays on mount, reports done and stays an empty slot', async () => {
+    reduceMotion(false);
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (callback?: (result: { finished: boolean }) => void) =>
+            callback?.({ finished: true }),
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const onCompletionDone = jest.fn();
+    const onPress = jest.fn();
+    const user = userEvent.setup();
+
+    await render(
+      <FoundationSlotView
+        slot={empty}
+        cardWidth={60}
+        cardHeight={84}
+        onPress={onPress}
+        onCompletionDone={onCompletionDone}
+      />,
+    );
+    await act(async () => {});
+
+    const slotView = screen.getByTestId('foundation-slot-0');
+    expect(within(slotView).getByText('Flowers')).toBeOnTheScreen();
+    expect(within(slotView).getByText('2 / 2')).toBeOnTheScreen();
+    expect(slotView.props.accessibilityLabel).toBe('Empty foundation slot 1');
+    expect(timing).toHaveBeenCalled();
+    expect(onCompletionDone).toHaveBeenCalledWith(4);
+
+    await user.press(slotView);
+    expect(onPress).toHaveBeenCalledWith(0);
+  });
+});
+
+describe('GameScreen completing category', () => {
+  it('keeps the completed category in its slot while the animation runs', async () => {
+    reduceMotion(false);
+    jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: jest.fn(),
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const { level } = createEngineFixture();
+    const Wrapper = makeWrapper(makeServices([level]));
+    const user = userEvent.setup();
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={level.id} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    await screen.findByText(level.name);
+    await act(async () => {});
+
+    await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    await user.press(screen.getByTestId(`tableau-card-${cardId(wordCardId('flowers', 'Tulip'))}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    await user.press(screen.getByTestId('draw-pile-button'));
+    await user.press(
+      await screen.findByTestId(`waste-card-${cardId(wordCardId('flowers', 'Rose'))}`),
+    );
+    await user.press(screen.getByTestId('foundation-slot-0'));
+
+    const slotView = await screen.findByTestId('foundation-slot-0');
+    expect(await within(slotView).findByText('2 / 2')).toBeOnTheScreen();
+    expect(within(slotView).getByText('Flowers')).toBeOnTheScreen();
   });
 });
 
