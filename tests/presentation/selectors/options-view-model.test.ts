@@ -2,7 +2,7 @@ import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { selectOptionsViewModel } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in three sections, in screen order', () => {
+  it('groups the options in four sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -19,6 +19,7 @@ describe('selectOptionsViewModel', () => {
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
       ['Drag', ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale']],
+      ['Motion', ['joinAnimation']],
     ]);
   });
 
@@ -40,6 +41,7 @@ describe('selectOptionsViewModel', () => {
       ['Drag starts after', '7 pt'],
       ['Snap-back time', '180 ms'],
       ['Dragged card scale', '105%'],
+      ['Word joins category', 'Dip and pop'],
     ]);
   });
 
@@ -49,6 +51,7 @@ describe('selectOptionsViewModel', () => {
       unsolvedRank: 'first',
       associationCost: 'free',
       undoMode: 'refund',
+      joinAnimation: 'glow',
       candidateLimit: 1,
       branchLimit: 1,
       undoDepth: 1,
@@ -60,6 +63,7 @@ describe('selectOptionsViewModel', () => {
       unsolvedRank: 'First',
       associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
+      joinAnimation: 'Gold glow',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
       undoDepth: '1 move',

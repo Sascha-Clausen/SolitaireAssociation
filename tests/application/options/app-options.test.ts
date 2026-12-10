@@ -19,7 +19,8 @@ function isWithinRange(options: AppOptions): boolean {
     }) &&
     CHOICE_OPTIONS.unsolvedRank.includes(options.unsolvedRank) &&
     CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
-    CHOICE_OPTIONS.associationCost.includes(options.associationCost)
+    CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
+    CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation)
   );
 }
 
@@ -38,6 +39,7 @@ describe('app options', () => {
       dragMinDistance: 7,
       dragSnapBackMs: 180,
       dragGhostScale: 1.05,
+      joinAnimation: 'dip',
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -61,6 +63,7 @@ describe('app options', () => {
         dragMinDistance: 0,
         dragSnapBackMs: 600,
         dragGhostScale: 1.3,
+        joinAnimation: 'glow',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -74,6 +77,7 @@ describe('app options', () => {
           dragGhostScale: Number.NaN,
           undoMode: 'free',
           associationCost: 'refund',
+          joinAnimation: 'bounce',
           unsolvedRank: 'first',
           extra: true,
         }),
@@ -123,6 +127,11 @@ describe('app options', () => {
       const free = stepAppOption(DEFAULT_APP_OPTIONS, 'associationCost', 1);
       expect(free.associationCost).toBe('free');
       expect(stepAppOption(free, 'associationCost', -1).associationCost).toBe('charge');
+      const glow = stepAppOption(DEFAULT_APP_OPTIONS, 'joinAnimation', 1);
+      expect(glow.joinAnimation).toBe('glow');
+      expect(stepAppOption(glow, 'joinAnimation', 1).joinAnimation).toBe('glow');
+      expect(stepAppOption(glow, 'joinAnimation', -1).joinAnimation).toBe('dip');
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'joinAnimation', -1).joinAnimation).toBe('dip');
     });
 
     it('leaves the input unchanged', () => {

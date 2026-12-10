@@ -7,6 +7,9 @@ import {
 import type { AssociationCost } from '../association-cost';
 import type { UndoMode } from '../undo-mode';
 
+/** How a foundation category card animates when a word joins it (`docs/game-rules.md` §8.2). */
+export type JoinAnimation = 'dip' | 'glow';
+
 /**
  * The development options (`docs/game-rules.md` §12.4): tuning values the app reads while it
  * runs. A release build uses `DEFAULT_APP_OPTIONS` only.
@@ -24,10 +27,11 @@ export type AppOptions = {
   readonly dragMinDistance: number;
   readonly dragSnapBackMs: number;
   readonly dragGhostScale: number;
+  readonly joinAnimation: JoinAnimation;
 };
 
 export type AppOptionKey = keyof AppOptions;
-export type ChoiceOptionKey = 'unsolvedRank' | 'associationCost' | 'undoMode';
+export type ChoiceOptionKey = 'unsolvedRank' | 'associationCost' | 'undoMode' | 'joinAnimation';
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
 export type NumericOptionRange = {
@@ -49,6 +53,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   dragMinDistance: 7,
   dragSnapBackMs: 180,
   dragGhostScale: 1.05,
+  joinAnimation: 'dip',
 };
 
 export const NUMERIC_OPTION_RANGES: Readonly<Record<NumericOptionKey, NumericOptionRange>> = {
@@ -68,6 +73,7 @@ export const CHOICE_OPTIONS = {
   unsolvedRank: ['first', 'last'],
   associationCost: ['charge', 'free'],
   undoMode: ['charge', 'refund'],
+  joinAnimation: ['dip', 'glow'],
 } as const satisfies { readonly [K in ChoiceOptionKey]: readonly AppOptions[K][] };
 
 export function isChoiceOption(key: AppOptionKey): key is ChoiceOptionKey {
