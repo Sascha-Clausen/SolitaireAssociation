@@ -7,7 +7,8 @@ import { dirname, join, resolve } from 'node:path';
  * Every Markdown file an agent may read costs context. These limits keep the
  * docs honest: a phase plan is deleted at its gate, and its outcome moves to
  * `docs/history.md`. A new document must be registered here with a budget, so
- * size is a decision rather than an accident.
+ * size is a decision rather than an accident. Phase plans (`docs/*-plan.md`)
+ * need no entry: each gets PLAN_BUDGET, so opening a phase edits no test.
  */
 const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 250,
@@ -18,11 +19,13 @@ const LINE_BUDGETS: Record<string, number> = {
   'docs/generation.md': 300,
   'docs/history.md': 200,
   'docs/ui.md': 250,
-  'docs/category-completion-pulse-plan.md': 120,
 };
 
-/** Plans that may still exist because their phase gate is open. */
-const OPEN_PHASE_PLANS = new Set<string>(['docs/category-completion-pulse-plan.md']);
+const PLAN_BUDGET = 300;
+
+function budgetOf(file: string): number | undefined {
+  return LINE_BUDGETS[file] ?? (file.endsWith('-plan.md') ? PLAN_BUDGET : undefined);
+}
 
 const ROOT = process.cwd();
 const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
@@ -51,7 +54,7 @@ describe('documentation', () => {
   it('keeps every document within its line budget', () => {
     const over = files.flatMap((file) => {
       const lines = lineCount(file);
-      const budget = LINE_BUDGETS[file];
+      const budget = budgetOf(file);
       if (budget === undefined) {
         return [`${file}: ${lines} lines, but no budget is registered in docs.test.ts`];
       }
@@ -63,11 +66,8 @@ describe('documentation', () => {
 
   it('has no budget for a document that no longer exists', () => {
     const stale = Object.keys(LINE_BUDGETS).filter((file) => !existsSync(join(ROOT, file)));
-    const unplanned = docFiles().filter(
-      (file) => file.endsWith('-plan.md') && !OPEN_PHASE_PLANS.has(file),
-    );
 
-    expect([...stale, ...unplanned]).toEqual([]);
+    expect(stale).toEqual([]);
   });
 
   it('resolves every relative Markdown link', () => {

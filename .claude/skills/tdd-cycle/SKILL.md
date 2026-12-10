@@ -8,6 +8,8 @@ disable-model-invocation: false
 
 You orchestrate; the subagents write. Never write the test or the implementation yourself during a cycle.
 
+If `tdd-red`, `tdd-green` or `tdd-refactor` is not among your agent types (for example when you are yourself a subagent), say so once and run that phase yourself under the same agent file's rules, still proving it with `node scripts/tdd-gate.mjs`.
+
 ## Before the first cycle
 
 1. Split the request into behaviors, one per cycle, in an order where each builds on the last. A work package's test bullets usually map to one cycle each.
@@ -25,7 +27,7 @@ You orchestrate; the subagents write. Never write the test or the implementation
 3. Delegate to `tdd-green` with the whole RED REPORT. Then `status --expect green`.
    - "blocked": go back to Red with the reason, or ask the user for a dependency or config change.
 4. Delegate to `tdd-refactor` with the changed files (from `status`) and the GREEN REPORT's shortcuts. Then `status --expect refactor`.
-4a. Skip Refactor when the GREEN REPORT says "shortcuts: none" and git diff --stat shows 30 changed lines or fewer in src/. Run node scripts/tdd-gate.mjs status --expect refactor straight away, and tell the user the refactor was skipped.
+   4a. Skip Refactor when the GREEN REPORT says "shortcuts: none" and git diff --stat shows 30 changed lines or fewer in src/. Run node scripts/tdd-gate.mjs status --expect refactor straight away, and tell the user the refactor was skipped.
 5. Summarise the cycle for the user in two lines: behavior, files changed. Commit only if the user asked for per-cycle commits.
 
 Two failed attempts at one phase: stop and ask the user, with the last gate output.
