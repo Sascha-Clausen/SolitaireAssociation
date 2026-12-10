@@ -4,6 +4,8 @@ import type { PlayerProgress, ProgressRepository } from '@/application/ports/pro
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { SessionLogger } from '@/application/game-session-types';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
+import type { PlayerSettings } from '@/application/player-settings/player-settings';
+import type { PlayerSettingsRepository } from '@/application/ports/player-settings-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { WordBank } from '@/domain/generation/word-bank';
@@ -154,6 +156,34 @@ export class InMemoryCustomSettingsRepository implements CustomSettingsRepositor
   }
 
   async save(settings: CustomSettings): Promise<void> {
+    this.saveCount += 1;
+    if (this.failSave) {
+      throw this.failSave;
+    }
+    this.saved = settings;
+  }
+}
+
+export class InMemoryPlayerSettingsRepository implements PlayerSettingsRepository {
+  saved: PlayerSettings | null;
+  loadCount = 0;
+  saveCount = 0;
+  failLoad: Error | null = null;
+  failSave: Error | null = null;
+
+  constructor(saved: PlayerSettings | null = null) {
+    this.saved = saved;
+  }
+
+  async load(): Promise<PlayerSettings | null> {
+    this.loadCount += 1;
+    if (this.failLoad) {
+      throw this.failLoad;
+    }
+    return this.saved;
+  }
+
+  async save(settings: PlayerSettings): Promise<void> {
     this.saveCount += 1;
     if (this.failSave) {
       throw this.failSave;

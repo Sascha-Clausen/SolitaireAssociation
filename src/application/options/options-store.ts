@@ -1,5 +1,5 @@
+import { createPersistedStore } from '../persisted-store';
 import type { SessionLogger } from '../game-session-types';
-import { reportPersistenceFailure } from '../persistence';
 import type { OptionsRepository } from '../ports/options-repository';
 import { DEFAULT_APP_OPTIONS, type AppOptions } from './app-options';
 
@@ -29,57 +29,10 @@ export function createOptionsStore({
   logger,
   initial,
 }: CreateOptionsStoreDependencies): OptionsStore {
-  let current: AppOptions = { ...DEFAULT_APP_OPTIONS, ...initial };
-  let changedBeforeLoad = false;
-  let loading: Promise<void> | null = null;
-  let saving: Promise<void> = Promise.resolve();
-  const listeners = new Set<() => void>();
-
-  const apply = (next: AppOptions) => {
-    current = next;
-    listeners.forEach((listener) => listener());
-  };
-
-  const readSaved = async () => {
-    if (repository === null) {
-      return;
-    }
-    try {
-      const saved = await repository.load();
-      if (saved !== null && !changedBeforeLoad) {
-        apply(saved);
-      }
-    } catch (error) {
-      reportPersistenceFailure(logger, 'loadOptions', error);
-    }
-  };
-
-  return {
-    get: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    set: (next) => {
-      changedBeforeLoad = true;
-      apply(next);
-      if (repository === null) {
-        return Promise.resolve();
-      }
-      saving = saving.then(async () => {
-        try {
-          await repository.save(next);
-        } catch (error) {
-          reportPersistenceFailure(logger, 'saveOptions', error);
-        }
-      });
-      return saving;
-    },
-    load: () => {
-      loading ??= readSaved();
-      return loading;
-    },
-  };
+  return createPersistedStore<AppOptions>({
+    initial: { ...DEFAULT_APP_OPTIONS, ...initial },
+    repository,
+    operations: { load: 'loadOptions', save: 'saveOptions' },
+    logger,
+  });
 }
