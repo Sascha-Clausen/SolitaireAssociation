@@ -63,6 +63,25 @@ export type FoundationSlotViewModel = {
   readonly validDestination: boolean;
   /** The id of this slot's Word joins category pulse, or `null` (`docs/game-rules.md` §8.2). */
   readonly pulseKey: number | null;
+  /**
+   * The category that just completed here, still shown while its completion animation plays
+   * (`docs/game-rules.md` §8.3), or `null`. The slot is otherwise the empty slot it really is.
+   */
+  readonly completing?: SlotCompletingViewModel | null;
+};
+
+export type SlotCompletingViewModel = {
+  /** The completion id; a new one plays the animation again. */
+  readonly key: number;
+  readonly categoryName: string;
+  readonly requiredCount: number;
+};
+
+/** A category just completed in this slot; the card stays visible until its animation ends. */
+export type SlotCompletion = {
+  readonly id: number;
+  readonly slotIndex: number;
+  readonly categoryId: CategoryId;
 };
 
 /** A word just joined the category in this slot; a new id plays the animation again. */
@@ -100,6 +119,7 @@ export type SelectGameViewOptions = {
   readonly selectedCardId?: CardId | null;
   readonly selection?: Selection | null;
   readonly pulse?: SlotPulse | null;
+  readonly completing?: SlotCompletion | null;
 };
 
 /** Asks the domain validator whether the selection can move to the destination. */
@@ -186,6 +206,7 @@ function selectFoundationSlot(
   slotIndex: number,
   selection: Selection | null,
   pulse: SlotPulse | null,
+  completing: SlotCompletion | null,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -209,7 +230,21 @@ function selectFoundationSlot(
       requiredCount > 0 ? strings.game.wordCount(assignedCount, requiredCount) : 'Empty',
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
     pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
+    completing:
+      categoryCard === undefined && completing?.slotIndex === slotIndex
+        ? selectCompleting(state, completing)
+        : null,
   };
+}
+
+function selectCompleting(
+  state: GameState,
+  completing: SlotCompletion,
+): SlotCompletingViewModel | null {
+  const category = state.categories.find((candidate) => candidate.id === completing.categoryId);
+  return category
+    ? { key: completing.id, categoryName: category.name, requiredCount: category.requiredCount }
+    : null;
 }
 
 /**
@@ -290,7 +325,13 @@ export function selectGameViewModel(
     remainingCategoryNames,
     tableauColumns,
     foundationSlots: state.foundation.map((_, slotIndex) =>
-      selectFoundationSlot(state, slotIndex, selection, options.pulse ?? null),
+      selectFoundationSlot(
+        state,
+        slotIndex,
+        selection,
+        options.pulse ?? null,
+        options.completing ?? null,
+      ),
     ),
     drawPile: {
       remainingCount: state.drawPile.length,

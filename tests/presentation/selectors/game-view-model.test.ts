@@ -93,6 +93,49 @@ describe('selectGameViewModel', () => {
     expect(plain.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, null]);
   });
 
+  describe('completing category (docs/game-rules.md §8.3)', () => {
+    function flowersCompleted() {
+      const { level, state } = createEngineFixture();
+      const completed = engineSolution().slice(0, 4).reduce(apply, state);
+      const flowers = level.categories.find((category) => category.name === 'Flowers');
+      if (!flowers) {
+        throw new Error('Fixture has no Flowers category');
+      }
+      return {
+        level,
+        state: completed,
+        categoryId: flowers.id,
+        requiredCount: flowers.requiredCount,
+      };
+    }
+
+    it('shows the completed card at full count in its empty slot, which stays an empty slot', () => {
+      const { level, state, categoryId, requiredCount } = flowersCompleted();
+
+      const slots = selectGameViewModel(state, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots;
+
+      expect(slots[0].completing).toEqual({ key: 3, categoryName: 'Flowers', requiredCount });
+      expect(slots[0].isEmpty).toBe(true);
+      expect(slots[0].progressLabel).toBe('Empty');
+      expect(slots[1].completing).toBeNull();
+      expect(selectGameViewModel(state, level).foundationSlots[0].completing).toBeNull();
+    });
+
+    it('drops the completing look once a new category fills the slot', () => {
+      const { level, state, categoryId } = flowersCompleted();
+      const refilled = engineSolution().slice(4, 6).reduce(apply, state);
+
+      const slot = selectGameViewModel(refilled, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots[0];
+
+      expect(slot.completing).toBeNull();
+      expect(slot.categoryName).toBe('Pets');
+    });
+  });
+
   it('maps empty foundation slots', () => {
     const { level, state } = createEngineFixture();
 
