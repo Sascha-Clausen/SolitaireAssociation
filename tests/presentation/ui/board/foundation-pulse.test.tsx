@@ -1,7 +1,7 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import { FoundationPulse } from '@/presentation/components/foundation-pulse';
+import { Pulse } from '@/presentation/components/foundation-motion/pulse';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { FoundationSlotViewModel } from '@/presentation/selectors/game-view-model';
@@ -20,9 +20,9 @@ function reduceMotion(enabled: boolean) {
 
 function pulse(pulseKey: number | null, joinAnimation: 'dip' | 'glow' = 'dip') {
   return (
-    <FoundationPulse pulseKey={pulseKey} joinAnimation={joinAnimation} radius={8}>
+    <Pulse playKey={pulseKey} style={joinAnimation} radius={8}>
       <Text>Flowers</Text>
-    </FoundationPulse>
+    </Pulse>
   );
 }
 
@@ -35,7 +35,7 @@ async function renderSettled(element: React.ReactElement) {
   return { ...view, timing };
 }
 
-describe('FoundationPulse (docs/game-rules.md §8.2)', () => {
+describe('Pulse (docs/game-rules.md §8.2)', () => {
   it('does not animate on mount, even with a pulse key', async () => {
     reduceMotion(false);
     const timing = jest.spyOn(Animated, 'timing');

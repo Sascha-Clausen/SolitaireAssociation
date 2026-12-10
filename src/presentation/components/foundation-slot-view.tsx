@@ -5,7 +5,7 @@ import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { radii } from '../theme';
 import type { JoinAnimation } from '@/application/options/app-options';
 import { CategoryCardView, categoryCardRadius } from './category-card-view';
-import { FoundationPulse } from './foundation-pulse';
+import { FOUNDATION_MOTION } from './foundation-motion';
 import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
@@ -73,9 +73,9 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <FoundationPulse
-        pulseKey={slot.pulseKey}
-        joinAnimation={joinAnimation}
+      <JoinAnimationView
+        playKey={slot.pulseKey}
+        style={joinAnimation}
         radius={categoryCardRadius(cardWidth)}
       >
         <CategoryCardView
@@ -86,10 +86,12 @@ export function FoundationSlotView({
           wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
           wordCountPopKey={slot.pulseKey}
         />
-      </FoundationPulse>
+      </JoinAnimationView>
     </Pressable>
   );
 }
+
+const JoinAnimationView = FOUNDATION_MOTION.join;
 
 const styles = StyleSheet.create({
   empty: {
