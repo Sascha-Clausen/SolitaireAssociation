@@ -83,6 +83,16 @@ describe('selectGameViewModel', () => {
     expect(slot).not.toHaveProperty('words');
   });
 
+  it('marks only the pulsed slot with the pulse id', () => {
+    const { level, state } = createEngineFixture();
+
+    const pulsed = selectGameViewModel(state, level, { pulse: { id: 7, slotIndex: 1 } });
+    const plain = selectGameViewModel(state, level);
+
+    expect(pulsed.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, 7]);
+    expect(plain.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, null]);
+  });
+
   it('maps empty foundation slots', () => {
     const { level, state } = createEngineFixture();
 

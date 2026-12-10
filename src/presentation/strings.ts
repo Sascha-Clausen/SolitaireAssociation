@@ -100,6 +100,7 @@ export const strings = {
       generation: 'Generation',
       gameplay: 'Gameplay',
       drag: 'Drag',
+      motion: 'Motion',
       sound: 'Sound',
     },
     sound: {
@@ -120,11 +121,13 @@ export const strings = {
       dragMinDistance: 'Drag starts after',
       dragSnapBackMs: 'Snap-back time',
       dragGhostScale: 'Dragged card scale',
+      joinAnimation: 'Word joins category',
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
       associationCost: { charge: 'Costs 1 move', free: 'Free' },
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
+      joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
     },
     value: {
       seconds: (ms: number) => `${ms / 1000} s`,

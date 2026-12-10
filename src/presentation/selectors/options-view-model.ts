@@ -48,6 +48,7 @@ export const OPTION_SECTIONS: readonly {
     title: strings.options.sections.drag,
     keys: ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale'],
   },
+  { title: strings.options.sections.motion, keys: ['joinAnimation'] },
 ];
 
 const { value } = strings.options;

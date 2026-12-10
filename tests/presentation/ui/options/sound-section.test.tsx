@@ -43,11 +43,11 @@ async function renderOptions(services: AppServices = makeServices([])) {
 }
 
 describe('Options screen: Sound section', () => {
-  it('lists a Sound section after Drag', async () => {
+  it('lists the Sound section last', async () => {
     await renderOptions();
 
     const headers = screen.getAllByRole('header').map((header) => String(header.props.children));
-    expect(headers).toEqual(['Generation', 'Gameplay', 'Drag', 'Sound']);
+    expect(headers).toEqual(['Generation', 'Gameplay', 'Drag', 'Motion', 'Sound']);
     expect(screen.getByRole('header', { name: 'Sound' })).toBeVisible();
   });
 
