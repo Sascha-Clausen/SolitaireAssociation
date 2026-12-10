@@ -12,6 +12,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
 import { useAppOptions } from './use-app-options';
+import { useReducedMotion } from './use-reduced-motion';
 import { useSound } from './use-sound';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
@@ -22,6 +23,7 @@ import {
   selectGameViewModel,
   type CardViewModel,
   type GameViewModel,
+  type SlotCompletion,
   type SlotPulse,
 } from '../selectors/game-view-model';
 import { pickCue, type SoundCue } from '../sound/sound-cues';
@@ -43,6 +45,14 @@ export type UseGameResult = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /**
+   * The category that just completed, still shown in its slot while its completion animation
+   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion; the next operation, a
+   * reload or a 1.5 s cap ends it.
+   */
+  readonly completing: SlotCompletion | null;
+  /** The completion animation with this id has ended; a stale id is ignored. */
+  readonly onCompletionDone: (id: number) => void;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly nextLevelId: string | null;
@@ -220,6 +230,9 @@ function soundCuesOf(
   return cues;
 }
 
+/** The longest a completed category stays on screen if its animation never reports back. */
+const COMPLETION_HOLD_MAX_MS = 1500;
+
 /** The foundation slot a word action targets; only a correct assignment there pulses it. */
 function pulseSlotOf(action: GameAction): number | null {
   return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
@@ -246,6 +259,10 @@ export function useGame(levelId: string): UseGameResult {
   const celebrationIdRef = useRef(0);
   const [pulse, setPulse] = useState<SlotPulse | null>(null);
   const pulseIdRef = useRef(0);
+  const [completing, setCompleting] = useState<SlotCompletion | null>(null);
+  const completingIdRef = useRef(0);
+  const reduceMotion = useReducedMotion();
+  const reduceMotionRef = useRef(reduceMotion);
   const [busy, setBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const { undoMode } = useAppOptions();
@@ -288,6 +305,7 @@ export function useGame(levelId: string): UseGameResult {
     setFeedback(null);
     setCelebration(null);
     setPulse(null);
+    setCompleting(null);
     setNextLevelId(null);
     setNewLevelPending(false);
     setNewLevelError(null);
@@ -310,6 +328,23 @@ export function useGame(levelId: string): UseGameResult {
     const timer = setTimeout(() => setCelebration(null), 1200);
     return () => clearTimeout(timer);
   }, [celebration]);
+
+  useEffect(() => {
+    reduceMotionRef.current = reduceMotion;
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    if (completing === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => setCompleting(null), COMPLETION_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [completing]);
+
+  const onCompletionDone = useCallback((id: number) => {
+    setCompleting((current) => (current?.id === id ? null : current));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -427,6 +462,7 @@ export function useGame(levelId: string): UseGameResult {
 
       setBusyBoth(true);
       setFeedback(null);
+      setCompleting(null);
 
       try {
         const result = await operation(session);
@@ -451,6 +487,14 @@ export function useGame(levelId: string): UseGameResult {
             result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
             strings.game.categoryCard;
           setCelebration({ id: celebrationIdRef.current, categoryName });
+          if (pulseSlot !== null && !reduceMotionRef.current) {
+            completingIdRef.current += 1;
+            setCompleting({
+              id: completingIdRef.current,
+              slotIndex: pulseSlot,
+              categoryId: outcome.categoryId,
+            });
+          }
         }
         setFeedback(toFeedback(result));
         if (pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
@@ -751,9 +795,9 @@ export function useGame(levelId: string): UseGameResult {
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse })
+        ? selectGameViewModel(state, level, { selection, pulse, completing })
         : null,
-    [level, state, selection, pulse],
+    [level, state, selection, pulse, completing],
   );
 
   return useMemo(
@@ -767,6 +811,8 @@ export function useGame(levelId: string): UseGameResult {
       feedback,
       celebration,
       pulse,
+      completing,
+      onCompletionDone,
       busy,
       nextLevelId,
       draw,
@@ -798,6 +844,8 @@ export function useGame(levelId: string): UseGameResult {
       feedback,
       celebration,
       pulse,
+      completing,
+      onCompletionDone,
       busy,
       nextLevelId,
       draw,
