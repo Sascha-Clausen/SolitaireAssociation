@@ -68,10 +68,11 @@ function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
   if (isChoiceOption(key)) {
     const choices: readonly string[] = CHOICE_OPTIONS[key];
     const index = choices.indexOf(options[key]);
+    const choiceText: Readonly<Record<string, string>> = strings.options.choices[key];
     return {
       key,
       label,
-      valueText: strings.options.choices[options[key]],
+      valueText: choiceText[options[key]],
       canDecrement: index > 0,
       canIncrement: index < choices.length - 1,
     };

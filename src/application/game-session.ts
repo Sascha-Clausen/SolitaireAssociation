@@ -1,6 +1,7 @@
 import type { GameAction } from '../domain/models/game-action';
 import type { GameState } from '../domain/models/game-state';
 import type { LevelDefinition } from '../domain/models/level-definition';
+import { moveRulesFor, type AssociationCost } from './association-cost';
 import { GameSessionNotLoadedError } from './errors';
 import type {
   GameSessionActionResult,
@@ -26,6 +27,8 @@ export type GameSessionDependencies = {
   readonly progress: ProgressRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
+  /** The Wrong association option (`docs/game-rules.md` §9), read at each action. Defaults to `charge`. */
+  readonly getAssociationCost?: () => AssociationCost;
   /** The undo budget rule (`docs/game-rules.md` §10.6), read at each undo. Defaults to `charge`. */
   readonly getUndoMode?: () => UndoMode;
   /** The most snapshots kept, read at each push. Defaults to `MAX_UNDO_DEPTH`. */
@@ -57,6 +60,7 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   let game: ActiveGame | null = null;
   let state: GameState | null = null;
   let history: UndoHistory = [];
+  const associationCost = (): AssociationCost => dependencies.getAssociationCost?.() ?? 'charge';
   const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? 'charge';
   const undoDepth = (): number => dependencies.getUndoDepth?.() ?? MAX_UNDO_DEPTH;
 
@@ -86,7 +90,13 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
 
   const dispatch = async (action: GameAction): Promise<GameSessionActionResult> => {
     const previous = requireState();
-    const result = await applyGameAction(dependencies, requireGame(), previous, action);
+    const result = await applyGameAction(
+      dependencies,
+      requireGame(),
+      previous,
+      action,
+      moveRulesFor(associationCost()),
+    );
     if (result.outcome !== null && isUndoable(action, result.outcome)) {
       history = pushUndo(history, previous, undoDepth());
     }

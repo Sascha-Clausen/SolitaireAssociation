@@ -108,6 +108,7 @@ export const strings = {
       candidateLimit: 'Candidate levels',
       branchLimit: 'Solver branches',
       unsolvedRank: 'Unsolved levels rank',
+      associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
       dragMinDistance: 'Drag starts after',
@@ -115,10 +116,9 @@ export const strings = {
       dragGhostScale: 'Dragged card scale',
     },
     choices: {
-      first: 'First',
-      last: 'Last',
-      charge: 'Charge (move stays spent)',
-      refund: 'Refund (move comes back)',
+      unsolvedRank: { first: 'First', last: 'Last' },
+      associationCost: { charge: 'Costs 1 move', free: 'Free' },
+      undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
     },
     value: {
       seconds: (ms: number) => `${ms / 1000} s`,

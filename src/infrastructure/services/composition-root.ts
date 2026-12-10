@@ -122,6 +122,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
         progress,
         wordBank,
         logger,
+        getAssociationCost: () => appOptions.get().associationCost,
         getUndoMode: () => appOptions.get().undoMode,
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
