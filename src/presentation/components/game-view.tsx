@@ -20,6 +20,7 @@ import { LevelCompletedOverlay } from './level-completed-overlay';
 import { MenuModal } from './menu-modal';
 import { OutOfMovesOverlay } from './out-of-moves-overlay';
 import type { AssociationCost } from '@/application/association-cost';
+import type { JoinAnimation } from '@/application/options/app-options';
 import { RulesModal } from './rules-modal';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
@@ -35,6 +36,8 @@ export type GameViewProps = {
   readonly rulesVisible?: boolean;
   /** The Wrong association option, for the rules text. */
   readonly associationCost?: AssociationCost;
+  /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
+  readonly joinAnimation?: JoinAnimation;
   readonly onMenuPress?: () => void;
   readonly onCloseMenu?: () => void;
   readonly onShowRules?: () => void;
@@ -119,6 +122,7 @@ function GameBoard({
   menuVisible = false,
   rulesVisible = false,
   associationCost = 'charge',
+  joinAnimation = 'dip',
   onMenuPress,
   onCloseMenu,
   onShowRules,
@@ -195,6 +199,7 @@ function GameBoard({
             cardHeight={cardSize.height}
             onSlotPress={onFoundationSlotPress}
             scrollRef={foundationScrollRef}
+            joinAnimation={joinAnimation}
           />
           <Tableau
             columns={viewModel.tableauColumns}

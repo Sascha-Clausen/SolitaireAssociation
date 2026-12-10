@@ -3,7 +3,9 @@ import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { radii } from '../theme';
-import { CategoryCardView } from './category-card-view';
+import type { JoinAnimation } from '@/application/options/app-options';
+import { CategoryCardView, categoryCardRadius } from './category-card-view';
+import { FoundationPulse } from './foundation-pulse';
 import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
@@ -14,6 +16,8 @@ export type FoundationSlotViewProps = {
   readonly testID?: string;
   /** The scroll view that clips this slot; drops outside it do not count. */
   readonly clipRef?: ViewRef;
+  /** The Word joins category style (`docs/game-rules.md` §8.2). */
+  readonly joinAnimation?: JoinAnimation;
 };
 
 /**
@@ -28,6 +32,7 @@ export function FoundationSlotView({
   onPress,
   testID,
   clipRef,
+  joinAnimation = 'dip',
 }: FoundationSlotViewProps) {
   const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
   const cardSize = { width: cardWidth, height: cardHeight };
@@ -68,13 +73,20 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <CategoryCardView
-        label={slot.categoryName ?? ''}
-        width={cardWidth}
-        height={cardHeight}
-        disabled
-        wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
-      />
+      <FoundationPulse
+        pulseKey={slot.pulseKey}
+        joinAnimation={joinAnimation}
+        radius={categoryCardRadius(cardWidth)}
+      >
+        <CategoryCardView
+          label={slot.categoryName ?? ''}
+          width={cardWidth}
+          height={cardHeight}
+          disabled
+          wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
+          wordCountPopKey={slot.pulseKey}
+        />
+      </FoundationPulse>
     </Pressable>
   );
 }

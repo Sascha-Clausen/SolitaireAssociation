@@ -23,7 +23,14 @@ export type CategoryCardViewProps = {
   readonly topStripHeight?: number;
   /** The `current / total` pill, drawn only while the full face shows. */
   readonly wordCount?: WordCount | null;
+  /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
+  readonly wordCountPopKey?: number | null;
 };
+
+/** The corner radius of a card this wide. */
+export function categoryCardRadius(width: number): number {
+  return Math.max(radii.sm, Math.round(width * 0.12));
+}
 
 /**
  * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
@@ -45,6 +52,7 @@ export function CategoryCardView({
   labelHidden = false,
   topStripHeight,
   wordCount,
+  wordCountPopKey,
 }: CategoryCardViewProps) {
   if (!faceUp) {
     return (
@@ -61,7 +69,7 @@ export function CategoryCardView({
     );
   }
 
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
+  const radius = categoryCardRadius(width);
   const fontSize = Math.max(9, Math.round(width / 4.8));
 
   return (
@@ -117,6 +125,7 @@ export function CategoryCardView({
       {wordCount && !labelHidden && topStripHeight === undefined ? (
         <WordCountBadge
           wordCount={wordCount}
+          popKey={wordCountPopKey}
           testID={testID ? `${testID}-word-count` : undefined}
         />
       ) : null}

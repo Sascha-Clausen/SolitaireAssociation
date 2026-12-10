@@ -170,6 +170,7 @@ export function GameScreen({
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}
+        joinAnimation={options.joinAnimation}
         onMenuPress={() => setMenuVisible(true)}
         onCloseMenu={() => setMenuVisible(false)}
         onShowRules={handleShowRules}
