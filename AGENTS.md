@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 18 are complete, including the iPhone device checks; no phase is open.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Phases 1 to 18 are complete, including the iPhone device checks. Phase 19 (the Wrong association option, `docs/association-cost-plan.md`) is open.
 
 ## Project documents
 
@@ -89,7 +89,7 @@ Key decisions:
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
 - Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a phase plan.
 - Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
-- Incorrect word associations are a **valid attempt**: they cost one move, leave the card in place, and return a distinct outcome for UI feedback.
+- Incorrect word associations are a **valid attempt**: they cost one move (none when the **Wrong association** option is `free`; the reducer takes it as `MoveRules`), leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.
 - Components receive view models and callbacks; they never compute legal moves, mutate state, or hardcode levels and rules.
 - File names are kebab-case; component and type exports are PascalCase.
