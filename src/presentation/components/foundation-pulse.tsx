@@ -42,7 +42,7 @@ export function FoundationPulse({
     );
   }
 
-  const scale = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0.94, 1] });
+  const scale = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0.75, 1] });
   return (
     <Animated.View testID="foundation-pulse" style={{ transform: [{ scale }] }}>
       {children}
