@@ -554,7 +554,21 @@ User-facing text lives in `src/presentation/strings.ts`.
 ### 12.4 Options (development only)
 
 - Reached only from the **Options** row under Custom in a development build. In a release build `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay** and **Drag**. Ranges, steps and defaults are in `docs/options-plan.md` section 3.
-- Generation: quick play time limit, Custom time limit, seeds per request, candidate levels, solver branches, unsolved levels rank (First or Last). Gameplay: Undo (Charge or Refund), Undo depth. Drag: drag start distance, snap-back time, dragged card scale.
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay** and **Drag**. Ranges, steps and defaults:
+
+| Section | Row | Default | Range | Step |
+|---|---|---|---|---|
+| Generation | Quick play time limit | 3.0 s | 0.5 – 15 s | 0.5 s |
+| Generation | Custom time limit | 5 s | 1 – 30 s | 1 s |
+| Generation | Seeds per request | 50 | 5 – 200 | 5 |
+| Generation | Candidate levels | 10 | 1 – 30 | 1 |
+| Generation | Solver branches | 10 | 1 – 50 | 1 |
+| Generation | Unsolved levels rank | Last | First / Last | — |
+| Gameplay | Undo | Charge | Charge / Refund | — |
+| Gameplay | Undo depth | 50 | 1 – 100 | 1 |
+| Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
+| Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
+| Drag | Dragged card scale | 105% | 100 – 130% | 1% |
+
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default.
