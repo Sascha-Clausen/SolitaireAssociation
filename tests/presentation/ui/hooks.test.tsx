@@ -1,4 +1,5 @@
 import { createOptionsStore } from '@/application/options/options-store';
+import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
@@ -15,6 +16,7 @@ import {
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
   InMemoryLevelRepository,
+  InMemoryPlayerSettingsRepository,
   InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
@@ -42,6 +44,9 @@ function createLevelSelectServices(
     customSettings: new InMemoryCustomSettingsRepository(),
     clock: new FakeGenerationClock(),
     options: createOptionsStore({ repository: null }),
+    playerSettings: createPlayerSettingsStore({
+      repository: new InMemoryPlayerSettingsRepository(),
+    }),
     createSession: () => {
       throw new Error('createSession is not used by the level-select hook.');
     },
