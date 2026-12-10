@@ -592,4 +592,5 @@ User-facing text lives in `src/presentation/strings.ts`.
 | 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds |
 | 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
 
+- A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
 - A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.

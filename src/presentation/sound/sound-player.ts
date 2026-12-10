@@ -49,8 +49,12 @@ export type SoundPlayer = {
 
 export const soundPlayer: SoundPlayer = {
   play(cue: SoundCue): void {
+    const source = SOUND_FILES[cue];
+    if (source === null) {
+      return;
+    }
     try {
-      const player = playerFor(SOUND_FILES[cue]);
+      const player = playerFor(source);
       ignoreFailure(player.seekTo(0));
       player.play();
     } catch {
@@ -60,7 +64,9 @@ export const soundPlayer: SoundPlayer = {
   preload(): void {
     try {
       for (const source of new Set(Object.values(SOUND_FILES))) {
-        playerFor(source);
+        if (source !== null) {
+          playerFor(source);
+        }
       }
     } catch {
       // Preloading is an optimisation; play() creates players on demand.

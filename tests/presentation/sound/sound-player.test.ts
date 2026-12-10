@@ -127,3 +127,55 @@ describe('soundPlayer', () => {
     await flush();
   });
 });
+
+describe('soundPlayer with a silenced cue', () => {
+  // A table where `draw` is silenced (null) and every other cue keeps the shared sample.
+  function mockSilencedDraw() {
+    const actual = jest.requireActual<typeof import('@/presentation/sound/sound-cues')>(
+      '@/presentation/sound/sound-cues',
+    );
+    const sample = actual.SOUND_FILES.tap;
+    jest.doMock('@/presentation/sound/sound-cues', () => ({
+      ...actual,
+      SOUND_FILES: { ...actual.SOUND_FILES, draw: null },
+    }));
+    return sample;
+  }
+
+  afterEach(() => {
+    jest.dontMock('@/presentation/sound/sound-cues');
+  });
+
+  it('plays nothing and creates no player for a cue whose file is null', () => {
+    mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('draw');
+
+    expect(audio.createAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  it('still plays the other cues when one cue is silenced', async () => {
+    const sample = mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('draw');
+    player.soundPlayer.play('tap');
+    await flush();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample);
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    expect(created.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('preloads only the non-null sources', () => {
+    const sample = mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.preload();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample);
+  });
+});

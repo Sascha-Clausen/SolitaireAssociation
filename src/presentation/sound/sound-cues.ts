@@ -36,8 +36,11 @@ export const SOUND_CUES: readonly SoundCue[] = [
 
 const SAMPLE: AudioSource = require('../../../assets/sounds/sample.m4a');
 
-/** The cue → file table. Swapping a sound is a one-line change here. */
-export const SOUND_FILES: Readonly<Record<SoundCue, AudioSource>> = {
+/**
+ * The cue → file table. Swapping a sound is a one-line change here. An entry can be `null` to
+ * silence that cue (e.g. `draw: null,`): it plays nothing and no player is created for it.
+ */
+export const SOUND_FILES: Readonly<Record<SoundCue, AudioSource | null>> = {
   select: SAMPLE,
   place: SAMPLE,
   draw: SAMPLE,

@@ -77,7 +77,7 @@ GameScreen (SafeAreaView top+bottom)
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
 - `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` — OS Reduce Motion.
 - `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.
-- `sound/sound-cues.ts` — the `SoundCue` names, `SOUND_FILES` (cue → file in `assets/sounds/`; swapping a sound is one line), the priority table and `pickCue`. `sound/sound-player.ts` — one `expo-audio` player per file, `play(cue)`, `configureAudio()`; failures are swallowed. `hooks/use-sound.ts` — `play(cue)` that does nothing while the Sound switch is off (`docs/game-rules.md` §12.5).
+- `sound/sound-cues.ts` — the `SoundCue` names, `SOUND_FILES` (cue → file in `assets/sounds/`, or `null` to silence that cue; swapping a sound is one line), the priority table and `pickCue`. `sound/sound-player.ts` — one `expo-audio` player per file, `play(cue)`, `configureAudio()`; failures are swallowed. `hooks/use-sound.ts` — `play(cue)` that does nothing while the Sound switch is off (`docs/game-rules.md` §12.5).
 - `components/sound-pressable.tsx` — a `Pressable` that plays `tap` before `onPress`; every button that is not a card uses it. Outside a `ServicesProvider` (bare component tests) it is a plain `Pressable`.
 - `strings.ts` — every user-facing string, grouped by screen (`picker`, `custom`, `game`, `feedback`, `confirm`, `newLevel`, ...). Never inline copy in a component.
 
