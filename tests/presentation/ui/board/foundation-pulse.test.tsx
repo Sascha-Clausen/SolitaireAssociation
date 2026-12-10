@@ -97,7 +97,8 @@ describe('FOUNDATION_MOTION.complete (docs/game-rules.md §8.3)', () => {
     return jest.spyOn(Animated, 'timing').mockImplementation(
       () =>
         ({
-          start: (callback?: (result: { finished: boolean }) => void) => callback?.({ finished: true }),
+          start: (callback?: (result: { finished: boolean }) => void) =>
+            callback?.({ finished: true }),
           stop: jest.fn(),
           reset: jest.fn(),
         }) as unknown as Animated.CompositeAnimation,
