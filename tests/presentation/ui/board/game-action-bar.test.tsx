@@ -56,10 +56,22 @@ describe('GameActionBar', () => {
     expect(item.onPress).not.toHaveBeenCalled();
   });
 
-  it('disables every item while disabled as a whole', async () => {
-    const item = undoItem();
-    await render(<GameActionBar items={[item]} disabled />);
+  it('fades a disabled item', async () => {
+    const item = undoItem({ disabled: true });
+    await render(<GameActionBar items={[item]} />);
 
+    expect(screen.getByTestId('undo-button')).toHaveStyle({ opacity: 0.4 });
+  });
+
+  it('blocks every item while blocked, without fading it', async () => {
+    const user = userEvent.setup();
+    const item = undoItem();
+    await render(<GameActionBar items={[item]} blocked />);
+
+    await user.press(screen.getByTestId('undo-button'));
+
+    expect(item.onPress).not.toHaveBeenCalled();
     expect(screen.getByTestId('undo-button')).toBeDisabled();
+    expect(screen.getByTestId('undo-button')).not.toHaveStyle({ opacity: 0.4 });
   });
 });
