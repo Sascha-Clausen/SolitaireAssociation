@@ -1,11 +1,18 @@
+import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
 import { colors } from '@/presentation/theme';
 
 export default function RootLayout() {
+  useEffect(() => {
+    configureAudio();
+    soundPlayer.preload();
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
