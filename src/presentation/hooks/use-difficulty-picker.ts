@@ -7,6 +7,7 @@ import {
   selectDifficultyPickerViewModel,
   type DifficultyPickerViewModel,
 } from '../selectors/difficulty-picker-view-model';
+import { useSound } from './use-sound';
 
 export type UseDifficultyPickerResult = {
   readonly viewModel: DifficultyPickerViewModel;
@@ -30,6 +31,7 @@ export function useDifficultyPicker(
   onGenerated: (levelId: string) => void,
 ): UseDifficultyPickerResult {
   const services = useServices();
+  const playSound = useSound();
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -71,7 +73,10 @@ export function useDifficultyPicker(
 
       services
         .createGeneratedGame(difficulty)
-        .then(({ levelId }) => onGenerated(levelId))
+        .then(({ levelId }) => {
+          playSound('deal');
+          onGenerated(levelId);
+        })
         .catch((cause: unknown) => {
           const message = cause instanceof Error ? cause.message : String(cause);
           setFailure({ difficulty, message });
@@ -81,7 +86,7 @@ export function useDifficultyPicker(
           setGenerating(false);
         });
     },
-    [services, onGenerated],
+    [services, onGenerated, playSound],
   );
 
   const retry = useCallback(() => {
