@@ -3,7 +3,7 @@ import { GAME_STATUS } from '../domain/value-objects/game-status';
 
 /**
  * The undo budget rule (`docs/game-rules.md` §10.6): `charge` keeps the undone move spent,
- * `refund` gives it back. The composition root picks one with `UNDO_MODE`.
+ * `refund` gives it back. The session reads the mode from the options (`AppOptions.undoMode`).
  */
 export type UndoMode = 'charge' | 'refund';
 

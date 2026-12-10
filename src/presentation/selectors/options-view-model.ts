@@ -1,0 +1,98 @@
+import {
+  CHOICE_OPTIONS,
+  isChoiceOption,
+  NUMERIC_OPTION_RANGES,
+  type AppOptionKey,
+  type AppOptions,
+  type NumericOptionKey,
+} from '@/application/options/app-options';
+import { strings } from '../strings';
+
+export type OptionRow = {
+  readonly key: AppOptionKey;
+  readonly label: string;
+  /** The value with its unit, such as "3.0 s", or the choice's name. */
+  readonly valueText: string;
+  readonly canDecrement: boolean;
+  readonly canIncrement: boolean;
+};
+
+export type OptionSection = {
+  readonly title: string;
+  readonly rows: readonly OptionRow[];
+};
+
+export type OptionsViewModel = {
+  readonly sections: readonly OptionSection[];
+};
+
+/** The sections and their options, in the order the screen lists them. */
+export const OPTION_SECTIONS: readonly {
+  readonly title: string;
+  readonly keys: readonly AppOptionKey[];
+}[] = [
+  {
+    title: strings.options.sections.generation,
+    keys: [
+      'quickPlayTimeLimitMs',
+      'customTimeLimitMs',
+      'seedsPerRequest',
+      'candidateLimit',
+      'branchLimit',
+      'unsolvedRank',
+    ],
+  },
+  { title: strings.options.sections.gameplay, keys: ['undoMode', 'undoDepth'] },
+  {
+    title: strings.options.sections.drag,
+    keys: ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale'],
+  },
+];
+
+const { value } = strings.options;
+
+const numericText: Record<NumericOptionKey, (v: number) => string> = {
+  quickPlayTimeLimitMs: value.secondsTenths,
+  customTimeLimitMs: value.seconds,
+  seedsPerRequest: value.seeds,
+  candidateLimit: value.levels,
+  branchLimit: value.branches,
+  undoDepth: value.moves,
+  dragMinDistance: value.points,
+  dragSnapBackMs: value.milliseconds,
+  dragGhostScale: value.scale,
+};
+
+function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
+  const label = strings.options.labels[key];
+  if (isChoiceOption(key)) {
+    const choices: readonly string[] = CHOICE_OPTIONS[key];
+    const index = choices.indexOf(options[key]);
+    return {
+      key,
+      label,
+      valueText: strings.options.choices[options[key]],
+      canDecrement: index > 0,
+      canIncrement: index < choices.length - 1,
+    };
+  }
+  const { min, max } = NUMERIC_OPTION_RANGES[key];
+  const current = options[key];
+  return {
+    key,
+    label,
+    valueText: numericText[key](current),
+    canDecrement: current > min,
+    canIncrement: current < max,
+  };
+}
+
+/** The rows the Options screen shows, grouped in sections. */
+export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
+  return {
+    sections: OPTION_SECTIONS.map(({ title, keys }) => ({
+      title,
+      rows: keys.map((key) => rowOf(options, key)),
+    })),
+  };
+}

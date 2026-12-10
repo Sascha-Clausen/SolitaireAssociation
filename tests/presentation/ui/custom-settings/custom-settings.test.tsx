@@ -192,7 +192,7 @@ describe('Custom settings search', () => {
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('5 columns');
 
     await act(async () => {
-      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }));
+      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000));
     });
 
     const error = await screen.findByTestId('custom-error');
@@ -215,7 +215,7 @@ describe('Custom settings search', () => {
     const { services } = setup(null);
     jest
       .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null));
+      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -230,7 +230,7 @@ describe('Custom settings search', () => {
     const { services } = setup(null);
     jest
       .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null));
+      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
     const user = await renderReadyCustom(services);
     await user.press(screen.getByTestId('custom-generate'));
     await screen.findByTestId('custom-error');
@@ -253,7 +253,7 @@ describe('Custom settings search', () => {
     expect(announce).toHaveBeenLastCalledWith('Searching for a level…');
 
     await act(async () => {
-      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }));
+      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000));
     });
 
     expect(announce).toHaveBeenLastCalledWith(

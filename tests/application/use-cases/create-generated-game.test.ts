@@ -2,6 +2,7 @@ import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import {
   createGeneratedGame,
+  QUICK_PLAY_TIME_LIMIT_MS,
   SEEDS_PER_REQUEST,
 } from '@/application/use-cases/create-generated-game';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
@@ -288,6 +289,92 @@ describe('createGeneratedGame', () => {
       );
 
       expect(clock.yields).toBe(2);
+    });
+  });
+
+  describe('time limit and seed cap', () => {
+    it('keeps the best level found so far when the quick play time limit passes', async () => {
+      const seeds = [4, 8, 15, 16, 23];
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const seedSource = seedSourceOf(seeds, 999);
+      // Each yield moves the clock 1500 ms, so the 3000 ms default is up after the third seed.
+      const clock = new FakeGenerationClock(1500);
+
+      const result = await createGeneratedGame(
+        { games, wordBank, seedSource, clock, selection: { candidates: 10, branches: 1 } },
+        'easy',
+      );
+
+      expect(QUICK_PLAY_TIME_LIMIT_MS).toBe(3000);
+      expect(seedSource).toHaveBeenCalledTimes(3);
+      expect(seeds.slice(0, 3).map((seed) => `gen-easy-${seed}`)).toContain(result.levelId);
+    });
+
+    it('takes the time limit as a dependency', async () => {
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const seedSource = seedSourceOf([4, 8, 15, 16, 23], 999);
+      const clock = new FakeGenerationClock(1500);
+
+      await createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource,
+          clock,
+          timeLimitMs: 6000,
+          selection: { candidates: 10, branches: 1 },
+        },
+        'easy',
+      );
+
+      expect(seedSource).toHaveBeenCalledTimes(5);
+    });
+
+    it('stops the solver between branches once the time is up', async () => {
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+      const clock = new FakeGenerationClock();
+      const now = jest.spyOn(clock, 'now');
+      now.mockReturnValueOnce(0).mockReturnValue(QUICK_PLAY_TIME_LIMIT_MS);
+
+      const result = await createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource: seedSourceOf([4], 999),
+          clock,
+          selection: { candidates: 5, branches: 10 },
+        },
+        'easy',
+      );
+
+      expect(result.levelId).toBe('gen-easy-4');
+      expect(now.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('takes the seed cap as a dependency', async () => {
+      const failing = hubBankSeeds('NO_COMPATIBLE_CATEGORIES', 10);
+      const [good] = hubBankSeeds('ok', 1);
+      const games = new InMemoryGameRepository();
+      const wordBank = new InMemoryWordBankRepository(HUB_WORD_BANK);
+      const seedSource = seedSourceOf(failing, good);
+
+      const error: unknown = await createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource,
+          clock: new FakeGenerationClock(),
+          seedsPerRequest: 10,
+          selection: ONE,
+        },
+        'easy',
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(LevelGenerationFailedError);
+      expect(seedSource).toHaveBeenCalledTimes(10);
     });
   });
 });

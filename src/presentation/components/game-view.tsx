@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRef } from 'react';
 import type { CardId } from '@/domain/value-objects/card-id';
+import type { DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
@@ -59,6 +60,8 @@ export type GameViewProps = {
   readonly onCardDragCancel?: () => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly dragResetKey?: string;
+  /** Start distance, snap-back time and ghost scale for drags. */
+  readonly dragConfig?: DragConfig;
   readonly dragBlocked?: boolean;
 };
 
@@ -72,6 +75,7 @@ export function GameView({
   onCardDragCancel,
   dragMeasure,
   dragResetKey,
+  dragConfig,
   dragBlocked = false,
   ...boardProps
 }: GameViewProps) {
@@ -90,6 +94,7 @@ export function GameView({
       measure={dragMeasure}
       blocked={blocked}
       resetKey={dragResetKey}
+      config={dragConfig}
     >
       <GameBoard {...boardProps} withDragLayer />
     </DragProvider>
@@ -98,7 +103,7 @@ export function GameView({
 
 type GameBoardProps = Omit<
   GameViewProps,
-  'onCardDragStart' | 'onCardDrop' | 'onCardDragCancel' | 'dragMeasure'
+  'onCardDragStart' | 'onCardDrop' | 'onCardDragCancel' | 'dragMeasure' | 'dragConfig'
 > & { readonly withDragLayer?: boolean };
 
 /** All sizing is derived from the current window and the level's column count. */

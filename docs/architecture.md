@@ -40,7 +40,8 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition:
 | Move costs | Valid actions 1; invalid actions 0; incorrect associations 1; grant and restart 0. |
 | Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
 | Interaction | Tap-first, plus drag. Hints, ads and sound are deferred. |
-| Undo | Card movements only, from an in-memory snapshot stack in `GameSession` (depth 50, never saved). The budget rule (`charge` or `refund`) is the `UNDO_MODE` constant in the composition root; `docs/game-rules.md` §10.6. |
+| Undo | Card movements only, from an in-memory snapshot stack in `GameSession` (depth 50, never saved). The budget rule (`charge` or `refund`) and the depth come from the options; `docs/game-rules.md` §10.6. |
+| Options | One in-memory options store, created by the composition root and loaded from its own storage entry. Code reads it when a unit of work starts (a generation request, an undo, a render), never at import. Generation snapshots it per request. The constants stay as the defaults. A release build uses the defaults only. |
 
 ## 5. Architecture
 

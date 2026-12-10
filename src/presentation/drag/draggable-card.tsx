@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
-import { dragConfig } from './drag-config';
 import { useDrag } from './drag-context';
 
 type Props = {
@@ -24,7 +23,8 @@ export function DraggableCard({
   cardHeight,
   children,
 }: Props) {
-  const { isEnabled, startDrag, finishDrag, cancelDrag, translationX, translationY } = useDrag();
+  const { isEnabled, startDrag, finishDrag, cancelDrag, translationX, translationY, config } =
+    useDrag();
   const sourceRef = useRef<ComponentRef<typeof View>>(null);
   const started = useRef(false);
 
@@ -46,7 +46,7 @@ export function DraggableCard({
 
   const pan = usePanGesture({
     testID: `drag-card-${card.id}`,
-    minDistance: dragConfig.minDistance,
+    minDistance: config.minDistance,
     enabled: card.draggable,
     onActivate: () => {
       'worklet';

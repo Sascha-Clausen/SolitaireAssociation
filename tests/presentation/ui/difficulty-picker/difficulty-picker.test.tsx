@@ -341,5 +341,31 @@ describe('Difficulty picker', () => {
       expect(screen.queryByTestId('custom-button')).toBeNull();
       expect(screen.getByTestId('difficulty-hard')).toBeVisible();
     });
+
+    it('shows Options under Custom in a development build and opens the Options screen', async () => {
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
+
+      const ids = screen
+        .getAllByRole('button')
+        .map((button) => button.props.testID)
+        .filter((id) => ['custom-button', 'options-button'].includes(id));
+      expect(ids).toEqual(['custom-button', 'options-button']);
+      const options = screen.getByTestId('options-button');
+      expect(within(options).getByText('Options')).toBeVisible();
+      expect(within(options).getByText('Development only')).toBeVisible();
+      await user.press(options);
+
+      expect(mockPush).toHaveBeenCalledWith('/options');
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('shows no Options row in a release build', async () => {
+      globals.__DEV__ = false;
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.queryByTestId('options-button')).toBeNull();
+    });
   });
 });

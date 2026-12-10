@@ -26,6 +26,8 @@ export type CreateCustomGameDependencies = {
   readonly clock: GenerationClock;
   readonly logger?: SessionLogger;
   readonly selection?: SelectionSettings;
+  /** How long the search may run; defaults to `CUSTOM_TIME_LIMIT_MS`. */
+  readonly timeLimitMs?: number;
 };
 
 export type CreateCustomGameResult = {
@@ -33,7 +35,7 @@ export type CreateCustomGameResult = {
   readonly failures: readonly PersistenceFailure[];
 };
 
-/** How long the Custom search may run: it keeps the best level found by then. */
+/** The default for how long the Custom search may run: it keeps the best level found by then. */
 export const CUSTOM_TIME_LIMIT_MS = 5000;
 
 /** The order that breaks a tie between the most-missed checks. */
@@ -76,18 +78,22 @@ function createAttemptTally() {
 
 /**
  * Draws seeds and solves each level they make, until `candidateLimit` levels are solved or
- * `CUSTOM_TIME_LIMIT_MS` has passed since the search started, and returns the best. Yields to the
+ * the time limit has passed since the search started, and returns the best. Yields to the
  * UI between seeds. Throws `CustomGenerationTimedOutError` only when no seed made a level in time.
  */
 async function searchForLevel(
-  dependencies: Pick<CreateCustomGameDependencies, 'seedSource' | 'clock' | 'selection'>,
+  dependencies: Pick<
+    CreateCustomGameDependencies,
+    'seedSource' | 'clock' | 'selection' | 'timeLimitMs'
+  >,
   settings: CustomSettings,
   wordBank: WordBank,
   avoid: readonly string[],
 ): Promise<SolvedCandidate> {
   const config = customConfig(settings);
   const started = dependencies.clock.now();
-  const timeIsUp = () => dependencies.clock.now() - started >= CUSTOM_TIME_LIMIT_MS;
+  const timeLimit = dependencies.timeLimitMs ?? CUSTOM_TIME_LIMIT_MS;
+  const timeIsUp = () => dependencies.clock.now() - started >= timeLimit;
   const limit = candidateLimit(dependencies.selection);
   const tally = createAttemptTally();
   const candidates: SolvedCandidate[] = [];
@@ -112,7 +118,7 @@ async function searchForLevel(
   }
 
   if (candidates.length === 0) {
-    throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed());
+    throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimit);
   }
   return bestCandidate(candidates, dependencies.selection);
 }

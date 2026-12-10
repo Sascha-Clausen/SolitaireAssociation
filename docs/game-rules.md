@@ -475,7 +475,7 @@ Undo takes back the last **card movement**. It is an application-level operation
 - Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
 - Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. They stay spent.
 - The board comes from the snapshot taken before that card movement. `movesRemaining` never does; it is computed from the current value, then the status is resolved (section 10.2).
-- One source constant, `UNDO_MODE` in the composition root, picks the budget rule:
+- The **Undo** option (section 12.4; default `charge`) picks the budget rule. It is read at each undo, so a change applies at once, also mid-game:
 
 | Mode | `movesRemaining` after Undo | Undo at `OUT_OF_MOVES` |
 |---|---|---|
@@ -483,7 +483,7 @@ Undo takes back the last **card movement**. It is an application-level operation
 | `refund` | current value + 1: the undone move comes back | yes, back to `PLAYING` |
 
 - Undo is unavailable at `LEVEL_COMPLETED` and with an empty history.
-- The history holds at most 50 snapshots (the oldest is dropped), is never saved, and is cleared by a restart or a load. After a relaunch it is empty.
+- The history holds at most the **Undo depth** option's snapshots (default 50; the oldest is dropped), is never saved, and is cleared by a restart or a load. After a relaunch it is empty.
 - Undo saves the restored state like any applied action. A rejected or unavailable undo saves nothing.
 
 ---
@@ -548,5 +548,27 @@ User-facing text lives in `src/presentation/strings.ts`.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Generate keeps the last saved values.
 - **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
-- If no level is found within 5 seconds, the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
+- If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
 - Generate is the retry. VoiceOver: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.
+
+### 12.4 Options (development only)
+
+- Reached only from the **Options** row under Custom in a development build. In a release build `/options` redirects to the start screen, and the app uses the default of every option.
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay** and **Drag**. Ranges, steps and defaults:
+
+| Section | Row | Default | Range | Step |
+|---|---|---|---|---|
+| Generation | Quick play time limit | 3.0 s | 0.5 – 15 s | 0.5 s |
+| Generation | Custom time limit | 5 s | 1 – 30 s | 1 s |
+| Generation | Seeds per request | 50 | 5 – 200 | 5 |
+| Generation | Candidate levels | 10 | 1 – 30 | 1 |
+| Generation | Solver branches | 10 | 1 – 50 | 1 |
+| Generation | Unsolved levels rank | Last | First / Last | — |
+| Gameplay | Undo | Charge | Charge / Refund | — |
+| Gameplay | Undo depth | 50 | 1 – 100 | 1 |
+| Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
+| Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
+| Drag | Dragged card scale | 105% | 100 – 130% | 1% |
+
+- A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
+- **Reset to defaults** asks first, then restores and saves every default.

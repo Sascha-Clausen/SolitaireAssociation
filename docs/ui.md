@@ -20,14 +20,16 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `Stack` (no headers, felt background), light status bar | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; reloads the save on refocus |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
 | `src/app/custom.tsx` | In a release build `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
+| `src/app/options.tsx` | In a release build `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard.
-- `custom-settings-screen.tsx` — development only: ten stepper rows, Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard and an Options row under Custom.
+- `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
+- `options-screen.tsx` — development only: option stepper rows in three sections, Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
 - `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView` plus two `ConfirmModal`s.
 - `level-select-screen.tsx` — dormant.
 
@@ -65,6 +67,8 @@ GameScreen (SafeAreaView top+bottom)
 - `selectors/difficulty-picker-view-model.ts` — Continue entry and difficulty options.
 - `models/selection.ts` (`Selection`, `locateSelection`) and `models/destination.ts` (`Destination`, `destinationAction`) map a tap or drop to a `GameAction`. The engine still decides legality.
 - `selectors/custom-settings-view-model.ts` — the Custom rows (label, value text, whether each stepper can move), `stepCustomSetting` (one step, clamped to the range) and `describeCustomGenerationError` (the timeout text, with the most-missed check).
+- `selectors/options-view-model.ts` — the Options sections and rows (label, value text with unit or choice name, whether each stepper can move).
+- `hooks/use-options.ts` — steps an option or resets all through the options store; `hooks/use-app-options.ts` — the live options (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps values (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
 - `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback` (hints only; a completed category gives no hint), haptics (a successful draw or recycle gets the `select` tick, a card move `move`) and `celebration` (cleared after 1.2 s), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`), undo (`canUndo` from the session, `undo`) and New level.
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
@@ -79,7 +83,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - `drag-context.tsx` — `DragProvider` and `useDrag()`: active drag, shared translation values, zone registry, `startDrag`/`finishDrag`/`cancelDrag`, `isCarried`, `isLanded`, `boardClipRef`. Outside a provider `useDrag()` is inert, so components render without gestures.
 - `draggable-card.tsx` — `usePanGesture` (`minDistance` 7, `enabled` = `card.draggable`) in a `GestureDetector`; gesture test ID `drag-card-<id>`.
 - `use-drop-zone.ts` — registers a `Destination` with an optional clip ref (the parent ScrollView). `drop-zones.ts` — pure `findDropTarget`.
-- `drag-layer.tsx` — renders the ghost stack; `drag-config.ts` — distances, snap-back time, ghost scale.
+- `drag-layer.tsx` — renders the ghost stack. Start distance, snap-back time and ghost scale come from the options (`useAppOptions`, `docs/game-rules.md` §12.4).
 - Drag is blocked while a menu, rules, confirm or end overlay is open. Every board ScrollView sets `scrollEnabled={!isDragging}`. Shared values use `.get()`/`.set()` (React Compiler).
 
 ## 6. Styling
@@ -110,4 +114,4 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 - Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `useReducedMotion` to force instant motion; `expo-haptics`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
 - Drag: pass a fake `dragMeasure` to `GameView`/`GameScreen` that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) or accessibility label and role. Give new interactive elements a `testID`, `accessibilityRole` and label.
-- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations, accessibility and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `level-select/`. A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
+- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations, accessibility and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `level-select/`. A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.

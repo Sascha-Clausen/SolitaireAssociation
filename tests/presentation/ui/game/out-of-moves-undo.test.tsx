@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { UndoMode } from '@/application/undo-mode';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import {
@@ -31,7 +31,8 @@ const ONE_MOVE_SPEC: LevelSpec = {
 async function runOutOfMoves(undoMode: UndoMode) {
   const user = userEvent.setup();
   const level = createLevelFromSpec(ONE_MOVE_SPEC);
-  const Wrapper = makeWrapper(makeServices([level], null, undefined, undoMode));
+  const services = makeServices([level], null, undefined, undoMode);
+  const Wrapper = makeWrapper(services);
   await render(
     <TestSafeArea>
       <Wrapper>
@@ -42,12 +43,12 @@ async function runOutOfMoves(undoMode: UndoMode) {
   await screen.findByText('One Move Undo Level');
   await user.press(screen.getByTestId('draw-pile-button'));
   await waitFor(() => expect(screen.getByTestId('out-of-moves-overlay')).toBeVisible());
-  return user;
+  return { user, services };
 }
 
 describe('Undo on the out-of-moves overlay', () => {
   it('is offered first in refund mode and returns to play with the move back', async () => {
-    const user = await runOutOfMoves('refund');
+    const { user } = await runOutOfMoves('refund');
 
     const buttons = screen
       .getAllByRole('button')
@@ -71,5 +72,15 @@ describe('Undo on the out-of-moves overlay', () => {
 
     expect(screen.queryByTestId('out-of-moves-undo-button')).toBeNull();
     expect(screen.getByTestId('grant-moves-button')).toBeTruthy();
+  });
+
+  it('is offered once the Undo option switches to refund mid-game', async () => {
+    const { services } = await runOutOfMoves('charge');
+
+    await act(async () => {
+      await services.options.set({ ...services.options.get(), undoMode: 'refund' });
+    });
+
+    expect(await screen.findByTestId('out-of-moves-undo-button')).toBeTruthy();
   });
 });

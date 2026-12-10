@@ -9,7 +9,9 @@ export type PersistenceOperation =
   | 'loadProgress'
   | 'saveProgress'
   | 'loadCustomSettings'
-  | 'saveCustomSettings';
+  | 'saveCustomSettings'
+  | 'loadOptions'
+  | 'saveOptions';
 
 /**
  * A storage failure that did not prevent gameplay from continuing. The UI can show a warning

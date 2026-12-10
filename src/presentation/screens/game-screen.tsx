@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { GameView } from '../components/game-view';
+import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
+import { useAppOptions } from '../hooks/use-app-options';
 import { useGame } from '../hooks/use-game';
 import { useAnnouncement } from '../hooks/use-announcement';
 
@@ -56,6 +58,8 @@ export function GameScreen({
     createNewLevel,
     clearNewLevelError,
   } = useGame(levelId);
+  const options = useAppOptions();
+  const dragConfig = useMemo(() => dragConfigOf(options), [options]);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
@@ -161,6 +165,7 @@ export function GameScreen({
       <GameView
         viewModel={viewModel}
         dragResetKey={levelId}
+        dragConfig={dragConfig}
         dragBlocked={restartConfirmVisible || newLevelConfirmVisible}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}

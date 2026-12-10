@@ -12,6 +12,10 @@ function openCustom() {
   router.push('/custom');
 }
 
+function openOptions() {
+  router.push('/options');
+}
+
 export default function DifficultyPickerRoute() {
   const { viewModel, loading, generating, error, generate, retry, reload } =
     useDifficultyPicker(openLevel);
@@ -43,6 +47,7 @@ export default function DifficultyPickerRoute() {
         onRetry={retry}
         showCustom={__DEV__}
         onCustom={openCustom}
+        onOptions={openOptions}
       />
       <RulesModal visible={rulesVisible} onClose={() => setRulesVisible(false)} />
     </>
