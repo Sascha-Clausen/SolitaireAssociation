@@ -580,7 +580,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics are unchanged. Sounds follow the silent switch on iOS and Android and mix with music from other apps. With **Sound** off (section 12.4) nothing plays.
+- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.4) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
