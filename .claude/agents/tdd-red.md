@@ -3,7 +3,7 @@ name: tdd-red
 description: TDD phase 1 (Red). Writes ONE failing Jest test for ONE behavior stated in the docs and proves it fails for the right reason. Use only when the main session starts a red-green-refactor cycle; it never writes implementation code.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 model: haiku
-effort: max
+effort: xhigh
 permissionMode: acceptEdits
 maxTurns: 25
 color: red
@@ -24,6 +24,7 @@ The brief gives you: the behavior, its doc reference, the layer, a suggested tes
 1. Read the doc reference (`docs/game-rules.md`, `docs/level-format.md` or the phase plan) and the "Testing (TDD)" and "Test suites" sections of `AGENTS.md`. The docs are the spec. If the brief and the docs disagree, stop and report the conflict.
 2. Read the code the behavior touches and the nearest existing tests. Reuse `tests/support/fixtures/` and `tests/support/fakes/`, follow the naming and `describe` structure around you, and import code through `@/…`.
 3. When the behavior changes, first update the existing tests in the `--change` files to the new behavior; delete a test only when the docs drop what it pins. Then add a test only if no updated one covers the behavior. Otherwise write the smallest test that pins the behavior: one `it`, a few cases of the same behavior, or a `fast-check` property. Test the layer's public API and observable behavior, not private details.
+   - Test the behavior in the lowest layer that owns it. A higher layer gets one wiring test that shows it is connected, not the cases again: no repeated validation cases, ranges or message wording.
    - Domain and application tests are pure; application tests use the in-memory fakes.
    - Infrastructure tests use the AsyncStorage mock.
    - Component tests use RNTL 14 with `await render(...)` and `userEvent`. Never `react-test-renderer`.

@@ -17,12 +17,13 @@ You are the **coordinator**. Threads write the code; you start them, pass contex
 | Role      | Model               | Effort   |
 | --------- | ------------------- | -------- |
 | Implement | `claude-haiku-5-5`  | `xhigh`  |
-| Review    | `claude-opus-5-5`   | `medium`   |
+| Review    | `claude-opus-5-5`   | `medium` |
 | Commit    | `claude-sonnet-5-5` | `medium` |
 
 - **Checkout mode** decides who commits. Settle it once, before the first thread:
   - **Shared**: threads run on this machine in one checkout. Implement and review leave their changes uncommitted, and the commit thread commits them. Nothing is pushed.
   - **Separate**: each thread gets its own clone, as in cloud threads. Uncommitted work would be lost, so implement and review each commit and push to the branch. Skip the commit thread; the reviewer's commit closes the work package. Tell the user once that this mode drops the commit thread.
+  - **Cloud (one thread)**: you run in a cloud project thread and have no tool that starts threads. Do not stand in for threads with subagents for the implement role: a subagent cannot start the `tdd-*` subagents, so TDD would run by hand. Instead, for each work package: implement it yourself with `/tdd-cycle` (its subagents do the writing), then run `wp-reviewer` as a subagent with the review brief, then commit and push. Skip the commit role. Tell the user once that this mode is in use.
 
 ## Before the first thread
 
@@ -31,7 +32,7 @@ You are the **coordinator**. Threads write the code; you start them, pass contex
 
 ## Each work package
 
-Strictly one after another. For each role in order (implement, review, commit):
+Strictly one after another. For each role in order (implement, review, commit; in cloud mode see Checkout mode):
 
 1. Start a new thread with `start_thread`, passing the role's model and effort, the title `<Role> <plan short name> WP<n>`, and the brief from [briefs.md](briefs.md), filled in. Pass the earlier threads of this package as context.
 2. Wait for the report. Check it before you go on:
@@ -55,4 +56,4 @@ End with one message, in this order:
 3. **Device check**: the iPhone checklist from the plan, as the user will run it. The phase stays open until it passes.
 4. **Decisions taken without you**: the whole ledger, grouped by work package, each one with the thread that took it. If a later thread reversed a decision, show only the final one and mention the reversal.
 5. **Tuning left**: measured value against target for each open knob, and who decides (playtesting or the user).
-6. **After the device check passes**: delete the plan, add a row to `docs/history.md`, and update the Status section in `AGENTS.md`. The phase gate does these steps; no thread does them early.
+6. **Phase close**: the final-gate thread has already added the history row and deleted the plan in the PR (see "Plans and phases" in `AGENTS.md`). The user's merge after the device check closes the phase.

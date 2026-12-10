@@ -86,4 +86,4 @@ A phase is complete only when its gate criteria are satisfied.
 
 ## 8. Start here
 
-Follow "Project documents" in [AGENTS.md](../AGENTS.md). At a phase gate, delete the plan, add a row to `docs/history.md` and update the status in `AGENTS.md`.
+Follow "Project documents" in [AGENTS.md](../AGENTS.md). A phase's PR closes it: it deletes the plan and adds the row to `docs/history.md` (see "Plans and phases" in AGENTS.md).
