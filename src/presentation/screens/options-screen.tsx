@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
+import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import type { OptionsViewModel, SoundRow } from '../selectors/options-view-model';
 import { colors, radii, spacing, typography } from '../theme';
@@ -44,14 +45,14 @@ export function OptionsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={onBack}
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.backText}>{strings.options.back}</Text>
-        </Pressable>
+        </SoundPressable>
 
         <View style={styles.hero}>
           <Text style={styles.title}>{strings.options.title}</Text>
@@ -93,14 +94,14 @@ export function OptionsScreen({
           />
         </View>
 
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.resetText}>{strings.options.reset}</Text>
-        </Pressable>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal

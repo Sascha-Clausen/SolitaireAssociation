@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
+import { SoundPressable } from './sound-pressable';
 
 export type GameHeaderProps = {
   readonly levelName: string;
@@ -26,7 +27,7 @@ export function GameHeader({
 
   return (
     <View style={styles.container}>
-      <Pressable
+      <SoundPressable
         accessibilityRole="button"
         accessibilityLabel={strings.game.back}
         onPress={onBackPress}
@@ -35,7 +36,7 @@ export function GameHeader({
         style={styles.iconButton}
       >
         <Text style={styles.iconText}>‹</Text>
-      </Pressable>
+      </SoundPressable>
 
       <View style={styles.titleBlock}>
         <Text numberOfLines={1} style={styles.title}>
@@ -61,7 +62,7 @@ export function GameHeader({
         </Text>
       </View>
 
-      <Pressable
+      <SoundPressable
         accessibilityRole="button"
         accessibilityLabel={strings.game.menu}
         onPress={onMenuPress}
@@ -70,7 +71,7 @@ export function GameHeader({
         style={styles.iconButton}
       >
         <Text style={styles.menuIcon}>☰</Text>
-      </Pressable>
+      </SoundPressable>
     </View>
   );
 }

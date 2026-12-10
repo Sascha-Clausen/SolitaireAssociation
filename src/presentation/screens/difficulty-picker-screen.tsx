@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { ConfirmModal } from '../components/confirm-modal';
+import { SoundPressable } from '../components/sound-pressable';
 import { useAnnouncement } from '../hooks/use-announcement';
 import { colors, radii, shadows, spacing, typography } from '../theme';
 import { strings } from '../strings';
@@ -87,7 +88,7 @@ export function DifficultyPickerScreen({
           <View style={styles.errorBox} testID="picker-error">
             <Text style={styles.errorTitle}>{strings.picker.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
-            <Pressable
+            <SoundPressable
               accessibilityRole="button"
               disabled={disabled}
               onPress={onRetry}
@@ -95,12 +96,12 @@ export function DifficultyPickerScreen({
               style={({ pressed }) => [styles.retryButton, pressed ? styles.pressed : null]}
             >
               <Text style={styles.retryText}>{strings.picker.retry}</Text>
-            </Pressable>
+            </SoundPressable>
           </View>
         ) : null}
 
         {continueItem ? (
-          <Pressable
+          <SoundPressable
             accessibilityRole="button"
             accessibilityLabel={strings.picker.continue(continueItem.name)}
             accessibilityHint={strings.picker.continueHint}
@@ -119,7 +120,7 @@ export function DifficultyPickerScreen({
               <Text style={styles.continueHint}>{strings.picker.continueHint}</Text>
             </View>
             <Text style={styles.continueChevron}>›</Text>
-          </Pressable>
+          </SoundPressable>
         ) : null}
 
         <View style={styles.list}>
@@ -158,14 +159,14 @@ export function DifficultyPickerScreen({
           ) : null}
         </View>
 
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={onHowToPlay}
           testID="how-to-play-button"
           style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.rulesButtonText}>{strings.picker.howToPlay}</Text>
-        </Pressable>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
@@ -194,7 +195,7 @@ type PickerRowProps = {
 /** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
 function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }: PickerRowProps) {
   return (
-    <Pressable
+    <SoundPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
@@ -211,7 +212,7 @@ function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }
         <Text style={styles.difficultyMeta}>{meta}</Text>
       </View>
       <Text style={styles.chevron}>›</Text>
-    </Pressable>
+    </SoundPressable>
   );
 }
 

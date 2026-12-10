@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { ConfirmModal } from '../components/confirm-modal';
+import { SoundPressable } from '../components/sound-pressable';
 import { GameView } from '../components/game-view';
 import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
@@ -137,15 +138,15 @@ export function GameScreen({
           <Text style={styles.errorTitle}>{strings.game.errorTitle}</Text>
           <Text style={styles.errorBody}>{error?.message ?? strings.game.missingLevel}</Text>
           <View style={styles.errorActions}>
-            <Pressable
+            <SoundPressable
               accessibilityRole="button"
               onPress={reload}
               testID="game-retry"
               style={styles.primaryButton}
             >
               <Text style={styles.primaryText}>{strings.game.retry}</Text>
-            </Pressable>
-            <Pressable
+            </SoundPressable>
+            <SoundPressable
               accessibilityRole="button"
               onPress={onExit}
               disabled={!onExit}
@@ -153,7 +154,7 @@ export function GameScreen({
               style={styles.secondaryButton}
             >
               <Text style={styles.secondaryText}>{strings.game.back}</Text>
-            </Pressable>
+            </SoundPressable>
           </View>
         </View>
       </SafeAreaView>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
+import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import { useAnnouncement } from '../hooks/use-announcement';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
@@ -64,14 +65,14 @@ export function CustomSettingsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={onBack}
           testID="custom-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.backText}>{strings.custom.back}</Text>
-        </Pressable>
+        </SoundPressable>
 
         <View style={styles.hero}>
           <Text style={styles.title}>{strings.custom.title}</Text>
@@ -107,7 +108,7 @@ export function CustomSettingsScreen({
           ))}
         </View>
 
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           disabled={locked}
           onPress={requestGenerate}
@@ -119,7 +120,7 @@ export function CustomSettingsScreen({
           ]}
         >
           <Text style={styles.generateText}>{strings.custom.generate}</Text>
-        </Pressable>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal

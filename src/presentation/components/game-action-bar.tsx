@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing } from '../theme';
+import { SoundPressable } from './sound-pressable';
 
 /** One button in the bar under the board. The screen builds these; the bar holds no rules. */
 export type GameActionBarItem = {
@@ -34,7 +35,7 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
         const itemDisabled = !!item.disabled;
         const inert = blocked || itemDisabled;
         return (
-          <Pressable
+          <SoundPressable
             key={item.id}
             testID={item.testID}
             accessibilityRole="button"
@@ -55,7 +56,7 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
               </Text>
             ) : null}
             <Text style={styles.label}>{item.label}</Text>
-          </Pressable>
+          </SoundPressable>
         );
       })}
     </View>
