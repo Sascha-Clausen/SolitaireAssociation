@@ -437,6 +437,14 @@ export function useGame(levelId: string): UseGameResult {
         setCanUndo(session.canUndo());
         setError(null);
         const outcome = result.outcome;
+
+        const cue = pickCue(
+          soundCuesOf(result, before, successSound, services.options.get().associationCost),
+        );
+        if (cue !== null) {
+          playSound(cue);
+        }
+
         if (outcome?.kind === 'CATEGORY_COMPLETED') {
           celebrationIdRef.current += 1;
           const categoryName =
@@ -471,13 +479,6 @@ export function useGame(levelId: string): UseGameResult {
 
         if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
           haptics.success();
-        }
-
-        const cue = pickCue(
-          soundCuesOf(result, before, successSound, services.options.get().associationCost),
-        );
-        if (cue !== null) {
-          playSound(cue);
         }
         return result;
       } catch (cause: unknown) {

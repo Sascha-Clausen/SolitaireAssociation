@@ -41,7 +41,7 @@ const SAMPLE: AudioSource = require('../../../assets/sounds/sample.m4a');
  * silence that cue (e.g. `draw: null,`): it plays nothing and no player is created for it.
  */
 export const SOUND_FILES: Readonly<Record<SoundCue, AudioSource | null>> = {
-  select: SAMPLE,
+  select: null,
   place: SAMPLE,
   draw: SAMPLE,
   recycle: SAMPLE,

@@ -20,7 +20,7 @@ export function configureAudio(): void {
   try {
     ignoreFailure(
       setAudioModeAsync({
-        playsInSilentMode: false,
+        playsInSilentMode: true,
         interruptionMode: 'mixWithOthers',
         shouldPlayInBackground: false,
       }),
