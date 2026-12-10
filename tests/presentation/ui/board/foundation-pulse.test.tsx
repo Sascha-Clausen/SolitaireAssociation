@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { FOUNDATION_MOTION } from '@/presentation/components/foundation-motion';
 import { Pulse } from '@/presentation/components/foundation-motion/pulse';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -86,6 +87,48 @@ describe('Pulse (docs/game-rules.md §8.2)', () => {
 
     expect(timing).not.toHaveBeenCalled();
   });
+});
+
+describe('FOUNDATION_MOTION.complete (docs/game-rules.md §8.3)', () => {
+  const Complete = FOUNDATION_MOTION.complete;
+
+  /** Animated.timing whose start finishes at once, so the end callback runs. */
+  function finishingTiming() {
+    return jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (callback?: (result: { finished: boolean }) => void) => callback?.({ finished: true }),
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+  }
+
+  function complete(onDone: () => void, style: 'dip' | 'glow' = 'dip') {
+    return (
+      <Complete playKey={1} style={style} radius={8} playOnMount onDone={onDone}>
+        <Text>Flowers</Text>
+      </Complete>
+    );
+  }
+
+  it.each(['dip', 'glow'] as const)(
+    'plays once on mount in %s style and calls onDone once when it ends',
+    async (style) => {
+      reduceMotion(false);
+      const timing = finishingTiming();
+      const onDone = jest.fn();
+
+      const { rerender } = await render(complete(onDone, style));
+      await act(async () => {});
+      await rerender(complete(onDone, style));
+      await act(async () => {});
+
+      expect(timing).toHaveBeenCalledTimes(1);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Flowers')).toBeOnTheScreen();
+    },
+  );
 });
 
 describe('FoundationSlotView pulse', () => {
