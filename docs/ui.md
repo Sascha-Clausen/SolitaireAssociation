@@ -50,7 +50,7 @@ GameScreen (SafeAreaView top+bottom)
       ├─ board-area (flex 1, wraps the ScrollView above)
       │  ├─ CategoryCelebration   centered category-complete banner
       │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
-      ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; all disabled during a drag
+      ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; taps blocked during a drag (look unchanged); only a disabled item fades
       ├─ MenuModal, RulesModal
       ├─ LevelCompletedOverlay, OutOfMovesOverlay
       └─ DragLayer             ghost of the carried cards

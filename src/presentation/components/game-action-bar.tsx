@@ -15,15 +15,15 @@ export type GameActionBarItem = {
 
 export type GameActionBarProps = {
   readonly items: readonly GameActionBarItem[];
-  /** Disables every item, for example while a card is dragged. */
-  readonly disabled?: boolean;
+  /** Blocks taps on every item without changing its look, for example while a card is dragged. */
+  readonly blocked?: boolean;
 };
 
 /**
  * A centred row of pill buttons under the board. It wraps when more buttons are added, and the
  * board above shrinks to make room. An empty list renders nothing.
  */
-export function GameActionBar({ items, disabled = false }: GameActionBarProps) {
+export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
   if (items.length === 0) {
     return null;
   }
@@ -31,7 +31,8 @@ export function GameActionBar({ items, disabled = false }: GameActionBarProps) {
   return (
     <View testID="game-action-bar" style={styles.bar}>
       {items.map((item) => {
-        const itemDisabled = disabled || !!item.disabled;
+        const itemDisabled = !!item.disabled;
+        const inert = blocked || itemDisabled;
         return (
           <Pressable
             key={item.id}
@@ -39,8 +40,8 @@ export function GameActionBar({ items, disabled = false }: GameActionBarProps) {
             accessibilityRole="button"
             accessibilityLabel={item.accessibilityLabel ?? item.label}
             accessibilityHint={item.accessibilityHint}
-            accessibilityState={{ disabled: itemDisabled }}
-            disabled={itemDisabled}
+            accessibilityState={{ disabled: inert }}
+            disabled={inert}
             onPress={item.onPress}
             style={({ pressed }) => [
               styles.pill,

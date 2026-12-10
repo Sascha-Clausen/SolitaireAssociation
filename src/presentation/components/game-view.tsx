@@ -29,7 +29,7 @@ export type GameViewProps = {
   readonly feedback?: FeedbackViewModel | null;
   readonly celebration?: CategoryCelebrationViewModel | null;
   readonly hasNextLevel?: boolean;
-  /** Buttons in the bar under the board, built by the screen. Disabled during a drag. */
+  /** Buttons in the bar under the board, built by the screen. Blocked during a drag. */
   readonly actions?: readonly GameActionBarItem[];
   readonly menuVisible?: boolean;
   readonly rulesVisible?: boolean;
@@ -210,7 +210,7 @@ function GameBoard({
 
         <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
       </View>
-      <GameActionBar items={actions} disabled={isDragging} />
+      <GameActionBar items={actions} blocked={isDragging} />
       <MenuModal
         visible={menuVisible}
         onClose={onCloseMenu ?? (() => undefined)}
