@@ -14,6 +14,7 @@ import {
   type CustomSettingsViewModel,
 } from '../selectors/custom-settings-view-model';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
+import { useSound } from './use-sound';
 
 export type UseCustomSettingsResult = {
   readonly viewModel: CustomSettingsViewModel;
@@ -32,6 +33,7 @@ export type UseCustomSettingsResult = {
 /** Reads the saved Custom settings and game for the Custom screen, steps them and generates. */
 export function useCustomSettings(onGenerated: (levelId: string) => void): UseCustomSettingsResult {
   const services = useServices();
+  const playSound = useSound();
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,10 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
 
     services
       .createCustomGame(settings)
-      .then(({ levelId }) => onGenerated(levelId))
+      .then(({ levelId }) => {
+        playSound('deal');
+        onGenerated(levelId);
+      })
       .catch((cause: unknown) => {
         setError(describeCustomGenerationError(cause));
       })
@@ -86,7 +91,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
         generatingRef.current = false;
         setGenerating(false);
       });
-  }, [services, settings, onGenerated]);
+  }, [services, settings, onGenerated, playSound]);
 
   const inProgressName = useMemo(() => selectContinueItem(saved)?.name ?? null, [saved]);
 

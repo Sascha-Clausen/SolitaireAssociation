@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SoundPressable } from '../components/sound-pressable';
 import { colors, radii, shadows, spacing, typography } from '../theme';
 import { strings } from '../strings';
 import type { LevelSelectViewModel } from '../selectors/level-select-view-model';
@@ -61,19 +62,19 @@ export function LevelSelectScreen({
           <View style={styles.errorBox} testID="level-select-error">
             <Text style={styles.errorTitle}>{strings.levelSelect.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
-            <Pressable
+            <SoundPressable
               accessibilityRole="button"
               onPress={onRetry}
               testID="level-select-retry"
               style={styles.retryButton}
             >
               <Text style={styles.retryText}>{strings.levelSelect.retry}</Text>
-            </Pressable>
+            </SoundPressable>
           </View>
         ) : null}
 
         {continueItem ? (
-          <Pressable
+          <SoundPressable
             accessibilityRole="button"
             accessibilityLabel={strings.levelSelect.continueHint(continueItem.name)}
             onPress={() => onContinue(continueItem.id)}
@@ -91,13 +92,13 @@ export function LevelSelectScreen({
               </Text>
             </View>
             <Text style={styles.continueChevron}>›</Text>
-          </Pressable>
+          </SoundPressable>
         ) : null}
 
         {viewModel ? (
           <View style={styles.list} testID="level-list">
             {viewModel.items.map((level) => (
-              <Pressable
+              <SoundPressable
                 key={level.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${level.name}, ${
@@ -135,19 +136,19 @@ export function LevelSelectScreen({
                   </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
-              </Pressable>
+              </SoundPressable>
             ))}
           </View>
         ) : null}
 
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={onHowToPlay}
           testID="how-to-play-button"
           style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.rulesButtonText}>{strings.levelSelect.howToPlay}</Text>
-        </Pressable>
+        </SoundPressable>
       </ScrollView>
     </SafeAreaView>
   );

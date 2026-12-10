@@ -556,7 +556,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 ### 12.4 Options (development only)
 
 - Reached only from the **Options** row under Custom in a development build. In a release build `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**. Ranges, steps and defaults:
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**, then **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -575,4 +575,22 @@ User-facing text lives in `src/presentation/strings.ts`.
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
-- **Reset to defaults** asks first, then restores and saves every default.
+- **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
+- A last section, **Sound**, holds one choice row, **Sound**: Off / On (default), so − turns it off and + turns it on. It is a player setting, not a development option: it has its own entry, a release build keeps it, and turning it on plays the tap sound (section 12.5).
+
+### 12.5 Sound
+
+- Every action plays at most one short sound; haptics are unchanged. Sounds follow the silent switch on iOS and Android and mix with music from other apps. With **Sound** off (section 12.4) nothing plays.
+- When one action has several outcomes, the highest row of the table wins.
+
+| Priority | Sound | When |
+|---|---|---|
+| 1 | Win / Lose | the level is completed / the status becomes out of moves |
+| 2 | Category | a category is completed and the level is not |
+| 3 | Place | a tableau move, category activation or word assignment is applied |
+| 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), or a rejected move |
+| 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds |
+| 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
+
+- A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
+- A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.

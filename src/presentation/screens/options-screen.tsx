@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
+import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import type { OptionsViewModel } from '../selectors/options-view-model';
+import type { OptionsViewModel, SoundRow } from '../selectors/options-view-model';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
 
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
   readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
+  readonly sound: SoundRow;
+  readonly onSoundStep: (direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
 };
@@ -20,7 +23,14 @@ export type OptionsScreenProps = {
  * stepper row per option, grouped in sections, and Reset to defaults. Its only state is whether
  * the reset dialog is open.
  */
-export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
+export function OptionsScreen({
+  viewModel,
+  onStep,
+  sound,
+  onSoundStep,
+  onReset,
+  onBack,
+}: OptionsScreenProps) {
   const [confirmVisible, setConfirmVisible] = useState(false);
 
   const confirmReset = () => {
@@ -35,14 +45,14 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           onPress={onBack}
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.backText}>{strings.options.back}</Text>
-        </Pressable>
+        </SoundPressable>
 
         <View style={styles.hero}>
           <Text style={styles.title}>{strings.options.title}</Text>
@@ -69,14 +79,29 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           </View>
         ))}
 
-        <Pressable
+        <View style={styles.list}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            {strings.options.sections.sound}
+          </Text>
+          <StepperRow
+            label={sound.label}
+            valueText={sound.valueText}
+            canDecrement={sound.canDecrement}
+            canIncrement={sound.canIncrement}
+            disabled={false}
+            onStep={onSoundStep}
+            testID="option-soundEnabled"
+          />
+        </View>
+
+        <SoundPressable
           accessibilityRole="button"
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
         >
           <Text style={styles.resetText}>{strings.options.reset}</Text>
-        </Pressable>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal

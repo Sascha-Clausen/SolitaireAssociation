@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { colors, radii, spacing } from '../theme';
+import { SoundPressable } from './sound-pressable';
 
 export type DialogButtonTone = 'primary' | 'secondary' | 'danger';
 
@@ -21,7 +22,7 @@ export function DialogButton({ label, onPress, tone = 'secondary', testID }: Dia
         : styles.secondaryText;
 
   return (
-    <Pressable
+    <SoundPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -35,7 +36,7 @@ export function DialogButton({ label, onPress, tone = 'secondary', testID }: Dia
       ]}
     >
       <Text style={[styles.text, textStyle]}>{label}</Text>
-    </Pressable>
+    </SoundPressable>
   );
 }
 

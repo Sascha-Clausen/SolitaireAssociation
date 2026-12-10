@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
 import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
+import { SoundPressable } from './sound-pressable';
 
 export type StepperRowProps = {
   readonly label: string;
@@ -57,7 +58,7 @@ export function StepperRow({
         </Text>
       </View>
       <View style={styles.stepper}>
-        <Pressable
+        <SoundPressable
           accessibilityRole="button"
           accessibilityLabel={strings.custom.decrease(label)}
           disabled={decrementDisabled}
@@ -70,8 +71,8 @@ export function StepperRow({
           ]}
         >
           <Text style={styles.stepText}>−</Text>
-        </Pressable>
-        <Pressable
+        </SoundPressable>
+        <SoundPressable
           accessibilityRole="button"
           accessibilityLabel={strings.custom.increase(label)}
           disabled={incrementDisabled}
@@ -84,7 +85,7 @@ export function StepperRow({
           ]}
         >
           <Text style={styles.stepText}>+</Text>
-        </Pressable>
+        </SoundPressable>
       </View>
     </View>
   );

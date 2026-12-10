@@ -29,3 +29,8 @@ export function useServices(): AppServices {
 
   return services;
 }
+
+/** Like useServices, but returns null outside a ServicesProvider instead of throwing. */
+export function useOptionalServices(): AppServices | null {
+  return useContext(ServicesContext);
+}

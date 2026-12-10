@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { GameSession } from '@/application/game-session';
+import type { AssociationCost } from '@/application/association-cost';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GenerationMetadata } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
@@ -11,6 +12,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useServices } from '@/infrastructure/services/services-provider';
 import { useAppOptions } from './use-app-options';
+import { useSound } from './use-sound';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { haptics } from '../haptics';
@@ -22,6 +24,7 @@ import {
   type GameViewModel,
   type SlotPulse,
 } from '../selectors/game-view-model';
+import { pickCue, type SoundCue } from '../sound/sound-cues';
 import { strings } from '../strings';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
@@ -170,6 +173,53 @@ function appliedCueOf(action: GameAction): AppliedCue | null {
   }
 }
 
+/** The sound an applied player action plays when nothing louder happens (`docs/game-rules.md` §12.5). */
+function soundCueOf(action: GameAction): SoundCue {
+  switch (action.type) {
+    case 'DRAW_CARD':
+      return 'draw';
+    case 'RECYCLE_WASTE':
+      return 'recycle';
+    case 'GRANT_MOVES':
+      return 'grant';
+    default:
+      return 'place';
+  }
+}
+
+/**
+ * The sound candidates of one operation; `pickCue` keeps the single one that plays. A rejected
+ * move thuds, a status rejection (game over) stays silent, and the lose transition is a candidate
+ * alongside the success cue.
+ */
+function soundCuesOf(
+  result: GameSessionActionResult,
+  before: GameState,
+  successCue: SoundCue | null,
+  associationCost: AssociationCost,
+): SoundCue[] {
+  if (result.rejection !== null) {
+    return MOVE_REJECTION_CODES.has(result.rejection.code) ? ['thud'] : [];
+  }
+
+  const outcome = result.outcome;
+  if (outcome?.kind === 'INCORRECT_ASSOCIATION') {
+    return [associationCost === 'free' ? 'thud' : 'error'];
+  }
+  if (outcome?.kind === 'CATEGORY_COMPLETED') {
+    return [outcome.levelCompleted ? 'win' : 'category'];
+  }
+
+  const cues: SoundCue[] = successCue === null ? [] : [successCue];
+  if (
+    before.status !== GAME_STATUS.OUT_OF_MOVES &&
+    result.state.status === GAME_STATUS.OUT_OF_MOVES
+  ) {
+    cues.push('lose');
+  }
+  return cues;
+}
+
 /** The foundation slot a word action targets; only a correct assignment there pulses it. */
 function pulseSlotOf(action: GameAction): number | null {
   return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
@@ -199,6 +249,7 @@ export function useGame(levelId: string): UseGameResult {
   const [busy, setBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const { undoMode } = useAppOptions();
+  const playSound = useSound();
   const busyRef = useRef(false);
   const [nextLevelId, setNextLevelId] = useState<string | null>(null);
   const [newLevelPending, setNewLevelPending] = useState(false);
@@ -363,6 +414,7 @@ export function useGame(levelId: string): UseGameResult {
     async (
       operation: (session: GameSession) => Promise<GameSessionActionResult>,
       appliedCue: AppliedCue | null,
+      successSound: SoundCue | null,
       pulseSlot: number | null = null,
     ): Promise<GameSessionActionResult | null> => {
       const session = sessionRef.current;
@@ -371,6 +423,7 @@ export function useGame(levelId: string): UseGameResult {
       }
 
       const isCurrent = () => sessionRef.current === session;
+      const before = session.getState();
 
       setBusyBoth(true);
       setFeedback(null);
@@ -419,6 +472,13 @@ export function useGame(levelId: string): UseGameResult {
         if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
           haptics.success();
         }
+
+        const cue = pickCue(
+          soundCuesOf(result, before, successSound, services.options.get().associationCost),
+        );
+        if (cue !== null) {
+          playSound(cue);
+        }
         return result;
       } catch (cause: unknown) {
         if (isCurrent()) {
@@ -432,7 +492,7 @@ export function useGame(levelId: string): UseGameResult {
         }
       }
     },
-    [setBusyBoth, setSelectionBoth],
+    [services, playSound, setBusyBoth, setSelectionBoth],
   );
 
   const runAction = useCallback(
@@ -440,6 +500,7 @@ export function useGame(levelId: string): UseGameResult {
       void runOperation(
         (session) => session.dispatch(action),
         appliedCueOf(action),
+        soundCueOf(action),
         pulseSlotOf(action),
       );
     },
@@ -471,6 +532,7 @@ export function useGame(levelId: string): UseGameResult {
         if (located !== null) {
           setSelectionBoth(located);
           haptics.select();
+          playSound('select');
         }
         return;
       }
@@ -507,7 +569,7 @@ export function useGame(levelId: string): UseGameResult {
 
       runAction({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: targetColumn });
     },
-    [runAction, setSelectionBoth],
+    [playSound, runAction, setSelectionBoth],
   );
 
   const pressColumn = useCallback(
@@ -584,9 +646,10 @@ export function useGame(levelId: string): UseGameResult {
       }
       setSelectionBoth(located);
       haptics.select();
+      playSound('select');
       return draggable.dragStackCardIds;
     },
-    [loadedLevel, setSelectionBoth],
+    [loadedLevel, playSound, setSelectionBoth],
   );
 
   const dropCard = useCallback(
@@ -605,6 +668,7 @@ export function useGame(levelId: string): UseGameResult {
       const result = await runOperation(
         (s) => s.dispatch(action),
         appliedCueOf(action),
+        soundCueOf(action),
         pulseSlotOf(action),
       );
       if (result === null) {
@@ -624,7 +688,7 @@ export function useGame(levelId: string): UseGameResult {
   const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
   const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
   const grantMoves = useCallback(() => {
-    void runOperation((session) => session.grantAdditionalMoves(5), null);
+    void runOperation((session) => session.grantAdditionalMoves(5), null, 'grant');
   }, [runOperation]);
   const undo = useCallback(() => {
     const session = sessionRef.current;
@@ -632,7 +696,7 @@ export function useGame(levelId: string): UseGameResult {
       return;
     }
     setCelebration(null);
-    void runOperation((current) => current.undo(), null).then((result) => {
+    void runOperation((current) => current.undo(), null, 'undo').then((result) => {
       if (result !== null && sessionRef.current === session) {
         setFeedback({ message: strings.feedback.moveUndone });
       }
@@ -641,7 +705,7 @@ export function useGame(levelId: string): UseGameResult {
   const restart = useCallback(async () => {
     setCelebration(null);
     setNewLevelError(null);
-    await runOperation((session) => session.restart(), null);
+    await runOperation((session) => session.restart(), null, 'restart');
   }, [runOperation]);
 
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
@@ -660,7 +724,11 @@ export function useGame(levelId: string): UseGameResult {
       const created = await services.createGeneratedGame(difficulty);
       // The guard is not released: the save now holds the new level, and the old game must
       // never overwrite it.
-      return isCurrent() ? created.levelId : null;
+      if (!isCurrent()) {
+        return null;
+      }
+      playSound('deal');
+      return created.levelId;
     } catch (cause: unknown) {
       if (isCurrent()) {
         setNewLevelError(toError(cause).message);
@@ -669,7 +737,7 @@ export function useGame(levelId: string): UseGameResult {
       }
       return null;
     }
-  }, [services, difficulty, setBusyBoth]);
+  }, [services, difficulty, playSound, setBusyBoth]);
 
   const clearNewLevelError = useCallback(() => setNewLevelError(null), []);
 

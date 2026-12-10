@@ -101,6 +101,12 @@ export const strings = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
+      sound: 'Sound',
+    },
+    sound: {
+      label: 'Sound',
+      on: 'On',
+      off: 'Off',
     },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',

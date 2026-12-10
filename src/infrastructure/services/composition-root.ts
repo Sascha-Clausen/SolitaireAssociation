@@ -10,6 +10,10 @@ import type { WordBankRepository } from '@/application/ports/word-bank-repositor
 import type { AppOptions } from '@/application/options/app-options';
 import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
 import {
+  createPlayerSettingsStore,
+  type PlayerSettingsStore,
+} from '@/application/player-settings/player-settings-store';
+import {
   createCustomGame,
   type CreateCustomGameResult,
 } from '@/application/use-cases/create-custom-game';
@@ -27,6 +31,7 @@ import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { systemGenerationClock } from '../clock/system-generation-clock';
 import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
+import { AsyncStoragePlayerSettingsRepository } from '../repositories/async-storage-player-settings-repository';
 import { AsyncStorageOptionsRepository } from '../repositories/async-storage-options-repository';
 import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
 import { JsonLevelRepository } from '../repositories/json-level-repository';
@@ -44,6 +49,8 @@ export type AppServices = {
   readonly clock: GenerationClock;
   /** The development options (`docs/game-rules.md` §12.4), read when each request starts. */
   readonly options: OptionsStore;
+  /** The player settings (the Sound switch). Saved in release builds too (`docs/level-format.md` §10). */
+  readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<LoadCustomSettingsResult>;
@@ -93,6 +100,12 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   });
   // Start reading the saved options now, so drag and undo see them before the first request.
   void appOptions.load();
+  const playerSettings = createPlayerSettingsStore({
+    repository: new AsyncStoragePlayerSettingsRepository(storage),
+    logger,
+  });
+  // Player settings are saved in every build, so they are read now in every build too.
+  void playerSettings.load();
 
   /** Waits for the saved options once, then snapshots them for one generation request. */
   const requestOptions = async () => {
@@ -115,6 +128,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     seedSource,
     clock,
     options: appOptions,
+    playerSettings,
     createSession: () =>
       createGameSession({
         levels,

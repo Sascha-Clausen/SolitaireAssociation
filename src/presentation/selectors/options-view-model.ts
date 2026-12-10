@@ -6,6 +6,7 @@ import {
   type AppOptions,
   type NumericOptionKey,
 } from '@/application/options/app-options';
+import type { PlayerSettings } from '@/application/player-settings/player-settings';
 import { strings } from '../strings';
 
 export type OptionRow = {
@@ -96,5 +97,24 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
       title,
       rows: keys.map((key) => rowOf(options, key)),
     })),
+  };
+}
+
+/** The Sound row of the Options screen: a player setting, outside the development options. */
+export type SoundRow = {
+  readonly label: string;
+  readonly valueText: string;
+  readonly canDecrement: boolean;
+  readonly canIncrement: boolean;
+};
+
+/** Sound is On or Off: − turns it Off, + turns it On. */
+export function selectSoundRow(settings: PlayerSettings): SoundRow {
+  const { sound } = strings.options;
+  return {
+    label: sound.label,
+    valueText: settings.soundEnabled ? sound.on : sound.off,
+    canDecrement: settings.soundEnabled,
+    canIncrement: !settings.soundEnabled,
   };
 }

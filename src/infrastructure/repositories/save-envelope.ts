@@ -3,12 +3,14 @@ export const STORAGE_KEYS = {
   progress: '@solitaire-associations/progress',
   customSettings: '@solitaire-associations/custom-settings',
   options: '@solitaire-associations/options',
+  playerSettings: '@solitaire-associations/player-settings',
 } as const;
 
 export const GAME_SAVE_VERSION = 2;
 export const PROGRESS_SAVE_VERSION = 1;
 export const CUSTOM_SETTINGS_VERSION = 1;
 export const OPTIONS_VERSION = 1;
+export const PLAYER_SETTINGS_VERSION = 1;
 
 type Envelope = {
   readonly version: number;

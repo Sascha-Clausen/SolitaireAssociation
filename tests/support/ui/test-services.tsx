@@ -1,4 +1,5 @@
 import { createOptionsStore } from '@/application/options/options-store';
+import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
@@ -14,6 +15,7 @@ import {
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
   InMemoryLevelRepository,
+  InMemoryPlayerSettingsRepository,
   InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
@@ -37,6 +39,9 @@ export function makeServices(
     repository: null,
     initial: undoMode === undefined ? {} : { undoMode },
   });
+  const playerSettings = createPlayerSettingsStore({
+    repository: new InMemoryPlayerSettingsRepository(),
+  });
 
   return {
     levels: levelRepository,
@@ -47,6 +52,7 @@ export function makeServices(
     customSettings,
     clock,
     options,
+    playerSettings,
     createSession: () =>
       wrapSession(
         createGameSession({
