@@ -168,7 +168,7 @@ The flip happens after the card has been removed and before the game status is r
 
 ### 5.6 Input
 
-Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, celebration, and autosave are identical.
+Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, the category card animation (section 8.2), celebration, and autosave are identical.
 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
@@ -355,6 +355,8 @@ If the word's category matches the slot's category:
 4. Ensure the card is face-up.
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
+
+When the category stays open, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category gets none (the card leaves the board; the celebration plays), and neither does an incorrect association, a rejected move, an activation, an undo or a restart. With Reduce Motion on, only the count changes.
 
 If the word's category does **not** match the slot's category:
 
@@ -554,7 +556,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 ### 12.4 Options (development only)
 
 - Reached only from the **Options** row under Custom in a development build. In a release build `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay** and **Drag**. Ranges, steps and defaults:
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -570,6 +572,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
+| Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default.
