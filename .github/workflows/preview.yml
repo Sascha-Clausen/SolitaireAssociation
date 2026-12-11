@@ -1,0 +1,36 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          token: ${{ secrets.EXPO_TOKEN }}
+          eas-version: latest
+      - name: Publish the Android update and comment its QR code
+        uses: expo/expo-github-action/preview@v8
+        env:
+          # Only this bundle turns the development tools on (ADR-0014). ci.yml and store builds never set it.
+          EXPO_PUBLIC_DEV_TOOLS: '1'
+        with:
+          command: eas update --branch pr-${{ github.event.pull_request.number }} --environment preview --platform android --message pr-${{ github.event.pull_request.number }} --non-interactive
+          qr-target: expo-go
