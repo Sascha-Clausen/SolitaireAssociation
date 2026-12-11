@@ -43,11 +43,11 @@ export function useDifficultyPicker(
   useEffect(() => {
     let cancelled = false;
 
-    readSave(services).then((read) => {
+    readSave(services).then((savedGame) => {
       if (cancelled) {
         return;
       }
-      setSaved(read.saved);
+      setSaved(savedGame);
       setLoading(false);
     });
 

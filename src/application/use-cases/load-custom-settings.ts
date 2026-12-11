@@ -2,7 +2,7 @@ import {
   DEFAULT_CUSTOM_SETTINGS,
   type CustomSettings,
 } from '../../domain/generation/custom-settings';
-import type { PersistenceFailure, SessionLogger } from '../game-session-types';
+import type { SessionLogger } from '../game-session-types';
 import { reportPersistenceFailure } from '../persistence';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
 
@@ -11,25 +11,18 @@ export type LoadCustomSettingsDependencies = {
   readonly logger?: SessionLogger;
 };
 
-export type LoadCustomSettingsResult = {
-  readonly settings: CustomSettings;
-  readonly failures: readonly PersistenceFailure[];
-};
-
 /**
  * The saved Custom settings, or the starting values when none are saved. A failed read gives the
- * starting values too, and the failure is listed.
+ * starting values too, and the failure is logged.
  */
 export async function loadCustomSettings(
   dependencies: LoadCustomSettingsDependencies,
-): Promise<LoadCustomSettingsResult> {
+): Promise<CustomSettings> {
   try {
     const saved = await dependencies.customSettings.load();
-    return { settings: saved ?? { ...DEFAULT_CUSTOM_SETTINGS }, failures: [] };
+    return saved ?? { ...DEFAULT_CUSTOM_SETTINGS };
   } catch (error) {
-    return {
-      settings: { ...DEFAULT_CUSTOM_SETTINGS },
-      failures: [reportPersistenceFailure(dependencies.logger, 'loadCustomSettings', error)],
-    };
+    reportPersistenceFailure(dependencies.logger, 'loadCustomSettings', error);
+    return { ...DEFAULT_CUSTOM_SETTINGS };
   }
 }

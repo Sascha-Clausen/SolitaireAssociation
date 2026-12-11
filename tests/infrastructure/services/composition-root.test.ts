@@ -92,7 +92,7 @@ describe('composition root', () => {
 
     const result = await services.createGeneratedGame('easy');
 
-    expect(result).toEqual({ levelId: 'gen-easy-7', failures: [] });
+    expect(result).toEqual({ levelId: 'gen-easy-7' });
     const loaded = await services.createSession().load('gen-easy-7');
     expect(loaded.restored).toBe(true);
   });
@@ -106,10 +106,7 @@ describe('composition root', () => {
 
     const result = await services.createGeneratedGame('easy');
 
-    expect(result).toEqual({
-      levelId: 'gen-easy-7',
-      failures: [{ operation: 'saveGame', error }],
-    });
+    expect(result).toEqual({ levelId: 'gen-easy-7' });
     expect(logger.warnings).toEqual([{ message: 'Failed to saveGame.', error }]);
   });
 
@@ -125,7 +122,6 @@ describe('composition root', () => {
     const result = await session.dispatch({ type: 'DRAW_CARD' });
 
     expect(result.state.movesRemaining).toBe(79);
-    expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -173,7 +169,7 @@ describe('composition root', () => {
 
     const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
 
-    expect(result).toEqual({ levelId: 'gen-custom-7', failures: [] });
+    expect(result).toEqual({ levelId: 'gen-custom-7' });
     const loaded = await services.createSession().load('gen-custom-7');
     expect(loaded.restored).toBe(true);
   });
@@ -183,19 +179,16 @@ describe('composition root', () => {
     const settings: CustomSettings = { ...DEFAULT_CUSTOM_SETTINGS, drawChance: 60, slack: 40 };
     const services = createAppServices({ storage, seedSource: () => 1 });
 
-    await expect(services.createCustomGame(settings)).resolves.toMatchObject({ failures: [] });
+    await expect(services.createCustomGame(settings)).resolves.toEqual({ levelId: 'gen-custom-1' });
 
     const restarted = createAppServices({ storage });
-    await expect(restarted.loadCustomSettings()).resolves.toEqual({ settings, failures: [] });
+    await expect(restarted.loadCustomSettings()).resolves.toEqual(settings);
   });
 
   it('loads the starting Custom settings when none are saved', async () => {
     const services = createAppServices({ storage: new MemoryStorage() });
 
-    await expect(services.loadCustomSettings()).resolves.toEqual({
-      settings: DEFAULT_CUSTOM_SETTINGS,
-      failures: [],
-    });
+    await expect(services.loadCustomSettings()).resolves.toEqual(DEFAULT_CUSTOM_SETTINGS);
   });
 
   it('uses the system generation clock for the Custom search', () => {
@@ -204,7 +197,7 @@ describe('composition root', () => {
     expect(services.clock).toBe(systemGenerationClock);
   });
 
-  it('lists a failed Custom settings save, logs it, and still makes the level', async () => {
+  it('logs a failed Custom settings save and still makes the level', async () => {
     const storage = new MemoryStorage();
     const logger = new RecordingLogger();
     const services = createAppServices({ storage, seedSource: () => 7, logger });
@@ -213,13 +206,7 @@ describe('composition root', () => {
 
     const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
 
-    expect(result).toEqual({
-      levelId: 'gen-custom-7',
-      failures: [
-        { operation: 'saveCustomSettings', error },
-        { operation: 'saveGame', error },
-      ],
-    });
+    expect(result).toEqual({ levelId: 'gen-custom-7' });
     expect(logger.warnings).toEqual([
       { message: 'Failed to saveCustomSettings.', error },
       { message: 'Failed to saveGame.', error },

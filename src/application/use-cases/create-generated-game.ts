@@ -8,7 +8,7 @@ import type { WordBank } from '../../domain/generation/word-bank';
 import type { LevelDefinition } from '../../domain/models/level-definition';
 import { initializeGameState } from '../../domain/services/game-initializer';
 import { LevelGenerationFailedError } from '../errors';
-import type { PersistenceFailure, SessionLogger } from '../game-session-types';
+import type { SessionLogger } from '../game-session-types';
 import { readSave, saveGame } from '../persistence';
 import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
@@ -37,7 +37,6 @@ export type CreateGeneratedGameDependencies = {
 
 export type CreateGeneratedGameResult = {
   readonly levelId: string;
-  readonly failures: readonly PersistenceFailure[];
 };
 
 /** Seeds tried for one request before it fails (`docs/level-format.md` §11). */
@@ -109,17 +108,17 @@ export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,
   difficulty: Difficulty,
 ): Promise<CreateGeneratedGameResult> {
-  const { saved, failures } = await readSave(dependencies);
+  const saved = await readSave(dependencies);
   const avoid = saved?.level.categories.map((category) => category.id) ?? [];
   const wordBank = await dependencies.wordBank.load();
   const candidates = await generateCandidates(dependencies, difficulty, wordBank, avoid);
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
-  const saveFailure = await saveGame(
+  await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, difficulty),
     dependencies.logger,
   );
 
-  return { levelId: level.id, failures: saveFailure ? [...failures, saveFailure] : failures };
+  return { levelId: level.id };
 }

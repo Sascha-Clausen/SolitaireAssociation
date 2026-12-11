@@ -135,7 +135,7 @@ describe('createCustomGame', () => {
     const result = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
 
     const level = customLevel(seed, DEFAULT_CUSTOM_SETTINGS);
-    expect(result).toEqual({ levelId: `gen-custom-${seed}`, failures: [] });
+    expect(result).toEqual({ levelId: `gen-custom-${seed}` });
     expect(seedSource).toHaveBeenCalledTimes(1);
     expect(games.saveCount).toBe(1);
     expect(games.saved).toEqual({
@@ -159,7 +159,7 @@ describe('createCustomGame', () => {
 
     const result = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
 
-    expect(result).toEqual({ levelId: `gen-custom-${good}`, failures: [] });
+    expect(result).toEqual({ levelId: `gen-custom-${good}` });
     expect(seedSource).toHaveBeenCalledTimes(3);
     expect(clock.yields).toBe(2);
     expect(games.saved?.generation?.seed).toBe(good);
@@ -282,7 +282,7 @@ describe('createCustomGame', () => {
     if (!expected.ok) {
       throw new Error(expected.reason);
     }
-    expect(result).toEqual({ levelId: `gen-custom-${seed}`, failures: [] });
+    expect(result).toEqual({ levelId: `gen-custom-${seed}` });
     expect(games.saved).toEqual({
       level: expected.level,
       generation: { seed, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
@@ -301,7 +301,6 @@ describe('createCustomGame', () => {
 
     expect(result).toEqual({
       levelId: `gen-custom-${seed}`,
-      failures: [{ operation: 'loadGame', error }],
     });
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
@@ -332,7 +331,6 @@ describe('createCustomGame', () => {
 
     expect(result).toEqual({
       levelId: `gen-custom-${seed}`,
-      failures: [{ operation: 'saveCustomSettings', error }],
     });
     expect(games.saveCount).toBe(1);
     expect(logger.warnings).toHaveLength(1);
@@ -348,7 +346,6 @@ describe('createCustomGame', () => {
 
     expect(result).toEqual({
       levelId: `gen-custom-${seed}`,
-      failures: [{ operation: 'saveGame', error }],
     });
     expect(logger.warnings).toHaveLength(1);
   });
@@ -401,7 +398,7 @@ describe('createCustomGame', () => {
       const winner = expectedWinner(goodSeeds, BRANCH_LIMIT);
       expect(seedSource).toHaveBeenCalledTimes(CANDIDATE_LIMIT);
       expect(clock.yields).toBe(CANDIDATE_LIMIT - 1);
-      expect(result).toEqual({ levelId: `gen-custom-${winner}`, failures: [] });
+      expect(result).toEqual({ levelId: `gen-custom-${winner}` });
       expect(games.saved?.level).toEqual(customLevel(winner, DEFAULT_CUSTOM_SETTINGS));
     });
 

@@ -192,7 +192,7 @@ describe('Difficulty picker', () => {
     expect(mockPush).not.toHaveBeenCalled();
 
     await act(async () => {
-      pending.resolve({ levelId: 'gen-medium-1', failures: [] });
+      pending.resolve({ levelId: 'gen-medium-1' });
     });
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(gameRoute('gen-medium-1')));

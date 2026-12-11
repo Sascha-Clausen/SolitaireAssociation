@@ -1,9 +1,5 @@
 import { initializeGameState } from '../../domain/services/game-initializer';
-import type {
-  GameSessionActionResult,
-  PersistenceFailure,
-  SessionLogger,
-} from '../game-session-types';
+import type { GameSessionActionResult, SessionLogger } from '../game-session-types';
 import { saveGame } from '../persistence';
 import type { ActiveGame, GameRepository } from '../ports/game-repository';
 
@@ -21,21 +17,8 @@ export async function restartLevel(
   { level, generation }: ActiveGame,
 ): Promise<GameSessionActionResult> {
   const state = initializeGameState(level);
-  const failures: PersistenceFailure[] = [];
 
-  const saveFailure = await saveGame(
-    dependencies.games,
-    { level, generation, state },
-    dependencies.logger,
-  );
-  if (saveFailure) {
-    failures.push(saveFailure);
-  }
+  await saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
 
-  return {
-    state,
-    outcome: null,
-    rejection: null,
-    failures,
-  };
+  return { state, outcome: null, rejection: null };
 }

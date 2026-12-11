@@ -20,7 +20,7 @@ export type UndoGameActionResult = {
  * Takes back the last card movement (`docs/game-rules.md` §10.6). The board comes from the newest
  * snapshot; the move counter is computed from the current one by the mode's budget rule, so
  * incorrect associations and grants made since the snapshot stay as they are. An unavailable undo
- * returns the current state and saves nothing. A failed save is reported and keeps the undo.
+ * returns the current state and saves nothing. A failed save is logged and keeps the undo.
  */
 export async function undoGameAction(
   dependencies: UndoGameActionDependencies,
@@ -31,7 +31,7 @@ export async function undoGameAction(
 ): Promise<UndoGameActionResult> {
   const popped = popUndo(history);
   if (popped === null || !canUndo(mode, current, history.length)) {
-    return { result: { state: current, outcome: null, rejection: null, failures: [] }, history };
+    return { result: { state: current, outcome: null, rejection: null }, history };
   }
 
   const board = {
@@ -40,14 +40,10 @@ export async function undoGameAction(
   };
   const state: GameState = { ...board, status: resolveGameStatus(board) };
 
-  const saveFailure = await saveGame(
-    dependencies.games,
-    { level, generation, state },
-    dependencies.logger,
-  );
+  await saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
 
   return {
-    result: { state, outcome: null, rejection: null, failures: saveFailure ? [saveFailure] : [] },
+    result: { state, outcome: null, rejection: null },
     history: popped.history,
   };
 }
