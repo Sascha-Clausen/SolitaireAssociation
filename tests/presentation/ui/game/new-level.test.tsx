@@ -12,7 +12,7 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';

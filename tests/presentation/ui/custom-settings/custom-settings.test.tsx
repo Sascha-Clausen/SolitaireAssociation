@@ -12,7 +12,7 @@ import { CustomGenerationTimedOutError } from '@/application/errors';
 import type { CreateCustomGameResult } from '@/application/use-cases/create-custom-game';
 import CustomRoute from '@/app/custom';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import type {
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,

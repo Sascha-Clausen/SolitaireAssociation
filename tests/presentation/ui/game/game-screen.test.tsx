@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { ServicesProvider } from '@/presentation/services-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { withClassicBoard } from '@tests/support/ui/test-services';

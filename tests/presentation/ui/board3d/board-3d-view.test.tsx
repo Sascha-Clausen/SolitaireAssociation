@@ -6,7 +6,6 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { Board3DView, type Board3DViewProps } from '@/presentation/board3d/board-3d-view';
 import { frameBoard, boardToScreen } from '@/presentation/board3d/board-camera';
 import { layoutBoard } from '@/presentation/board3d/board-layout';
-import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { createBoardScene, type BoardScene } from '@/presentation/board3d/board-scene';
 import { createGLRenderer, type GLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView, type GameViewProps } from '@/presentation/components/game-view';
@@ -24,7 +23,6 @@ jest.mock('@/presentation/board3d/board-scene', () => {
   const actual = jest.requireActual('@/presentation/board3d/board-scene');
   return { ...actual, createBoardScene: jest.fn(actual.createBoardScene) };
 });
-jest.mock('@/infrastructure/services/dev-tools', () => ({ devToolsEnabled: jest.fn(() => true) }));
 jest.mock('expo-gl', () => {
   const { View } = jest.requireActual('react-native');
   const React = jest.requireActual('react');
@@ -68,7 +66,7 @@ async function renderBoard(
   };
   await render(
     <TestSafeArea>
-      <GameView boardStyle="3d" viewModel={viewModel} {...callbacks} {...props} />
+      <GameView boardStyle="3d" viewModel={viewModel} showFps {...callbacks} {...props} />
     </TestSafeArea>,
   );
   await act(async () => {
@@ -217,6 +215,7 @@ async function renderBoardView(props: Partial<Board3DViewProps> = {}) {
         viewModel={boardViewModel()}
         dragMinDistance={DEFAULT_DRAG_CONFIG.minDistance}
         dragBlocked={false}
+        showFps
         {...props}
       />
     </TestSafeArea>,
@@ -291,7 +290,6 @@ describe('Board3DView lifecycle', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
-    jest.mocked(devToolsEnabled).mockReturnValue(true);
     jest.mocked(createGLRenderer).mockReset();
   });
 
@@ -379,8 +377,7 @@ describe('Board3DView lifecycle', () => {
   });
 
   it('sleeps once nothing moves, and wakes when the layout changes', async () => {
-    jest.mocked(devToolsEnabled).mockReturnValue(false);
-    const view = await renderBoardView();
+    const view = await renderBoardView({ showFps: false });
     await startBoard();
     await runFrame();
     expect(frames.size).toBe(0);
@@ -491,6 +488,7 @@ function boardElement(props: Partial<Board3DViewProps> = {}) {
         viewModel={boardViewModel()}
         dragMinDistance={DEFAULT_DRAG_CONFIG.minDistance}
         dragBlocked={false}
+        showFps
         {...props}
       />
     </TestSafeArea>

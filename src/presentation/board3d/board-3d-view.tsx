@@ -9,7 +9,6 @@ import {
 } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import { findDropTarget, type Point } from '../drag/drop-zones';
 import type { DropResult } from '../hooks/use-game';
@@ -38,6 +37,8 @@ export type Board3DViewProps = {
   readonly dragBlocked: boolean;
   /** A drag in progress is cancelled when this changes (a new level, a restart). */
   readonly dragResetKey?: string;
+  /** Shows the frame-rate counter and keeps the render loop ticking (development tools). */
+  readonly showFps?: boolean;
   readonly onDraggingChange?: (dragging: boolean) => void;
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
@@ -73,6 +74,7 @@ export function Board3DView({
   dragMinDistance,
   dragBlocked,
   dragResetKey,
+  showFps = false,
   onDraggingChange,
   onCardPress,
   onColumnPress,
@@ -86,7 +88,6 @@ export function Board3DView({
 }: Board3DViewProps) {
   const [viewport, setViewport] = useState<Size | null>(null);
   const [fps, setFps] = useState(0);
-  const showFps = devToolsEnabled();
   const layout = useMemo(
     () => (viewport === null ? null : layoutBoard(viewModel, viewport.width)),
     [viewModel, viewport],

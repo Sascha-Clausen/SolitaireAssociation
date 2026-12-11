@@ -13,6 +13,7 @@ import { useAppOptions } from '../hooks/use-app-options';
 import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
 import { useAnnouncement } from '../hooks/use-announcement';
+import { useServices } from '../services-context';
 
 export type GameScreenProps = {
   readonly levelId: string;
@@ -34,6 +35,7 @@ export function GameScreen({
   onNewLevel,
   dragMeasure,
 }: GameScreenProps) {
+  const { devToolsEnabled } = useServices();
   const {
     phase,
     viewModel,
@@ -169,6 +171,7 @@ export function GameScreen({
         boardStyle={boardStyle}
         viewModel={viewModel}
         dragResetKey={levelId}
+        showFps={devToolsEnabled}
         dragConfig={dragConfig}
         dragBlocked={restartConfirmVisible || newLevelConfirmVisible}
         menuVisible={menuVisible}

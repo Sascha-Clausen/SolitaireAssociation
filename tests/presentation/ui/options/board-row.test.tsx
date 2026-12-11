@@ -2,7 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 

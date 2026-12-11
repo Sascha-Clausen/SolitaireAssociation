@@ -1,5 +1,4 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { loadLevelSelect } from '@/application/use-cases/load-level-select';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -8,11 +7,11 @@ import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, type TestServices } from '@tests/support/ui/test-services';
 
 jest.setTimeout(30000);
 
@@ -78,7 +77,7 @@ function applyExpected(state: GameState, action: GameAction): GameState {
   return gameReducer(state, validation.action).state;
 }
 
-async function playLevelThroughTaps(level: LevelDefinition): Promise<AppServices> {
+async function playLevelThroughTaps(level: LevelDefinition): Promise<TestServices> {
   const user = userEvent.setup();
   const services = makeServices([level]);
   const Wrapper = makeWrapper(services);
@@ -118,7 +117,7 @@ describe('full game through the UI', () => {
     const services = await playLevelThroughTaps(level);
 
     await waitFor(async () => {
-      const data = await loadLevelSelect(services);
+      const data = await services.loadLevelSelect();
       expect(data.completedLevelIds).toContain('level-001');
     });
   });

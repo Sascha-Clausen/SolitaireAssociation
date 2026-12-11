@@ -1,5 +1,5 @@
 import { Pressable, type PressableProps } from 'react-native';
-import { useOptionalServices } from '@/infrastructure/services/services-provider';
+import { useOptionalServices } from '@/presentation/services-context';
 import { useSound } from '../hooks/use-sound';
 
 /**

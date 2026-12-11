@@ -10,7 +10,7 @@ import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import { useAppOptions } from './use-app-options';
 import { useSound } from './use-sound';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
@@ -300,10 +300,9 @@ export function useGame(levelId: string): UseGameResult {
     // A failing level index only hides the next-level button; it never fails the game.
     const findNextLevelId = async () => {
       try {
-        const summaries = await services.levels.list();
+        const nextId = await services.findNextShippedLevelId(levelId);
         if (!cancelled) {
-          const index = summaries.findIndex((summary) => summary.id === levelId);
-          setNextLevelId(index >= 0 ? (summaries[index + 1]?.id ?? null) : null);
+          setNextLevelId(nextId);
         }
       } catch {
         if (!cancelled) {
