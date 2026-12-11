@@ -107,7 +107,8 @@ export type ValidationIssue = {
 };
 
 export type ValidationResult =
-  { readonly ok: true } | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
+  | { readonly ok: true }
+  | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
 export type Result<T> =
   | { readonly ok: true; readonly value: T }

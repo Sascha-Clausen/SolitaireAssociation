@@ -15,11 +15,11 @@ You are the **coordinator**. Subagents write the code; you start them, pass cont
 - **Plan**: the path in the arguments, or the plan posted in this thread, saved outside the repository (for example under `/mnt/project-files/`) so the threads can read it. If there are several and none is named, ask.
 - **Roles**: defaults are below. A model or effort in the arguments overrides them.
 
-| Role      | Model               | Effort   |
-| --------- | ------------------- | -------- |
-| Implement | `claude-haiku-5-5`  | `xhigh`  |
-| Review    | `claude-opus-5-5`   | `medium` |
-| Commit    | `claude-haiku-5-5`  | `xhigh`  |
+| Role      | Model              | Effort   |
+| --------- | ------------------ | -------- |
+| Implement | `claude-haiku-5-5` | `xhigh`  |
+| Review    | `claude-opus-5-5`  | `medium` |
+| Commit    | `claude-haiku-5-5` | `xhigh`  |
 
 ## Before the first thread
 
