@@ -132,6 +132,42 @@ describe('createBoardScene', () => {
     );
   });
 
+  it('shows a face-down deck on a draw pile that has cards', () => {
+    const { scene } = makeScene();
+    const deck = named(scene, 'draw-pile-deck');
+    const { rect } = layout.drawPile;
+
+    expect(deck).toHaveLength(1);
+    expect(deck[0].position.x).toBeCloseTo(rect.x + rect.width / 2 - region.width / 2);
+    expect(deck[0].position.z).toBeCloseTo(rect.y + rect.height / 2 - region.height / 2);
+    expect(named(scene, 'place-marker')).toHaveLength(1);
+  });
+
+  it('marks each empty foundation slot at its place', () => {
+    const { scene } = makeScene();
+    const empty = layout.slots[1].rect;
+    const markers = named(scene, 'place-marker');
+
+    expect(markers).toHaveLength(1);
+    expect(markers[0].position.x).toBeCloseTo(empty.x + empty.width / 2 - region.width / 2);
+    expect(markers[0].position.z).toBeCloseTo(empty.y + empty.height / 2 - region.height / 2);
+  });
+
+  it('swaps the deck for a marker once the draw pile is empty, and back', () => {
+    const board = makeScene();
+    const emptied = layoutBoard(
+      boardViewModel({ drawPile: { remainingCount: 0, canDraw: false, canRecycle: true } }),
+      390,
+    );
+    board.sync(emptied, 10);
+    expect(named(board.scene, 'draw-pile-deck')).toHaveLength(0);
+    expect(named(board.scene, 'place-marker')).toHaveLength(2);
+
+    board.sync(layout, 20);
+    expect(named(board.scene, 'draw-pile-deck')).toHaveLength(1);
+    expect(named(board.scene, 'place-marker')).toHaveLength(1);
+  });
+
   it('raises the selected card and rings it in gold', () => {
     const board = makeScene();
     const restY = board.cardObject('pear' as CardId)?.position.y ?? 0;

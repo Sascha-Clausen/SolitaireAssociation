@@ -12,8 +12,11 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   PlaneGeometry,
+  Path,
   RingGeometry,
   Scene,
+  Shape,
+  ShapeGeometry,
   SphereGeometry,
   type BufferGeometry,
   type Material,
@@ -21,7 +24,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { CardId } from '@/domain/value-objects/card-id';
-import type { Point } from '../drag/drop-zones';
+import type { Point, Rect } from '../drag/drop-zones';
 import {
   stackCardStep,
   wasteStripFontSize,
@@ -274,6 +277,52 @@ const MATERIALS = {
   ring: new MeshBasicMaterial({ color: colors.gold }),
 };
 
+/** A card's outline and patterned back, the parts every card shares whatever its face. */
+function shellOf(parts: ReturnType<typeof cardKit>): [Mesh, Mesh, Mesh] {
+  const { size } = parts;
+  const outline = new Mesh(parts.body, MATERIALS.outline);
+  outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
+  const back = new Mesh(parts.back, MATERIALS.back);
+  back.rotation.x = Math.PI / 2;
+  back.position.y = -THICKNESS / 2 - 0.2;
+  const backInner = new Mesh(parts.backInner, MATERIALS.backInner);
+  backInner.rotation.x = Math.PI / 2;
+  backInner.position.y = -THICKNESS / 2 - 0.4;
+  return [outline, back, backInner];
+}
+
+/** Cards stacked on a draw pile that has cards. */
+const DECK_CARDS = 3;
+
+const MARKER_MATERIAL = new MeshBasicMaterial({
+  color: '#FFFFFF',
+  transparent: true,
+  opacity: 0.5,
+  depthWrite: false,
+});
+
+function roundedRect(path: Path, width: number, height: number, radius: number): Path {
+  const x = -width / 2;
+  const y = -height / 2;
+  path.moveTo(x + radius, y);
+  path.lineTo(x + width - radius, y);
+  path.quadraticCurveTo(x + width, y, x + width, y + radius);
+  path.lineTo(x + width, y + height - radius);
+  path.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  path.lineTo(x + radius, y + height);
+  path.quadraticCurveTo(x, y + height, x, y + height - radius);
+  path.lineTo(x, y + radius);
+  path.quadraticCurveTo(x, y, x + radius, y);
+  return path;
+}
+
+/** An outlined card shape lying on the table: the mark of an empty pile or slot. */
+function markerGeometry(size: CardSize): ShapeGeometry {
+  const outline = roundedRect(new Shape(), size.width, size.height, 10) as Shape;
+  outline.holes.push(roundedRect(new Path(), size.width - 6, size.height - 6, 8));
+  return new ShapeGeometry(outline);
+}
+
 /** A face-down card is blue all round, so its edge does not tell a category from a word. */
 const bodyMaterialOf = ({ card }: CardPlacement) => {
   if (!card.faceUp) return MATERIALS.back;
@@ -354,6 +403,10 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
   const ringGeometry = new RingGeometry(10, 16, 32);
   let kit: ReturnType<typeof cardKit> | null = null;
   let layout: BoardLayout | null = null;
+  const places = new Group();
+  places.name = 'places';
+  scene.add(places);
+  let placesKey = '';
   let carried: { ids: readonly CardId[]; point: Point; at: number; tilt: Vec3 } | null = null;
   let shake: { start: number; seed: number } | null = null;
   let lastNow = 0;
@@ -390,14 +443,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     object.name = `card-${placement.card.id}`;
     const body = new Mesh(parts.body, bodyMaterialOf(placement));
     body.name = 'body';
-    const outline = new Mesh(parts.body, MATERIALS.outline);
-    outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
-    const back = new Mesh(parts.back, MATERIALS.back);
-    back.rotation.x = Math.PI / 2;
-    back.position.y = -THICKNESS / 2 - 0.2;
-    const backInner = new Mesh(parts.backInner, MATERIALS.backInner);
-    backInner.rotation.x = Math.PI / 2;
-    backInner.position.y = -THICKNESS / 2 - 0.4;
+    const [outline, back, backInner] = shellOf(parts);
     const ring = new Mesh(parts.ring, MATERIALS.ring);
     ring.name = 'selection-ring';
     ring.rotation.x = -Math.PI / 2;
@@ -462,6 +508,58 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     }
   }
 
+  function marker(rect: Rect): Mesh {
+    const mesh = new Mesh(markerGeometry(rect), MARKER_MATERIAL);
+    mesh.name = 'place-marker';
+    mesh.rotation.x = -Math.PI / 2;
+    const at = toWorld({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, 0.5);
+    mesh.position.set(at.x, at.y, at.z);
+    return mesh;
+  }
+
+  function deck(rect: Rect, size: CardSize): Group {
+    const parts = kitFor(size);
+    const group = new Group();
+    group.name = 'draw-pile-deck';
+    const at = toWorld({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, 0);
+    group.position.set(at.x, at.y, at.z);
+    for (let index = 0; index < DECK_CARDS; index += 1) {
+      const card = new Group();
+      card.add(...shellOf(parts), new Mesh(parts.body, MATERIALS.back));
+      card.rotation.z = Math.PI;
+      card.position.set(-index * 1.5, THICKNESS / 2 + index * LAYER_STEP, -index * 1.5);
+      group.add(card);
+    }
+    return group;
+  }
+
+  /** The deck or marker on the draw pile and the markers on empty slots (§12.6). */
+  function syncPlaces(next: BoardLayout): void {
+    const filled = next.cards.filter((placement) => placement.pile === 'foundation');
+    const emptySlots = next.slots.filter(
+      (slot) =>
+        !filled.some(
+          (placement) => placement.rect.x === slot.rect.x && placement.rect.y === slot.rect.y,
+        ),
+    );
+    const hasDeck = next.drawPile.remainingCount > 0;
+    const key = JSON.stringify([next.cardSize, next.drawPile.rect, hasDeck, emptySlots]);
+    if (key === placesKey) {
+      return;
+    }
+    placesKey = key;
+    places.traverse((object) => {
+      if (object instanceof Mesh && object.geometry instanceof ShapeGeometry) {
+        object.geometry.dispose();
+      }
+    });
+    places.clear();
+    places.add(hasDeck ? deck(next.drawPile.rect, next.cardSize) : marker(next.drawPile.rect));
+    for (const slot of emptySlots) {
+      places.add(marker(slot.rect));
+    }
+  }
+
   function sync(next: BoardLayout, now: number): LayoutDiff {
     const diff = diffLayouts(layout, next);
     const size = next.cardSize;
@@ -505,6 +603,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       }
     }
 
+    syncPlaces(next);
     layout = next;
     return diff;
   }
