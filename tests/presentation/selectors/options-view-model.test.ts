@@ -19,7 +19,7 @@ describe('selectOptionsViewModel', () => {
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
       ['Drag', ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale']],
-      ['Motion', ['joinAnimation']],
+      ['Motion', ['joinAnimation', 'completeAnimation']],
     ]);
   });
 
@@ -42,6 +42,7 @@ describe('selectOptionsViewModel', () => {
       ['Snap-back time', '180 ms'],
       ['Dragged card scale', '105%'],
       ['Word joins category', 'Dip and pop'],
+      ['Category completes', 'Dip and pop'],
     ]);
   });
 
@@ -52,6 +53,7 @@ describe('selectOptionsViewModel', () => {
       associationCost: 'free',
       undoMode: 'refund',
       joinAnimation: 'glow',
+      completeAnimation: 'glow',
       candidateLimit: 1,
       branchLimit: 1,
       undoDepth: 1,
@@ -64,6 +66,7 @@ describe('selectOptionsViewModel', () => {
       associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
+      completeAnimation: 'Gold glow',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
       undoDepth: '1 move',
