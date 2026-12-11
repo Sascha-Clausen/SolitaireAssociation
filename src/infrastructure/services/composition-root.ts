@@ -139,7 +139,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
-    loadLevelSelect: () => loadLevelSelect({ levels, games, progress }),
+    loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
     findNextShippedLevelId: async (levelId) => {
       const summaries = await levels.list();
       const index = summaries.findIndex((summary) => summary.id === levelId);

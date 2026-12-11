@@ -287,8 +287,10 @@ describe('Board3DView lifecycle', () => {
     });
     jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
       const id = nextFrame++;
-      // Only frames asked for after the GL context started are the board's own loop.
-      if (trackFrames) frames.set(id, () => callback(0));
+      // Only frames asked for after the GL context started are the board's own loop; Gesture
+      // Handler asks for frames of its own when the view re-renders.
+      const foreign = new Error().stack?.includes('react-native-gesture-handler') ?? false;
+      if (trackFrames && !foreign) frames.set(id, () => callback(0));
       return id;
     });
     jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation((id) => {
@@ -382,6 +384,32 @@ describe('Board3DView lifecycle', () => {
     expect(frames.size).toBe(1);
   });
 
+  it('does not draw or schedule a frame when the GL context starts in the background', async () => {
+    const mockRenderer: GLRenderer = {
+      renderer: { render: jest.fn() } as unknown as GLRenderer['renderer'],
+      endFrame: jest.fn(),
+      syncSize: jest.fn(),
+      dispose: jest.fn(),
+    };
+    jest.mocked(createGLRenderer).mockReturnValueOnce(mockRenderer);
+
+    await renderBoardView();
+    appStateHandler('background');
+
+    await startBoard();
+
+    expect(mockRenderer.renderer.render).not.toHaveBeenCalled();
+    expect(mockRenderer.endFrame).not.toHaveBeenCalled();
+    expect(frames.size).toBe(0);
+
+    appStateHandler('active');
+
+    expect(frames.size).toBe(1);
+    await runFrame();
+    expect(mockRenderer.renderer.render).toHaveBeenCalledTimes(1);
+    expect(mockRenderer.endFrame).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps drawing while the frame-rate counter shows, so it reads live', async () => {
     await renderBoardView();
     await startBoard();
@@ -404,9 +432,91 @@ describe('Board3DView lifecycle', () => {
         ...boardViewModel().tableauColumns.slice(2),
       ],
     });
-    await view.rerender(boardElement({ viewModel: moved }));
+    await view.rerender(boardElement({ viewModel: moved, showFps: false }));
 
     expect(frames.size).toBeGreaterThan(0);
+  });
+
+  it('wakes an idle loop and keeps ticking when showFps turns on', async () => {
+    const view = await renderBoardView({ showFps: false });
+    await startBoard();
+    await runFrame();
+    expect(frames.size).toBe(0);
+
+    await view.rerender(boardElement({ showFps: true }));
+    expect(frames.size).toBe(1);
+
+    await runFrame();
+    expect(frames.size).toBe(1);
+  });
+
+  it('lets an idle loop sleep when showFps turns off', async () => {
+    const view = await renderBoardView({ showFps: true });
+    await startBoard();
+    await runFrame();
+    expect(frames.size).toBe(1);
+
+    await view.rerender(boardElement({ showFps: false }));
+    await runFrame();
+
+    expect(frames.size).toBe(0);
+  });
+
+  it('does not spin the render loop when the scene is unavailable and showFps is false', async () => {
+    await renderBoardView({ showFps: false });
+    await startBoard();
+    await runFrame();
+    expect(frames.size).toBe(0);
+
+    jest.mocked(createGLRenderer).mockImplementationOnce(() => {
+      throw new Error('GL context lost');
+    });
+    await startGL();
+
+    appStateHandler('active');
+    await runFrame();
+
+    expect(frames.size).toBe(0);
+  });
+
+  it('cancels the prior frame and disposes the prior renderer on context restart', async () => {
+    const firstRenderer: GLRenderer = {
+      renderer: { render: jest.fn() } as unknown as GLRenderer['renderer'],
+      endFrame: jest.fn(),
+      syncSize: jest.fn(),
+      dispose: jest.fn(),
+    };
+    const secondRenderer: GLRenderer = {
+      renderer: { render: jest.fn() } as unknown as GLRenderer['renderer'],
+      endFrame: jest.fn(),
+      syncSize: jest.fn(),
+      dispose: jest.fn(),
+    };
+    jest
+      .mocked(createGLRenderer)
+      .mockReturnValueOnce(firstRenderer)
+      .mockReturnValueOnce(secondRenderer);
+
+    await renderBoardView();
+    await startBoard();
+    const firstScene = lastScene();
+    const disposeFirstScene = jest.spyOn(firstScene, 'dispose');
+    expect(frames.size).toBe(1);
+    const [firstFrameId] = [...frames.keys()];
+
+    await startGL();
+
+    expect(firstRenderer.dispose).toHaveBeenCalledTimes(1);
+    expect(disposeFirstScene).toHaveBeenCalledTimes(1);
+    expect(secondRenderer.dispose).not.toHaveBeenCalled();
+    expect(frames.has(firstFrameId)).toBe(false);
+    expect(frames.size).toBe(1);
+
+    await runFrame();
+
+    expect(firstRenderer.endFrame).toHaveBeenCalledTimes(1);
+    expect(secondRenderer.endFrame).toHaveBeenCalledTimes(2);
+    expect(frames.size).toBe(1);
   });
 
   it('cancels a drag in progress when the app goes to the background', async () => {
@@ -492,6 +602,30 @@ describe('Board3DView lifecycle', () => {
       await dropPear();
 
       expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    it('releases the cards and wakes the loop when onCardDrop rejects', async () => {
+      const callbacks = {
+        ...dragProps(),
+        onCardDrop: jest.fn(async () => {
+          throw new Error('drop failed');
+        }),
+      };
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      await renderBoardView({ ...callbacks, showFps: false });
+      await startBoard();
+      await runFrame();
+      expect(frames.size).toBe(0);
+      const release = jest.spyOn(lastScene(), 'release');
+
+      await dropPear();
+
+      expect(release).toHaveBeenCalledTimes(1);
+      expect(frames.size).toBe(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ message: 'drop failed' }),
+      );
     });
   });
 });

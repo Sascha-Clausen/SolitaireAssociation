@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame } from '@/presentation/hooks/use-game';
+import { ServicesProvider } from '@/presentation/services-context';
 import { createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
@@ -34,6 +36,25 @@ describe('useGame selection', () => {
     const services = makeServices([level]);
     return renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   }
+
+  it('drops the selection when the services are rebuilt, since a new session starts', async () => {
+    let services = makeServices([level]);
+    const Wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <ServicesProvider services={services}>{children}</ServicesProvider>
+    );
+    const { result, rerender } = await renderHook(() => useGame(level.id), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    const cardId = findFaceUpTableauCard(result.current.state as GameState);
+    await act(async () => {
+      result.current.pressCard(cardId);
+    });
+    expect(result.current.selectedCardId).toBe(cardId);
+
+    services = makeServices([level]);
+    await rerender(undefined);
+
+    expect(result.current.selectedCardId).toBeNull();
+  });
 
   it('selects a face-up tableau card', async () => {
     const { result } = await renderGame();

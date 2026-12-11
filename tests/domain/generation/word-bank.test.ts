@@ -137,6 +137,25 @@ describe('validateWordBank', () => {
     expect(result).toEqual({ ok: true, wordBank: buildWordBank() });
   });
 
+  it('strips unknown extra properties from the bank and its categories', () => {
+    const bank = buildWordBank();
+    const raw = {
+      ...bank,
+      extraBankProp: 'should be stripped',
+      categories: bank.categories.map((category, index) =>
+        index === 0 ? { ...category, extraCategoryProp: 123 } : category,
+      ),
+    };
+
+    const result = validateWordBank(raw);
+
+    expect(result).toEqual({ ok: true, wordBank: bank });
+    if (result.ok) {
+      expect('extraBankProp' in result.wordBank).toBe(false);
+      expect('extraCategoryProp' in result.wordBank.categories[0]).toBe(false);
+    }
+  });
+
   it('rejects a bank with no categories', () => {
     const result = validateWordBank(buildWordBank({ categories: [] }));
 

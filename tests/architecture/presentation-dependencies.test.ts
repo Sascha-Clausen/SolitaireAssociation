@@ -10,21 +10,18 @@ describe('presentation architecture', () => {
 
   it('does not import infrastructure, AsyncStorage or the route layer', () => {
     expect(
-      forbiddenImports(PRESENTATION_ROOT, [
-        /^@\/infrastructure($|\/)/,
-        /(^|\/)infrastructure($|\/)/,
-        /^@react-native-async-storage($|\/)/,
-        /^@\/app($|\/)/,
-      ]),
+      forbiddenImports(PRESENTATION_ROOT, {
+        packages: [/^@react-native-async-storage($|\/)/],
+        paths: ['src/infrastructure', 'src/app'],
+      }),
     ).toEqual([]);
   });
 
   it('reaches use cases and persistence from hooks only through useServices()', () => {
     expect(
-      forbiddenImports(join(PRESENTATION_ROOT, 'hooks'), [
-        /^@\/application\/use-cases\//,
-        /^@\/application\/persistence$/,
-      ]),
+      forbiddenImports(join(PRESENTATION_ROOT, 'hooks'), {
+        paths: ['src/application/use-cases', 'src/application/persistence'],
+      }),
     ).toEqual([]);
   });
 });

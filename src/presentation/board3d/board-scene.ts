@@ -62,6 +62,9 @@ export type BoardScene = {
   readonly setRegion: (region: Size) => void;
   readonly dispose: () => void;
 };
+/** Cap frame delta so ease animations stay smooth after idle sleep or background resume. */
+const MAX_FRAME_DT_MS = 50;
+
 const centreOfRect = (rect: Rect): Point => ({
   x: rect.x + rect.width / 2,
   y: rect.y + rect.height / 2,
@@ -86,6 +89,8 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   let placesKey = '';
   let carried: { ids: readonly CardId[]; point: Point; at: number; tilt: Vec3 } | null = null;
   let lastNow = 0;
+  /** True when the last frame left nothing moving, so the loop may have slept since. */
+  let asleep = true;
 
   const toWorld = (point: Point, height: number): Vec3 => ({
     x: point.x - region.width / 2,
@@ -263,6 +268,8 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
       return;
     }
     if (carried === null || carried.ids[0] !== cardIds[0]) {
+      // A stack still in hand from an earlier lift goes home first, or it keeps following the finger.
+      if (carried !== null) release(now);
       const origin = centreOf(first.placement);
       cardIds.forEach((id, index) => {
         const entry = entries.get(id);
@@ -303,7 +310,9 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function update(now: number) {
-    const dt = Math.max(0, now - lastNow);
+    // Only the first frame after a sleep spans the whole gap; a slow frame mid-motion keeps its step.
+    const elapsed = Math.max(0, now - lastNow);
+    const dt = asleep ? Math.min(MAX_FRAME_DT_MS, elapsed) : elapsed;
     lastNow = now;
     const hand = carried === null ? null : { point: toWorld(carried.point, 0), tilt: carried.tilt };
     for (const entry of entries.values()) {
@@ -316,7 +325,9 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     for (const [id, entry] of landed) {
       removeEntry(id, entry);
     }
-    return { cameraOffset: effects.update(now) };
+    const cameraOffset = effects.update(now);
+    asleep = isIdle();
+    return { cameraOffset };
   }
 
   function isIdle(): boolean {

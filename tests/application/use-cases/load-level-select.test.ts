@@ -6,6 +6,7 @@ import {
   InMemoryGameRepository,
   InMemoryLevelRepository,
   InMemoryProgressRepository,
+  RecordingLogger,
 } from '@tests/support/fakes/in-memory-repositories';
 
 function saveFor(levelId: string): GameSaveV2 {
@@ -74,13 +75,23 @@ describe('loadLevelSelect', () => {
 
   it('still lists levels when storage reads fail', async () => {
     const dependencies = createDependencies({});
-    dependencies.games.failLoad = new Error('storage unavailable');
-    dependencies.progress.failLoad = new Error('storage unavailable');
+    const gamesError = new Error('games storage unavailable');
+    const progressError = new Error('progress storage unavailable');
+    dependencies.games.failLoad = gamesError;
+    dependencies.progress.failLoad = progressError;
+    const logger = new RecordingLogger();
 
-    const data = await loadLevelSelect(dependencies);
+    const data = await loadLevelSelect({ ...dependencies, logger });
 
     expect(data.levels).toHaveLength(2);
     expect(data.completedCount).toBe(0);
     expect(data.continueLevelId).toBeNull();
+    expect(logger.warnings).toHaveLength(2);
+    expect(logger.warnings).toEqual(
+      expect.arrayContaining([
+        { message: 'Failed to loadProgress.', error: progressError },
+        { message: 'Failed to loadGame.', error: gamesError },
+      ]),
+    );
   });
 });

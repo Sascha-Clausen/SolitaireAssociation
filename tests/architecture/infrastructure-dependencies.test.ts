@@ -10,14 +10,10 @@ describe('infrastructure architecture', () => {
 
   it('does not import React, React Native, Expo Router, presentation or the route layer', () => {
     expect(
-      forbiddenImports(INFRASTRUCTURE_ROOT, [
-        /^react$/,
-        /^react-dom$/,
-        /^react-native($|\/)/,
-        /^expo-router($|\/)/,
-        /^@\/presentation($|\/)/,
-        /^@\/app($|\/)/,
-      ]),
+      forbiddenImports(INFRASTRUCTURE_ROOT, {
+        packages: [/^react($|\/)/, /^react-dom($|\/)/, /^react-native($|\/)/, /^expo-router($|\/)/],
+        paths: ['src/presentation', 'src/app'],
+      }),
     ).toEqual([]);
   });
 });

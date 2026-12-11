@@ -16,6 +16,10 @@ export type SelectionState = {
   readonly selection: Selection | null;
   readonly selectionRef: { readonly current: Selection | null };
   readonly setSelection: (next: Selection | null) => void;
+  /** Clears React selection state during a session-key render reset without mutating refs. */
+  readonly resetSelectionState: () => void;
+  /** Clears the synchronous selection ref when a new session takes over. */
+  readonly clearSelectionRef: () => void;
 };
 
 /** The selected card. The ref lets a handler read it at once, before React re-renders. */
@@ -26,7 +30,11 @@ export function useSelectionState(): SelectionState {
     selectionRef.current = next;
     setSelectionState(next);
   }, []);
-  return { selection, selectionRef, setSelection };
+  const resetSelectionState = useCallback(() => setSelectionState(null), []);
+  const clearSelectionRef = useCallback(() => {
+    selectionRef.current = null;
+  }, []);
+  return { selection, selectionRef, setSelection, resetSelectionState, clearSelectionRef };
 }
 
 export type GameInteraction = {
@@ -68,14 +76,14 @@ function dropResultOf(result: GameSessionActionResult | null): DropResult {
  * whether the action it builds is legal.
  */
 export function useGameInteraction(
-  { sessionRef, busyRef, runAction }: GameSessionHandle,
+  { sessionRef, isBusy, runAction }: GameSessionHandle,
   { selectionRef, setSelection }: SelectionState,
   playSound: (cue: 'select' | 'thud') => void,
 ): GameInteraction {
   const pressCard = useCallback(
     (cardId: CardId) => {
       const session = sessionRef.current;
-      if (!session || busyRef.current) {
+      if (!session || isBusy()) {
         return;
       }
 
@@ -124,14 +132,14 @@ export function useGameInteraction(
         void runAction(action);
       }
     },
-    [sessionRef, busyRef, selectionRef, setSelection, playSound, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction],
   );
 
   const pressColumn = useCallback(
     (columnIndex: number) => {
       const current = selectionRef.current;
       const session = sessionRef.current;
-      if (current === null || !session || busyRef.current) {
+      if (current === null || !session || isBusy()) {
         return;
       }
 
@@ -148,14 +156,14 @@ export function useGameInteraction(
         void runAction(action);
       }
     },
-    [sessionRef, busyRef, selectionRef, setSelection, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, runAction],
   );
 
   const pressFoundationSlot = useCallback(
     (slotIndex: number) => {
       const session = sessionRef.current;
       const current = selectionRef.current;
-      if (!session || current === null || busyRef.current) {
+      if (!session || current === null || isBusy()) {
         return;
       }
 
@@ -170,13 +178,13 @@ export function useGameInteraction(
 
       void runAction(action);
     },
-    [sessionRef, busyRef, selectionRef, setSelection, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, runAction],
   );
 
   const beginDrag = useCallback(
     (cardId: CardId): readonly CardId[] | null => {
       const session = sessionRef.current;
-      if (!session || busyRef.current) {
+      if (!session || isBusy()) {
         return null;
       }
 
@@ -196,7 +204,7 @@ export function useGameInteraction(
       playSound('select');
       return stack;
     },
-    [sessionRef, busyRef, setSelection, playSound],
+    [sessionRef, isBusy, setSelection, playSound],
   );
 
   const dropCard = useCallback(
@@ -208,7 +216,7 @@ export function useGameInteraction(
           ? destinationAction(session.getState(), current, destination)
           : null;
       if (action === null) {
-        if (session && current !== null && !busyRef.current) {
+        if (session && current !== null && !isBusy()) {
           haptics.warning();
           playSound('thud');
         }
@@ -222,7 +230,7 @@ export function useGameInteraction(
       }
       return dropResultOf(result);
     },
-    [sessionRef, busyRef, selectionRef, setSelection, playSound, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction],
   );
 
   const cancelDrag = useCallback(() => setSelection(null), [setSelection]);

@@ -25,8 +25,6 @@ type LoadedGame = {
  * callback must be stable, because the session hook lists them as dependencies.
  */
 export type SessionCallbacks = {
-  /** A new session was created: nothing is selected and nothing is in flight. */
-  readonly onSessionStart: () => void;
   /** An operation began. */
   readonly onBegin: () => void;
   /** A current operation returned `result`; `before` is the state it started from. */
@@ -41,7 +39,8 @@ export type SessionCallbacks = {
 
 export type GameSessionHandle = {
   readonly sessionRef: RefObject<GameSession | null>;
-  readonly busyRef: RefObject<boolean>;
+  /** True while an operation or New level holds the current session's busy guard. */
+  readonly isBusy: () => boolean;
   /** Changes with every new session; state tied to one session resets when it changes. */
   readonly sessionKey: string;
   readonly loaded: LoadedGame | null;
@@ -76,9 +75,9 @@ export function toError(cause: unknown): Error {
  */
 export function useGameSession(levelId: string, callbacks: SessionCallbacks): GameSessionHandle {
   const services = useServices();
-  const { onSessionStart, onBegin, onResult, onSettled } = callbacks;
+  const { onBegin, onResult, onSettled } = callbacks;
   const sessionRef = useRef<GameSession | null>(null);
-  const busyRef = useRef(false);
+  const busySessionRef = useRef<GameSession | null>(null);
   const [loaded, setLoaded] = useState<LoadedGame | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -88,8 +87,17 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   const { undoMode } = useAppOptions();
   const loadedLevel = loaded?.level ?? null;
 
+  const isBusy = useCallback(
+    () => busySessionRef.current !== null && busySessionRef.current === sessionRef.current,
+    [],
+  );
+
   const setBusyBoth = useCallback((next: boolean) => {
-    busyRef.current = next;
+    // With no session there is nothing to guard; `busy` and `isBusy()` must keep agreeing.
+    if (next && sessionRef.current === null) {
+      return;
+    }
+    busySessionRef.current = next ? sessionRef.current : null;
     setBusy(next);
   }, []);
 
@@ -101,23 +109,30 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     }
   }, [undoMode, loadedLevel]);
 
-  // Each level load or reload creates a new session with nothing in flight.
-  const sessionKey = `${levelId}:${reloadToken}`;
+  // Rebuilt services create a new session too, so they count as a new key.
+  const [seenServices, setSeenServices] = useState(services);
+  const [servicesEpoch, setServicesEpoch] = useState(0);
+  if (seenServices !== services) {
+    setSeenServices(services);
+    setServicesEpoch((epoch) => epoch + 1);
+  }
+
+  // Each level load, reload or services rebuild creates a new session with nothing in flight.
+  const sessionKey = `${levelId}:${reloadToken}:${servicesEpoch}`;
   useResetOnChange(sessionKey, () => {
     setBusy(false);
     setCanUndo(false);
     setNextLevelId(null);
+    setError(null);
   });
 
   useEffect(() => {
     let cancelled = false;
     const session = services.createSession();
     sessionRef.current = session;
-
-    // Any operation still running against the previous session is dropped by the session
-    // check in `runOperation`, so the new session must not inherit its busy flag.
-    busyRef.current = false;
-    onSessionStart();
+    // Release any reference to a previous busy session; `isBusy()` already treats a new
+    // session as idle because `busySessionRef` tracks the session that claimed it.
+    busySessionRef.current = null;
 
     // Only a shipped level has a next one; a generated game never reads the level index. A
     // failing index only hides the next-level button; it never fails the game.
@@ -163,8 +178,11 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
       if (sessionRef.current === session) {
         sessionRef.current = null;
       }
+      if (busySessionRef.current === session) {
+        busySessionRef.current = null;
+      }
     };
-  }, [services, levelId, reloadToken, onSessionStart]);
+  }, [services, levelId, reloadToken]);
 
   // Autosave already runs after every applied action; this flush covers the app being
   // backgrounded or killed. The flush counts as a busy operation, so it never races a dispatch
@@ -177,7 +195,7 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
       }
 
       const session = sessionRef.current;
-      if (!session || busyRef.current) {
+      if (!session || isBusy()) {
         return;
       }
 
@@ -193,7 +211,7 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     });
 
     return () => subscription.remove();
-  }, [setBusyBoth]);
+  }, [isBusy, setBusyBoth]);
 
   const reload = useCallback(() => {
     setLoaded(null);
@@ -212,7 +230,7 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
       intent: OperationIntent = silentIntent(null),
     ): Promise<GameSessionActionResult | null> => {
       const session = sessionRef.current;
-      if (!session || busyRef.current) {
+      if (!session || isBusy()) {
         return null;
       }
 
@@ -244,7 +262,7 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
         }
       }
     },
-    [setBusyBoth, onBegin, onResult, onSettled],
+    [isBusy, setBusyBoth, onBegin, onResult, onSettled],
   );
 
   const runAction = useCallback(
@@ -254,7 +272,7 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
 
   return {
     sessionRef,
-    busyRef,
+    isBusy,
     sessionKey,
     loaded,
     isCurrentLevel: loaded !== null && loaded.levelId === levelId,
