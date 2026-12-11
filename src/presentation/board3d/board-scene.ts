@@ -123,7 +123,7 @@ type CardEntry = {
 
 type Particle = {
   readonly mesh: Mesh;
-  readonly origin: Vec3;
+  origin: Vec3;
   readonly particle: BurstParticle;
   readonly start: number;
 };
@@ -306,11 +306,14 @@ const MATERIALS = {
 function shellOf(parts: ReturnType<typeof cardKit>): [Mesh, Mesh, Mesh] {
   const { size } = parts;
   const outline = new Mesh(parts.body, MATERIALS.outline);
+  outline.name = 'outline';
   outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
   const back = new Mesh(parts.back, MATERIALS.back);
+  back.name = 'back';
   back.rotation.x = Math.PI / 2;
   back.position.y = -THICKNESS / 2 - 0.2;
   const backInner = new Mesh(parts.backInner, MATERIALS.backInner);
+  backInner.name = 'back-inner';
   backInner.rotation.x = Math.PI / 2;
   backInner.position.y = -THICKNESS / 2 - 0.4;
   return [outline, back, backInner];
@@ -504,12 +507,34 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     );
   const flipOf = (placement: CardPlacement) => (placement.card.faceUp ? 0 : FACE_DOWN);
 
-  const kitFor = (size: CardSize) => {
-    if (kit === null || kit.size.width !== size.width || kit.size.height !== size.height) {
-      kit = cardKit(size);
+  const kitFor = (size: CardSize) => (kit ??= cardKit(size));
+
+  /**
+   * A new card size: every card takes the new kit's shapes. Returns the old kit, to free once
+   * nothing shows it any more.
+   */
+  function swapKit(size: CardSize): ReturnType<typeof cardKit> | null {
+    const old = kit;
+    if (old === null || (old.size.width === size.width && old.size.height === size.height)) {
+      return null;
     }
-    return kit;
-  };
+    const parts = cardKit(size);
+    kit = parts;
+    for (const entry of entries.values()) {
+      const { object } = entry;
+      (object.getObjectByName('body') as Mesh).geometry = parts.body;
+      entry.ring.geometry = parts.ring;
+      const [outline, back, backInner] = shellOf(parts);
+      for (const fresh of [outline, back, backInner]) {
+        const stale = object.getObjectByName(fresh.name);
+        if (stale) object.remove(stale);
+        object.add(fresh);
+      }
+    }
+    // The deck is built from the kit, so the places are rebuilt too.
+    placesKey = '';
+    return old;
+  }
 
   function createEntry(placement: CardPlacement, size: CardSize): CardEntry {
     const parts = kitFor(size);
@@ -649,6 +674,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   function sync(next: BoardLayout, now: number): LayoutDiff {
     const diff = diffLayouts(layout, next);
     const size = next.cardSize;
+    const retiredKit = swapKit(size);
     const moved = new Map(diff.moved.map((move) => [move.cardId, move.order]));
     const flipped = new Set(diff.flipped);
     const entered = new Set(diff.entered.map((placement) => placement.card.id));
@@ -709,6 +735,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     }
 
     syncPlaces(next);
+    if (retiredKit !== null) disposeKit(retiredKit);
     layout = next;
     return diff;
   }
@@ -908,6 +935,16 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function setRegion(next: Size): void {
+    // Effects in the air keep their place on the table: shift them by how far the centre moved.
+    const dx = (region.width - next.width) / 2;
+    const dz = (region.height - next.height) / 2;
+    for (const item of particles) {
+      item.origin = { x: item.origin.x + dx, y: item.origin.y, z: item.origin.z + dz };
+    }
+    for (const fader of faders) {
+      fader.mesh.position.x += dx;
+      fader.mesh.position.z += dz;
+    }
     region = next;
     scene.remove(arena);
     disposeArena(arena);

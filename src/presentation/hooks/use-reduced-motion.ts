@@ -10,13 +10,19 @@ export function useReducedMotionAnswer(): boolean | null {
   useEffect(() => {
     let active = true;
 
+    // A change event is newer than the first answer, so a late first answer must not undo it.
+    let changed = false;
+
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (active) {
+      if (active && !changed) {
         setReduceMotion(enabled);
       }
     });
 
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (next) => {
+      changed = true;
+      setReduceMotion(next);
+    });
 
     return () => {
       active = false;

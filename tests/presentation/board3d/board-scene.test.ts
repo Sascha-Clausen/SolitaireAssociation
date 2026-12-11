@@ -422,6 +422,20 @@ describe('createBoardScene', () => {
       expect(apple.position.z).toBeCloseTo(centre.y - tall.height / 2);
     });
 
+    it('keeps confetti in the air at its place on the table', () => {
+      const board = makeScene();
+      board.burst({ x: 100, y: 200 }, 0);
+      board.update(200);
+      const piece = named(board.scene, 'burst-confetti')[0];
+      const before = piece.position.clone();
+
+      board.setRegion(tall);
+      board.update(200);
+
+      expect(piece.position.x).toBeCloseTo(before.x - (tall.width - region.width) / 2);
+      expect(piece.position.z).toBeCloseTo(before.z - (tall.height - region.height) / 2);
+    });
+
     it('replaces the old arena with one built for the new region', () => {
       const board = makeScene();
       const [oldFloor] = named(board.scene, 'arena-floor');
@@ -444,6 +458,30 @@ describe('createBoardScene', () => {
       const centre = rectCentreOf('pear', layout);
       expect(pear.position.x).toBeCloseTo(centre.x - tall.width / 2);
       expect(pear.position.z).toBeCloseTo(centre.y - tall.height / 2);
+    });
+  });
+
+  describe('card size changes', () => {
+    const narrow = layoutBoard(base, 320);
+
+    it('reshapes the cards it shows to the new size and frees the old shapes', () => {
+      expect(narrow.cardSize).not.toEqual(layout.cardSize);
+      const board = makeScene();
+      const apple = board.cardObject('apple' as CardId) as Object3D;
+      const oldBody = (apple.getObjectByName('body') as Mesh).geometry;
+      const dispose = jest.spyOn(oldBody, 'dispose');
+
+      board.sync(narrow, 1000);
+
+      const body = (apple.getObjectByName('body') as Mesh).geometry;
+      body.computeBoundingBox();
+      const box = body.boundingBox!;
+      expect(box.max.x - box.min.x).toBeCloseTo(narrow.cardSize.width);
+      expect(box.max.z - box.min.z).toBeCloseTo(narrow.cardSize.height);
+      expect((apple.getObjectByName('outline') as Mesh).geometry).toBe(body);
+      expect(named(apple, 'outline')).toHaveLength(1);
+      expect(dispose).toHaveBeenCalled();
+      dispose.mockRestore();
     });
   });
 

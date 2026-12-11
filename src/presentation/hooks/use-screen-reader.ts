@@ -7,12 +7,20 @@ export function useScreenReaderAnswer(): boolean | null {
 
   useEffect(() => {
     let active = true;
+    // A change event is newer than the first answer, so a late first answer must not undo it.
+    let changed = false;
+
     void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
-      if (active) {
+      if (active && !changed) {
         setScreenReader(on);
       }
     });
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
+
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (next) => {
+      changed = true;
+      setScreenReader(next);
+    });
+
     return () => {
       active = false;
       subscription.remove();
