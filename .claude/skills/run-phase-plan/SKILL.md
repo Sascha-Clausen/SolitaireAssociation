@@ -3,7 +3,7 @@ name: run-phase-plan
 description: Coordinate a phase plan, work package by work package (implement, review, commit), then run the final gate and report.
 disable-model-invocation: true
 user-invocable: false
-argument-hint: <plan file path, or the plan in this thread> [model overrides]
+argument-hint: <SOL epic key, or the plan in this thread> [model overrides]
 ---
 
 # Run a phase plan
@@ -12,7 +12,7 @@ You are the **coordinator**. Subagents write the code; you start them, pass cont
 
 ## Inputs
 
-- **Plan**: the path in the arguments, or the plan posted in this thread, saved outside the repository (for example under `/mnt/project-files/`) so the threads can read it. If there are several and none is named, ask.
+- **Plan**: the SOL epic key in the arguments, or the plan posted in this thread. The epic's child tickets are its work packages. Never save the plan as a file; copy each work package's scope into its brief. If there are several and none is named, ask.
 - **Roles**: defaults are below. A model or effort in the arguments overrides them.
 
 | Role      | Model              | Effort   |
@@ -23,7 +23,7 @@ You are the **coordinator**. Subagents write the code; you start them, pass cont
 
 ## Before the first thread
 
-1. Read the plan. List its work packages in order, with their names and each one's scope, test bullets and done criterion. A package marked done is skipped.
+1. Read the plan: the epic's child tickets, or the plan in this thread. List its work packages in order, with their names and each one's scope, test bullets and done criterion. A package marked done is skipped.
 2. Post the list and the roles to the user. Then start; do not wait for a reply.
 
 ## Each work package

@@ -12,7 +12,7 @@ Source of truth, in this order:
 
 - `docs/game-rules.md` — game behavior, move costs, statuses, invariants, screens and flows.
 - `docs/level-format.md` — level JSON schema, validation, generated levels, word bank.
-- `docs/architecture.md` — goal, constraints, open items, risks, drag notes, Definition of Done.
+- `docs/architecture.md` — goal, constraints, known limitations, risks, drag notes, Definition of Done.
 - `docs/generation.md` — the generator: algorithm, difficulty knobs, acceptance checks.
 - `docs/adr/` — decisions and their reasons, one DDD-style ADR each. Read the index, `docs/adr/README.md`, before changing an area it covers.
 - `docs/ui.md` — GUI map: routes, component tree, view models, drag, styling, phone layout, presentation tests. Read it before UI work.
@@ -23,9 +23,10 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 
 Plans and changes:
 
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`.
+- Jira project SOL is the task tracker. Open work is a SOL ticket, and a plan is written in its ticket, never as a file in git. A multi-package change gets one parent ticket, with a child ticket per work package.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket. A change that fits one PR is planned with `/ship-change`.
 - Name branches and commits by topic, not by number.
-- In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files and no history rows.
+- In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
 
 ## Expo has changed — do not trust your training data

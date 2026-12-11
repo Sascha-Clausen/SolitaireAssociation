@@ -52,7 +52,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 
 | ADR | Status | Bounded context | Decision |
 |---|---|---|---|
-| [0001](0001-record-decisions-as-adrs.md) | Accepted | Delivery workflow | Decisions go to ADRs; the docs hold the current state only |
+| [0001](0001-record-decisions-as-adrs.md) | Superseded by ADR-0019 | Delivery workflow | Decisions go to ADRs; the docs hold the current state only |
 | [0002](0002-layers-point-inward.md) | Accepted | All (structure) | The domain is pure; layers point inward; the engine validates, then reduces |
 | [0003](0003-quick-play-and-dormant-levels.md) | Accepted | Level generation | Quick play generates every level; shipped levels stay dormant |
 | [0004](0004-deterministic-generation-proven-by-replay.md) | Accepted | Level generation | Generated levels are deterministic, versioned and proven by replay |
@@ -70,3 +70,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0016](0016-pull-request-previews-in-expo-go.md) | Accepted | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
 | [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
+| [0019](0019-jira-tracks-tasks-and-plans.md) | Accepted | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
