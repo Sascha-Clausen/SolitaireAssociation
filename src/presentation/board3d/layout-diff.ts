@@ -55,3 +55,29 @@ export function diffLayouts(previous: BoardLayout | null, next: BoardLayout): La
     removed: previous.cards.filter((placement) => !nextIds.has(placement.card.id)),
   };
 }
+
+/** The rect of a slot whose word count rose from `before` to `after`, or null when none rose. */
+function risenSlotRect(before: BoardLayout | null, after: BoardLayout): Rect | null {
+  if (before === null) return null;
+  for (const slot of after.slots) {
+    const previous = before.slots.find((candidate) => candidate.slotIndex === slot.slotIndex);
+    if (previous !== undefined && slot.assignedCount > previous.assignedCount) return slot.rect;
+  }
+  return null;
+}
+
+/**
+ * Where a removed card flies (`docs/game-rules.md` §12.6), or null when it simply leaves. A word
+ * that completes its category flies to the category card the completion removes; a word that
+ * joins an open category flies to that category's slot.
+ */
+export function joinTargetOf(
+  placement: CardPlacement,
+  removed: readonly CardPlacement[],
+  before: BoardLayout | null,
+  after: BoardLayout,
+): Rect | null {
+  if (placement.card.kind !== 'word') return null;
+  const completed = removed.find((candidate) => candidate.pile === 'foundation');
+  return completed?.rect ?? risenSlotRect(before, after);
+}
