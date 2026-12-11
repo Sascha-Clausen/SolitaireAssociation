@@ -37,7 +37,7 @@ export const CUSTOM_SETTING_RANGES: Readonly<Record<CustomSettingKey, CustomSett
   foundationSlots: { min: 1, max: 6, step: 1, start: 3 },
   columns: { min: 3, max: 8, step: 1, start: 5 },
   firstColumnFaceDown: { min: 0, max: 6, step: 1, start: 2 },
-  drawPileMin: { min: 0, max: 120, step: 5, start: 50 },
+  drawPileMin: { min: 5, max: 120, step: 5, start: 50 },
   recycles: { min: 0, max: 4, step: 1, start: 1 },
   mixing: { min: 0, max: 100, step: 5, start: 55 },
   mixingTolerance: { min: 0, max: 50, step: 5, start: 15 },
