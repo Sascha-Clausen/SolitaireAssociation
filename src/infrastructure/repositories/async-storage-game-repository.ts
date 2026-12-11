@@ -15,13 +15,8 @@ import { isNonNegativeInteger, isPositiveInteger, isRecord } from '@/domain/mode
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import type { KeyValueStorage } from '../storage/key-value-storage';
-import { asyncStorageAdapter } from '../storage/key-value-storage';
-import {
-  decodeSaveEnvelope,
-  encodeSaveEnvelope,
-  GAME_SAVE_VERSION,
-  STORAGE_KEYS,
-} from './save-envelope';
+import { createEnvelopeRepository } from './envelope-repository';
+import { GAME_SAVE_VERSION, STORAGE_KEYS } from './save-envelope';
 
 /** `undefined` means the stored metadata is unusable; `null` is a shipped level's metadata. */
 function parseGeneration(value: unknown): GenerationMetadata | null | undefined {
@@ -95,35 +90,33 @@ function parseGameSave(data: unknown): SaveParse {
  * update, but a current save that fails validation points to a bug.
  */
 export class AsyncStorageGameRepository implements GameRepository {
-  private readonly storage: KeyValueStorage;
-  private readonly logger: SessionLogger | undefined;
+  private readonly envelope;
 
-  constructor(storage: KeyValueStorage = asyncStorageAdapter, logger?: SessionLogger) {
-    this.storage = storage;
-    this.logger = logger;
+  constructor(storage?: KeyValueStorage, logger?: SessionLogger) {
+    this.envelope = createEnvelopeRepository<GameSaveV2>({
+      storage,
+      key: STORAGE_KEYS.game,
+      version: GAME_SAVE_VERSION,
+      decode: (data) => {
+        const parsed = parseGameSave(data);
+        if (!parsed.ok) {
+          logger?.warn('Discarded an invalid saved game.', parsed.problem);
+          return null;
+        }
+        return parsed.save;
+      },
+    });
   }
 
-  async load(): Promise<GameSaveV2 | null> {
-    const raw = await this.storage.getItem(STORAGE_KEYS.game);
-    const data = decodeSaveEnvelope(raw, GAME_SAVE_VERSION);
-    if (data === null) {
-      return null;
-    }
-
-    const parsed = parseGameSave(data);
-    if (!parsed.ok) {
-      this.logger?.warn('Discarded an invalid saved game.', parsed.problem);
-      return null;
-    }
-
-    return parsed.save;
+  load(): Promise<GameSaveV2 | null> {
+    return this.envelope.load();
   }
 
-  async save(save: GameSaveV2): Promise<void> {
-    await this.storage.setItem(STORAGE_KEYS.game, encodeSaveEnvelope(GAME_SAVE_VERSION, save));
+  save(save: GameSaveV2): Promise<void> {
+    return this.envelope.save(save);
   }
 
-  async clear(): Promise<void> {
-    await this.storage.removeItem(STORAGE_KEYS.game);
+  clear(): Promise<void> {
+    return this.envelope.clear();
   }
 }
