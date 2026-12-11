@@ -4,7 +4,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 ## Shared header
 
-> You are the <ROLE> thread for work package <n> (<WP name>) of `<plan path>`. Do this package only; later packages belong to other threads. Do not stop to ask the user: decide, and list every decision in your report. Follow `AGENTS.md`, including its docs rules: docs record the current state, so add no "as built" notes, no test counts and no phase status to any doc except where `AGENTS.md` places them.
+> You are the <ROLE> thread for work package <n> (<WP name>) of `<plan path>`. Do this package only; later packages belong to other threads. Do not stop to ask the user: decide, and list every decision in your report. Follow `AGENTS.md`, including its docs rules: docs record the current state, so add no "as built" notes, no test counts and no phase status, phase numbers or dates to any rule doc; decisions go to `docs/adr/`, where an ADR carries its own decision date and origin.
 >
 > Checkout mode: <shared: leave your changes uncommitted | separate: commit and push when you finish; never rewrite or force-push history>.
 >
@@ -32,7 +32,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 ## Final gate
 
-> Run the final gate for the phase. Change no code; if a check fails, report it and stop. When every check passes, close the phase in one commit: add its row to `docs/history.md` with the next free phase number, delete the plan, and run `npx jest tests/architecture`.
+> Run the final gate for the phase. Change no code; if a check fails, report it and stop. When every check passes, close the change in one commit: add an ADR under `docs/adr/` for each decision the plan settled that is worth keeping (`docs/adr/README.md` has the rule and the template), and run `npx jest tests/architecture`.
 >
 > 1. `npm run test:coverage`, then `node scripts/coverage-by-layer.mjs` for the per-layer table against the thresholds in `jest.config.js`.
 > 2. `npx expo-doctor`, only if `package.json` changed in this phase. In a cloud session its network checks fail: report them as "run locally".

@@ -1,13 +1,12 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Last updated:** 2026-12-06
 **Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
 
-- **Shipped levels** (`level-001` to `level-003`): hand-written JSON, loaded by `JsonLevelRepository`. From Phase 10 they are **dormant**: kept, wired and tested, but not shown in the app. See section 8.
-- **Generated levels** (Phase 10): built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12 and `docs/generation.md`.
+- **Shipped levels** (`level-001` to `level-003`): hand-written JSON, loaded by `JsonLevelRepository`. They are dormant: kept, wired and tested, but not shown in the app (section 8).
+- **Generated levels**: built on the device from the word bank, at Easy, Medium or Hard. See sections 11 and 12 and `docs/generation.md`.
 
 Levels must never be hardcoded into UI components.
 
@@ -16,9 +15,6 @@ Levels must never be hardcoded into UI components.
 ## 1. Design goals
 
 - Data-driven levels that can be added without changing the engine.
-- Static JSON imports so Metro can bundle levels without dynamic `require` calls.
-- Runtime validation with clear, testable error messages.
-- A schema that supports future category counts, foundation capacities, column counts, and required word counts.
 - Deterministic gameplay: a level definition plus a sequence of actions always produces the same result.
 - Deterministic generation: the same seed, difficulty, word bank and generator version always produce the same generated level.
 
@@ -74,91 +70,9 @@ The number of tableau columns is `tableau.length`. There is no separate `columns
 
 ---
 
-## 3. Complete JSON example
+## 3. Example
 
-This is a shortened example with two categories and `requiredCount: 2`. Shipped levels use four words per category.
-
-```json
-{
-  "id": "level-example",
-  "name": "Example Level",
-  "moves": 20,
-  "foundationSlots": 2,
-  "categories": [
-    {
-      "id": "flowers",
-      "name": "Flowers",
-      "requiredCount": 2
-    },
-    {
-      "id": "pets",
-      "name": "Pets",
-      "requiredCount": 2
-    }
-  ],
-  "cards": [
-    {
-      "id": "category-flowers",
-      "type": "category",
-      "categoryId": "flowers",
-      "name": "Flowers",
-      "faceUp": false
-    },
-    {
-      "id": "word-flowers-tulip",
-      "type": "word",
-      "categoryId": "flowers",
-      "text": "Tulip",
-      "faceUp": true
-    },
-    {
-      "id": "word-flowers-rose",
-      "type": "word",
-      "categoryId": "flowers",
-      "text": "Rose",
-      "faceUp": false
-    },
-    {
-      "id": "category-pets",
-      "type": "category",
-      "categoryId": "pets",
-      "name": "Pets",
-      "faceUp": true
-    },
-    {
-      "id": "word-pets-dog",
-      "type": "word",
-      "categoryId": "pets",
-      "text": "Dog",
-      "faceUp": false
-    },
-    {
-      "id": "word-pets-cat",
-      "type": "word",
-      "categoryId": "pets",
-      "text": "Cat",
-      "faceUp": true
-    }
-  ],
-  "tableau": [
-    ["category-flowers", "word-flowers-tulip"],
-    ["category-pets"],
-    ["word-pets-cat"]
-  ],
-  "drawPile": ["word-flowers-rose", "word-pets-dog"]
-}
-```
-
-Why this example is valid:
-
-- Each category has exactly `requiredCount` word cards.
-- Each category has exactly one category card.
-- Every card appears exactly once, either in the tableau or in the draw pile.
-- Every non-empty tableau column has a face-up top card.
-- Face-down tableau cards are below face-up cards.
-- Draw pile cards are face-down.
-- The foundation starts empty.
-- `foundationSlots` is positive and `moves` is positive.
+`src/infrastructure/data/levels/level-001.json` is a complete shipped level in this shape. The validation rules in section 5 are the authority.
 
 ---
 
@@ -281,26 +195,16 @@ Card IDs and category IDs are strings at runtime. The domain uses branded types 
 
 Shipped levels only; generated levels are built by the generator (section 11).
 
-1. Choose 3–5 categories with four unambiguous words each.
-2. Assign IDs with the conventions above, then create the category and word cards.
-3. Distribute every card between `tableau` and `drawPile`. Draw pile and buried cards are face-down; every column top is face-up.
-4. Add the JSON file to `src/infrastructure/data/levels/` and the static level index.
-5. Run the validation test, then write a scripted solution test that reaches `LEVEL_COMPLETED` within the budget.
-6. Playtest on the Android phone; adjust the distribution and budget. Shipped levels stay deterministic: no randomness.
+1. Write the JSON under `src/infrastructure/data/levels/` with the ID conventions of section 6, and add it to the static level index. Levels are static JSON imports so Metro can bundle them; never load them with a dynamic `require` or a directory scan.
+2. Run the validation test, then write a scripted solution test that reaches `LEVEL_COMPLETED` within the move budget.
+
+Shipped levels stay deterministic: no randomness.
 
 ---
 
-## 8. Shipped level lineup
+## 8. Shipped levels
 
-**Dormant from Phase 10.** These levels stay in `src/infrastructure/data/levels/`, keep their validation and scripted solution tests, and are still loaded by `JsonLevelRepository`, but no screen lists them. They are kept for a future campaign and serve as independent engine tests; the game and drag UI tests in `tests/presentation/ui/` use level 1.
-
-| Level | Categories | Cards | Tableau columns | Foundation slots | Initial moves | Draw pile | Tableau cards |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `level-001` | 3 | 15 | 5 | 3 | 80 | 6 | 9 |
-| `level-002` | 4 | 20 | 6 | 3 | 100 | 8 | 12 |
-| `level-003` | 5 | 25 | 7 | 3 | 120 | 10 | 15 |
-
-Each category uses four words plus one category card. Levels 2 and 3 have more categories than foundation slots, so slot reuse is required. The budgets are starting values, tuned by the scripted solutions and device playtesting.
+Dormant (`docs/adr/0003-quick-play-and-dormant-levels.md`). The three files stay in `src/infrastructure/data/levels/`, keep their validation and scripted-solution tests, and load through `JsonLevelRepository`, but no screen lists them. They serve as independent engine tests. Levels 2 and 3 have more categories than foundation slots, so their scripted solutions exercise slot reuse (`docs/game-rules.md` §8.4); keep it that way when editing them. The game and drag UI tests in `tests/presentation/ui/` use level 1. The move budgets are starting values.
 
 ---
 
@@ -321,13 +225,19 @@ Do not edit a level file to repair a save. If a saved game does not validate aga
 
 ## 10. Save format
 
-Save files are separate from level files and use their own versioned envelope. Autosave and restore behavior is in [AGENTS.md](../AGENTS.md) ("Persistence").
+Save files are separate from level files and use their own versioned envelopes. Autosave and restore are described in [AGENTS.md](../AGENTS.md), "Persistence".
 
-From Phase 10 the save envelope is version 2. It stores the full `LevelDefinition` next to the `GameState`, plus the generation metadata for a generated level: the seed, the mode in `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save is treated as absent. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not break a game in progress. The Custom settings are kept in their own entry, not in this save: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the ten values of `docs/generation.md` §2.1. A missing, corrupt, other-version or invalid entry reads as the starting values (`docs/generation.md` §4). The development options (`docs/game-rules.md` §12.4) have their own entry: key `@solitaire-associations/options`, a version-1 envelope holding one value per option. It is read field by field: a missing, wrong-typed or out-of-range field takes its default and the other fields are kept, so adding an option needs no version bump. A missing, corrupt or other-version entry reads as all defaults. A release build never reads it. The player settings (the Sound switch, `docs/game-rules.md` §12.4) have their own entry: key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, read field by field like the options. A missing, corrupt or other-version entry reads as sound on. A release build reads and writes it too. Version-1 saves are discarded. See `docs/generation.md`.
+- **Game save** (version 2): the full `LevelDefinition`, the `GameState`, and the generation metadata: the seed, `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save counts as absent. Version-1 saves are discarded. A generated level cannot be reloaded from a file, and a later generator or word-bank update must not change a game in progress (`docs/adr/0005-save-the-full-level-definition.md`).
+- **Custom settings**: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the ten values of `docs/generation.md` §2.1. A missing, corrupt, other-version or invalid entry reads as the starting values.
+- **Development options**: key `@solitaire-associations/options`, a version-1 envelope with one value per option (`docs/game-rules.md` §12.4). It is read field by field: a missing, wrong-typed or out-of-range field takes its default and the other fields are kept, so a new option needs no version bump. A missing, corrupt or other-version entry reads as all defaults. A release build never reads it.
+- **Player settings** (the Sound switch): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, read field by field. A missing, corrupt or other-version entry reads as sound on. A release build reads and writes it.
+- **Progress**: completed-level progress is stored apart from the game save. It is dormant, and generated levels record none (`docs/adr/0003-quick-play-and-dormant-levels.md`).
+
+Save envelopes are versioned. Never edit a level file to repair a save.
 
 ---
 
-## 11. Generated levels (Phase 10)
+## 11. Generated levels
 
 A generated level is a normal `LevelDefinition`. It must pass every rule in section 5, plus the rules below. The algorithm is in `docs/generation.md`.
 
@@ -339,13 +249,11 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | `name` | `Easy`, `Medium` or `Hard`; `Custom` for a custom level. |
 | `moves` | `ceil(solutionLength × (1 + slack))`, with the config's slack. |
 | `foundationSlots` | 3 for every difficulty; the setting's value for a custom level. |
-| `categories` | Chosen from the word bank until the cards fill the tableau and at least `drawPile.min` draw pile cards (50 for every difficulty). Each category's `requiredCount` is drawn at random from 3 to 9, capped at the words its bank category has (Phase 12; 5 in Phase 11). |
+| `categories` | Chosen from the word bank until the cards fill the tableau and at least `drawPile.min` draw pile cards (50 for every difficulty). Each category's `requiredCount` is drawn at random from 3 to 9, capped at the words its bank category has. |
 | `cards` | IDs follow section 6: `category-<categoryId>` and `word-<categoryId>-<slug>`. |
 | `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. The tableau has the fixed layout of section 11.2. |
 
 ### 11.2 Difficulty
-
-From Phase 12:
 
 | Knob | Easy | Medium | Hard |
 |---|---|---|---|
@@ -370,7 +278,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 - The generator returns a solution with every level.
 - A level is accepted only when replaying that solution from `initializeGameState(level)` validates every action and reaches `LEVEL_COMPLETED` with `movesUsed <= moves`.
-- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles` (Phase 11 used 5 words per category, so `categories × 6 + draws + recycles`). With `maxExtraMoves = 0`, the solution equals the lower bound. The solution is also at least `minSolutionLength` actions long.
+- The solution stays within the difficulty's `maxExtraMoves` of the lower bound `Σ (1 + requiredCount) + draws + recycles`. With `maxExtraMoves = 0`, the solution equals the lower bound. The solution is also at least `minSolutionLength` actions long.
 - Each seed gets up to 5 construction attempts, then up to 50 seeds are tried per request. Up to 10 accepted levels are solved and the most interesting is saved; if no seed is accepted, the app shows the "level could not be loaded" error. A Custom request tries seeds for 5000 ms instead and fails with `CustomGenerationTimedOutError`, naming the most-missed check, only when it made no level (`docs/generation.md` §4).
 - Every tableau column of a generated level starts with the layout of section 11.2: `firstColumnFaceDown + i` face-down cards under one face-up card.
 
@@ -384,7 +292,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 ---
 
-## 12. Word bank (Phase 10)
+## 12. Word bank
 
 **Location:** `src/infrastructure/data/word-bank.json`, loaded by `JsonWordBankRepository` and validated on load.
 
@@ -429,12 +337,12 @@ type WordBank = {
 
 ### 12.3 Validation
 
-- `categories` has at least as many entries as the hardest difficulty can need (21 from Phase 12: Hard's 83 cards with every category at 3 words; 9 in Phase 11), and the bank aims for about 30.
+- `categories` has at least 21 entries, the number Hard needs at its largest (83 cards with every category at 3 words), and the bank aims for about 30.
 - Category IDs are unique, non-empty and kebab-case. Category names are unique and non-empty.
 - Every category has at least 3 words, the fewest a generated category uses. Each word is non-empty plain English, one or two words.
 - Word text is unique **across the whole bank**, ignoring case. A word slug (`word-<categoryId>-<slug>`) is unique within its category.
 - Every `neverTogether` entry names two different existing categories.
-- After applying `neverTogether`, the bank still allows at least 21 categories to be picked together (9 in Phase 11).
+- After applying `neverTogether`, the bank still allows at least 21 categories to be picked together.
 - Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.
 - `validateWordBank(raw: unknown)` returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
 - "Plain English, one or two words" means ASCII letters only, with at most one space or hyphen, between the two parts.

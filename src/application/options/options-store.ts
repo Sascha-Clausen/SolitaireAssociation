@@ -4,7 +4,7 @@ import type { OptionsRepository } from '../ports/options-repository';
 import { DEFAULT_APP_OPTIONS, type AppOptions } from './app-options';
 
 /**
- * The running app's options (`docs/architecture.md` §4, Options). Code reads `get()` when a unit
+ * The running app's options (`docs/adr/0011-development-only-tuning.md`). Code reads `get()` when a unit
  * of work starts, never at import, so a change applies from the next request, undo or render.
  */
 export type OptionsStore = {

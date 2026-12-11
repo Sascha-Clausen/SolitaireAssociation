@@ -1,8 +1,6 @@
-# Architecture and Decisions
+# Architecture
 
-**Last updated:** 2026-12-06
-
-The locked decisions and the rules for changing the game. The layers, key model decisions, dormant parts, persistence and UI style are in [AGENTS.md](../AGENTS.md). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and completed phases in `docs/history.md`.
+The goal, the constraints, the current state, the risks and the Definition of Done. The layers, the UI style rules and the workflow are in [AGENTS.md](../AGENTS.md). Decisions and their reasons are in `docs/adr/` (index in `docs/adr/README.md`). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and the UI map in `docs/ui.md`.
 
 ## 1. Goal
 
@@ -12,42 +10,25 @@ The engine is fully playable through automated tests before UI work. The UI is a
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition: no local emulator or simulator, no backend, TDD bottom-up.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up. Hints, ads and music are deferred: each needs a plan before any work.
 
 ## 3. Current state
 
-- Quick play and dormant parts: see [AGENTS.md](../AGENTS.md) ("Status", "Architecture").
-- Drag-and-drop is presentation-only and builds the same actions as taps.
-- The save envelope: see [AGENTS.md](../AGENTS.md) ("Persistence").
+- Quick play is the shipped flow. The dormant parts are listed in [AGENTS.md](../AGENTS.md) ("Status") and ADR-0003.
+- Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
+- The save envelopes are described in `docs/level-format.md` §10.
 - Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android`.
 
 ### Open items
 
-- **VoiceOver on iOS does not announce move feedback:** the feedback banner and move counter use Android-only live regions.
-- **Easy category mixing** averages above its target; see `docs/generation.md` §5.
+- **VoiceOver on iOS does not announce move feedback.** The feedback banner and move counter use Android-only live regions. Do not claim accessibility is complete until this is fixed.
+- **Easy category mixing** averages above its target, inside the band; see `docs/generation.md` §5.1.
 
-## 4. Locked decisions
+## 4. Architecture
 
-| Area | Decision |
-|---|---|
-| Level flow | Quick play only. The player picks a difficulty and the app generates the level. |
-| Generated level | An ordinary `LevelDefinition` with ID `gen-<mode>-<seed>`. The rules do not change for it. |
-| Recycle order | `drawPile = [...wastePile].reverse()`, all recycled cards face-down. The draw sequence repeats. |
-| Stack selection | Any face-up tableau card starts a stack and carries every card above it. The whole stack must be face-up and single-category. |
-| Single-card access | Category activation and word assignment only from a column top or the waste top. |
-| Category cards | Uniform tableau rules; only foundation interactions differ. |
-| Board width | Generated levels use 4, 5 or 6 columns. |
-| Move costs | Valid actions 1; invalid actions 0; incorrect associations 1, or 0 with the `free` option (the reducer takes `MoveRules`); grant and restart 0. |
-| Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
-| Interaction | Tap-first, plus drag. Sound effects through `expo-audio`, presentation-only, with a player Sound switch (`docs/game-rules.md` §12.5). Hints, ads and music are deferred. |
-| Undo | Card movements only, from an in-memory snapshot stack in `GameSession` (depth 50, never saved). The budget rule (`charge` or `refund`) and the depth come from the options; `docs/game-rules.md` §10.6. |
-| Options | One in-memory options store, created by the composition root and loaded from its own storage entry. Code reads it when a unit of work starts (a generation request, an action, an undo, a render), never at import. Generation snapshots it per request. The constants stay as the defaults. A release build uses the defaults only. |
+The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
 
-## 5. Architecture
-
-Dependency direction, folder responsibilities, naming and key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture"). `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
-
-### 5.1 Drag stack notes
+### 4.1 Drag stack notes
 
 Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 4 with Worklets. These are the non-obvious parts:
 
@@ -59,31 +40,27 @@ Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 
 
 The rules of the interaction are in `docs/game-rules.md` §5.6.
 
-## 6. Live risks
+## 5. Live risks
 
 | Risk | Mitigation |
 |---|---|
-| A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`). |
-| Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4). |
-| A generator or word-bank change breaks a game in progress | The save stores the full definition. |
+| A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`, ADR-0004). |
+| Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4, ADR-0006). |
+| A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
-| VoiceOver silence on iOS after a move | Known open item; do not claim accessibility done until fixed. |
+| VoiceOver silence on iOS after a move | Open item in section 3. |
 
-## 7. Definition of Done
+## 6. Definition of Done
 
 A feature is complete only when:
 
-- Requirements are documented before implementation.
+- Its behavior is stated in the rule docs before implementation, and a decision worth keeping has an ADR.
 - Tests are written first and the affected layer suite passes during development.
 - `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean.
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.
-- The feature is tested on the physical Android phone when applicable.
+- The feature is tested on the physical Android phone when applicable, and the PR body lists the checks.
 - The relevant documentation is updated.
 
-A phase is complete only when its gate criteria are satisfied.
-
-## 8. Start here
-
-Follow "Project documents" in [AGENTS.md](../AGENTS.md). A phase's PR closes it: it deletes the plan and adds the row to `docs/history.md` (see "Plans and phases" in AGENTS.md).
+A change is complete when its Android checks pass and the user has merged its PR.
