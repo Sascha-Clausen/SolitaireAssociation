@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
@@ -250,4 +250,17 @@ describe('GameScreen drag', () => {
 
     expect(minDistance()).toBe(20);
   });
+
+  it.each([['the menu', 'game-menu-button']])(
+    'lifts nothing while %s is open',
+    async (_name, openerTestId) => {
+      const user = userEvent.setup();
+      await renderDragGame(level);
+      await user.press(screen.getByTestId(openerTestId));
+
+      await dragCard(TEST_CARD_IDS.categoryPets, 100, -300);
+
+      expect(screen.getByLabelText(strings.game.movesRemaining(level.moves))).toBeTruthy();
+    },
+  );
 });

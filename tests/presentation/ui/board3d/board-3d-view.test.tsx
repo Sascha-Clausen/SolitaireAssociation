@@ -66,7 +66,22 @@ async function renderBoard(
   };
   await render(
     <TestSafeArea>
-      <GameView boardStyle="3d" viewModel={viewModel} showFps {...callbacks} {...props} />
+      <GameView
+        boardStyle="3d"
+        viewModel={viewModel}
+        showFps
+        onCardPress={callbacks.onCardPress}
+        onColumnPress={callbacks.onColumnPress}
+        onFoundationSlotPress={callbacks.onFoundationSlotPress}
+        onDraw={callbacks.onDraw}
+        onRecycle={callbacks.onRecycle}
+        drag={{
+          onStart: callbacks.onCardDragStart,
+          onDrop: callbacks.onCardDrop,
+          onCancel: callbacks.onCardDragCancel,
+        }}
+        {...props}
+      />
     </TestSafeArea>,
   );
   await act(async () => {
@@ -163,8 +178,8 @@ describe('GameView with the 3D board', () => {
     expect(callbacks.onCardDrop).toHaveBeenCalledWith(null);
   });
 
-  it('lifts nothing while the menu is open', async () => {
-    const callbacks = await renderBoard(boardViewModel(), { menuVisible: true });
+  it('lifts nothing while the screen blocks dragging', async () => {
+    const callbacks = await renderBoard(boardViewModel(), { dragBlocked: true });
     const { layout, centre, cardRect } = screenPoints(boardViewModel());
 
     await drag(centre(cardRect('pear')), centre(layout.columns[3].rect));
