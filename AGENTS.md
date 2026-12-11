@@ -1,6 +1,6 @@
 # Solitaire Associations — Agent Guide
 
-**Solitaire Associations** is an offline solitaire and word-association game for iPhone, built with Expo/React Native and TypeScript. Development happens on Windows 11; the app runs in **Expo Go** on a physical iPhone.
+**Solitaire Associations** is an offline solitaire and word-association phone game, built with Expo/React Native and TypeScript. Development happens on Windows 11; the app is tested in **Expo Go** on a physical Android phone.
 
 ## Status
 
@@ -15,7 +15,7 @@ Source of truth, in this order:
 - `docs/architecture.md` — goal, locked decisions, drag notes, risks, open items, Definition of Done.
 - `docs/generation.md` — the generator: algorithm, difficulty knobs, acceptance checks.
 - `docs/history.md` — one row per completed phase.
-- `docs/ui.md` — GUI map: routes, component tree, view models, drag, styling, iPhone layout, presentation tests. Read it before UI work.
+- `docs/ui.md` — GUI map: routes, component tree, view models, drag, styling, phone layout, presentation tests. Read it before UI work.
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
@@ -25,7 +25,7 @@ Plans and phases:
 
 - Plan first for any change beyond a one-line fix, and wait for the user's go. A change that fits one PR is planned in the thread reply (`/ship-change`); a change with three or more work packages gets a `<topic>-plan.md` under `docs/` (`/run-phase-plan`). Plans need no entry in `docs.test.ts`.
 - Name plans, branches and commits by topic, not by phase number. The number is taken when the history row is written: the next free row in `docs/history.md`. If master gains that number before the merge, take the next one while merging master.
-- The PR closes its own phase: it adds the history row and deletes its plan, and its body lists the iPhone checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
+- The PR closes its own phase: it adds the history row and deletes its plan, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
 
 ## Expo has changed — do not trust your training data
 
@@ -62,7 +62,7 @@ npx expo-doctor             # dependency/config diagnosis
 npx expo install <package>  # ALWAYS instead of npm/yarn/pnpm add (SDK-compatible versions)
 npx expo install --fix      # fix incompatible package versions
 npx expo install <package> "--" --dev  # dev dependency (Windows syntax)
-npx expo start              # dev server (--tunnel if the iPhone can't reach the LAN)
+npx expo start              # dev server (--tunnel if the Android phone can't reach the LAN)
 ```
 
 On a fresh checkout, and after adding routes, run `npx expo start` once before typechecking so Expo generates `expo-env.d.ts` and `.expo/types`.

@@ -286,7 +286,7 @@ Shipped levels only; generated levels are built by the generator (section 11).
 3. Distribute every card between `tableau` and `drawPile`. Draw pile and buried cards are face-down; every column top is face-up.
 4. Add the JSON file to `src/infrastructure/data/levels/` and the static level index.
 5. Run the validation test, then write a scripted solution test that reaches `LEVEL_COMPLETED` within the budget.
-6. Playtest on the iPhone; adjust the distribution and budget. Shipped levels stay deterministic: no randomness.
+6. Playtest on the Android phone; adjust the distribution and budget. Shipped levels stay deterministic: no randomness.
 
 ---
 

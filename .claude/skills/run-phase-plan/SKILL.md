@@ -52,8 +52,8 @@ After the last work package, start one more commit-role thread with the final-ga
 End with one message, in this order:
 
 1. **Commits**: one line per work package, with hashes.
-2. **Final gate**: results of coverage (per layer), `expo-doctor` and the iOS export. Mark failures that come from the environment, such as no network in the sandbox, as such.
-3. **Device check**: the iPhone checklist from the plan, as the user will run it. The phase stays open until it passes.
+2. **Final gate**: results of coverage (per layer), `expo-doctor` and the Android export. Mark failures that come from the environment, such as no network in the sandbox, as such.
+3. **Device check**: the Android checklist from the plan, as the user will run it. The phase stays open until it passes.
 4. **Decisions taken without you**: the whole ledger, grouped by work package, each one with the thread that took it. If a later thread reversed a decision, show only the final one and mention the reversal.
 5. **Tuning left**: measured value against target for each open knob, and who decides (playtesting or the user).
 6. **Phase close**: the final-gate thread has already added the history row and deleted the plan in the PR (see "Plans and phases" in `AGENTS.md`). The user's merge after the device check closes the phase.
