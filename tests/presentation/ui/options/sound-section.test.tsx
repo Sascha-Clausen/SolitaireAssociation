@@ -74,7 +74,7 @@ describe('Options screen: Sound section', () => {
     await user.press(screen.getByTestId(`${SOUND_ROW}-decrement`));
 
     expect(screen.getByTestId(`${SOUND_ROW}-value`)).toHaveTextContent('Off');
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
     expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
   });
 
@@ -94,7 +94,7 @@ describe('Options screen: Sound section', () => {
   it('plays nothing while Sound is off', async () => {
     const { user, services } = await renderOptions();
     await user.press(screen.getByTestId(`${SOUND_ROW}-decrement`));
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
     play.mockClear();
 
     await user.press(screen.getByTestId('option-candidateLimit-increment'));

@@ -1,6 +1,7 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import { withClassicBoard } from '@tests/support/ui/test-services';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -99,7 +100,7 @@ describe('QA hardening', () => {
     const renderScreen = (services: ReturnType<typeof createAppServices>) =>
       render(
         <TestSafeArea>
-          <ServicesProvider services={services}>
+          <ServicesProvider services={withClassicBoard(services)}>
             <GameScreen levelId="level-001" />
           </ServicesProvider>
         </TestSafeArea>,

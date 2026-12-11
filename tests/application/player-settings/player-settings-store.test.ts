@@ -9,12 +9,18 @@ const logger = () => ({ warn: jest.fn() });
 
 describe('player settings store', () => {
   it('starts with sound on before loading', () => {
-    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false, boardStyle: 'auto' });
+    const repository = new InMemoryPlayerSettingsRepository({
+      soundEnabled: false,
+      boardStyle: 'auto',
+    });
     expect(createPlayerSettingsStore({ repository }).get()).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
   it('loads the saved settings once and notifies subscribers', async () => {
-    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false, boardStyle: 'auto' });
+    const repository = new InMemoryPlayerSettingsRepository({
+      soundEnabled: false,
+      boardStyle: 'auto',
+    });
     const store = createPlayerSettingsStore({ repository });
     const listener = jest.fn();
     store.subscribe(listener);

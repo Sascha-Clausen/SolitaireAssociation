@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -18,7 +19,14 @@ jest.mock('expo-router', () => ({
 /** The Board row's test ID: its value and buttons add `-value`, `-decrement` and `-increment`. */
 const BOARD_ROW = 'option-boardStyle';
 
-async function renderOptions(services: AppServices = makeServices([])) {
+/** Services with the player settings at their defaults (the test helper starts on Classic). */
+function defaultServices(): AppServices {
+  const services = makeServices([]);
+  void services.playerSettings.set(DEFAULT_PLAYER_SETTINGS);
+  return services;
+}
+
+async function renderOptions(services: AppServices = defaultServices()) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(services);
   await render(

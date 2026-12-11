@@ -36,7 +36,10 @@ describe('player settings wiring', () => {
     await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
 
     const raw = JSON.parse((await storage.getItem(STORAGE_KEYS.playerSettings)) as string);
-    expect(raw).toEqual({ version: PLAYER_SETTINGS_VERSION, data: { soundEnabled: false, boardStyle: 'auto' } });
+    expect(raw).toEqual({
+      version: PLAYER_SETTINGS_VERSION,
+      data: { soundEnabled: false, boardStyle: 'auto' },
+    });
   });
 
   it('keeps the default (sound on) when nothing is saved', async () => {

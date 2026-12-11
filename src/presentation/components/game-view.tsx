@@ -1,7 +1,9 @@
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { CardId } from '@/domain/value-objects/card-id';
-import type { DragConfig } from '../drag/drag-config';
+import { Board3DView } from '../board3d/board-3d-view';
+import type { BoardStyle } from '../board3d/board-style';
+import { DEFAULT_DRAG_CONFIG, type DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
@@ -27,6 +29,8 @@ import { WastePile } from './waste-pile';
 
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
+  /** The classic board (default) or the 3D board (`docs/game-rules.md` §12.6). */
+  readonly boardStyle?: BoardStyle;
   readonly feedback?: FeedbackViewModel | null;
   readonly celebration?: CategoryCelebrationViewModel | null;
   readonly hasNextLevel?: boolean;
@@ -75,7 +79,11 @@ export type GameViewProps = {
  * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
  * and no domain state. Dragging is only active when the drag callbacks are provided.
  */
-export function GameView({
+export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
+  return boardStyle === '3d' ? <GameBoard3D {...props} /> : <ClassicGameView {...props} />;
+}
+
+function ClassicGameView({
   onCardDragStart,
   onCardDrop,
   onCardDragCancel,
@@ -111,6 +119,147 @@ type GameBoardProps = Omit<
   GameViewProps,
   'onCardDragStart' | 'onCardDrop' | 'onCardDragCancel' | 'dragMeasure' | 'dragConfig'
 > & { readonly withDragLayer?: boolean };
+
+/**
+ * The 3D board with the shared header, banners, action bar and overlays. It lifts nothing while a
+ * menu, dialog or end overlay is open, as the classic board does.
+ */
+function GameBoard3D({
+  viewModel,
+  feedback = null,
+  actions = [],
+  celebration,
+  dragConfig = DEFAULT_DRAG_CONFIG,
+  dragBlocked = false,
+  onCardDragStart,
+  onCardDrop,
+  onCardDragCancel,
+  ...props
+}: GameViewProps) {
+  const [dragging, setDragging] = useState(false);
+  const blocked =
+    dragBlocked ||
+    !!props.menuVisible ||
+    !!props.rulesVisible ||
+    viewModel.isLevelCompleted ||
+    viewModel.isOutOfMoves;
+
+  return (
+    <View style={styles.root}>
+      <GameHeader
+        levelName={viewModel.levelName}
+        movesRemaining={viewModel.movesRemaining}
+        completedCategories={viewModel.completedCategories}
+        totalCategories={viewModel.totalCategories}
+        onMenuPress={props.onMenuPress}
+        onBackPress={props.onExit}
+      />
+      <View testID="board-area" style={styles.boardArea}>
+        <Board3DView
+          viewModel={viewModel}
+          celebration={celebration}
+          dragMinDistance={dragConfig.minDistance}
+          dragBlocked={blocked}
+          onDraggingChange={setDragging}
+          onCardPress={props.onCardPress}
+          onColumnPress={props.onColumnPress}
+          onFoundationSlotPress={props.onFoundationSlotPress}
+          onDraw={props.onDraw}
+          onRecycle={props.onRecycle}
+          onCardDragStart={onCardDragStart}
+          onCardDrop={onCardDrop}
+          onCardDragCancel={onCardDragCancel}
+        />
+        <FeedbackBanner feedback={feedback} />
+        <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
+      </View>
+      <GameActionBar items={actions} blocked={dragging} />
+      <GameOverlays viewModel={viewModel} {...props} />
+    </View>
+  );
+}
+
+type GameOverlaysProps = Pick<
+  GameViewProps,
+  | 'viewModel'
+  | 'hasNextLevel'
+  | 'menuVisible'
+  | 'rulesVisible'
+  | 'associationCost'
+  | 'onCloseMenu'
+  | 'onRestart'
+  | 'onMenuNewLevel'
+  | 'onShowRules'
+  | 'onExit'
+  | 'onCloseRules'
+  | 'onNextLevel'
+  | 'onReplay'
+  | 'onLevelSelect'
+  | 'onNewLevel'
+  | 'newLevelPending'
+  | 'newLevelError'
+  | 'onOutOfMovesUndo'
+  | 'onGrantMoves'
+>;
+
+/** The menu, rules and end-of-level overlays, shared by both boards. */
+function GameOverlays({
+  viewModel,
+  hasNextLevel = false,
+  menuVisible = false,
+  rulesVisible = false,
+  associationCost = 'charge',
+  onCloseMenu,
+  onRestart,
+  onMenuNewLevel,
+  onShowRules,
+  onExit,
+  onCloseRules,
+  onNextLevel,
+  onReplay,
+  onLevelSelect,
+  onNewLevel,
+  newLevelPending,
+  newLevelError,
+  onOutOfMovesUndo,
+  onGrantMoves,
+}: GameOverlaysProps) {
+  return (
+    <>
+      <MenuModal
+        visible={menuVisible}
+        onClose={onCloseMenu ?? (() => undefined)}
+        onRestart={onRestart}
+        onNewLevel={onMenuNewLevel}
+        onShowRules={onShowRules}
+        onExit={onExit}
+      />
+      <RulesModal
+        visible={rulesVisible}
+        associationCost={associationCost}
+        onClose={onCloseRules ?? (() => undefined)}
+      />
+      <LevelCompletedOverlay
+        visible={viewModel.isLevelCompleted}
+        levelName={viewModel.levelName}
+        hasNextLevel={hasNextLevel}
+        onNextLevel={onNextLevel}
+        onReplay={onReplay}
+        onLevelSelect={onLevelSelect}
+        onNewLevel={onNewLevel}
+        newLevelPending={newLevelPending}
+        newLevelError={newLevelError}
+      />
+      <OutOfMovesOverlay
+        visible={viewModel.isOutOfMoves}
+        onUndo={onOutOfMovesUndo}
+        onGrantMoves={onGrantMoves}
+        onRestart={onRestart}
+        onLevelSelect={onLevelSelect}
+      />
+    </>
+  );
+}
 
 /** All sizing is derived from the current window and the level's column count. */
 function GameBoard({
@@ -216,36 +365,26 @@ function GameBoard({
         <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />
       </View>
       <GameActionBar items={actions} blocked={isDragging} />
-      <MenuModal
-        visible={menuVisible}
-        onClose={onCloseMenu ?? (() => undefined)}
+      <GameOverlays
+        viewModel={viewModel}
+        hasNextLevel={hasNextLevel}
+        menuVisible={menuVisible}
+        rulesVisible={rulesVisible}
+        associationCost={associationCost}
+        onCloseMenu={onCloseMenu}
         onRestart={onRestart}
-        onNewLevel={onMenuNewLevel}
+        onMenuNewLevel={onMenuNewLevel}
         onShowRules={onShowRules}
         onExit={onExit}
-      />
-      <RulesModal
-        visible={rulesVisible}
-        associationCost={associationCost}
-        onClose={onCloseRules ?? (() => undefined)}
-      />
-      <LevelCompletedOverlay
-        visible={viewModel.isLevelCompleted}
-        levelName={viewModel.levelName}
-        hasNextLevel={hasNextLevel}
+        onCloseRules={onCloseRules}
         onNextLevel={onNextLevel}
         onReplay={onReplay}
         onLevelSelect={onLevelSelect}
         onNewLevel={onNewLevel}
         newLevelPending={newLevelPending}
         newLevelError={newLevelError}
-      />
-      <OutOfMovesOverlay
-        visible={viewModel.isOutOfMoves}
-        onUndo={onOutOfMovesUndo}
+        onOutOfMovesUndo={onOutOfMovesUndo}
         onGrantMoves={onGrantMoves}
-        onRestart={onRestart}
-        onLevelSelect={onLevelSelect}
       />
       {withDragLayer ? <DragLayer /> : null}
     </View>

@@ -16,7 +16,7 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withClassicBoard } from '@tests/support/ui/test-services';
 
 const TULIP = wordCardId('flowers', 'Tulip');
 const ROSE = wordCardId('flowers', 'Rose');
@@ -252,10 +252,12 @@ describe('useGame AppState flush', () => {
 describe('GameScreen resume', () => {
   it('resume after remount', async () => {
     const user = userEvent.setup();
-    const services = createAppServices({
-      storage: new MemoryStorage(),
-      logger: { warn: () => undefined },
-    });
+    const services = withClassicBoard(
+      createAppServices({
+        storage: new MemoryStorage(),
+        logger: { warn: () => undefined },
+      }),
+    );
     const tree = (
       <TestSafeArea>
         <ServicesProvider services={services}>
