@@ -67,3 +67,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0014](0014-tdd-agents-without-hooks.md) | Accepted | Delivery workflow | The TDD subagents carry no hooks, so they load in cloud sessions |
 | [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
+| [0016](0016-pull-request-previews-in-expo-go.md) | Accepted | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
