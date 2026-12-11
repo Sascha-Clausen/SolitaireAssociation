@@ -1,0 +1,714 @@
+import {
+  BackSide,
+  BoxGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  IcosahedronGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshToonMaterial,
+  PlaneGeometry,
+  RingGeometry,
+  Scene,
+  SphereGeometry,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { CardId } from '@/domain/value-objects/card-id';
+import type { Point } from '../drag/drop-zones';
+import {
+  stackCardStep,
+  wasteStripFontSize,
+  wasteStripWidth,
+  wordCardFontSize,
+  type CardSize,
+} from '../layout/card-layout';
+import { strings } from '../strings';
+import { colors } from '../theme';
+import type { Size } from './board-camera';
+import type { BoardLayout, CardPlacement } from './board-layout';
+import { diffLayouts, type LayoutDiff } from './layout-diff';
+import {
+  burstParticles,
+  FLIGHT_MS,
+  flightPose,
+  LANDING_MS,
+  landingScale,
+  particlePosition,
+  SHAKE_MS,
+  shakeOffset,
+  STACK_STAGGER_MS,
+  type BurstParticle,
+  type Vec3,
+} from './motion';
+import { createWordMesh, type Font } from './word-mesh';
+
+/** Card thickness and the gap between stacked cards, in board points. */
+const THICKNESS = 5;
+const LAYER_STEP = THICKNESS + 0.6;
+/** How far a selected card rises, and how high a carried stack floats. */
+const SELECTED_LIFT = 10;
+const CARRY_HEIGHT = 46;
+/** How far a carried card leans per point-per-millisecond of finger speed, and its limit. */
+const TILT_PER_SPEED = 0.35;
+const TILT_LIMIT = 0.45;
+const FLIP_MS = 320;
+const DUST_MS = 380;
+const BURST_LIFETIME_MS = 1600;
+const BURST_COUNT = 40;
+const CONFETTI_COLORS = ['#FF4D6D', '#FFC93C', '#3DDC97', '#4CC9F0', '#B388FF', '#FF8C42'];
+
+/** The cartoon palette of the toy-box arena. */
+const ARENA = {
+  background: '#FFE3B3',
+  floor: '#F7C77E',
+  mat: '#3DBE7A',
+  walls: ['#FF5A5F', '#4C9AFF', '#FFC93C', '#3DDC97'],
+  toys: ['#FF8C42', '#B388FF', '#4CC9F0', '#FF4D6D', '#3DDC97'],
+  cannon: '#5B5F97',
+  spotlight: '#FFF6C9',
+};
+
+export type BoardSceneOptions = {
+  /** The board region the camera frames, in board points (`frameBoard`). */
+  readonly region: Size;
+  readonly font: Font;
+};
+
+export type BoardScene = {
+  readonly scene: Scene;
+  /** Shows a new layout: moved cards fly, new ones fly in, gone ones leave. */
+  readonly sync: (layout: BoardLayout, now: number) => LayoutDiff;
+  /** Lifts cards and holds the first one's centre over a table point; the rest follow. */
+  readonly carry: (cardIds: readonly CardId[], point: Point, now: number) => void;
+  /** Lets go of the carried cards: they fly to their place in the current layout. */
+  readonly release: (now: number) => void;
+  /** A category blast at a table point: confetti, a flash ring and a camera shake. */
+  readonly burst: (point: Point, now: number) => void;
+  /** Advances every animation to `now`; returns the camera shake offset in points. */
+  readonly update: (now: number) => { readonly cameraOffset: { x: number; y: number } };
+  readonly cardObject: (cardId: CardId) => Object3D | undefined;
+  readonly dispose: () => void;
+};
+
+type Flight = {
+  readonly from: Vec3;
+  readonly fromFlip: number;
+  readonly start: number;
+};
+
+type CardEntry = {
+  readonly object: Group;
+  readonly words: Group;
+  readonly ring: Mesh;
+  placement: CardPlacement;
+  visualKey: string;
+  flight: Flight | null;
+  landing: number | null;
+  flip: { readonly start: number; readonly from: number } | null;
+  carried: { readonly offset: Vec3 } | null;
+};
+
+type Particle = {
+  readonly mesh: Mesh;
+  readonly origin: Vec3;
+  readonly particle: BurstParticle;
+  readonly start: number;
+};
+
+type Fader = {
+  readonly mesh: Mesh;
+  readonly start: number;
+  readonly duration: number;
+  readonly grow: number;
+  readonly opacity: number;
+};
+
+const toon = (color: string) => new MeshToonMaterial({ color });
+
+function buildArena(scene: Scene, region: Size): void {
+  const add = (name: string, geometry: BufferGeometry, material: Material, at: Vec3) => {
+    const mesh = new Mesh(geometry, material);
+    mesh.name = name;
+    mesh.position.set(at.x, at.y, at.z);
+    scene.add(mesh);
+    return mesh;
+  };
+  const halfW = region.width / 2;
+  const halfH = region.height / 2;
+
+  const floor = add(
+    'arena-floor',
+    new PlaneGeometry(region.width * 4, region.height * 3),
+    toon(ARENA.floor),
+    { x: 0, y: -4, z: 0 },
+  );
+  floor.rotation.x = -Math.PI / 2;
+  const mat = add(
+    'arena-mat',
+    new PlaneGeometry(region.width + 16, region.height + 16),
+    toon(ARENA.mat),
+    { x: 0, y: -2, z: 0 },
+  );
+  mat.rotation.x = -Math.PI / 2;
+
+  // Four walls of the toy box: tall at the back and sides, low at the front so they never hide
+  // the board from the camera.
+  const margin = 40;
+  add(
+    'arena-wall-back',
+    new BoxGeometry(region.width + 2 * margin + 30, 90, 30),
+    toon(ARENA.walls[0]),
+    {
+      x: 0,
+      y: 41,
+      z: -halfH - margin,
+    },
+  );
+  add(
+    'arena-wall-front',
+    new BoxGeometry(region.width + 2 * margin + 30, 10, 30),
+    toon(ARENA.walls[1]),
+    {
+      x: 0,
+      y: 1,
+      z: halfH + margin + 60,
+    },
+  );
+  for (const [side, color] of [
+    [-1, ARENA.walls[2]],
+    [1, ARENA.walls[3]],
+  ] as const) {
+    add(
+      `arena-wall-${side < 0 ? 'left' : 'right'}`,
+      new BoxGeometry(30, 60, region.height + 2 * margin),
+      toon(color),
+      {
+        x: side * (halfW + margin),
+        y: 26,
+        z: 0,
+      },
+    );
+  }
+
+  // Toys around the box: blocks, a ball, two confetti cannons and spotlights.
+  const blocks: readonly [number, number, number][] = [
+    [-halfW - 10, -halfH - 10, 34],
+    [halfW + 14, -halfH - 4, 28],
+    [-halfW - 6, -halfH + 60, 24],
+    [halfW + 8, -halfH + 90, 22],
+  ];
+  blocks.forEach(([x, z, size], index) => {
+    const block = add(
+      `toy-block-${index}`,
+      new BoxGeometry(size, size, size),
+      toon(ARENA.toys[index]),
+      {
+        x,
+        y: size / 2 + 30,
+        z,
+      },
+    );
+    block.rotation.y = 0.4 * (index + 1);
+  });
+  add('toy-ball', new SphereGeometry(20, 16, 12), toon(ARENA.toys[4]), {
+    x: halfW + 30,
+    y: 50,
+    z: -halfH + 30,
+  });
+  for (const side of [-1, 1]) {
+    const cannon = add('confetti-cannon', new CylinderGeometry(9, 13, 44, 12), toon(ARENA.cannon), {
+      x: side * (halfW - 4),
+      y: 60,
+      z: -halfH - margin + 6,
+    });
+    cannon.rotation.z = side * 0.5;
+    cannon.rotation.x = 0.4;
+    const spotlight = add(
+      'spotlight',
+      new ConeGeometry(120, 400, 20, 1, true),
+      new MeshBasicMaterial({
+        color: ARENA.spotlight,
+        transparent: true,
+        opacity: 0.12,
+        depthWrite: false,
+      }),
+      { x: side * halfW * 0.6, y: 200, z: -halfH * 0.3 },
+    );
+    spotlight.rotation.z = side * 0.25;
+  }
+
+  const sky = new HemisphereLight('#FFFFFF', '#C98B4E', 1.6);
+  sky.name = 'light-hemisphere';
+  scene.add(sky);
+  const sun = new DirectionalLight('#FFFFFF', 1.8);
+  sun.name = 'light-sun';
+  sun.position.set(-region.width * 0.4, region.height * 1.2, region.height * 0.8);
+  scene.add(sun);
+}
+
+/** Geometries and materials shared by every card of one size. */
+function cardKit(size: CardSize) {
+  const body = new RoundedBoxGeometry(size.width, THICKNESS, size.height, 2, THICKNESS / 2);
+  return {
+    size,
+    body,
+    back: new PlaneGeometry(size.width - 6, size.height - 6),
+    backInner: new PlaneGeometry(size.width - 16, size.height - 16),
+    ring: new PlaneGeometry(size.width + 10, size.height + 10),
+  };
+}
+
+const MATERIALS = {
+  word: toon(colors.cardFace),
+  category: toon(colors.categoryCard),
+  back: toon(colors.cardBack),
+  backInner: toon(colors.cardBackPattern),
+  outline: new MeshBasicMaterial({ color: '#2A1E12', side: BackSide }),
+  ring: new MeshBasicMaterial({ color: colors.gold }),
+};
+
+const visualKeyOf = (placement: CardPlacement, size: CardSize) => {
+  const { card } = placement;
+  const count = card.wordCount ? `${card.wordCount.current}/${card.wordCount.total}` : '';
+  return [size.width, card.kind, card.label, card.faceUp, placement.face, count].join('|');
+};
+
+/** The words on a card face, as on the classic board (`docs/game-rules.md` §12.6). */
+function buildWords(words: Group, placement: CardPlacement, size: CardSize, font: Font): void {
+  words.clear();
+  const { card, face } = placement;
+  if (face === 'none') {
+    return;
+  }
+  const fontSize = wordCardFontSize(size.width);
+  const add = (text: string, letter: number, maxWidth: number, z: number) => {
+    const mesh = createWordMesh(font, text, { size: letter, maxWidth });
+    mesh.position.z = z;
+    words.add(mesh);
+    return mesh;
+  };
+
+  if (face === 'topStrip') {
+    const strip = stackCardStep(size.width);
+    add(card.label, fontSize, size.width - 8, -size.height / 2 + strip / 2);
+    return;
+  }
+  if (face === 'sideStrip') {
+    const stripWidth = wasteStripWidth(size.width);
+    const turn = new Group();
+    turn.rotation.y = -Math.PI / 2;
+    turn.position.x = size.width / 2 - stripWidth / 2;
+    const mesh = createWordMesh(font, card.label, {
+      size: wasteStripFontSize(stripWidth),
+      maxWidth: size.height - 10,
+    });
+    turn.add(mesh);
+    words.add(turn);
+    return;
+  }
+  if (card.kind === 'category') {
+    add(
+      strings.board.categoryKicker,
+      Math.max(6, fontSize * 0.5),
+      size.width - 12,
+      -size.height * 0.28,
+    );
+    add(card.label, fontSize, size.width - 10, 0);
+    if (card.wordCount) {
+      add(
+        `${card.wordCount.current} / ${card.wordCount.total}`,
+        fontSize * 0.8,
+        size.width - 16,
+        size.height * 0.3,
+      );
+    }
+    return;
+  }
+  add(card.label, fontSize, size.width - 10, 0);
+}
+
+export function createBoardScene({ region, font }: BoardSceneOptions): BoardScene {
+  const scene = new Scene();
+  scene.background = new Color(ARENA.background);
+  buildArena(scene, region);
+
+  const entries = new Map<CardId, CardEntry>();
+  const particles: Particle[] = [];
+  const faders: Fader[] = [];
+  const confettiGeometry = new BoxGeometry(7, 1.2, 4.5);
+  const confettiMaterials = CONFETTI_COLORS.map((color) => new MeshBasicMaterial({ color }));
+  const dustGeometry = new IcosahedronGeometry(6, 0);
+  const ringGeometry = new RingGeometry(10, 16, 32);
+  let kit: ReturnType<typeof cardKit> | null = null;
+  let layout: BoardLayout | null = null;
+  let carried: { ids: readonly CardId[]; point: Point; at: number; tilt: Vec3 } | null = null;
+  let shake: { start: number; seed: number } | null = null;
+  let lastNow = 0;
+  let burstSeed = 1;
+
+  const toWorld = (point: Point, height: number): Vec3 => ({
+    x: point.x - region.width / 2,
+    y: height,
+    z: point.y - region.height / 2,
+  });
+  const centreOf = (placement: CardPlacement): Point => ({
+    x: placement.rect.x + placement.rect.width / 2,
+    y: placement.rect.y + placement.rect.height / 2,
+  });
+  const restOf = (entry: CardEntry): Vec3 =>
+    toWorld(
+      centreOf(entry.placement),
+      THICKNESS / 2 +
+        entry.placement.layer * LAYER_STEP +
+        (entry.placement.card.selected ? SELECTED_LIFT : 0),
+    );
+  const flipOf = (placement: CardPlacement) => (placement.card.faceUp ? 0 : Math.PI);
+
+  const kitFor = (size: CardSize) => {
+    if (kit === null || kit.size.width !== size.width || kit.size.height !== size.height) {
+      kit = cardKit(size);
+    }
+    return kit;
+  };
+
+  function createEntry(placement: CardPlacement, size: CardSize): CardEntry {
+    const parts = kitFor(size);
+    const object = new Group();
+    object.name = `card-${placement.card.id}`;
+    const body = new Mesh(
+      parts.body,
+      placement.card.kind === 'category' ? MATERIALS.category : MATERIALS.word,
+    );
+    body.name = 'body';
+    const outline = new Mesh(parts.body, MATERIALS.outline);
+    outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
+    const back = new Mesh(parts.back, MATERIALS.back);
+    back.rotation.x = Math.PI / 2;
+    back.position.y = -THICKNESS / 2 - 0.2;
+    const backInner = new Mesh(parts.backInner, MATERIALS.backInner);
+    backInner.rotation.x = Math.PI / 2;
+    backInner.position.y = -THICKNESS / 2 - 0.4;
+    const ring = new Mesh(parts.ring, MATERIALS.ring);
+    ring.name = 'selection-ring';
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -THICKNESS / 2 - 0.6;
+    const words = new Group();
+    words.name = 'face-text';
+    words.position.y = THICKNESS / 2 + 0.3;
+    object.add(outline, body, back, backInner, ring, words);
+    scene.add(object);
+    return {
+      object,
+      words,
+      ring,
+      placement,
+      visualKey: '',
+      flight: null,
+      landing: null,
+      flip: null,
+      carried: null,
+    };
+  }
+
+  function refresh(entry: CardEntry, placement: CardPlacement, size: CardSize): void {
+    entry.placement = placement;
+    const key = visualKeyOf(placement, size);
+    if (key !== entry.visualKey) {
+      entry.visualKey = key;
+      buildWords(entry.words, placement, size, font);
+      const body = entry.object.getObjectByName('body') as Mesh;
+      body.material = placement.card.kind === 'category' ? MATERIALS.category : MATERIALS.word;
+    }
+    entry.ring.visible = placement.card.selected;
+  }
+
+  function place(entry: CardEntry, position: Vec3, flip: number): void {
+    entry.object.position.set(position.x, position.y, position.z);
+    entry.object.rotation.set(0, 0, flip);
+  }
+
+  function startFlight(entry: CardEntry, start: number, from?: Vec3, fromFlip?: number): void {
+    const { position, rotation } = entry.object;
+    entry.flight = {
+      from: from ?? { x: position.x, y: position.y, z: position.z },
+      fromFlip: fromFlip ?? rotation.z,
+      start,
+    };
+    entry.landing = null;
+    entry.flip = null;
+  }
+
+  function dustPuff(at: Vec3, now: number): void {
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2;
+      const mesh = new Mesh(
+        dustGeometry,
+        new MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.85 }),
+      );
+      mesh.name = 'dust';
+      mesh.position.set(at.x + Math.cos(angle) * 30, 3, at.z + Math.sin(angle) * 36);
+      scene.add(mesh);
+      faders.push({ mesh, start: now, duration: DUST_MS, grow: 1.6, opacity: 0.85 });
+    }
+  }
+
+  function sync(next: BoardLayout, now: number): LayoutDiff {
+    const diff = diffLayouts(layout, next);
+    const size = next.cardSize;
+    const moved = new Map(diff.moved.map((move) => [move.cardId, move.order]));
+    const flipped = new Set(diff.flipped);
+    const entered = new Set(diff.entered.map((placement) => placement.card.id));
+
+    for (const placement of diff.removed) {
+      const entry = entries.get(placement.card.id);
+      if (entry) {
+        scene.remove(entry.object);
+        entries.delete(placement.card.id);
+      }
+    }
+
+    for (const placement of next.cards) {
+      const id = placement.card.id;
+      const existing = entries.get(id);
+      const entry = existing ?? createEntry(placement, size);
+      if (!existing) entries.set(id, entry);
+      const wasFaceUp = existing?.placement.card.faceUp;
+      refresh(entry, placement, size);
+      const rest = restOf(entry);
+
+      if (!existing) {
+        if (layout !== null && entered.has(id) && placement.pile === 'waste') {
+          const deck = next.drawPile.rect;
+          place(
+            entry,
+            toWorld({ x: deck.x + deck.width / 2, y: deck.y + deck.height / 2 }, THICKNESS),
+            Math.PI,
+          );
+          startFlight(entry, now);
+        } else {
+          place(entry, rest, flipOf(placement));
+        }
+      } else if (moved.has(id) && entry.carried === null) {
+        startFlight(entry, now + (moved.get(id) ?? 0) * STACK_STAGGER_MS);
+      } else if (flipped.has(id) || (wasFaceUp === false && placement.card.faceUp)) {
+        entry.flip = { start: now, from: Math.PI };
+      }
+    }
+
+    layout = next;
+    return diff;
+  }
+
+  function carry(cardIds: readonly CardId[], point: Point, now: number): void {
+    const first = entries.get(cardIds[0]);
+    if (first === undefined) {
+      return;
+    }
+    if (carried === null || carried.ids[0] !== cardIds[0]) {
+      const origin = centreOf(first.placement);
+      cardIds.forEach((id, index) => {
+        const entry = entries.get(id);
+        if (!entry) return;
+        const centre = centreOf(entry.placement);
+        entry.carried = {
+          offset: {
+            x: centre.x - origin.x,
+            y: CARRY_HEIGHT + index * LAYER_STEP,
+            z: centre.y - origin.y,
+          },
+        };
+        entry.flight = null;
+        entry.landing = null;
+      });
+      carried = { ids: cardIds, point, at: now, tilt: { x: 0, y: 0, z: 0 } };
+      return;
+    }
+    const elapsed = Math.max(1, now - carried.at);
+    const clampTilt = (value: number) => Math.min(TILT_LIMIT, Math.max(-TILT_LIMIT, value));
+    carried = {
+      ids: cardIds,
+      point,
+      at: now,
+      tilt: {
+        x: clampTilt(((point.y - carried.point.y) / elapsed) * TILT_PER_SPEED),
+        y: 0,
+        z: clampTilt((-(point.x - carried.point.x) / elapsed) * TILT_PER_SPEED),
+      },
+    };
+  }
+
+  function release(now: number): void {
+    if (carried === null) {
+      return;
+    }
+    carried.ids.forEach((id, index) => {
+      const entry = entries.get(id);
+      if (!entry) return;
+      entry.carried = null;
+      startFlight(entry, now + index * STACK_STAGGER_MS);
+    });
+    carried = null;
+  }
+
+  function burst(point: Point, now: number): void {
+    const origin = toWorld(point, 8);
+    burstSeed += 1;
+    for (const particle of burstParticles(BURST_COUNT, burstSeed)) {
+      const mesh = new Mesh(confettiGeometry, confettiMaterials[particle.colorIndex]);
+      mesh.name = 'burst-confetti';
+      mesh.position.set(origin.x, origin.y, origin.z);
+      scene.add(mesh);
+      particles.push({ mesh, origin, particle, start: now });
+    }
+    const flash = new Mesh(
+      ringGeometry,
+      new MeshBasicMaterial({ color: '#FFF3A0', transparent: true, opacity: 1, depthWrite: false }),
+    );
+    flash.name = 'burst-ring';
+    flash.rotation.x = -Math.PI / 2;
+    flash.position.set(origin.x, origin.y, origin.z);
+    scene.add(flash);
+    faders.push({ mesh: flash, start: now, duration: 450, grow: 9, opacity: 1 });
+    shake = { start: now, seed: burstSeed };
+  }
+
+  function updateEntry(entry: CardEntry, now: number, dt: number): void {
+    const rest = restOf(entry);
+    const restFlip = flipOf(entry.placement);
+    const { object } = entry;
+
+    if (entry.carried !== null && carried !== null) {
+      const target = toWorld(carried.point, 0);
+      object.position.set(
+        target.x + entry.carried.offset.x,
+        entry.carried.offset.y,
+        target.z + entry.carried.offset.z,
+      );
+      object.rotation.set(carried.tilt.x, 0, restFlip + carried.tilt.z);
+      object.scale.set(1.04, 1.04, 1.04);
+      return;
+    }
+
+    if (entry.flight !== null) {
+      if (now < entry.flight.start) {
+        return;
+      }
+      const t = (now - entry.flight.start) / FLIGHT_MS;
+      if (t < 1) {
+        const pose = flightPose(entry.flight.from, rest, t);
+        const turn = pose.spin / (2 * Math.PI);
+        object.position.set(pose.position.x, pose.position.y, pose.position.z);
+        object.rotation.set(
+          0,
+          0,
+          entry.flight.fromFlip + (restFlip + 2 * Math.PI - entry.flight.fromFlip) * turn,
+        );
+        object.scale.set(1, 1, 1);
+        return;
+      }
+      entry.landing = entry.flight.start + FLIGHT_MS;
+      entry.flight = null;
+      place(entry, rest, restFlip);
+      dustPuff(rest, now);
+    }
+
+    if (entry.landing !== null) {
+      const t = (now - entry.landing) / LANDING_MS;
+      const squash = landingScale(t);
+      object.scale.set(squash.spread, squash.height, squash.spread);
+      place(entry, rest, restFlip);
+      if (t >= 1) {
+        entry.landing = null;
+        object.scale.set(1, 1, 1);
+      }
+      return;
+    }
+
+    if (entry.flip !== null) {
+      const t = Math.min(1, (now - entry.flip.start) / FLIP_MS);
+      object.position.set(rest.x, rest.y + 30 * Math.sin(Math.PI * t), rest.z);
+      object.rotation.set(0, 0, entry.flip.from + (restFlip - entry.flip.from) * t);
+      if (t >= 1) entry.flip = null;
+      return;
+    }
+
+    // Idle: ease toward the resting pose, for a selection lift or a settled card.
+    const ease = Math.min(1, dt / 90);
+    object.position.set(
+      object.position.x + (rest.x - object.position.x) * ease,
+      object.position.y + (rest.y - object.position.y) * ease,
+      object.position.z + (rest.z - object.position.z) * ease,
+    );
+    object.rotation.set(0, 0, restFlip);
+    object.scale.set(1, 1, 1);
+  }
+
+  function update(now: number) {
+    const dt = Math.max(0, now - lastNow);
+    lastNow = now;
+    for (const entry of entries.values()) {
+      updateEntry(entry, now, dt);
+    }
+
+    for (let index = particles.length - 1; index >= 0; index -= 1) {
+      const { mesh, origin, particle, start } = particles[index];
+      const elapsed = now - start;
+      if (elapsed >= BURST_LIFETIME_MS) {
+        scene.remove(mesh);
+        particles.splice(index, 1);
+        continue;
+      }
+      const seconds = Math.max(0, elapsed) / 1000;
+      const at = particlePosition(origin, particle, seconds);
+      mesh.position.set(at.x, Math.max(1, at.y), at.z);
+      mesh.rotation.set(seconds * particle.spin * 6, seconds * particle.spin * 4, 0);
+    }
+
+    for (let index = faders.length - 1; index >= 0; index -= 1) {
+      const fader = faders[index];
+      const t = (now - fader.start) / fader.duration;
+      if (t >= 1) {
+        scene.remove(fader.mesh);
+        (fader.mesh.material as Material).dispose();
+        faders.splice(index, 1);
+        continue;
+      }
+      const scale = 1 + (fader.grow - 1) * Math.max(0, t);
+      fader.mesh.scale.set(scale, scale, scale);
+      (fader.mesh.material as MeshBasicMaterial).opacity = fader.opacity * (1 - Math.max(0, t));
+    }
+
+    let cameraOffset = { x: 0, y: 0 };
+    if (shake !== null) {
+      cameraOffset = shakeOffset((now - shake.start) / SHAKE_MS, shake.seed);
+      if (now - shake.start >= SHAKE_MS) shake = null;
+    }
+    return { cameraOffset };
+  }
+
+  return {
+    scene,
+    sync,
+    carry,
+    release,
+    burst,
+    update,
+    cardObject: (cardId) => entries.get(cardId)?.object,
+    dispose: () => {
+      scene.traverse((object) => {
+        if (object instanceof Mesh) {
+          object.geometry.dispose();
+        }
+      });
+      scene.clear();
+      entries.clear();
+    },
+  };
+}

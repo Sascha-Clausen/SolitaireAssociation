@@ -150,6 +150,11 @@ export const strings = {
     resetConfirm: 'Reset',
     resetCancel: 'Cancel',
   },
+  board: {
+    categoryKicker: 'CATEGORY',
+    /** The development frame-rate counter on the 3D board. */
+    frameRate: (fps: number) => `${fps} fps`,
+  },
   game: {
     level: (name: string) => name,
     categories: (completed: number, total: number) => `${completed} / ${total} categories`,
