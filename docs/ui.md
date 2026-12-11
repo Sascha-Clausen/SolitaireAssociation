@@ -129,6 +129,6 @@ The second look of the board (`docs/game-rules.md` §12.6, ADR-0017). `GameView`
 - `layout-diff.ts` — `diffLayouts(previous, next)`: cards that moved, flipped or left the board, which start flights, flips and bursts.
 - `motion.ts` — pure curves: the flight arc and spin, the landing squash, the camera shake and particle paths.
 - `board-scene.ts` and `word-mesh.ts` — the Three.js scene: toy-box arena, toon cards with outlines, word meshes from `assets/fonts/droid-sans-bold.typeface.json` (Apache 2.0, NOTICE beside it), dust puffs and confetti. They build plain Three.js objects, so Jest tests them without GL.
-- `gl-renderer.ts` — the only GL code: a `WebGLRenderer` on the expo-gl context, `endFrameEXP` after each frame.
+- `gl-renderer.ts` — the only GL code: a `WebGLRenderer` on the expo-gl context, `endFrameEXP` after each frame. It hides the global `WebGLRenderingContext` while three takes a WebGL 2 context, because Expo Go builds with expo-gl before 58.0.4 mark that context as WebGL 1.
 - `board-3d-view.tsx` — the `GLView`, the render loop, a tap and a pan gesture (test IDs `board3d-tap`, `board3d-pan`) wired to the same callbacks as the classic board, and the frame-rate counter, shown while the development tools are on (`devToolsEnabled()`).
 - Tests: pure modules in `tests/presentation/board3d/`, the component in `tests/presentation/ui/board3d/`. A component test drives the gestures with points from `layoutBoard` and `frameBoard`.

@@ -25,8 +25,32 @@ export function createGLRenderer(gl: ExpoWebGLRenderingContext): GLRenderer {
     getContext: () => gl,
   } as unknown as HTMLCanvasElement;
 
-  const renderer = new WebGLRenderer({ canvas, context: gl, antialias: false });
+  const renderer = withWebGL2Context(
+    gl,
+    () => new WebGLRenderer({ canvas, context: gl, antialias: false }),
+  );
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
   return { renderer, endFrame: () => gl.endFrameEXP() };
+}
+
+type ContextGlobals = { WebGLRenderingContext?: unknown };
+/** expo-gl sets `supportsWebGL2` on each context; its types leave it out. */
+type ExpoContext = ExpoWebGLRenderingContext & { readonly supportsWebGL2?: boolean };
+
+/**
+ * Expo Go builds with expo-gl before 58.0.4 make a WebGL 2 context `instanceof
+ * WebGLRenderingContext`, and three r163+ refuses it as WebGL 1. While a context that reports
+ * `supportsWebGL2` is handed to three, the global class is hidden, then put back.
+ */
+function withWebGL2Context<T>(gl: ExpoContext, create: () => T): T {
+  const globals = globalThis as ContextGlobals;
+  if (!gl.supportsWebGL2 || !('WebGLRenderingContext' in globals)) return create();
+  const original = globals.WebGLRenderingContext;
+  globals.WebGLRenderingContext = undefined;
+  try {
+    return create();
+  } finally {
+    globals.WebGLRenderingContext = original;
+  }
 }
