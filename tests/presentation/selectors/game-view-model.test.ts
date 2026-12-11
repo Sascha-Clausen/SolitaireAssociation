@@ -11,7 +11,7 @@ import {
   engineSolution,
   wordCardId,
 } from '@tests/support/fixtures/engine';
-import type { Selection } from '@/presentation/models/selection';
+import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 
 function apply(state: GameState, action: GameAction): GameState {
@@ -49,7 +49,9 @@ describe('selectGameViewModel', () => {
     const { level, state } = createEngineFixture();
     const selected = cardId('word-flowers-tulip');
 
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
     const selectedCards = viewModel.tableauColumns
       .flatMap((column) => column.cards)
       .filter((card) => card.selected);

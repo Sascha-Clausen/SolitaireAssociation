@@ -21,7 +21,8 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 
 ### Open items
 
-- **VoiceOver on iOS does not announce move feedback.** The feedback banner and move counter use Android-only live regions. Do not claim accessibility is complete until this is fixed.
+- **Player options screen for release builds.** The player settings, **Sound** and **Board**, sit in the development-only Options screen (`docs/game-rules.md` §12.4), because the app runs only in development and preview builds. Design and expose a player options screen before a store build.
+- **VoiceOver on iOS does not announce move counter changes.** Feedback hints and category celebrations announce through `useAnnouncement`; the move counter does not. Do not claim accessibility is complete until this is fixed.
 - **Easy category mixing** averages above its target, inside the band; see `docs/generation.md` §5.1.
 
 ## 4. Architecture
@@ -49,6 +50,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
 | VoiceOver silence on iOS after a move | Open item in section 3. |
+| The 3D board fits every column into the view without scrolling, so tall Hard columns shrink card text | The Board setting falls back to the classic board. |
 
 ## 6. Definition of Done
 

@@ -11,6 +11,7 @@ import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import { GameView } from '@/presentation/components/game-view';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { locateSelection } from '@/presentation/models/selection';
 import { colors } from '@/presentation/theme';
 
 const repository = new JsonLevelRepository();
@@ -64,7 +65,9 @@ describe('GameView', () => {
   it('applies the gold selection style to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
     const selected = unsafeCardId('category-flowers');
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
 
     await render(<GameView viewModel={viewModel} />);
 

@@ -1,3 +1,4 @@
+import type { CardSource } from '../models/game-action';
 import type { GameState } from '../models/game-state';
 import type { CardId } from '../value-objects/card-id';
 import type { CardLocation } from '../value-objects/card-location';
@@ -6,13 +7,7 @@ import type { CardLocation } from '../value-objects/card-location';
  * The two board positions that can feed a single-card operation: activating a category card or
  * assigning a word card. Only the top of a tableau column and the top of the waste pile qualify.
  */
-export type AccessibleCardSource =
-  | {
-      readonly kind: 'tableau';
-      readonly columnIndex: number;
-      readonly cardIndex: number;
-    }
-  | { readonly kind: 'wastePile' };
+export type AccessibleCardSource = CardSource;
 
 /**
  * Finds the active location of a card. Removed cards have no active location.
