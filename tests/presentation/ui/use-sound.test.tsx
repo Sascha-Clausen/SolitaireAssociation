@@ -30,14 +30,14 @@ describe('useSound', () => {
     });
 
     await act(async () => {
-      await services.playerSettings.set({ soundEnabled: false });
+      await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
     });
     result.current('win');
 
     expect(soundPlayer.play).not.toHaveBeenCalled();
 
     await act(async () => {
-      await services.playerSettings.set({ soundEnabled: true });
+      await services.playerSettings.set({ soundEnabled: true, boardStyle: 'auto' });
     });
     result.current('win');
 

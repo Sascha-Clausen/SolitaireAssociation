@@ -18,7 +18,7 @@ export type DropZone = {
   readonly clip?: Rect;
 };
 
-const contains = (rect: Rect, point: Point): boolean =>
+export const contains = (rect: Rect, point: Point): boolean =>
   point.x >= rect.x &&
   point.x < rect.x + rect.width &&
   point.y >= rect.y &&

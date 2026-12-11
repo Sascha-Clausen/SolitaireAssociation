@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { useCustomSettings } from '@/presentation/hooks/use-custom-settings';
 import { CustomSettingsScreen } from '@/presentation/screens/custom-settings-screen';
 
@@ -16,9 +17,9 @@ function goBack() {
   router.replace('/');
 }
 
-/** The Custom settings exist only in a development build: a release build goes to the start screen. */
+/** The Custom settings need development tools on; without them the start screen opens. */
 export default function CustomRoute() {
-  if (!__DEV__) {
+  if (!devToolsEnabled()) {
     return <Redirect href="/" />;
   }
 

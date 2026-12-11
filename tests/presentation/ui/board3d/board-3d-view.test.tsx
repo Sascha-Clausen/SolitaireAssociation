@@ -1,0 +1,244 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
+import type { CardId } from '@/domain/value-objects/card-id';
+import { Board3DView, type Board3DViewProps } from '@/presentation/board3d/board-3d-view';
+import { frameBoard, boardToScreen } from '@/presentation/board3d/board-camera';
+import { layoutBoard } from '@/presentation/board3d/board-layout';
+import { createGLRenderer, type GLRenderer } from '@/presentation/board3d/gl-renderer';
+import { GameView, type GameViewProps } from '@/presentation/components/game-view';
+import { DEFAULT_DRAG_CONFIG } from '@/presentation/drag/drag-config';
+import type { Point, Rect } from '@/presentation/drag/drop-zones';
+import type { GameViewModel } from '@/presentation/selectors/game-view-model';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { boardViewModel } from '../../board3d/board-fixtures';
+
+// The GL renderer needs a real WebGL context; these tests only need its setup to succeed or fail.
+jest.mock('@/presentation/board3d/gl-renderer', () => ({
+  createGLRenderer: jest.fn(),
+}));
+jest.mock('expo-gl', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  // expo-gl's GLView is native; the tests render it as a View that keeps its props.
+  return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
+});
+
+const VIEWPORT = { width: 390, height: 600 };
+
+const began = { oldState: 0, state: 2 } as const;
+const active = { oldState: 2, state: 4 } as const;
+const moving = { oldState: 4, state: 4 } as const;
+const ended = { oldState: 4, state: 5 } as const;
+
+function screenPoints(viewModel: GameViewModel) {
+  const layout = layoutBoard(viewModel, VIEWPORT.width);
+  const view = frameBoard(VIEWPORT, { width: layout.width, height: layout.height });
+  const centre = (rect: Rect): Point =>
+    boardToScreen({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, view);
+  const cardRect = (id: string) => {
+    const placement = layout.cards.find((candidate) => candidate.card.id === id);
+    if (!placement) throw new Error(id);
+    return placement.rect;
+  };
+  return { layout, centre, cardRect };
+}
+
+async function renderBoard(
+  viewModel: GameViewModel = boardViewModel(),
+  props: Partial<GameViewProps> = {},
+) {
+  const callbacks = {
+    onCardPress: jest.fn(),
+    onColumnPress: jest.fn(),
+    onFoundationSlotPress: jest.fn(),
+    onDraw: jest.fn(),
+    onRecycle: jest.fn(),
+    onCardDragStart: jest.fn((cardId: CardId) => [cardId] as readonly CardId[]),
+    onCardDrop: jest.fn(async () => 'moved' as const),
+    onCardDragCancel: jest.fn(),
+  };
+  await render(
+    <TestSafeArea>
+      <GameView boardStyle="3d" viewModel={viewModel} {...callbacks} {...props} />
+    </TestSafeArea>,
+  );
+  await act(async () => {
+    fireEvent(screen.getByTestId('board3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, ...VIEWPORT } },
+    });
+  });
+  return callbacks;
+}
+
+async function tap(point: Point) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('board3d-tap'), [
+      { ...began, ...point },
+      { ...active, ...point },
+      { ...ended, ...point },
+    ]);
+  });
+}
+
+async function drag(from: Point, to: Point) {
+  const move = { translationX: to.x - from.x, translationY: to.y - from.y };
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('board3d-pan'), [
+      { ...began, ...from, translationX: 0, translationY: 0 },
+      { ...active, ...from, translationX: 0, translationY: 0 },
+      { ...moving, ...to, ...move },
+      { ...ended, ...to, ...move },
+    ]);
+  });
+}
+
+describe('GameView with the 3D board', () => {
+  it('shows the 3D board in place of the classic board, under the same header', async () => {
+    await renderBoard();
+
+    expect(screen.getByTestId('board3d')).toBeTruthy();
+    expect(screen.queryByTestId('board-scroll')).toBeNull();
+    expect(screen.queryByTestId('pile-row')).toBeNull();
+    expect(screen.getByText('Level')).toBeTruthy();
+  });
+
+  it('shows a frame-rate counter in a development build', async () => {
+    await renderBoard();
+    expect(screen.getByTestId('board3d-fps')).toBeTruthy();
+  });
+
+  it('presses the card, column, slot or draw pile under a tap', async () => {
+    const callbacks = await renderBoard();
+    const { layout, centre, cardRect } = screenPoints(boardViewModel());
+
+    await tap(centre(cardRect('pear')));
+    expect(callbacks.onCardPress).toHaveBeenCalledWith('pear');
+
+    await tap(centre(layout.columns[3].rect));
+    expect(callbacks.onColumnPress).toHaveBeenCalledWith(3);
+
+    await tap(centre(layout.slots[1].rect));
+    expect(callbacks.onFoundationSlotPress).toHaveBeenCalledWith(1);
+
+    await tap(centre(layout.drawPile.rect));
+    expect(callbacks.onDraw).toHaveBeenCalledTimes(1);
+    expect(callbacks.onRecycle).not.toHaveBeenCalled();
+  });
+
+  it('recycles from the empty draw pile when it can', async () => {
+    const viewModel = boardViewModel({
+      drawPile: { remainingCount: 0, canDraw: false, canRecycle: true },
+    });
+    const callbacks = await renderBoard(viewModel);
+
+    await tap(screenPoints(viewModel).centre(screenPoints(viewModel).layout.drawPile.rect));
+
+    expect(callbacks.onRecycle).toHaveBeenCalledTimes(1);
+    expect(callbacks.onDraw).not.toHaveBeenCalled();
+  });
+
+  it('drags a card onto the column under its centre', async () => {
+    const callbacks = await renderBoard();
+    const { layout, centre, cardRect } = screenPoints(boardViewModel());
+
+    await drag(centre(cardRect('pear')), centre(layout.columns[3].rect));
+
+    expect(callbacks.onCardDragStart).toHaveBeenCalledWith('pear');
+    expect(callbacks.onCardDrop).toHaveBeenCalledWith({ kind: 'tableau', columnIndex: 3 });
+  });
+
+  it('drops on no target when released between piles', async () => {
+    const callbacks = await renderBoard();
+    const { centre, cardRect } = screenPoints(boardViewModel());
+
+    await drag(centre(cardRect('pear')), { x: 4, y: 4 });
+
+    expect(callbacks.onCardDrop).toHaveBeenCalledWith(null);
+  });
+
+  it('lifts nothing while the menu is open', async () => {
+    const callbacks = await renderBoard(boardViewModel(), { menuVisible: true });
+    const { layout, centre, cardRect } = screenPoints(boardViewModel());
+
+    await drag(centre(cardRect('pear')), centre(layout.columns[3].rect));
+
+    expect(callbacks.onCardDragStart).not.toHaveBeenCalled();
+    expect(callbacks.onCardDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe('Board3DView GL setup', () => {
+  afterEach(() => {
+    jest.mocked(createGLRenderer).mockReset();
+  });
+
+  it('frees its renderer when it unmounts', async () => {
+    const dispose = jest.fn();
+    jest.mocked(createGLRenderer).mockReturnValue({
+      renderer: { render: jest.fn() } as unknown as GLRenderer['renderer'],
+      endFrame: jest.fn(),
+      syncSize: jest.fn(),
+      dispose,
+    });
+    const view = await renderBoardView();
+    await startGL();
+
+    await view.unmount();
+
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports that it cannot start when the GL setup throws', async () => {
+    const onUnavailable = jest.fn();
+    jest.mocked(createGLRenderer).mockImplementation(() => {
+      throw new Error('GL context lost');
+    });
+    await renderBoardView({ onUnavailable });
+
+    expect(await startGL()).toBeNull();
+
+    expect(onUnavailable).toHaveBeenCalledTimes(1);
+  });
+});
+
+async function renderBoardView(props: Partial<Board3DViewProps> = {}) {
+  const view = await render(
+    <TestSafeArea>
+      <Board3DView
+        viewModel={boardViewModel()}
+        dragMinDistance={DEFAULT_DRAG_CONFIG.minDistance}
+        dragBlocked={false}
+        {...props}
+      />
+    </TestSafeArea>,
+  );
+  await act(async () => {
+    fireEvent(screen.getByTestId('board3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, ...VIEWPORT } },
+    });
+  });
+  return view;
+}
+
+/** Calls the GLView's onContextCreate; returns what it threw, so the assertion runs outside act. */
+async function startGL(): Promise<unknown> {
+  const glView = screen.getByTestId('gl-view');
+  let thrown: unknown = null;
+  await act(async () => {
+    try {
+      glView.props.onContextCreate(glContext());
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  return thrown;
+}
+
+function glContext() {
+  return {
+    drawingBufferWidth: VIEWPORT.width,
+    drawingBufferHeight: VIEWPORT.height,
+    endFrameEXP: jest.fn(),
+  } as unknown as ExpoWebGLRenderingContext;
+}

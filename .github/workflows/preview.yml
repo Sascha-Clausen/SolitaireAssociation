@@ -1,0 +1,62 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          token: ${{ secrets.EXPO_TOKEN }}
+          eas-version: latest
+      - name: Publish the Android update and comment its QR code
+        id: preview
+        uses: expo/expo-github-action/preview@v8
+        env:
+          # Only this bundle turns the development tools on (ADR-0015). ci.yml and store builds never set it.
+          EXPO_PUBLIC_DEV_TOOLS: '1'
+        with:
+          command: eas update --branch pr-${{ github.event.pull_request.number }} --environment preview --platform android --message pr-${{ github.event.pull_request.number }} --non-interactive
+          qr-target: expo-go
+      - name: Add the Expo Go link to the preview comment
+        if: steps.preview.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("Expo preview is ready"))) | .id' | tail -n 1)
+          body=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --jq '.body')
+          if printf '%s' "$body" | grep -q 'exp://'; then
+            echo "The Expo Go link is already in comment $comment_id"
+            exit 0
+          fi
+          project=$(printf '%s' "$body" | grep -o 'projectId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+          group=$(printf '%s' "$body" | grep -o 'groupId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+          runtime=$(printf '%s' "$body" | sed -n 's/.*Runtime Version → \*\*\([^*]*\)\*\*.*/\1/p' | head -n 1)
+          # GitHub keeps only web links tappable, so the button goes through Expo's preview page.
+          preview_url="https://expo.dev/preview/update?projectId=${project}&group=${group}&slug=exp&updateRuntimeVersion=$(jq -rn --arg v "$runtime" '$v|@uri')"
+          {
+            printf '%s\n\n' "$body"
+            printf '**[Open in Expo Go](%s)**\n\n' "$preview_url"
+            printf 'Or paste this link into Expo Go: `exp://u.expo.dev/%s/group/%s`\n' "$project" "$group"
+          } > /tmp/preview-comment.md
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@/tmp/preview-comment.md > /dev/null
+          echo "Added the Expo Go link to comment $comment_id"

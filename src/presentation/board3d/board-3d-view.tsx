@@ -1,0 +1,342 @@
+import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import {
+  GestureDetector,
+  useCompetingGestures,
+  usePanGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { CardId } from '@/domain/value-objects/card-id';
+import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
+import type { CategoryCelebrationViewModel } from '../components/category-celebration';
+import { findDropTarget, type Point } from '../drag/drop-zones';
+import type { DropResult } from '../hooks/use-game';
+import type { Destination } from '../models/destination';
+import type { GameViewModel } from '../selectors/game-view-model';
+import { strings } from '../strings';
+import { colors, radii, spacing } from '../theme';
+import {
+  frameBoard,
+  screenToBoard,
+  withCameraShake,
+  type BoardView,
+  type Size,
+} from './board-camera';
+import { layoutBoard, type BoardLayout } from './board-layout';
+import { createBoardScene, type BoardScene } from './board-scene';
+import { createGLRenderer, type GLRenderer } from './gl-renderer';
+import { dropZonesOf, hitTest } from './hit-test';
+import { loadWordFont, type Font } from './word-mesh';
+
+export type Board3DViewProps = {
+  readonly viewModel: GameViewModel;
+  readonly celebration?: CategoryCelebrationViewModel | null;
+  readonly dragMinDistance: number;
+  /** True while a menu, dialog or end overlay is open: nothing can be lifted. */
+  readonly dragBlocked: boolean;
+  readonly onDraggingChange?: (dragging: boolean) => void;
+  readonly onCardPress?: (cardId: CardId) => void;
+  readonly onColumnPress?: (columnIndex: number) => void;
+  readonly onFoundationSlotPress?: (slotIndex: number) => void;
+  readonly onDraw?: () => void;
+  readonly onRecycle?: () => void;
+  readonly onCardDragStart?: (cardId: CardId) => readonly CardId[] | null;
+  readonly onCardDrop?: (destination: Destination | null) => Promise<DropResult>;
+  readonly onCardDragCancel?: () => void;
+  /** Called once when the GL setup fails; the board then shows nothing in its place. */
+  readonly onUnavailable?: () => void;
+};
+
+type Drag = {
+  readonly cardIds: readonly CardId[];
+  /** From the touch to the grabbed card's centre, in board points. */
+  readonly offset: Point;
+};
+
+let sharedFont: Font | null = null;
+const wordFont = () => (sharedFont ??= loadWordFont());
+
+const now = () => globalThis.performance?.now() ?? Date.now();
+
+/**
+ * The 3D board (`docs/game-rules.md` §12.6): a Three.js scene on a GLView, with a tap and a pan
+ * gesture that build the same calls as the classic board. Hit-testing uses the flat layout, so it
+ * works the same with or without a GL context.
+ */
+export function Board3DView({
+  viewModel,
+  celebration = null,
+  dragMinDistance,
+  dragBlocked,
+  onDraggingChange,
+  onCardPress,
+  onColumnPress,
+  onFoundationSlotPress,
+  onDraw,
+  onRecycle,
+  onCardDragStart,
+  onCardDrop,
+  onCardDragCancel,
+  onUnavailable,
+}: Board3DViewProps) {
+  const [viewport, setViewport] = useState<Size | null>(null);
+  const [fps, setFps] = useState(0);
+  const showFps = devToolsEnabled();
+  const layout = useMemo(
+    () => (viewport === null ? null : layoutBoard(viewModel, viewport.width)),
+    [viewModel, viewport],
+  );
+  const layoutHeight = layout?.height ?? 0;
+  const view = useMemo(
+    () =>
+      viewport === null
+        ? null
+        : frameBoard(viewport, { width: viewport.width, height: layoutHeight }),
+    [viewport, layoutHeight],
+  );
+
+  const layoutRef = useRef<BoardLayout | null>(null);
+  const viewRef = useRef<BoardView | null>(null);
+  const sceneRef = useRef<BoardScene | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const celebrationRef = useRef<number | null>(celebration?.id ?? null);
+  useEffect(() => {
+    layoutRef.current = layout;
+    viewRef.current = view;
+  }, [layout, view]);
+
+  // A new layout: cards fly to their new places; a completed category bursts where it stood.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (layout === null || scene === null) {
+      return;
+    }
+    const diff = scene.sync(layout, now());
+    const celebrationId = celebration?.id ?? null;
+    if (celebrationId !== null && celebrationId !== celebrationRef.current) {
+      const gone = diff.removed.find((placement) => placement.pile === 'foundation');
+      const rect = gone?.rect ?? layout.drawPile.rect;
+      scene.burst({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, now());
+    }
+    celebrationRef.current = celebrationId;
+  }, [layout, celebration]);
+
+  const regionKey = view === null ? null : `${view.region.width}x${view.region.height}`;
+  const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
+  const glRendererRef = useRef<GLRenderer | null>(null);
+  const frameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      glRendererRef.current?.dispose();
+      glRendererRef.current = null;
+    };
+  }, []);
+
+  const startScene = () => {
+    const currentView = viewRef.current;
+    const currentLayout = layoutRef.current;
+    if (currentView === null || currentLayout === null) {
+      return;
+    }
+    sceneRef.current?.dispose();
+    sceneRef.current = null;
+    const scene = createBoardScene({ region: currentView.region, font: wordFont() });
+    scene.sync(currentLayout, now());
+    sceneRef.current = scene;
+  };
+
+  // A new framed region rebuilds the arena in the live scene, keeping the cards and flights.
+  useEffect(() => {
+    const currentView = viewRef.current;
+    if (currentView !== null) sceneRef.current?.setRegion(currentView.region);
+  }, [regionKey]);
+
+  function onContextCreate(gl: ExpoWebGLRenderingContext) {
+    glRef.current = gl;
+    let glRenderer: GLRenderer;
+    try {
+      startScene();
+      glRenderer = createGLRenderer(gl);
+    } catch {
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      onUnavailable?.();
+      return;
+    }
+    glRendererRef.current = glRenderer;
+    const { renderer, endFrame, syncSize } = glRenderer;
+    let frames = 0;
+    let since = now();
+    const render = () => {
+      const scene = sceneRef.current;
+      const currentView = viewRef.current;
+      if (scene !== null && currentView !== null) {
+        const time = now();
+        const { cameraOffset } = scene.update(time);
+        const camera = currentView.camera;
+        syncSize();
+        withCameraShake(camera, cameraOffset, () => renderer.render(scene.scene, camera));
+        endFrame();
+        frames += 1;
+        if (showFps && time - since >= 1000) {
+          setFps(Math.round((frames * 1000) / (time - since)));
+          frames = 0;
+          since = time;
+        }
+      }
+      frameRef.current = requestAnimationFrame(render);
+    };
+    render();
+  }
+
+  const boardPoint = (x: number, y: number): Point | null => {
+    const currentView = viewRef.current;
+    return currentView === null ? null : screenToBoard({ x, y }, currentView);
+  };
+
+  const handleTap = (x: number, y: number) => {
+    const point = boardPoint(x, y);
+    const currentLayout = layoutRef.current;
+    if (point === null || currentLayout === null) return;
+    const target = hitTest(point, currentLayout);
+    if (target === null) return;
+    if (target.kind === 'card') onCardPress?.(target.cardId);
+    else if (target.kind === 'column') onColumnPress?.(target.columnIndex);
+    else if (target.kind === 'slot') onFoundationSlotPress?.(target.slotIndex);
+    else if (currentLayout.drawPile.canDraw) onDraw?.();
+    else if (currentLayout.drawPile.canRecycle) onRecycle?.();
+  };
+
+  const handleDragStart = (x: number, y: number) => {
+    const point = boardPoint(x, y);
+    const currentLayout = layoutRef.current;
+    if (point === null || currentLayout === null || !onCardDragStart) return;
+    const target = hitTest(point, currentLayout);
+    if (target?.kind !== 'card') return;
+    const placement = currentLayout.cards.find((candidate) => candidate.card.id === target.cardId);
+    if (!placement?.card.draggable) return;
+    const cardIds = onCardDragStart(target.cardId);
+    if (cardIds === null || cardIds.length === 0) return;
+    const offset = {
+      x: placement.rect.x + placement.rect.width / 2 - point.x,
+      y: placement.rect.y + placement.rect.height / 2 - point.y,
+    };
+    dragRef.current = { cardIds, offset };
+    onDraggingChange?.(true);
+    sceneRef.current?.carry(cardIds, { x: point.x + offset.x, y: point.y + offset.y }, now());
+  };
+
+  const handleDragMove = (x: number, y: number) => {
+    const drag = dragRef.current;
+    const point = boardPoint(x, y);
+    if (drag === null || point === null) return;
+    sceneRef.current?.carry(
+      drag.cardIds,
+      { x: point.x + drag.offset.x, y: point.y + drag.offset.y },
+      now(),
+    );
+  };
+
+  const handleDragEnd = (x: number, y: number) => {
+    const drag = dragRef.current;
+    if (drag === null) return;
+    dragRef.current = null;
+    onDraggingChange?.(false);
+    sceneRef.current?.release(now());
+    const point = boardPoint(x, y);
+    const currentLayout = layoutRef.current;
+    const destination =
+      point === null || currentLayout === null
+        ? null
+        : findDropTarget(
+            { x: point.x + drag.offset.x, y: point.y + drag.offset.y },
+            dropZonesOf(currentLayout),
+          );
+    void onCardDrop?.(destination);
+  };
+
+  const handleDragCancel = () => {
+    if (dragRef.current === null) return;
+    dragRef.current = null;
+    onDraggingChange?.(false);
+    sceneRef.current?.release(now());
+    onCardDragCancel?.();
+  };
+
+  const tap = useTapGesture({
+    testID: 'board3d-tap',
+    onActivate: (event) => {
+      'worklet';
+      scheduleOnRN(handleTap, event.x, event.y);
+    },
+  });
+
+  const pan = usePanGesture({
+    testID: 'board3d-pan',
+    minDistance: dragMinDistance,
+    enabled: !dragBlocked && !!onCardDragStart && !!onCardDrop,
+    onActivate: (event) => {
+      'worklet';
+      scheduleOnRN(handleDragStart, event.x - event.translationX, event.y - event.translationY);
+    },
+    onUpdate: (event) => {
+      'worklet';
+      scheduleOnRN(handleDragMove, event.x, event.y);
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (!event.canceled) scheduleOnRN(handleDragEnd, event.x, event.y);
+    },
+    onFinalize: (event) => {
+      'worklet';
+      if (event.canceled) scheduleOnRN(handleDragCancel);
+    },
+  });
+
+  const gestures = useCompetingGestures(pan, tap);
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (viewport === null || viewport.width !== width || viewport.height !== height) {
+      setViewport({ width, height });
+    }
+  };
+
+  return (
+    <GestureDetector gesture={gestures}>
+      <View testID="board3d" style={styles.root} onLayout={onLayout} collapsable={false}>
+        {viewport !== null ? (
+          <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
+        ) : null}
+        {showFps ? (
+          <Text testID="board3d-fps" style={styles.fps} pointerEvents="none">
+            {strings.board.frameRate(fps)}
+          </Text>
+        ) : null}
+      </View>
+    </GestureDetector>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.feltDark,
+  },
+  fps: {
+    position: 'absolute',
+    top: spacing.xs,
+    left: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.sm,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    color: colors.textOnDark,
+    fontSize: 11,
+  },
+});
