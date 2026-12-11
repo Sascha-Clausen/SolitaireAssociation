@@ -1,4 +1,4 @@
-# ADR-0014: Development tools are also on in preview bundles that set `EXPO_PUBLIC_DEV_TOOLS=1`
+# ADR-0015: Development tools are also on in preview bundles that set `EXPO_PUBLIC_DEV_TOOLS=1`
 
 - **Status:** Accepted
 - **Decided:** 2026-12-11, by Erik (the Android previews plan, and his go for the dev-tools step)

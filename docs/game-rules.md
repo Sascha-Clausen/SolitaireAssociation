@@ -516,7 +516,7 @@ The game-state validator must enforce these invariants after initialization and 
 
 User-facing text lives in `src/presentation/strings.ts`.
 
-Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0014-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 

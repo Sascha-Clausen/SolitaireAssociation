@@ -30,7 +30,7 @@ jobs:
         id: preview
         uses: expo/expo-github-action/preview@v8
         env:
-          # Only this bundle turns the development tools on (ADR-0014). ci.yml and store builds never set it.
+          # Only this bundle turns the development tools on (ADR-0015). ci.yml and store builds never set it.
           EXPO_PUBLIC_DEV_TOOLS: '1'
         with:
           command: eas update --branch pr-${{ github.event.pull_request.number }} --environment preview --platform android --message pr-${{ github.event.pull_request.number }} --non-interactive

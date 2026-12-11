@@ -91,7 +91,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0014-development-tools-in-preview-bundles.md`).
+- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0015-development-tools-in-preview-bundles.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
 - Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).

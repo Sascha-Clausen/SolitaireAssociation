@@ -1,6 +1,6 @@
 # ADR-0011: Development-only tuning is gated by `__DEV__` and read when work starts
 
-- **Status:** Superseded by ADR-0014
+- **Status:** Superseded by ADR-0015
 - **Decided:** 2026-12-07 (Custom generator) and 2026-12-09 (Options), by Erik
 - **Origin:** PR #32 (Custom generator), PR #41 (Options)
 - **Bounded context:** Application (options), Presentation (screens)
