@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import { Vector3 } from 'three';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { layoutBoard } from '@/presentation/board3d/board-layout';
@@ -76,6 +76,59 @@ describe('createBoardScene', () => {
     expect(named(board.cardObject('pear' as CardId) as Object3D, 'word').length).toBeGreaterThan(0);
     expect(named(board.cardObject('apple' as CardId) as Object3D, 'word').length).toBeGreaterThan(
       0,
+    );
+  });
+
+  it('draws a face-down category card the same as a face-down word card', () => {
+    const hidden = layoutBoard(
+      boardViewModel({
+        tableauColumns: [
+          column(0, [card('down', { faceUp: false, label: '' })]),
+          column(1, [card('secret', { faceUp: false, kind: 'category', label: '' })]),
+          base.tableauColumns[2],
+          base.tableauColumns[3],
+        ],
+      }),
+      390,
+    );
+    const board = createBoardScene({ region, font });
+    board.sync(hidden, 0);
+    const bodyOf = (id: string) =>
+      (board.cardObject(id as CardId)?.getObjectByName('body') as Mesh).material;
+
+    expect(bodyOf('secret')).toBe(bodyOf('down'));
+  });
+
+  it('shows a category card that turns face up in the category colour', () => {
+    const hidden = layoutBoard(
+      boardViewModel({
+        tableauColumns: [
+          base.tableauColumns[0],
+          column(1, [card('secret', { faceUp: false, kind: 'category', label: '' })]),
+          base.tableauColumns[2],
+          base.tableauColumns[3],
+        ],
+      }),
+      390,
+    );
+    const shown = layoutBoard(
+      boardViewModel({
+        tableauColumns: [
+          base.tableauColumns[0],
+          column(1, [card('secret', { kind: 'category', label: 'Tools' })]),
+          base.tableauColumns[2],
+          base.tableauColumns[3],
+        ],
+      }),
+      390,
+    );
+    const board = createBoardScene({ region, font });
+    board.sync(hidden, 0);
+    board.sync(shown, 10);
+    const body = board.cardObject('secret' as CardId)?.getObjectByName('body') as Mesh;
+
+    expect(body.material).toBe(
+      (board.cardObject('fruit' as CardId)?.getObjectByName('body') as Mesh).material,
     );
   });
 

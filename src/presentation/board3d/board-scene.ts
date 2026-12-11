@@ -274,6 +274,12 @@ const MATERIALS = {
   ring: new MeshBasicMaterial({ color: colors.gold }),
 };
 
+/** A face-down card is blue all round, so its edge does not tell a category from a word. */
+const bodyMaterialOf = ({ card }: CardPlacement) => {
+  if (!card.faceUp) return MATERIALS.back;
+  return card.kind === 'category' ? MATERIALS.category : MATERIALS.word;
+};
+
 const visualKeyOf = (placement: CardPlacement, size: CardSize) => {
   const { card } = placement;
   const count = card.wordCount ? `${card.wordCount.current}/${card.wordCount.total}` : '';
@@ -382,10 +388,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     const parts = kitFor(size);
     const object = new Group();
     object.name = `card-${placement.card.id}`;
-    const body = new Mesh(
-      parts.body,
-      placement.card.kind === 'category' ? MATERIALS.category : MATERIALS.word,
-    );
+    const body = new Mesh(parts.body, bodyMaterialOf(placement));
     body.name = 'body';
     const outline = new Mesh(parts.body, MATERIALS.outline);
     outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
@@ -424,7 +427,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       entry.visualKey = key;
       buildWords(entry.words, placement, size, font);
       const body = entry.object.getObjectByName('body') as Mesh;
-      body.material = placement.card.kind === 'category' ? MATERIALS.category : MATERIALS.word;
+      body.material = bodyMaterialOf(placement);
     }
     entry.ring.visible = placement.card.selected;
   }
