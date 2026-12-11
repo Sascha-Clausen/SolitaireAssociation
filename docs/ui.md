@@ -121,7 +121,7 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 
 ## 9. 3D board (`src/presentation/board3d/`)
 
-The second look of the board (`docs/game-rules.md` §12.6, ADR-0014). `GameView` takes `boardStyle` from `GameScreen`, which resolves it with `hooks/use-board-style.ts` (the Board setting, Reduce Motion and the screen reader, through the pure `resolveBoardStyle` in `board-style.ts`). With `3d`, `GameView` renders `Board3DView` in place of the pile row and the board ScrollView; header, banners, action bar, modals and overlays are shared.
+The second look of the board (`docs/game-rules.md` §12.6, ADR-0015). `GameView` takes `boardStyle` from `GameScreen`, which resolves it with `hooks/use-board-style.ts` (the Board setting, Reduce Motion and the screen reader, through the pure `resolveBoardStyle` in `board-style.ts`). With `3d`, `GameView` renders `Board3DView` in place of the pile row and the board ScrollView; header, banners, action bar, modals and overlays are shared.
 
 - `board-layout.ts` — `layoutBoard(viewModel, width)`: every card's rect, face text and strip, plus the column, slot and draw-pile rects, in board points (the classic layout of §7, unscrolled). Pure.
 - `board-camera.ts` — `frameBoard` builds the tilted `PerspectiveCamera` that fits the board into the viewport; `screenToBoard` turns a touch into a table point. Three.js math only.

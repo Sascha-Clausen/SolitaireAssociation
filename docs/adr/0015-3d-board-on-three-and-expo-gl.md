@@ -1,4 +1,4 @@
-# ADR-0014: The 3D board is a second look of the board, drawn with Three.js on expo-gl in Expo Go
+# ADR-0015: The 3D board is a second look of the board, drawn with Three.js on expo-gl in Expo Go
 
 - **Status:** Accepted
 - **Decided:** 2026-12-11, by Erik (the 3D action board interview)

@@ -65,4 +65,5 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0011](0011-development-only-tuning.md) | Accepted | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
 | [0012](0012-player-settings-and-sound.md) | Accepted | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
-| [0014](0014-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
+| [0014](0014-tdd-agents-without-hooks.md) | Accepted | Delivery workflow | The TDD subagents carry no hooks, so they load in cloud sessions |
+| [0015](0015-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
