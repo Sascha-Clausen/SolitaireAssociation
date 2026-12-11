@@ -89,7 +89,7 @@ The number of tableau columns is `tableau.length`. There is no separate `columns
 | `categories` | array | At least one category. |
 | `cards` | array | At least one card. Every card is defined here exactly once. |
 | `tableau` | array of arrays | At least one column. Each entry is an array of card IDs ordered bottom to top. Columns may be empty. |
-| `drawPile` | array | At least one card for shipped levels. Ordered bottom to next drawable. |
+| `drawPile` | array | At least one card. Ordered bottom to next drawable. |
 
 ### 4.2 Category fields
 
@@ -125,7 +125,7 @@ The level loader must reject a level that violates any of these rules. Validatio
 - `categories` is a non-empty array.
 - `cards` is a non-empty array.
 - `tableau` is a non-empty array.
-- `drawPile` contains at least one card for shipped levels.
+- `drawPile` contains at least one card.
 - Level IDs are unique across the repository.
 
 ### 5.2 Category validation

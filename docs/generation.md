@@ -40,7 +40,7 @@ Changing a knob means changing the table and the tests in the same commit.
 | `foundationSlots` | `foundationSlots` | 1 to 6 | 1 | 3 |
 | `columns` | `columns` | 3 to 8 | 1 | 5 |
 | `firstColumnFaceDown` | `firstColumnFaceDown` | 0 to 6 | 1 | 2 |
-| `drawPileMin` | `drawPile.min` | 0 to 120 | 5 | 50 |
+| `drawPileMin` | `drawPile.min` | 5 to 120 | 5 | 50 |
 | `recycles` | `recycles`, exact: `{ min: n, max: n }` | 0 to 4 | 1 | 1 |
 | `mixing` | `mixing` (%) | 0 to 100 | 5 | 55 |
 | `mixingTolerance` | `mixingTolerance` (points) | 0 to 50 | 5 | 15 |

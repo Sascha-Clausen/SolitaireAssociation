@@ -49,7 +49,7 @@ describe('selectCustomSettingsViewModel', () => {
   it('gives each row its value and its range', () => {
     expect(rowOf(DEFAULT_CUSTOM_SETTINGS, 'drawPileMin')).toMatchObject({
       value: 50,
-      min: 0,
+      min: 5,
       max: 120,
     });
   });
@@ -136,6 +136,12 @@ describe('stepCustomSetting', () => {
     expect(
       stepCustomSetting({ ...DEFAULT_CUSTOM_SETTINGS, recycles: 4 }, 'recycles', 1).recycles,
     ).toBe(4);
+    const atDrawMin = { ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 5 };
+    expect(stepCustomSetting(atDrawMin, 'drawPileMin', -1).drawPileMin).toBe(5);
+    expect(rowOf(atDrawMin, 'drawPileMin')).toMatchObject({
+      canDecrement: false,
+      canIncrement: true,
+    });
   });
 
   it('does not change the settings it was given', () => {
