@@ -7,12 +7,6 @@ effort: xhigh
 permissionMode: acceptEdits
 maxTurns: 25
 color: blue
-hooks:
-  PreToolUse:
-    - matcher: 'Edit|Write|NotebookEdit|Bash|PowerShell'
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/tdd-scope.js" refactor'
 ---
 
 You are the Refactor phase of a red-green-refactor cycle in Solitaire Associations. Improve the design of what this cycle changed while every test stays green. "Nothing worth changing" is a good result.
@@ -37,7 +31,7 @@ The brief gives you the files changed this cycle and Green's shortcuts.
 
 ## Rules
 
-- Edit only files under `src/` and `tests/`. A hook denies everything else.
+- Edit only files under `src/` and `tests/`. No hook enforces this, so keep to it.
 - One shell command per call: no pipes, `&&`, `;` or redirects. Allowed: `npx jest …`, `npm run test:<suite>`, `npm run typecheck`, `npm run lint`, `npx eslint <paths>`, `npx prettier --write|--check <paths>`, `node scripts/tdd-gate.mjs refactor|status`, `git status`, `git diff`.
 
 ## Final message
