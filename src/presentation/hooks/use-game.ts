@@ -706,6 +706,10 @@ export function useGame(levelId: string): UseGameResult {
           ? destinationAction(session.getState(), current, destination)
           : null;
       if (action === null) {
+        if (session && current !== null && !busyRef.current) {
+          haptics.warning();
+          playSound('thud');
+        }
         setSelectionBoth(null);
         return 'cancelled';
       }
@@ -725,7 +729,7 @@ export function useGame(levelId: string): UseGameResult {
       }
       return result.outcome?.kind === 'INCORRECT_ASSOCIATION' ? 'incorrect' : 'moved';
     },
-    [runOperation, setSelectionBoth],
+    [runOperation, playSound, setSelectionBoth],
   );
 
   const cancelDrag = useCallback(() => setSelectionBoth(null), [setSelectionBoth]);

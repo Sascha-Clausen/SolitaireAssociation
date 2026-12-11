@@ -173,7 +173,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
-- **No target:** releasing over no target, or over the source column, snaps the card back and costs 0.
+- **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
 ---
 
@@ -591,7 +591,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 | 1 | Win / Lose | the level is completed / the status becomes out of moves |
 | 2 | Category | a category is completed and the level is not |
 | 3 | Place | a tableau move, category activation or word assignment is applied |
-| 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), or a rejected move |
+| 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
 | 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds |
 | 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
 

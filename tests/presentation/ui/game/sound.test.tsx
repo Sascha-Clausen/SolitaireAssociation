@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { GameSession } from '@/application/game-session';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -15,7 +16,7 @@ import {
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 jest.mock('@/presentation/sound/sound-player', () => ({
   soundPlayer: { play: jest.fn(), preload: jest.fn() },
@@ -65,9 +66,14 @@ async function renderGame(
   {
     free = false,
     saved = null,
-  }: { readonly free?: boolean; readonly saved?: GameSaveV2 | null } = {},
+    wrapSession,
+  }: {
+    readonly free?: boolean;
+    readonly saved?: GameSaveV2 | null;
+    readonly wrapSession?: (session: GameSession) => GameSession;
+  } = {},
 ) {
-  const services = makeServices([level], saved);
+  const services = makeServices([level], saved, wrapSession);
   if (free) {
     await services.options.set({ ...DEFAULT_APP_OPTIONS, associationCost: 'free' });
   }
@@ -177,6 +183,65 @@ describe('useGame sound', () => {
     await waitFor(() => expect(result.current.busy).toBe(false));
 
     expectOnly('thud');
+  });
+
+  it('plays thud when a dragged card is dropped on no target', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+
+    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    play.mockClear();
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+
+    expectOnly('thud');
+  });
+
+  it('plays thud when a dragged card is dropped on its own source column', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+
+    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    play.mockClear();
+    await act(async () => {
+      await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+    });
+
+    expectOnly('thud');
+  });
+
+  it('plays nothing when a drop is refused because another action is in flight', async () => {
+    const spy = createDispatchSpy();
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level, {
+      wrapSession: spy.wrapSession,
+    });
+
+    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    spy.gate.hold = true;
+    await act(async () => {
+      result.current.draw();
+    });
+    await waitFor(() => expect(result.current.busy).toBe(true));
+    play.mockClear();
+
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+    expect(play).not.toHaveBeenCalled();
+
+    await act(async () => {
+      spy.releaseAll();
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+  });
+
+  it('plays nothing when a drag is cancelled by the system', async () => {
+    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+
+    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    play.mockClear();
+    await act(async () => result.current.cancelDrag());
+
+    expect(play).not.toHaveBeenCalled();
   });
 
   it('plays error for a charged incorrect association', async () => {
@@ -349,6 +414,18 @@ describe('useGame sound', () => {
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
     await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('plays nothing for a cancelled drop while Sound is off', async () => {
+    const { result, services } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
+    await services.playerSettings.set({ soundEnabled: false });
+
+    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
 
     expect(play).not.toHaveBeenCalled();
   });
