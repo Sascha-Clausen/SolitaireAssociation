@@ -1,4 +1,5 @@
 import { Mesh, MeshBasicMaterial, ShapeGeometry } from 'three';
+import droidSansBold from '@/assets/fonts/droid-sans-bold.typeface.json';
 import { FontLoader, type Font } from 'three/examples/jsm/loaders/FontLoader.js';
 import { colors } from '../theme';
 
@@ -6,7 +7,7 @@ export type { Font };
 
 /** Droid Sans Bold, cut to the Latin letters the word bank uses (Apache 2.0, NOTICE beside it). */
 export function loadWordFont(): Font {
-  return new FontLoader().parse(require('../../../assets/fonts/droid-sans-bold.typeface.json'));
+  return new FontLoader().parse(droidSansBold);
 }
 
 export type WordMeshOptions = {

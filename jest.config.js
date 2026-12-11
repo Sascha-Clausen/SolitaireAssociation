@@ -5,6 +5,8 @@ module.exports = {
   // Three.js ships ES modules only; its CommonJS entry just re-requires them. Jest loads the
   // module build and Babel compiles it, with the rest of jest-expo's transform list.
   moduleNameMapper: {
+    // `@/assets/*` is the repo-root assets folder, which the generic `@/*` alias would send to src.
+    '^@/assets/(.*)$': '<rootDir>/assets/$1',
     '^three$': '<rootDir>/node_modules/three/build/three.module.js',
   },
   transformIgnorePatterns: [
