@@ -63,12 +63,12 @@ export function validateWordBank(raw: unknown): WordBankValidationResult {
   }
 
   // The rules below read typed fields, so they only run on a well-formed bank.
-  const shapeIssues = findShapeIssues(raw);
-  if (shapeIssues.length > 0) {
-    return rejected(shapeIssues);
+  const shape = parseWordBankShape(raw);
+  if (!shape.ok) {
+    return rejected(shape.issues);
   }
 
-  const wordBank = raw as unknown as WordBank;
+  const wordBank = shape.wordBank;
 
   // Reported alone: too small a bank can never offer a compatible set either.
   if (wordBank.categories.length < MIN_CATEGORIES) {
@@ -95,6 +95,43 @@ export function validateWordBank(raw: unknown): WordBankValidationResult {
 
 function rejected(issues: readonly ValidationIssue[]): WordBankValidationResult {
   return { ok: false, issues };
+}
+
+/**
+ * Checks the shape of the untrusted bank and, when it is well formed, builds a fresh
+ * `WordBank` from the checked fields, so unknown extra properties do not survive.
+ */
+function parseWordBankShape(raw: Record<string, unknown>): WordBankValidationResult {
+  const issues = findShapeIssues(raw);
+  if (issues.length > 0) {
+    return rejected(issues);
+  }
+
+  return {
+    ok: true,
+    wordBank: {
+      version: isPositiveInteger(raw.version) ? raw.version : 0,
+      categories: Array.isArray(raw.categories) ? raw.categories.flatMap(buildCategory) : [],
+      neverTogether: Array.isArray(raw.neverTogether)
+        ? raw.neverTogether
+            .filter(isPairOfStrings)
+            .map(([first, second]): readonly [string, string] => [first, second])
+        : [],
+    },
+  };
+}
+
+function buildCategory(category: unknown): WordBankCategory[] {
+  if (!isRecord(category)) {
+    return [];
+  }
+
+  const { id, name, words } = category;
+  if (typeof id !== 'string' || typeof name !== 'string' || !Array.isArray(words)) {
+    return [];
+  }
+
+  return [{ id, name, words: words.filter((word): word is string => typeof word === 'string') }];
 }
 
 /** Every field of the untrusted bank has the type and format the schema asks for. */
