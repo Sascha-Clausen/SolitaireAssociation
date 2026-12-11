@@ -16,14 +16,21 @@ export class InvalidWordBankError extends Error {
 
 /** Loads the bundled static JSON word bank and validates it on load. */
 export class JsonWordBankRepository implements WordBankRepository {
+  private cached: WordBank | null = null;
+
   constructor(private readonly rawWordBank: unknown = bundledWordBank) {}
 
   async load(): Promise<WordBank> {
+    if (this.cached !== null) {
+      return this.cached;
+    }
+
     const result = validateWordBank(this.rawWordBank);
     if (!result.ok) {
       throw new InvalidWordBankError(result.issues);
     }
 
+    this.cached = result.wordBank;
     return result.wordBank;
   }
 }
