@@ -602,7 +602,8 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 - The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
 - **Board** (section 12.4): **Auto** shows the 3D board, or the classic board while the phone's Reduce Motion or a screen reader is on; **3D** and **Classic** always show that board. A change applies at once, also to a game in progress.
-- **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from above, tilted toward the player. The camera frames the whole board and moves only for effects.
+- **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
+- **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing.
 - **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another.

@@ -38,14 +38,14 @@ describe('frameBoard', () => {
     expect(right.x - left.x).toBeGreaterThan(VIEWPORT.width * 0.8);
   });
 
-  it('tilts toward the player: the far edge looks narrower than the near edge', () => {
+  it('looks straight down: the far edge looks as wide as the near edge', () => {
     const view = frameBoard(VIEWPORT, { width: 390, height: 600 });
     const farWidth =
       boardToScreen({ x: 390, y: 0 }, view).x - boardToScreen({ x: 0, y: 0 }, view).x;
     const nearWidth =
       boardToScreen({ x: 390, y: 600 }, view).x - boardToScreen({ x: 0, y: 600 }, view).x;
 
-    expect(farWidth).toBeLessThan(nearWidth);
+    expect(farWidth).toBeCloseTo(nearWidth, 3);
     expect(boardToScreen({ x: 0, y: 0 }, view).y).toBeLessThan(
       boardToScreen({ x: 0, y: 600 }, view).y,
     );
@@ -65,10 +65,5 @@ describe('screenToBoard', () => {
       expect(back?.x).toBeCloseTo(point.x, 3);
       expect(back?.y).toBeCloseTo(point.y, 3);
     }
-  });
-
-  it('returns null when the touch looks above the horizon', () => {
-    const view = frameBoard(VIEWPORT, { width: 390, height: 700 });
-    expect(screenToBoard({ x: 195, y: -100000 }, view)).toBeNull();
   });
 });

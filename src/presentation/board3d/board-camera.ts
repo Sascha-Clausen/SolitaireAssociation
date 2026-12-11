@@ -15,8 +15,6 @@ export type BoardView = {
 
 /** Vertical field of view, in degrees. */
 const FIELD_OF_VIEW = 38;
-/** How far the camera leans from straight down toward the player, in degrees. */
-const TILT = 24;
 /** Screen margin kept free around the board, as a fraction of the half-viewport. */
 const MARGIN = 0.02;
 const TABLE = new Plane(new Vector3(0, 1, 0), 0);
@@ -26,9 +24,10 @@ export function boardToWorld(point: Point, region: Size, height = 0): Vector3 {
   return new Vector3(point.x - region.width / 2, height, point.y - region.height / 2);
 }
 
+/** Straight above the board's centre; the far edge of the table is the top of the screen. */
 function placeCamera(camera: PerspectiveCamera, distance: number): void {
-  const tilt = (TILT * Math.PI) / 180;
-  camera.position.set(0, distance * Math.cos(tilt), distance * Math.sin(tilt));
+  camera.up.set(0, 0, -1);
+  camera.position.set(0, distance, 0);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
 }
@@ -47,7 +46,7 @@ function fits(camera: PerspectiveCamera, region: Size): boolean {
 }
 
 /**
- * A camera tilted toward the player that shows the whole board as large as it fits. The region
+ * A camera straight above the table that shows the whole board as large as it fits. The region
  * is at least the viewport's shape, so a short board keeps the same card size as a full one.
  */
 export function frameBoard(viewport: Size, board: Size): BoardView {
