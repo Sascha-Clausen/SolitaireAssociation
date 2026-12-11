@@ -6,38 +6,34 @@ const DIP_MS = 300;
 const GLOW_MS = 400;
 
 /**
- * The Word joins category animation (`docs/game-rules.md` §8.2) around a foundation slot's
- * category card. `dip` dips the card to 75% and back; `glow` flashes a gold ring on its edge.
- * Both stay inside the slot, so the foundation row clips nothing.
+ * Dip and pop (`docs/game-rules.md` §8.2): the category card dips to 75% and springs back. It
+ * stays inside the slot, so the foundation row clips nothing.
  */
-export function Pulse({
-  playKey,
-  style,
-  radius,
-  playOnMount,
-  onDone,
-  children,
-}: SlotAnimationProps) {
-  const progress = usePulse(playKey, style === 'glow' ? GLOW_MS : DIP_MS, { playOnMount, onDone });
-
-  if (style === 'glow') {
-    const opacity = progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 0] });
-    return (
-      <Animated.View testID="foundation-pulse">
-        {children}
-        <Animated.View
-          testID="foundation-pulse-glow"
-          pointerEvents="none"
-          style={[styles.glow, { borderRadius: radius, opacity }]}
-        />
-      </Animated.View>
-    );
-  }
-
+export function DipPulse({ playKey, playOnMount, onDone, children }: SlotAnimationProps) {
+  const progress = usePulse(playKey, DIP_MS, { playOnMount, onDone });
   const scale = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0.75, 1] });
   return (
     <Animated.View testID="foundation-pulse" style={{ transform: [{ scale }] }}>
       {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Gold glow (`docs/game-rules.md` §8.2): a gold ring flashes on the card's edge and fades. It
+ * stays inside the slot, so the foundation row clips nothing.
+ */
+export function GlowPulse({ playKey, radius, playOnMount, onDone, children }: SlotAnimationProps) {
+  const progress = usePulse(playKey, GLOW_MS, { playOnMount, onDone });
+  const opacity = progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 0] });
+  return (
+    <Animated.View testID="foundation-pulse">
+      {children}
+      <Animated.View
+        testID="foundation-pulse-glow"
+        pointerEvents="none"
+        style={[styles.glow, { borderRadius: radius, opacity }]}
+      />
     </Animated.View>
   );
 }

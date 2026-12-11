@@ -20,7 +20,7 @@ import { LevelCompletedOverlay } from './level-completed-overlay';
 import { MenuModal } from './menu-modal';
 import { OutOfMovesOverlay } from './out-of-moves-overlay';
 import type { AssociationCost } from '@/application/association-cost';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import { RulesModal } from './rules-modal';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
@@ -38,6 +38,8 @@ export type GameViewProps = {
   readonly associationCost?: AssociationCost;
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style for the foundation slots (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
   /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
   readonly onCompletionDone?: (key: number) => void;
   readonly onMenuPress?: () => void;
@@ -125,6 +127,7 @@ function GameBoard({
   rulesVisible = false,
   associationCost = 'charge',
   joinAnimation = 'dip',
+  completeAnimation = 'dip',
   onCompletionDone,
   onMenuPress,
   onCloseMenu,
@@ -203,6 +206,7 @@ function GameBoard({
             onSlotPress={onFoundationSlotPress}
             scrollRef={foundationScrollRef}
             joinAnimation={joinAnimation}
+            completeAnimation={completeAnimation}
             onCompletionDone={onCompletionDone}
           />
           <Tableau

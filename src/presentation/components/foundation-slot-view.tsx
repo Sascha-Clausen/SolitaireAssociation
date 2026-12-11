@@ -3,9 +3,9 @@ import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { radii } from '../theme';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import { CategoryCardView, categoryCardRadius } from './category-card-view';
-import { FOUNDATION_MOTION } from './foundation-motion';
+import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
@@ -18,6 +18,8 @@ export type FoundationSlotViewProps = {
   readonly clipRef?: ViewRef;
   /** The Word joins category style (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
   /** The completion animation with this key has ended (`docs/game-rules.md` §8.3). */
   readonly onCompletionDone?: (key: number) => void;
 };
@@ -35,6 +37,7 @@ export function FoundationSlotView({
   testID,
   clipRef,
   joinAnimation = 'dip',
+  completeAnimation = 'dip',
   onCompletionDone,
 }: FoundationSlotViewProps) {
   const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
@@ -47,6 +50,7 @@ export function FoundationSlotView({
 
   if (slot.isEmpty) {
     const completing = slot.completing ?? null;
+    const CompleteAnimationView = COMPLETE_ANIMATIONS[completeAnimation];
     // The Pressable always renders so the slot keeps one stable, labelled node. A completing
     // category is only a look: the slot keeps the empty slot's label, hint and press.
     return (
@@ -69,7 +73,6 @@ export function FoundationSlotView({
           <CompleteAnimationView
             key={completing.key}
             playKey={completing.key}
-            style={joinAnimation}
             radius={categoryCardRadius(cardWidth)}
             playOnMount
             onDone={() => onCompletionDone?.(completing.key)}
@@ -87,6 +90,7 @@ export function FoundationSlotView({
     );
   }
 
+  const JoinAnimationView = JOIN_ANIMATIONS[joinAnimation];
   return (
     <Pressable
       ref={dropRef}
@@ -97,11 +101,7 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <JoinAnimationView
-        playKey={slot.pulseKey}
-        style={joinAnimation}
-        radius={categoryCardRadius(cardWidth)}
-      >
+      <JoinAnimationView playKey={slot.pulseKey} radius={categoryCardRadius(cardWidth)}>
         <CategoryCardView
           label={slot.categoryName ?? ''}
           width={cardWidth}
@@ -114,9 +114,6 @@ export function FoundationSlotView({
     </Pressable>
   );
 }
-
-const JoinAnimationView = FOUNDATION_MOTION.join;
-const CompleteAnimationView = FOUNDATION_MOTION.complete;
 
 const styles = StyleSheet.create({
   empty: {
