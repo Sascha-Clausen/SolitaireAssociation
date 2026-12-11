@@ -2,6 +2,16 @@
 module.exports = {
   preset: 'jest-expo',
   resolver: 'react-native-reanimated/jest/resolver',
+  // Three.js ships ES modules only; its CommonJS entry just re-requires them. Jest loads the
+  // module build and Babel compiles it, with the rest of jest-expo's transform list.
+  moduleNameMapper: {
+    '^three$': '<rootDir>/node_modules/three/build/three.module.js',
+  },
+  transformIgnorePatterns: [
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|three))',
+    '/node_modules/react-native-reanimated/plugin/',
+    '/node_modules/@react-native/babel-preset/',
+  ],
   setupFiles: ['react-native-gesture-handler/jestSetup.js', '<rootDir>/tests/support/setup.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/support/setup-reanimated.ts'],
   testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
