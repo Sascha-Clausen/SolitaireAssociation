@@ -50,9 +50,13 @@ jobs:
           fi
           project=$(printf '%s' "$body" | grep -o 'projectId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
           group=$(printf '%s' "$body" | grep -o 'groupId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+          runtime=$(printf '%s' "$body" | sed -n 's/.*Runtime Version → \*\*\([^*]*\)\*\*.*/\1/p' | head -n 1)
+          # GitHub keeps only web links tappable, so the button goes through Expo's preview page.
+          preview_url="https://expo.dev/preview/update?projectId=${project}&group=${group}&slug=exp&updateRuntimeVersion=$(jq -rn --arg v "$runtime" '$v|@uri')"
           {
             printf '%s\n\n' "$body"
-            printf 'Expo Go link (paste it into Expo Go to open this update): `exp://u.expo.dev/%s/group/%s`\n' "$project" "$group"
+            printf '**[Open in Expo Go](%s)**\n\n' "$preview_url"
+            printf 'Or paste this link into Expo Go: `exp://u.expo.dev/%s/group/%s`\n' "$project" "$group"
           } > /tmp/preview-comment.md
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@/tmp/preview-comment.md > /dev/null
           echo "Added the Expo Go link to comment $comment_id"
