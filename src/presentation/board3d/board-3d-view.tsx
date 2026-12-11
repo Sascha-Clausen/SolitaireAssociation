@@ -309,8 +309,9 @@ export function Board3DView({
     let result: DropResult | undefined;
     try {
       result = await onCardDrop?.(destination);
-    } catch {
+    } catch (cause: unknown) {
       // Release below so carried cards do not stay in hand if the drop handler rejects.
+      if (__DEV__) console.warn('Board3DView: onCardDrop rejected', cause);
     }
     if (result === 'moved') {
       // The cards stay in hand until the scene shows the move, then fly straight to their new

@@ -611,6 +611,7 @@ describe('Board3DView lifecycle', () => {
           throw new Error('drop failed');
         }),
       };
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
       await renderBoardView({ ...callbacks, showFps: false });
       await startBoard();
       await runFrame();
@@ -621,6 +622,10 @@ describe('Board3DView lifecycle', () => {
 
       expect(release).toHaveBeenCalledTimes(1);
       expect(frames.size).toBe(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ message: 'drop failed' }),
+      );
     });
   });
 });

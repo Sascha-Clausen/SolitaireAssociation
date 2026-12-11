@@ -671,5 +671,30 @@ describe('createBoardScene', () => {
       expect(pear.position.y).toBeCloseTo(restY + SELECTED_LIFT);
       expect(board.isIdle()).toBe(true);
     });
+
+    it('caps the frame step only after a sleep, so a slow frame mid-motion keeps its real step', () => {
+      const board = makeScene();
+      board.update(0);
+      const pear = board.cardObject('pear' as CardId) as Object3D;
+      const restY = pear.position.y;
+      const selected = boardViewModel({
+        tableauColumns: [
+          column(0, [
+            card('down', { faceUp: false, label: '' }),
+            card('apple'),
+            card('pear', { selected: true }),
+          ]),
+          ...base.tableauColumns.slice(1),
+        ],
+      });
+      board.sync(layoutBoard(selected, 390), 5000);
+      board.update(5000);
+      expect(pear.position.y).toBeLessThan(restY + SELECTED_LIFT);
+
+      // 200 ms with no frame, in the middle of the motion: the whole step counts.
+      board.update(5200);
+
+      expect(pear.position.y).toBeCloseTo(restY + SELECTED_LIFT);
+    });
   });
 });

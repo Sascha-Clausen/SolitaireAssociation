@@ -89,6 +89,8 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   let placesKey = '';
   let carried: { ids: readonly CardId[]; point: Point; at: number; tilt: Vec3 } | null = null;
   let lastNow = 0;
+  /** True when the last frame left nothing moving, so the loop may have slept since. */
+  let asleep = true;
 
   const toWorld = (point: Point, height: number): Vec3 => ({
     x: point.x - region.width / 2,
@@ -308,7 +310,9 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function update(now: number) {
-    const dt = Math.min(MAX_FRAME_DT_MS, Math.max(0, now - lastNow));
+    // Only the first frame after a sleep spans the whole gap; a slow frame mid-motion keeps its step.
+    const elapsed = Math.max(0, now - lastNow);
+    const dt = asleep ? Math.min(MAX_FRAME_DT_MS, elapsed) : elapsed;
     lastNow = now;
     const hand = carried === null ? null : { point: toWorld(carried.point, 0), tilt: carried.tilt };
     for (const entry of entries.values()) {
@@ -321,7 +325,9 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     for (const [id, entry] of landed) {
       removeEntry(id, entry);
     }
-    return { cameraOffset: effects.update(now) };
+    const cameraOffset = effects.update(now);
+    asleep = isIdle();
+    return { cameraOffset };
   }
 
   function isIdle(): boolean {

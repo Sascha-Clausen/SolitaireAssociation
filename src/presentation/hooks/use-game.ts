@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -94,7 +94,8 @@ export function useGame(levelId: string): UseGameResult {
     setNewLevelError(null);
   });
 
-  useEffect(() => {
+  // A layout effect, so the ref is clear before any event can reach the new session.
+  useLayoutEffect(() => {
     clearSelectionRef();
   }, [session.sessionKey, clearSelectionRef]);
 

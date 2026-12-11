@@ -93,6 +93,10 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   );
 
   const setBusyBoth = useCallback((next: boolean) => {
+    // With no session there is nothing to guard; `busy` and `isBusy()` must keep agreeing.
+    if (next && sessionRef.current === null) {
+      return;
+    }
     busySessionRef.current = next ? sessionRef.current : null;
     setBusy(next);
   }, []);
@@ -105,8 +109,16 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     }
   }, [undoMode, loadedLevel]);
 
-  // Each level load or reload creates a new session with nothing in flight.
-  const sessionKey = `${levelId}:${reloadToken}`;
+  // Rebuilt services create a new session too, so they count as a new key.
+  const [seenServices, setSeenServices] = useState(services);
+  const [servicesEpoch, setServicesEpoch] = useState(0);
+  if (seenServices !== services) {
+    setSeenServices(services);
+    setServicesEpoch((epoch) => epoch + 1);
+  }
+
+  // Each level load, reload or services rebuild creates a new session with nothing in flight.
+  const sessionKey = `${levelId}:${reloadToken}:${servicesEpoch}`;
   useResetOnChange(sessionKey, () => {
     setBusy(false);
     setCanUndo(false);
