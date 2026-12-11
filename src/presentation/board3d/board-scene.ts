@@ -50,7 +50,7 @@ import {
   type BurstParticle,
   type Vec3,
 } from './motion';
-import { createWordMesh, releaseWordMesh, type Font } from './word-mesh';
+import { createWordMeshCache, type Font, type WordMeshCache } from './word-mesh';
 
 /** Card thickness and the gap between stacked cards, in board points. */
 const THICKNESS = 5;
@@ -62,6 +62,8 @@ const CARRY_HEIGHT = 46;
 const TILT_PER_SPEED = 0.35;
 const TILT_LIMIT = 0.45;
 const FLIP_MS = 320;
+/** A card this close to its resting pose counts as settled. */
+const SETTLED_DISTANCE = 0.05;
 const DUST_MS = 380;
 const BURST_LIFETIME_MS = 1600;
 const BURST_COUNT = 40;
@@ -96,6 +98,8 @@ export type BoardScene = {
   readonly burst: (point: Point, now: number) => void;
   /** Advances every animation to `now`; returns the camera shake offset in points. */
   readonly update: (now: number) => { readonly cameraOffset: { x: number; y: number } };
+  /** True when nothing moves: no carry, flight, landing, flip, burst or fading dust. */
+  readonly isIdle: () => boolean;
   readonly cardObject: (cardId: CardId) => Object3D | undefined;
   /** Frames a new region: the arena is rebuilt, and cards and flights keep going to the new centre. */
   readonly setRegion: (region: Size) => void;
@@ -293,26 +297,37 @@ function cardKit(size: CardSize) {
   };
 }
 
-const MATERIALS = {
-  word: toon(colors.cardFace),
-  category: toon(colors.categoryCard),
-  back: toon(colors.cardBack),
-  backInner: toon(colors.cardBackPattern),
-  outline: new MeshBasicMaterial({ color: '#2A1E12', side: BackSide }),
-  ring: new MeshBasicMaterial({ color: colors.gold }),
-};
+/** The card materials of one scene; the scene frees them when it is disposed. */
+function createMaterials() {
+  return {
+    marker: new MeshBasicMaterial({
+      color: '#FFFFFF',
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    }),
+    word: toon(colors.cardFace),
+    category: toon(colors.categoryCard),
+    back: toon(colors.cardBack),
+    backInner: toon(colors.cardBackPattern),
+    outline: new MeshBasicMaterial({ color: '#2A1E12', side: BackSide }),
+    ring: new MeshBasicMaterial({ color: colors.gold }),
+  };
+}
+
+type Materials = ReturnType<typeof createMaterials>;
 
 /** A card's outline and patterned back, the parts every card shares whatever its face. */
-function shellOf(parts: ReturnType<typeof cardKit>): [Mesh, Mesh, Mesh] {
+function shellOf(parts: ReturnType<typeof cardKit>, materials: Materials): [Mesh, Mesh, Mesh] {
   const { size } = parts;
-  const outline = new Mesh(parts.body, MATERIALS.outline);
+  const outline = new Mesh(parts.body, materials.outline);
   outline.name = 'outline';
   outline.scale.set(1 + 5 / size.width, 1.25, 1 + 5 / size.height);
-  const back = new Mesh(parts.back, MATERIALS.back);
+  const back = new Mesh(parts.back, materials.back);
   back.name = 'back';
   back.rotation.x = Math.PI / 2;
   back.position.y = -THICKNESS / 2 - 0.2;
-  const backInner = new Mesh(parts.backInner, MATERIALS.backInner);
+  const backInner = new Mesh(parts.backInner, materials.backInner);
   backInner.name = 'back-inner';
   backInner.rotation.x = Math.PI / 2;
   backInner.position.y = -THICKNESS / 2 - 0.4;
@@ -323,13 +338,6 @@ function shellOf(parts: ReturnType<typeof cardKit>): [Mesh, Mesh, Mesh] {
 const DECK_CARDS = 3;
 /** The turn of a card lying back up, as opposed to face up (zero). */
 const FACE_DOWN = Math.PI;
-
-const MARKER_MATERIAL = new MeshBasicMaterial({
-  color: '#FFFFFF',
-  transparent: true,
-  opacity: 0.5,
-  depthWrite: false,
-});
 
 function roundedRect(path: Path, width: number, height: number, radius: number): Path {
   const x = -width / 2;
@@ -354,9 +362,9 @@ function markerGeometry(size: CardSize): ShapeGeometry {
 }
 
 /** A face-down card is blue all round, so its edge does not tell a category from a word. */
-const bodyMaterialOf = ({ card }: CardPlacement) => {
-  if (!card.faceUp) return MATERIALS.back;
-  return card.kind === 'category' ? MATERIALS.category : MATERIALS.word;
+const bodyMaterialOf = ({ card }: CardPlacement, materials: Materials) => {
+  if (!card.faceUp) return materials.back;
+  return card.kind === 'category' ? materials.category : materials.word;
 };
 
 const visualKeyOf = (placement: CardPlacement, size: CardSize) => {
@@ -366,9 +374,9 @@ const visualKeyOf = (placement: CardPlacement, size: CardSize) => {
 };
 
 /** Releases the word shapes a group shows, nested groups included (the side strip turns one). */
-function releaseWordMeshesIn(group: Object3D): void {
+function releaseWordMeshesIn(group: Object3D, words: WordMeshCache): void {
   group.traverse((object) => {
-    if (object instanceof Mesh && object.name === 'word') releaseWordMesh(object);
+    if (object instanceof Mesh && object.name === 'word') words.release(object);
   });
 }
 
@@ -376,22 +384,32 @@ function releaseWordMeshesIn(group: Object3D): void {
  * Replaces the words on a card face. The new words are made before the old ones are released, so
  * a word that stays keeps its shape instead of having it freed and made again.
  */
-function buildWords(words: Group, placement: CardPlacement, size: CardSize, font: Font): void {
+function buildWords(
+  words: Group,
+  placement: CardPlacement,
+  size: CardSize,
+  cache: WordMeshCache,
+): void {
   const previous = [...words.children];
   words.clear();
-  addFaceWords(words, placement, size, font);
-  for (const object of previous) releaseWordMeshesIn(object);
+  addFaceWords(words, placement, size, cache);
+  for (const object of previous) releaseWordMeshesIn(object, cache);
 }
 
 /** Adds the words on a card face, as on the classic board (`docs/game-rules.md` §12.6). */
-function addFaceWords(words: Group, placement: CardPlacement, size: CardSize, font: Font): void {
+function addFaceWords(
+  words: Group,
+  placement: CardPlacement,
+  size: CardSize,
+  cache: WordMeshCache,
+): void {
   const { card, face } = placement;
   if (face === 'none') {
     return;
   }
   const fontSize = wordCardFontSize(size.width);
   const add = (text: string, letter: number, maxWidth: number, z: number) => {
-    const mesh = createWordMesh(font, text, { size: letter, maxWidth });
+    const mesh = cache.create(text, { size: letter, maxWidth });
     mesh.position.z = z;
     words.add(mesh);
     return mesh;
@@ -407,7 +425,7 @@ function addFaceWords(words: Group, placement: CardPlacement, size: CardSize, fo
     const turn = new Group();
     turn.rotation.y = -Math.PI / 2;
     turn.position.x = size.width / 2 - stripWidth / 2;
-    const mesh = createWordMesh(font, card.label, {
+    const mesh = cache.create(card.label, {
       size: wasteStripFontSize(stripWidth),
       maxWidth: size.height - 10,
     });
@@ -473,6 +491,8 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   scene.background = new Color(ARENA.background);
   let arena = buildArena(region);
   scene.add(arena);
+  const materials = createMaterials();
+  const wordMeshes = createWordMeshCache(font);
 
   const entries = new Map<CardId, CardEntry>();
   const particles: Particle[] = [];
@@ -524,7 +544,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
       const { object } = entry;
       (object.getObjectByName('body') as Mesh).geometry = parts.body;
       entry.ring.geometry = parts.ring;
-      const [outline, back, backInner] = shellOf(parts);
+      const [outline, back, backInner] = shellOf(parts, materials);
       for (const fresh of [outline, back, backInner]) {
         const stale = object.getObjectByName(fresh.name);
         if (stale) object.remove(stale);
@@ -540,10 +560,10 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     const parts = kitFor(size);
     const object = new Group();
     object.name = `card-${placement.card.id}`;
-    const body = new Mesh(parts.body, bodyMaterialOf(placement));
+    const body = new Mesh(parts.body, bodyMaterialOf(placement, materials));
     body.name = 'body';
-    const [outline, back, backInner] = shellOf(parts);
-    const ring = new Mesh(parts.ring, MATERIALS.ring);
+    const [outline, back, backInner] = shellOf(parts, materials);
+    const ring = new Mesh(parts.ring, materials.ring);
     ring.name = 'selection-ring';
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = -THICKNESS / 2 - 0.6;
@@ -571,9 +591,9 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     const key = visualKeyOf(placement, size);
     if (key !== entry.visualKey) {
       entry.visualKey = key;
-      buildWords(entry.words, placement, size, font);
+      buildWords(entry.words, placement, size, wordMeshes);
       const body = entry.object.getObjectByName('body') as Mesh;
-      body.material = bodyMaterialOf(placement);
+      body.material = bodyMaterialOf(placement, materials);
     }
     entry.ring.visible = placement.card.selected;
   }
@@ -595,7 +615,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function removeEntry(id: CardId, entry: CardEntry): void {
-    releaseWordMeshesIn(entry.words);
+    releaseWordMeshesIn(entry.words, wordMeshes);
     scene.remove(entry.object);
     entries.delete(id);
   }
@@ -615,7 +635,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function marker(rect: Rect): Mesh {
-    const mesh = new Mesh(markerGeometry(rect), MARKER_MATERIAL);
+    const mesh = new Mesh(markerGeometry(rect), materials.marker);
     mesh.name = 'place-marker';
     mesh.rotation.x = -Math.PI / 2;
     const at = toWorld(centreOfRect(rect), 0.5);
@@ -631,7 +651,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     group.position.set(at.x, at.y, at.z);
     for (let index = 0; index < DECK_CARDS; index += 1) {
       const card = new Group();
-      card.add(...shellOf(parts), new Mesh(parts.body, MATERIALS.back));
+      card.add(...shellOf(parts, materials), new Mesh(parts.body, materials.back));
       card.rotation.z = Math.PI;
       card.position.set(-index * 1.5, THICKNESS / 2 + index * LAYER_STEP, -index * 1.5);
       group.add(card);
@@ -934,6 +954,24 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     return { cameraOffset };
   }
 
+  function isIdle(): boolean {
+    if (carried !== null || shake !== null || particles.length > 0 || faders.length > 0) {
+      return false;
+    }
+    for (const entry of entries.values()) {
+      if (entry.leaving || entry.flight !== null || entry.landing !== null || entry.flip !== null) {
+        return false;
+      }
+      // A selection lift or a settling card still eases toward its resting pose.
+      const rest = restOf(entry);
+      const at = entry.object.position;
+      if (Math.hypot(at.x - rest.x, at.y - rest.y, at.z - rest.z) > SETTLED_DISTANCE) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function setRegion(next: Size): void {
     // Effects in the air keep their place on the table: shift them by how far the centre moved.
     const dx = (region.width - next.width) / 2;
@@ -963,16 +1001,19 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     release,
     burst,
     update,
+    isIdle,
     cardObject: (cardId) => entries.get(cardId)?.object,
     setRegion,
     dispose: () => {
-      // Word shapes are shared by every scene, so each entry lets go of its own.
+      // Word shapes and card materials belong to this scene alone.
       for (const entry of entries.values()) {
-        releaseWordMeshesIn(entry.words);
+        releaseWordMeshesIn(entry.words, wordMeshes);
       }
       disposeArena(arena);
       if (kit !== null) disposeKit(kit);
       disposeMarkers();
+      wordMeshes.dispose();
+      Object.values(materials).forEach((material) => material.dispose());
       confettiGeometry.dispose();
       confettiMaterials.forEach((material) => material.dispose());
       dustGeometry.dispose();
