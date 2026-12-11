@@ -122,7 +122,7 @@ describe('undoGameAction', () => {
     });
 
     it('reports a failed save and keeps the undo', async () => {
-      const { state: initial, games, undo } = setup();
+      const { state: initial, games, logger, undo } = setup();
       const error = new Error('disk full');
       games.failSave = error;
       const activated = apply(initial, ACTIVATE_FLOWERS);
@@ -131,6 +131,8 @@ describe('undoGameAction', () => {
 
       expect(result.state.drawPile).toEqual(initial.drawPile);
       expect(result.state.foundation).toEqual(initial.foundation);
+      expect(logger.warnings).toHaveLength(1);
+      expect(logger.warnings[0]?.error).toBe(error);
     });
 
     it('refuses once the level is completed, without a save', async () => {

@@ -3,6 +3,7 @@ import { Material, Vector3 } from 'three';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { layoutBoard, type BoardLayout } from '@/presentation/board3d/board-layout';
 import { createBoardScene } from '@/presentation/board3d/board-scene';
+import { SELECTED_LIFT } from '@/presentation/board3d/card-pose';
 import { FLIGHT_MS, LANDING_MS, SHAKE_MS, STACK_STAGGER_MS } from '@/presentation/board3d/motion';
 import { loadWordFont } from '@/presentation/board3d/word-mesh';
 import { activeSlot, boardViewModel, card, column, emptySlot, waste } from './board-fixtures';
@@ -452,7 +453,9 @@ describe('createBoardScene', () => {
     it('moves cards at rest to the place they hold in the new region', () => {
       const board = makeScene();
       board.setRegion(tall);
-      board.update(5000);
+      for (let t = 16; t <= 1000; t += 16) {
+        board.update(t);
+      }
 
       const pear = board.cardObject('pear' as CardId) as Object3D;
       const centre = rectCentreOf('pear', layout);
@@ -619,6 +622,37 @@ describe('createBoardScene', () => {
       expect(board.isIdle()).toBe(false);
 
       board.update(5000);
+      expect(board.isIdle()).toBe(true);
+    });
+
+    it('eases a selection lift smoothly after a long idle gap instead of snapping', () => {
+      const board = makeScene();
+      board.update(0);
+      const pear = board.cardObject('pear' as CardId) as Object3D;
+      const restY = pear.position.y;
+      const selected = boardViewModel({
+        tableauColumns: [
+          column(0, [
+            card('down', { faceUp: false, label: '' }),
+            card('apple'),
+            card('pear', { selected: true }),
+          ]),
+          ...base.tableauColumns.slice(1),
+        ],
+      });
+
+      board.sync(layoutBoard(selected, 390), 5000);
+      board.update(5000);
+
+      expect(pear.position.y).toBeGreaterThan(restY);
+      expect(pear.position.y).toBeLessThan(restY + SELECTED_LIFT);
+      expect(board.isIdle()).toBe(false);
+
+      for (let t = 5016; t <= 6000; t += 16) {
+        board.update(t);
+      }
+
+      expect(pear.position.y).toBeCloseTo(restY + SELECTED_LIFT);
       expect(board.isIdle()).toBe(true);
     });
   });

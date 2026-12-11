@@ -54,8 +54,9 @@ export function createAccessibilityFlagStore(
 
   return {
     subscribe(listener) {
+      const wasEmpty = listeners.size === 0;
       listeners.add(listener);
-      if (listeners.size === 1) {
+      if (wasEmpty) {
         start();
       }
       return () => {

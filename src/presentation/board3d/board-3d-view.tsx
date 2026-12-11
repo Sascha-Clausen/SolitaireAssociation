@@ -106,11 +106,15 @@ export function Board3DView({
   const sceneRef = useRef<BoardScene | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const celebrationRef = useRef<number | null>(celebration?.id ?? null);
+  const showFpsRef = useRef(showFps);
   // A layout effect runs before the GL context can start, so the scene always finds both.
   useLayoutEffect(() => {
     layoutRef.current = layout;
     viewRef.current = view;
   }, [layout, view]);
+  useLayoutEffect(() => {
+    showFpsRef.current = showFps;
+  }, [showFps]);
   /** The layout the scene last showed; a drop compares it to tell whether its move has arrived. */
   const syncedLayoutRef = useRef<BoardLayout | null>(null);
   /** Cards held over a move that has not reached the scene yet; the next sync lets them go. */
@@ -126,6 +130,10 @@ export function Board3DView({
     if (frameRef.current !== null || renderRef.current === null || !appActiveRef.current) return;
     frameRef.current = requestAnimationFrame(renderRef.current);
   };
+
+  useEffect(() => {
+    if (showFps) wake();
+  }, [showFps]);
 
   // A new layout: cards fly to their new places; a completed category bursts where it stood.
   useEffect(() => {
@@ -174,6 +182,8 @@ export function Board3DView({
     sceneRef.current = null;
     const scene = createBoardScene({ region: currentView.region, font: wordFont() });
     scene.sync(currentLayout, now());
+    syncedLayoutRef.current = currentLayout;
+    pendingReleaseRef.current = false;
     sceneRef.current = scene;
   };
 
@@ -185,6 +195,11 @@ export function Board3DView({
   }, [regionKey]);
 
   function onContextCreate(gl: ExpoWebGLRenderingContext) {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    renderRef.current = null;
+    glRendererRef.current?.dispose();
+    glRendererRef.current = null;
     glRef.current = gl;
     let glRenderer: GLRenderer;
     try {
@@ -212,17 +227,17 @@ export function Board3DView({
         withCameraShake(camera, cameraOffset, () => renderer.render(scene.scene, camera));
         endFrame();
         frames += 1;
-        if (showFps && time - since >= 1000) {
+        if (showFpsRef.current && time - since >= 1000) {
           setFps(Math.round((frames * 1000) / (time - since)));
           frames = 0;
           since = time;
         }
       }
       renderRef.current = render;
-      if (showFps || !(scene?.isIdle() ?? false)) wake();
+      if (showFpsRef.current || (scene !== null && !scene.isIdle())) wake();
     };
     renderRef.current = render;
-    render();
+    if (appActiveRef.current) render();
   }
 
   const boardPoint = (x: number, y: number): Point | null => {
@@ -257,6 +272,7 @@ export function Board3DView({
       x: placement.rect.x + placement.rect.width / 2 - point.x,
       y: placement.rect.y + placement.rect.height / 2 - point.y,
     };
+    pendingReleaseRef.current = false;
     dragRef.current = { cardIds, offset };
     onDraggingChange?.(true);
     sceneRef.current?.carry(cardIds, { x: point.x + offset.x, y: point.y + offset.y }, now());
@@ -290,7 +306,12 @@ export function Board3DView({
             dropZonesOf(currentLayout),
           );
     const shown = syncedLayoutRef.current;
-    const result = await onCardDrop?.(destination);
+    let result: DropResult | undefined;
+    try {
+      result = await onCardDrop?.(destination);
+    } catch {
+      // Release below so carried cards do not stay in hand if the drop handler rejects.
+    }
     if (result === 'moved') {
       // The cards stay in hand until the scene shows the move, then fly straight to their new
       // places; letting go first would send them back to the old ones.
@@ -306,6 +327,7 @@ export function Board3DView({
   const handleDragCancel = () => {
     if (dragRef.current === null) return;
     dragRef.current = null;
+    pendingReleaseRef.current = false;
     onDraggingChange?.(false);
     sceneRef.current?.release(now());
     wake();

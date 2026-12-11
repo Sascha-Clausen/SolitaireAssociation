@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -15,6 +15,7 @@ import { useServices } from '../services-context';
 import { useGameCues } from './use-game-cues';
 import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
 import { toError, useGameSession } from './use-game-session';
+import { useResetOnChange } from './use-reset-on-change';
 import { useSound } from './use-sound';
 import type { Destination } from '../models/destination';
 
@@ -73,26 +74,31 @@ export function useGame(levelId: string): UseGameResult {
   const playSound = useSound();
   const cues = useGameCues();
   const selectionState = useSelectionState();
-  const { selection, setSelection } = selectionState;
+  const { selection, setSelection, resetSelectionState, clearSelectionRef } = selectionState;
   const [newLevelPending, setNewLevelPending] = useState(false);
   const [newLevelError, setNewLevelError] = useState<string | null>(null);
 
   const { reset: resetCues, clearFeedback, applyResult } = cues;
   const clearSelection = useCallback(() => setSelection(null), [setSelection]);
-  const onSessionStart = useCallback(() => {
-    clearSelection();
-    resetCues();
-    setNewLevelPending(false);
-    setNewLevelError(null);
-  }, [clearSelection, resetCues]);
 
   const session = useGameSession(levelId, {
-    onSessionStart,
     onBegin: clearFeedback,
     onResult: applyResult,
     onSettled: clearSelection,
   });
-  const { sessionRef, busyRef, runOperation, runAction, setBusy, loaded, isCurrentLevel } = session;
+
+  useResetOnChange(session.sessionKey, () => {
+    resetSelectionState();
+    resetCues();
+    setNewLevelPending(false);
+    setNewLevelError(null);
+  });
+
+  useEffect(() => {
+    clearSelectionRef();
+  }, [session.sessionKey, clearSelectionRef]);
+
+  const { sessionRef, isBusy, runOperation, runAction, setBusy, loaded, isCurrentLevel } = session;
   const interaction = useGameInteraction(session, selectionState, playSound);
   const difficulty = loaded?.difficulty ?? null;
 
@@ -105,7 +111,7 @@ export function useGame(levelId: string): UseGameResult {
   const { clearCelebration, showFeedback } = cues;
   const undo = useCallback(() => {
     const current = sessionRef.current;
-    if (!current || busyRef.current || !current.canUndo()) {
+    if (!current || isBusy() || !current.canUndo()) {
       return;
     }
     clearCelebration();
@@ -114,7 +120,7 @@ export function useGame(levelId: string): UseGameResult {
         showFeedback(strings.feedback.moveUndone);
       }
     });
-  }, [sessionRef, busyRef, runOperation, clearCelebration, showFeedback]);
+  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback]);
 
   const restart = useCallback(async () => {
     clearCelebration();
@@ -125,7 +131,7 @@ export function useGame(levelId: string): UseGameResult {
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
   const createNewLevel = useCallback(async (): Promise<string | null> => {
     const current = sessionRef.current;
-    if (!current || difficulty === null || busyRef.current) {
+    if (!current || difficulty === null || isBusy()) {
       return null;
     }
 
@@ -151,7 +157,7 @@ export function useGame(levelId: string): UseGameResult {
       }
       return null;
     }
-  }, [services, sessionRef, busyRef, setBusy, difficulty, playSound]);
+  }, [services, sessionRef, isBusy, setBusy, difficulty, playSound]);
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;

@@ -2,7 +2,10 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useReducedMotion } from '@/presentation/hooks/use-reduced-motion';
 import { useScreenReader } from '@/presentation/hooks/use-screen-reader';
-import { warmAccessibilityFlags } from '@/presentation/accessibility-store';
+import {
+  createAccessibilityFlagStore,
+  warmAccessibilityFlags,
+} from '@/presentation/accessibility-store';
 
 describe('accessibility store', () => {
   afterEach(() => {
@@ -75,5 +78,25 @@ describe('accessibility store', () => {
     expect(motion).toHaveBeenCalledTimes(1);
     expect(reader).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it('does not leak an OS listener when the same listener subscribes twice', () => {
+    const query = jest.fn().mockResolvedValue(false);
+    const remove = jest.fn();
+    const listen = jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove });
+
+    const store = createAccessibilityFlagStore(query, 'reduceMotionChanged');
+    const listener = jest.fn();
+    const unsubscribeFirst = store.subscribe(listener);
+    const unsubscribeSecond = store.subscribe(listener);
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(listen).toHaveBeenCalledTimes(1);
+
+    unsubscribeFirst();
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    unsubscribeSecond();
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

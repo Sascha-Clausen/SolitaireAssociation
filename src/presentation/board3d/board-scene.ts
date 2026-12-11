@@ -62,6 +62,9 @@ export type BoardScene = {
   readonly setRegion: (region: Size) => void;
   readonly dispose: () => void;
 };
+/** Cap frame delta so ease animations stay smooth after idle sleep or background resume. */
+const MAX_FRAME_DT_MS = 50;
+
 const centreOfRect = (rect: Rect): Point => ({
   x: rect.x + rect.width / 2,
   y: rect.y + rect.height / 2,
@@ -303,7 +306,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
   }
 
   function update(now: number) {
-    const dt = Math.max(0, now - lastNow);
+    const dt = Math.min(MAX_FRAME_DT_MS, Math.max(0, now - lastNow));
     lastNow = now;
     const hand = carried === null ? null : { point: toWorld(carried.point, 0), tilt: carried.tilt };
     for (const entry of entries.values()) {
