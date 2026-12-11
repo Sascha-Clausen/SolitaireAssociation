@@ -104,7 +104,6 @@ describe('GameSession.load', () => {
 
     expect(result.restored).toBe(false);
     expect(result.state).toEqual(initializeGameState(level));
-    expect(result.failures).toEqual([]);
     expect(session.getLevel()).toBe(level);
     expect(session.getState()).toBe(result.state);
     expect(games.saveCount).toBe(0);
@@ -119,7 +118,6 @@ describe('GameSession.load', () => {
 
     expect(result.restored).toBe(true);
     expect(result.state).toEqual(savedState);
-    expect(result.failures).toEqual([]);
     expect(session.getState()).toBe(result.state);
     expect(games.saveCount).toBe(0);
   });
@@ -167,7 +165,6 @@ describe('GameSession.load', () => {
 
     expect(result.restored).toBe(false);
     expect(result.state).toEqual(initializeGameState(level));
-    expect(result.failures).toEqual([{ operation: 'loadGame', error }]);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -217,7 +214,7 @@ describe('GameSession.load', () => {
 
       const result = await session.load(`gen-${difficulty}-${seed}`);
 
-      expect(result).toEqual({ ...freshSave(seed, difficulty), restored: false, failures: [] });
+      expect(result).toEqual({ ...freshSave(seed, difficulty), restored: false });
       expect(session.getLevel()).toBe(result.level);
       expect(session.getState()).toBe(result.state);
       expect(games.saveCount).toBe(0);
@@ -237,7 +234,6 @@ describe('GameSession.load', () => {
     expect(result.level).toEqual(rebuilt);
     expect(result.state).toEqual(initializeGameState(rebuilt));
     expect(result.restored).toBe(false);
-    expect(result.failures).toEqual([{ operation: 'loadGame', error }]);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -333,7 +329,6 @@ describe('GameSession.dispatch', () => {
 
     expect(result.rejection).toBeNull();
     expect(result.outcome).toEqual({ kind: 'APPLIED' });
-    expect(result.failures).toEqual([]);
     expect(result.state.movesRemaining).toBe(before.movesRemaining - 1);
     expect(result.state.wastePile).toHaveLength(1);
     expect(session.getState()).toBe(result.state);
@@ -448,7 +443,6 @@ describe('GameSession.dispatch', () => {
 
     expect(result.rejection).toBeNull();
     expect(result.state.movesRemaining).toBe(level.moves - 1);
-    expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
     expect(session.getState()).toBe(result.state);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
@@ -468,7 +462,6 @@ describe('GameSession.dispatch', () => {
     const result = await session.dispatch(solution[solution.length - 1]);
 
     expect(result.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-    expect(result.failures).toEqual([{ operation: 'saveProgress', error }]);
     expect(progress.progress.completedLevelIds).toEqual([]);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
@@ -488,7 +481,6 @@ describe('GameSession.dispatch', () => {
     const result = await session.dispatch(solution[solution.length - 1]);
 
     expect(result.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-    expect(result.failures).toEqual([{ operation: 'loadProgress', error }]);
     expect(progress.progress.completedLevelIds).toEqual([]);
     expect(progress.saveCount).toBe(0);
     expect(logger.warnings).toHaveLength(1);
@@ -509,7 +501,6 @@ describe('GameSession.dispatch', () => {
     const result = await session.dispatch(solution[solution.length - 1]);
 
     expect(result.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-    expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
     expect(progress.progress.completedLevelIds).toEqual([level.id]);
     expect(progress.saveCount).toBe(1);
     expect(logger.warnings).toHaveLength(1);
@@ -555,7 +546,6 @@ describe('GameSession.restart', () => {
     expect(result.outcome).toBeNull();
     expect(result.rejection).toBeNull();
     expect(result.state).toEqual(initializeGameState(level));
-    expect(result.failures).toEqual([]);
     expect(session.getState()).toBe(result.state);
     expect(games.saveCount).toBe(saveCountBeforeRestart + 1);
     expect(games.saved?.state).toBe(result.state);
@@ -572,7 +562,6 @@ describe('GameSession.restart', () => {
     const result = await session.restart();
 
     expect(result.state).toEqual(initializeGameState(level));
-    expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -601,7 +590,6 @@ describe('GameSession.grantAdditionalMoves', () => {
     expect(result.rejection).toBeNull();
     expect(result.state.movesRemaining).toBe(5);
     expect(result.state.status).toBe(GAME_STATUS.PLAYING);
-    expect(result.failures).toEqual([]);
     expect(games.saveCount).toBe(1);
     expect(games.saved?.state).toBe(result.state);
   });
@@ -650,7 +638,6 @@ describe('GameSession.flush', () => {
 
     const result = await session.flush();
 
-    expect(result.failures).toHaveLength(0);
     expect(games.saveCount).toBe(saveCountBefore + 1);
     expect(games.saved?.state).toBe(state);
   });

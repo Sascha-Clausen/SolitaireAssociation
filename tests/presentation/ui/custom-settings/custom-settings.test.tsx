@@ -11,7 +11,6 @@ import { AccessibilityInfo } from 'react-native';
 import { CustomGenerationTimedOutError } from '@/application/errors';
 import type { CreateCustomGameResult } from '@/application/use-cases/create-custom-game';
 import CustomRoute from '@/app/custom';
-import type { LoadCustomSettingsResult } from '@/application/use-cases/load-custom-settings';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import type {
@@ -157,7 +156,7 @@ describe('Custom settings Generate', () => {
     const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, columns: 6 });
     const createCustomGame = jest
       .spyOn(services, 'createCustomGame')
-      .mockResolvedValue({ levelId: 'gen-custom-1', failures: [] });
+      .mockResolvedValue({ levelId: 'gen-custom-1' });
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-columns-increment'));
@@ -413,7 +412,7 @@ describe('Custom settings steppers', () => {
 
   it('ignores steps until the saved values have loaded', async () => {
     const { services } = setup(null);
-    const pending = deferred<LoadCustomSettingsResult>();
+    const pending = deferred<CustomSettings>();
     jest.spyOn(services, 'loadCustomSettings').mockReturnValue(pending.promise);
     const user = await renderCustom(services);
 
@@ -421,10 +420,7 @@ describe('Custom settings steppers', () => {
     await user.press(screen.getByTestId('custom-drawPileMin-increment'));
 
     await act(async () => {
-      pending.resolve({
-        settings: { ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 75 },
-        failures: [],
-      });
+      pending.resolve({ ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 75 });
     });
 
     await waitFor(() =>

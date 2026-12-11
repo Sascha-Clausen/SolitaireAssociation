@@ -21,10 +21,7 @@ import {
   createGeneratedGame,
   type CreateGeneratedGameResult,
 } from '@/application/use-cases/create-generated-game';
-import {
-  loadCustomSettings,
-  type LoadCustomSettingsResult,
-} from '@/application/use-cases/load-custom-settings';
+import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
@@ -54,7 +51,7 @@ export type AppServices = {
   readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
-  readonly loadCustomSettings: () => Promise<LoadCustomSettingsResult>;
+  readonly loadCustomSettings: () => Promise<CustomSettings>;
   readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };
 

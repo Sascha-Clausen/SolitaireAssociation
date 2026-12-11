@@ -58,7 +58,7 @@ describe('undoGameAction', () => {
 
       const { result, history } = await undo(mode, state, []);
 
-      expect(result).toEqual({ state, outcome: null, rejection: null, failures: [] });
+      expect(result).toEqual({ state, outcome: null, rejection: null });
       expect(history).toEqual([]);
       expect(games.saveCount).toBe(0);
     });
@@ -129,7 +129,6 @@ describe('undoGameAction', () => {
 
       const { result } = await undo(mode, activated, [initial]);
 
-      expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
       expect(result.state.drawPile).toEqual(initial.drawPile);
       expect(result.state.foundation).toEqual(initial.foundation);
     });

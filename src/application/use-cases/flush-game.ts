@@ -1,8 +1,4 @@
-import type {
-  GameSessionActionResult,
-  PersistenceFailure,
-  SessionLogger,
-} from '../game-session-types';
+import type { GameSessionActionResult, SessionLogger } from '../game-session-types';
 import { saveGame } from '../persistence';
 import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
 
@@ -18,8 +14,7 @@ export async function flushGame(
   dependencies: FlushGameDependencies,
   save: GameSaveV2,
 ): Promise<GameSessionActionResult> {
-  const failure = await saveGame(dependencies.games, save, dependencies.logger);
-  const failures: PersistenceFailure[] = failure ? [failure] : [];
+  await saveGame(dependencies.games, save, dependencies.logger);
 
-  return { state: save.state, outcome: null, rejection: null, failures };
+  return { state: save.state, outcome: null, rejection: null };
 }

@@ -2,7 +2,7 @@ import { customConfig, type CustomSettings } from '../../domain/generation/custo
 import { generateLevel } from '../../domain/generation/generate-level';
 import type { WordBank } from '../../domain/generation/word-bank';
 import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
-import type { PersistenceFailure, SessionLogger } from '../game-session-types';
+import type { SessionLogger } from '../game-session-types';
 import { reportPersistenceFailure, readSave, saveGame } from '../persistence';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
 import type { GameRepository } from '../ports/game-repository';
@@ -32,7 +32,6 @@ export type CreateCustomGameDependencies = {
 
 export type CreateCustomGameResult = {
   readonly levelId: string;
-  readonly failures: readonly PersistenceFailure[];
 };
 
 /** The default for how long the Custom search may run: it keeps the best level found by then. */
@@ -127,38 +126,34 @@ async function searchForLevel(
 async function saveSettings(
   dependencies: Pick<CreateCustomGameDependencies, 'customSettings' | 'logger'>,
   settings: CustomSettings,
-): Promise<PersistenceFailure | null> {
+): Promise<void> {
   try {
     await dependencies.customSettings.save(settings);
-    return null;
   } catch (error) {
-    return reportPersistenceFailure(dependencies.logger, 'saveCustomSettings', error);
+    reportPersistenceFailure(dependencies.logger, 'saveCustomSettings', error);
   }
 }
 
 /**
  * Saves the settings, then makes Custom levels from them and saves the most interesting as the
  * active game, with the previous game's categories left out where the bank allows. A failed write
- * is listed, not fatal. A search that makes no level in time throws
+ * is logged, not fatal. A search that makes no level in time throws
  * `CustomGenerationTimedOutError` and leaves the game save alone.
  */
 export async function createCustomGame(
   dependencies: CreateCustomGameDependencies,
   settings: CustomSettings,
 ): Promise<CreateCustomGameResult> {
-  const settingsFailure = await saveSettings(dependencies, settings);
-  const { saved, failures: readFailures } = await readSave(dependencies);
+  await saveSettings(dependencies, settings);
+  const saved = await readSave(dependencies);
   const avoid = saved?.level.categories.map((category) => category.id) ?? [];
   const wordBank = await dependencies.wordBank.load();
   const { seed, level } = await searchForLevel(dependencies, settings, wordBank, avoid);
 
-  const saveFailure = await saveGame(
+  await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, 'custom'),
     dependencies.logger,
   );
-  const failures = [settingsFailure, ...readFailures, saveFailure].filter(
-    (failure): failure is PersistenceFailure => failure !== null,
-  );
-  return { levelId: level.id, failures };
+  return { levelId: level.id };
 }

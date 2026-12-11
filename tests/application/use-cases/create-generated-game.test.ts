@@ -74,7 +74,7 @@ describe('createGeneratedGame', () => {
         difficulty,
       );
 
-      expect(result).toEqual({ levelId: `gen-${difficulty}-${seed}`, failures: [] });
+      expect(result).toEqual({ levelId: `gen-${difficulty}-${seed}` });
       expect(seedSource).toHaveBeenCalledTimes(1);
       expect(games.saveCount).toBe(1);
       expect(games.saved).toEqual(freshSave(seed, difficulty));
@@ -117,7 +117,7 @@ describe('createGeneratedGame', () => {
 
       const expected = generateLevel(seed, 'easy', TEST_WORD_BANK, { avoid });
       if (!expected.ok) throw new Error(expected.reason);
-      expect(result).toEqual({ levelId: `gen-easy-${seed}`, failures: [] });
+      expect(result).toEqual({ levelId: `gen-easy-${seed}` });
       expect(seedSource).toHaveBeenCalledTimes(1);
       expect(categoryIds(games.saved?.level ?? expected.level)).toEqual(
         expect.not.arrayContaining(avoid),
@@ -147,7 +147,6 @@ describe('createGeneratedGame', () => {
 
     expect(result).toEqual({
       levelId: `gen-easy-${seed}`,
-      failures: [{ operation: 'loadGame', error }],
     });
     expect(seedSource).toHaveBeenCalledTimes(1);
     expect(games.saved).toEqual(freshSave(seed, 'easy'));
@@ -176,7 +175,6 @@ describe('createGeneratedGame', () => {
 
     expect(result).toEqual({
       levelId: 'gen-easy-7',
-      failures: [{ operation: 'saveGame', error }],
     });
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
@@ -195,7 +193,7 @@ describe('createGeneratedGame', () => {
       'easy',
     );
 
-    expect(result).toEqual({ levelId: `gen-easy-${good}`, failures: [] });
+    expect(result).toEqual({ levelId: `gen-easy-${good}` });
     expect(seedSource).toHaveBeenCalledTimes(50);
     expect(games.saveCount).toBe(1);
     expect(games.saved?.level.id).toBe(`gen-easy-${good}`);
@@ -252,7 +250,7 @@ describe('createGeneratedGame', () => {
 
       const winner = expectedWinner(seeds, BRANCH_LIMIT);
       expect(seedSource).toHaveBeenCalledTimes(CANDIDATE_LIMIT);
-      expect(result).toEqual({ levelId: `gen-easy-${winner}`, failures: [] });
+      expect(result).toEqual({ levelId: `gen-easy-${winner}` });
       expect(games.saved).toEqual(freshSave(winner, 'easy'));
     });
 

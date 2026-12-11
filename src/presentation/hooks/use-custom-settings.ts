@@ -45,12 +45,12 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([services.loadCustomSettings(), readSave(services)]).then(([loaded, read]) => {
+    Promise.all([services.loadCustomSettings(), readSave(services)]).then(([loaded, savedGame]) => {
       if (cancelled) {
         return;
       }
-      setSettings(loaded.settings);
-      setSaved(read.saved);
+      setSettings(loaded);
+      setSaved(savedGame);
       setLoading(false);
     });
 
