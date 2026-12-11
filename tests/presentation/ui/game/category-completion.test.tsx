@@ -191,15 +191,22 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     reduceMotion(false);
     const { result } = await renderGame();
     await readyToComplete(result);
-    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+    jest.useFakeTimers();
+    try {
+      await tapMove(result, ROSE, 0);
+      expect(result.current.completing).not.toBeNull();
 
-    await tapMove(result, ROSE, 0);
-    expect(result.current.completing).not.toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(1499);
+      });
+      expect(result.current.completing).not.toBeNull();
 
-    const call = setTimeoutSpy.mock.calls.filter(([, delay]) => delay === 1500).at(-1);
-    expect(call).toBeDefined();
-    await act(async () => (call?.[0] as () => void)());
-
-    expect(result.current.completing).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current.completing).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
