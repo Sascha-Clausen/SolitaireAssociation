@@ -1,4 +1,5 @@
 import { createOptionsStore } from '@/application/options/options-store';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
@@ -52,6 +53,15 @@ export function createDispatchSpy() {
   return { dispatched, gate, wrapSession, releaseAll };
 }
 
+/**
+ * UI tests show the classic board, whose cards they find by test ID; the 3D board's tests pick it
+ * themselves. Setting the store applies at once, before any saved settings load.
+ */
+export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(services: T): T {
+  void services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, boardStyle: 'classic' });
+  return services;
+}
+
 export function makeServices(
   levels: readonly LevelDefinition[],
   saved: GameSaveV2 | null = null,
@@ -73,6 +83,7 @@ export function makeServices(
   const playerSettings = createPlayerSettingsStore({
     repository: new InMemoryPlayerSettingsRepository(),
   });
+  withClassicBoard({ playerSettings });
 
   return {
     levels: levelRepository,

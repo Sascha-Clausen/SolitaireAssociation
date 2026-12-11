@@ -577,7 +577,9 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
-- A last section, **Sound**, holds one choice row, **Sound**: Off / On (default), so − turns it off and + turns it on. It is a player setting, not a development option: it has its own entry, a release build keeps it, and turning it on plays the tap sound (section 12.5).
+- A last section, **Sound**, holds two choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
+  - **Sound**: Off / On (default), so − turns it off and + turns it on. Turning it on plays the tap sound (section 12.5).
+  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default.
 
 ### 12.5 Sound
 
@@ -595,3 +597,16 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
 - A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.
+
+### 12.6 3D board
+
+- The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
+- **Board** (section 12.4): **Auto** shows the classic board while the phone's Reduce Motion or a screen reader is on, the 3D board once both are known to be off, and an empty board area until then; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
+- **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
+- **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
+- **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
+- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
+- **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
+- **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
+- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit.
+- The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.

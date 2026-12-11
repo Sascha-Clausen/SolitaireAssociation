@@ -110,7 +110,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
 - Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
 - Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §10).
-- Player settings (the Sound switch) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
+- Player settings (the Sound switch and the Board style) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
 
@@ -119,6 +119,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; they are announced through VoiceOver hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
 - Visual style: green felt, cream word cards, yellow category cards, blue patterned card backs, gold selection highlight.
+- The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Testing (TDD)
@@ -148,7 +149,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`, `routes/`), and the 500-seed sweep in `tests/sweeps/`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
 - `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/data/word-bank.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
 - `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/architecture`.

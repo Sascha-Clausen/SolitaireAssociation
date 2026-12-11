@@ -5,15 +5,17 @@ import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import type { OptionsViewModel, SoundRow } from '../selectors/options-view-model';
+import type { OptionsViewModel, PlayerSettingRow } from '../selectors/options-view-model';
 import { colors, radii, spacing, typography } from '../theme';
 import { strings } from '../strings';
 
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
   readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
-  readonly sound: SoundRow;
+  readonly sound: PlayerSettingRow;
   readonly onSoundStep: (direction: 1 | -1) => void;
+  readonly board: PlayerSettingRow;
+  readonly onBoardStep: (direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
 };
@@ -28,6 +30,8 @@ export function OptionsScreen({
   onStep,
   sound,
   onSoundStep,
+  board,
+  onBoardStep,
   onReset,
   onBack,
 }: OptionsScreenProps) {
@@ -91,6 +95,15 @@ export function OptionsScreen({
             disabled={false}
             onStep={onSoundStep}
             testID="option-soundEnabled"
+          />
+          <StepperRow
+            label={board.label}
+            valueText={board.valueText}
+            canDecrement={board.canDecrement}
+            canIncrement={board.canIncrement}
+            disabled={false}
+            onStep={onBoardStep}
+            testID="option-boardStyle"
           />
         </View>
 

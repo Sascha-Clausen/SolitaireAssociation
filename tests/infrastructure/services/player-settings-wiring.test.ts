@@ -25,7 +25,7 @@ describe('player settings wiring', () => {
 
     await services.playerSettings.load();
 
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false });
+    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
   });
 
   it('writes a changed setting even when persistence is off', async () => {
@@ -33,10 +33,13 @@ describe('player settings wiring', () => {
     const services = createAppServices({ storage, persistOptions: false });
 
     await services.playerSettings.load();
-    await services.playerSettings.set({ soundEnabled: false });
+    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
 
     const raw = JSON.parse((await storage.getItem(STORAGE_KEYS.playerSettings)) as string);
-    expect(raw).toEqual({ version: PLAYER_SETTINGS_VERSION, data: { soundEnabled: false } });
+    expect(raw).toEqual({
+      version: PLAYER_SETTINGS_VERSION,
+      data: { soundEnabled: false, boardStyle: 'auto' },
+    });
   });
 
   it('keeps the default (sound on) when nothing is saved', async () => {
@@ -51,12 +54,12 @@ describe('player settings wiring', () => {
     const storage = new MemoryStorage();
     const first = createAppServices({ storage, persistOptions: false });
     await first.playerSettings.load();
-    await first.playerSettings.set({ soundEnabled: false });
+    await first.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
 
     const second = createAppServices({ storage, persistOptions: false });
     await second.playerSettings.load();
 
-    expect(second.playerSettings.get()).toEqual({ soundEnabled: false });
+    expect(second.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
   });
 
   it('starts reading the saved settings as soon as the services are created', async () => {
@@ -67,6 +70,6 @@ describe('player settings wiring', () => {
 
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.playerSettings);
     await services.playerSettings.load();
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false });
+    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
   });
 });
