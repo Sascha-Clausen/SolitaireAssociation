@@ -1,5 +1,3 @@
-/* istanbul ignore file -- runtime-free type model */
-
 import type { CardId } from '../value-objects/card-id';
 import type { CategoryId } from '../value-objects/category-id';
 
@@ -97,6 +95,44 @@ export type ActionRejectionCode =
   | 'SLOT_EMPTY'
   | 'CATEGORY_ALREADY_COMPLETED'
   | 'CATEGORY_ALREADY_FULL';
+
+/**
+ * Whether a rejection is a move or rule rejection the player should be told about
+ * (feedback banner, haptic, sound). Status and amount rejections are explained by
+ * overlays and stay silent. The switch has no default: a new code fails to compile
+ * until its category is chosen.
+ */
+export function isMoveRejection(code: ActionRejectionCode): boolean {
+  switch (code) {
+    case 'LEVEL_COMPLETED':
+    case 'OUT_OF_MOVES':
+    case 'NO_MOVES_REMAINING':
+    case 'INVALID_MOVE_AMOUNT':
+      return false;
+    case 'COLUMN_NOT_FOUND':
+    case 'CARD_UNKNOWN':
+    case 'CARD_NOT_IN_COLUMN':
+    case 'CARD_NOT_FACE_UP':
+    case 'STACK_HAS_FACE_DOWN_CARD':
+    case 'STACK_MIXED_CATEGORIES':
+    case 'SAME_COLUMN':
+    case 'DESTINATION_TOP_FACE_DOWN':
+    case 'DESTINATION_CATEGORY_MISMATCH':
+    case 'DESTINATION_TOP_IS_CATEGORY':
+    case 'DRAW_PILE_EMPTY':
+    case 'DRAW_PILE_NOT_EMPTY':
+    case 'WASTE_PILE_EMPTY':
+    case 'CARD_NOT_ACCESSIBLE':
+    case 'CARD_NOT_CATEGORY':
+    case 'CARD_NOT_WORD':
+    case 'SLOT_NOT_FOUND':
+    case 'SLOT_OCCUPIED':
+    case 'SLOT_EMPTY':
+    case 'CATEGORY_ALREADY_COMPLETED':
+    case 'CATEGORY_ALREADY_FULL':
+      return true;
+  }
+}
 
 export type ActionRejection = {
   readonly code: ActionRejectionCode;
