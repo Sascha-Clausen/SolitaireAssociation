@@ -46,7 +46,10 @@ export type AttemptReport = {
 };
 
 export type GenerationFailureReason =
-  'NO_COMPATIBLE_CATEGORIES' | 'KNOBS_OUT_OF_BAND' | 'LEVEL_INVALID' | 'REPLAY_FAILED';
+  | 'NO_COMPATIBLE_CATEGORIES'
+  | 'KNOBS_OUT_OF_BAND'
+  | 'LEVEL_INVALID'
+  | 'REPLAY_FAILED';
 
 export type GenerationResult =
   | { readonly ok: true; readonly level: LevelDefinition; readonly solution: readonly GameAction[] }
@@ -72,7 +75,13 @@ export type LevelMeasurements = {
 };
 
 export type Knob =
-  'columns' | 'layout' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves' | 'solutionLength';
+  | 'columns'
+  | 'layout'
+  | 'drawPile'
+  | 'recycles'
+  | 'mixing'
+  | 'extraMoves'
+  | 'solutionLength';
 
 /** Floating-point noise allowed when comparing shares and budgets. */
 const EPSILON = 1e-9;

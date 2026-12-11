@@ -24,13 +24,15 @@ const level = createValidLevel();
 const { tulip, categoryPets, cat, categoryFlowers } = TEST_CARD_IDS;
 
 /** The shared fixture has two draw cards; a five-card waste needs three more. */
-const extraWords: readonly Card[] = ['Ferret', 'Goat', 'Hamster'].map((text, index): Card => ({
-  id: unsafeCardId(`word-pets-extra-${index}`),
-  type: 'word',
-  categoryId: TEST_CATEGORY_IDS.pets,
-  text,
-  faceUp: false,
-}));
+const extraWords: readonly Card[] = ['Ferret', 'Goat', 'Hamster'].map(
+  (text, index): Card => ({
+    id: unsafeCardId(`word-pets-extra-${index}`),
+    type: 'word',
+    categoryId: TEST_CATEGORY_IDS.pets,
+    text,
+    faceUp: false,
+  }),
+);
 const wideLevel: LevelDefinition = {
   ...level,
   cards: [...level.cards, ...extraWords],
