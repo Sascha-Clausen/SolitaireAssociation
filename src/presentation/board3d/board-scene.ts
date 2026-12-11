@@ -50,7 +50,7 @@ import {
   type BurstParticle,
   type Vec3,
 } from './motion';
-import { createWordMesh, type Font } from './word-mesh';
+import { createWordMesh, releaseWordMesh, type Font } from './word-mesh';
 
 /** Card thickness and the gap between stacked cards, in board points. */
 const THICKNESS = 5;
@@ -97,6 +97,8 @@ export type BoardScene = {
   /** Advances every animation to `now`; returns the camera shake offset in points. */
   readonly update: (now: number) => { readonly cameraOffset: { x: number; y: number } };
   readonly cardObject: (cardId: CardId) => Object3D | undefined;
+  /** Frames a new region: the arena is rebuilt, and cards and flights keep going to the new centre. */
+  readonly setRegion: (region: Size) => void;
   readonly dispose: () => void;
 };
 
@@ -116,6 +118,7 @@ type CardEntry = {
   landing: number | null;
   flip: { readonly start: number; readonly from: number } | null;
   carried: { readonly offset: Vec3 } | null;
+  leaving: boolean;
 };
 
 type Particle = {
@@ -135,12 +138,15 @@ type Fader = {
 
 const toon = (color: string) => new MeshToonMaterial({ color });
 
-function buildArena(scene: Scene, region: Size): void {
+/** The toy-box arena for a region, as one group so a new region can replace it whole. */
+function buildArena(region: Size): Group {
+  const arena = new Group();
+  arena.name = 'arena';
   const add = (name: string, geometry: BufferGeometry, material: Material, at: Vec3) => {
     const mesh = new Mesh(geometry, material);
     mesh.name = name;
     mesh.position.set(at.x, at.y, at.z);
-    scene.add(mesh);
+    arena.add(mesh);
     return mesh;
   };
   const halfW = region.width / 2;
@@ -249,11 +255,30 @@ function buildArena(scene: Scene, region: Size): void {
 
   const sky = new HemisphereLight('#FFFFFF', '#C98B4E', 1.6);
   sky.name = 'light-hemisphere';
-  scene.add(sky);
+  arena.add(sky);
   const sun = new DirectionalLight('#FFFFFF', 1.8);
   sun.name = 'light-sun';
   sun.position.set(-region.width * 0.4, region.height * 1.2, region.height * 0.8);
-  scene.add(sun);
+  arena.add(sun);
+  return arena;
+}
+
+/** Frees an arena's geometries and materials; each is built for that arena alone. */
+function disposeArena(group: Group): void {
+  group.traverse((object) => {
+    if (object instanceof Mesh) {
+      object.geometry.dispose();
+      (object.material as Material).dispose();
+    }
+  });
+}
+
+/** Frees a card kit's geometries; its materials are shared by every scene and stay. */
+function disposeKit(parts: ReturnType<typeof cardKit>): void {
+  parts.body.dispose();
+  parts.back.dispose();
+  parts.backInner.dispose();
+  parts.ring.dispose();
 }
 
 /** Geometries and materials shared by every card of one size. */
@@ -293,6 +318,8 @@ function shellOf(parts: ReturnType<typeof cardKit>): [Mesh, Mesh, Mesh] {
 
 /** Cards stacked on a draw pile that has cards. */
 const DECK_CARDS = 3;
+/** The turn of a card lying back up, as opposed to face up (zero). */
+const FACE_DOWN = Math.PI;
 
 const MARKER_MATERIAL = new MeshBasicMaterial({
   color: '#FFFFFF',
@@ -335,9 +362,26 @@ const visualKeyOf = (placement: CardPlacement, size: CardSize) => {
   return [size.width, card.kind, card.label, card.faceUp, placement.face, count].join('|');
 };
 
-/** The words on a card face, as on the classic board (`docs/game-rules.md` §12.6). */
+/** Releases the word shapes a group shows, nested groups included (the side strip turns one). */
+function releaseWordMeshesIn(group: Object3D): void {
+  group.traverse((object) => {
+    if (object instanceof Mesh && object.name === 'word') releaseWordMesh(object);
+  });
+}
+
+/**
+ * Replaces the words on a card face. The new words are made before the old ones are released, so
+ * a word that stays keeps its shape instead of having it freed and made again.
+ */
 function buildWords(words: Group, placement: CardPlacement, size: CardSize, font: Font): void {
+  const previous = [...words.children];
   words.clear();
+  addFaceWords(words, placement, size, font);
+  for (const object of previous) releaseWordMeshesIn(object);
+}
+
+/** Adds the words on a card face, as on the classic board (`docs/game-rules.md` §12.6). */
+function addFaceWords(words: Group, placement: CardPlacement, size: CardSize, font: Font): void {
   const { card, face } = placement;
   if (face === 'none') {
     return;
@@ -389,10 +433,43 @@ function buildWords(words: Group, placement: CardPlacement, size: CardSize, font
   add(card.label, fontSize, size.width - 10, 0);
 }
 
-export function createBoardScene({ region, font }: BoardSceneOptions): BoardScene {
+const centreOfRect = (rect: Rect): Point => ({
+  x: rect.x + rect.width / 2,
+  y: rect.y + rect.height / 2,
+});
+
+/** The rect of a slot whose word count rose from `before` to `after`, or null when none rose. */
+function risenSlotRect(before: BoardLayout | null, after: BoardLayout): Rect | null {
+  if (before === null) return null;
+  for (const slot of after.slots) {
+    const previous = before.slots.find((candidate) => candidate.slotIndex === slot.slotIndex);
+    if (previous !== undefined && slot.assignedCount > previous.assignedCount) return slot.rect;
+  }
+  return null;
+}
+
+/**
+ * Where a removed card flies (`docs/game-rules.md` §12.6), or null when it simply leaves. A word
+ * that completes its category flies to the category card the completion removes; a word that
+ * joins an open category flies to that category's slot.
+ */
+function joinTargetOf(
+  placement: CardPlacement,
+  removed: readonly CardPlacement[],
+  before: BoardLayout | null,
+  after: BoardLayout,
+): Rect | null {
+  if (placement.card.kind !== 'word') return null;
+  const completed = removed.find((candidate) => candidate.pile === 'foundation');
+  return completed?.rect ?? risenSlotRect(before, after);
+}
+
+export function createBoardScene({ region: initialRegion, font }: BoardSceneOptions): BoardScene {
+  let region = initialRegion;
   const scene = new Scene();
   scene.background = new Color(ARENA.background);
-  buildArena(scene, region);
+  let arena = buildArena(region);
+  scene.add(arena);
 
   const entries = new Map<CardId, CardEntry>();
   const particles: Particle[] = [];
@@ -417,10 +494,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     y: height,
     z: point.y - region.height / 2,
   });
-  const centreOf = (placement: CardPlacement): Point => ({
-    x: placement.rect.x + placement.rect.width / 2,
-    y: placement.rect.y + placement.rect.height / 2,
-  });
+  const centreOf = (placement: CardPlacement): Point => centreOfRect(placement.rect);
   const restOf = (entry: CardEntry): Vec3 =>
     toWorld(
       centreOf(entry.placement),
@@ -428,7 +502,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
         entry.placement.layer * LAYER_STEP +
         (entry.placement.card.selected ? SELECTED_LIFT : 0),
     );
-  const flipOf = (placement: CardPlacement) => (placement.card.faceUp ? 0 : Math.PI);
+  const flipOf = (placement: CardPlacement) => (placement.card.faceUp ? 0 : FACE_DOWN);
 
   const kitFor = (size: CardSize) => {
     if (kit === null || kit.size.width !== size.width || kit.size.height !== size.height) {
@@ -463,6 +537,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       landing: null,
       flip: null,
       carried: null,
+      leaving: false,
     };
   }
 
@@ -494,6 +569,12 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     entry.flip = null;
   }
 
+  function removeEntry(id: CardId, entry: CardEntry): void {
+    releaseWordMeshesIn(entry.words);
+    scene.remove(entry.object);
+    entries.delete(id);
+  }
+
   function dustPuff(at: Vec3, now: number): void {
     for (let index = 0; index < 6; index += 1) {
       const angle = (index / 6) * Math.PI * 2;
@@ -512,7 +593,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     const mesh = new Mesh(markerGeometry(rect), MARKER_MATERIAL);
     mesh.name = 'place-marker';
     mesh.rotation.x = -Math.PI / 2;
-    const at = toWorld({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, 0.5);
+    const at = toWorld(centreOfRect(rect), 0.5);
     mesh.position.set(at.x, at.y, at.z);
     return mesh;
   }
@@ -521,7 +602,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     const parts = kitFor(size);
     const group = new Group();
     group.name = 'draw-pile-deck';
-    const at = toWorld({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, 0);
+    const at = toWorld(centreOfRect(rect), 0);
     group.position.set(at.x, at.y, at.z);
     for (let index = 0; index < DECK_CARDS; index += 1) {
       const card = new Group();
@@ -531,6 +612,15 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       group.add(card);
     }
     return group;
+  }
+
+  /** Frees the marker outlines on the places group; the deck's parts belong to the card kit. */
+  function disposeMarkers(): void {
+    places.traverse((object) => {
+      if (object instanceof Mesh && object.geometry instanceof ShapeGeometry) {
+        object.geometry.dispose();
+      }
+    });
   }
 
   /** The deck or marker on the draw pile and the markers on empty slots (§12.6). */
@@ -548,11 +638,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       return;
     }
     placesKey = key;
-    places.traverse((object) => {
-      if (object instanceof Mesh && object.geometry instanceof ShapeGeometry) {
-        object.geometry.dispose();
-      }
-    });
+    disposeMarkers();
     places.clear();
     places.add(hasDeck ? deck(next.drawPile.rect, next.cardSize) : marker(next.drawPile.rect));
     for (const slot of emptySlots) {
@@ -566,13 +652,35 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     const moved = new Map(diff.moved.map((move) => [move.cardId, move.order]));
     const flipped = new Set(diff.flipped);
     const entered = new Set(diff.entered.map((placement) => placement.card.id));
+    const drewFromDrawPile =
+      layout !== null && next.drawPile.remainingCount < layout.drawPile.remainingCount;
 
+    let joining = 0;
     for (const placement of diff.removed) {
       const entry = entries.get(placement.card.id);
-      if (entry) {
-        scene.remove(entry.object);
-        entries.delete(placement.card.id);
+      if (!entry) continue;
+      const target = joinTargetOf(placement, diff.removed, layout, next);
+      if (target === null) {
+        removeEntry(placement.card.id, entry);
+        continue;
       }
+      // The word flies to the category's place as a plain card, without the selection ring.
+      refresh(
+        entry,
+        {
+          ...placement,
+          card: { ...placement.card, selected: false },
+          rect: target,
+          hit: target,
+          face: 'centre',
+          layer: 0,
+          pile: 'foundation',
+        },
+        next.cardSize,
+      );
+      entry.leaving = true;
+      startFlight(entry, now + joining * STACK_STAGGER_MS);
+      joining += 1;
     }
 
     for (const placement of next.cards) {
@@ -580,18 +688,15 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       const existing = entries.get(id);
       const entry = existing ?? createEntry(placement, size);
       if (!existing) entries.set(id, entry);
+      // A card that comes back into the layout stays.
+      entry.leaving = false;
       const wasFaceUp = existing?.placement.card.faceUp;
       refresh(entry, placement, size);
       const rest = restOf(entry);
 
       if (!existing) {
-        if (layout !== null && entered.has(id) && placement.pile === 'waste') {
-          const deck = next.drawPile.rect;
-          place(
-            entry,
-            toWorld({ x: deck.x + deck.width / 2, y: deck.y + deck.height / 2 }, THICKNESS),
-            Math.PI,
-          );
+        if (drewFromDrawPile && entered.has(id) && placement.pile === 'waste') {
+          place(entry, toWorld(centreOfRect(next.drawPile.rect), THICKNESS), FACE_DOWN);
           startFlight(entry, now);
         } else {
           place(entry, rest, flipOf(placement));
@@ -599,7 +704,7 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
       } else if (moved.has(id) && entry.carried === null) {
         startFlight(entry, now + (moved.get(id) ?? 0) * STACK_STAGGER_MS);
       } else if (flipped.has(id) || (wasFaceUp === false && placement.card.faceUp)) {
-        entry.flip = { start: now, from: Math.PI };
+        entry.flip = { start: now, from: FACE_DOWN };
       }
     }
 
@@ -758,6 +863,13 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     for (const entry of entries.values()) {
       updateEntry(entry, now, dt);
     }
+    // A word that has landed on its category leaves the board.
+    const landed = [...entries].filter(
+      ([, entry]) => entry.leaving && entry.flight === null && entry.landing === null,
+    );
+    for (const [id, entry] of landed) {
+      removeEntry(id, entry);
+    }
 
     for (let index = particles.length - 1; index >= 0; index -= 1) {
       const { mesh, origin, particle, start } = particles[index];
@@ -795,6 +907,18 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     return { cameraOffset };
   }
 
+  function setRegion(next: Size): void {
+    region = next;
+    scene.remove(arena);
+    disposeArena(arena);
+    arena.clear();
+    arena = buildArena(region);
+    scene.add(arena);
+    // Places sit in region points, so rebuild them even when the layout itself is unchanged.
+    placesKey = '';
+    if (layout !== null) syncPlaces(layout);
+  }
+
   return {
     scene,
     sync,
@@ -803,12 +927,20 @@ export function createBoardScene({ region, font }: BoardSceneOptions): BoardScen
     burst,
     update,
     cardObject: (cardId) => entries.get(cardId)?.object,
+    setRegion,
     dispose: () => {
-      scene.traverse((object) => {
-        if (object instanceof Mesh) {
-          object.geometry.dispose();
-        }
-      });
+      // Word shapes are shared by every scene, so each entry lets go of its own.
+      for (const entry of entries.values()) {
+        releaseWordMeshesIn(entry.words);
+      }
+      disposeArena(arena);
+      if (kit !== null) disposeKit(kit);
+      disposeMarkers();
+      confettiGeometry.dispose();
+      confettiMaterials.forEach((material) => material.dispose());
+      dustGeometry.dispose();
+      ringGeometry.dispose();
+      for (const fader of faders) (fader.mesh.material as Material).dispose();
       scene.clear();
       entries.clear();
     },

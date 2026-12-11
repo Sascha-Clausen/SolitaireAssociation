@@ -5,6 +5,10 @@ export type GLRenderer = {
   readonly renderer: WebGLRenderer;
   /** Hands the finished frame to the screen. */
   readonly endFrame: () => void;
+  /** Call once per frame: the drawing buffer can change size when the board area does. */
+  readonly syncSize: () => void;
+  /** Frees the renderer's WebGL resources. */
+  readonly dispose: () => void;
 };
 
 /**
@@ -31,7 +35,18 @@ export function createGLRenderer(gl: ExpoWebGLRenderingContext): GLRenderer {
   );
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
-  return { renderer, endFrame: () => gl.endFrameEXP() };
+  let rendererSize = { width, height };
+  return {
+    renderer,
+    endFrame: () => gl.endFrameEXP(),
+    dispose: () => renderer.dispose(),
+    syncSize: () => {
+      const buffer = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+      if (buffer.width === rendererSize.width && buffer.height === rendererSize.height) return;
+      rendererSize = buffer;
+      renderer.setSize(buffer.width, buffer.height, false);
+    },
+  };
 }
 
 type ContextGlobals = { WebGLRenderingContext?: unknown };

@@ -29,8 +29,11 @@ import { WastePile } from './waste-pile';
 
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
-  /** The classic board (default) or the 3D board (`docs/game-rules.md` §12.6). */
-  readonly boardStyle?: BoardStyle;
+  /**
+   * The classic board (default) or the 3D board (`docs/game-rules.md` §12.6). `null` shows no board
+   * while the style is not known yet.
+   */
+  readonly boardStyle?: BoardStyle | null;
   readonly feedback?: FeedbackViewModel | null;
   readonly celebration?: CategoryCelebrationViewModel | null;
   readonly hasNextLevel?: boolean;
@@ -80,7 +83,26 @@ export type GameViewProps = {
  * and no domain state. Dragging is only active when the drag callbacks are provided.
  */
 export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
-  return boardStyle === '3d' ? <GameBoard3D {...props} /> : <ClassicGameView {...props} />;
+  if (boardStyle === null) {
+    return <View style={styles.root} />;
+  }
+  return boardStyle === '3d' ? (
+    <GameBoard3DWithFallback {...props} />
+  ) : (
+    <ClassicGameView {...props} />
+  );
+}
+
+/**
+ * The 3D board, or the classic board in its place when the 3D board cannot start. Leaving the 3D
+ * style unmounts this, so switching back to 3D tries the 3D board again.
+ */
+function GameBoard3DWithFallback(props: GameViewProps) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) {
+    return <ClassicGameView {...props} />;
+  }
+  return <GameBoard3D {...props} onUnavailable={() => setUnavailable(true)} />;
 }
 
 function ClassicGameView({
@@ -120,6 +142,8 @@ type GameBoardProps = Omit<
   'onCardDragStart' | 'onCardDrop' | 'onCardDragCancel' | 'dragMeasure' | 'dragConfig'
 > & { readonly withDragLayer?: boolean };
 
+type GameBoard3DProps = GameViewProps & { readonly onUnavailable?: () => void };
+
 /**
  * The 3D board with the shared header, banners, action bar and overlays. It lifts nothing while a
  * menu, dialog or end overlay is open, as the classic board does.
@@ -134,8 +158,9 @@ function GameBoard3D({
   onCardDragStart,
   onCardDrop,
   onCardDragCancel,
+  onUnavailable,
   ...props
-}: GameViewProps) {
+}: GameBoard3DProps) {
   const [dragging, setDragging] = useState(false);
   const blocked =
     dragBlocked ||
@@ -169,6 +194,7 @@ function GameBoard3D({
           onCardDragStart={onCardDragStart}
           onCardDrop={onCardDrop}
           onCardDragCancel={onCardDragCancel}
+          onUnavailable={onUnavailable}
         />
         <FeedbackBanner feedback={feedback} />
         <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration ?? null} />

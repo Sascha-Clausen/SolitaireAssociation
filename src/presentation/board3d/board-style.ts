@@ -3,16 +3,28 @@ import type { BoardStyleSetting } from '@/application/player-settings/player-set
 /** The board the game screen shows (`docs/game-rules.md` §12.6). */
 export type BoardStyle = '3d' | 'classic';
 
-/** Phone settings that ask for a calm board. */
-export type CalmSignals = {
-  readonly reduceMotion: boolean;
-  readonly screenReader: boolean;
+/** The phone's Reduce Motion and screen reader answers. `null` until the platform has answered. */
+export type AccessibilityAnswers = {
+  readonly reduceMotion: boolean | null;
+  readonly screenReader: boolean | null;
 };
 
-/** Auto shows the 3D board unless Reduce Motion or a screen reader is on; 3D and Classic are fixed. */
-export function resolveBoardStyle(setting: BoardStyleSetting, calm: CalmSignals): BoardStyle {
+/**
+ * 3D and Classic are fixed. Auto shows the classic board while Reduce Motion or a screen reader is
+ * on, the 3D board once both are known to be off, and nothing while either answer is still missing.
+ */
+export function resolveBoardStyle(
+  setting: BoardStyleSetting,
+  answers: AccessibilityAnswers,
+): BoardStyle | null {
   if (setting !== 'auto') {
     return setting;
   }
-  return calm.reduceMotion || calm.screenReader ? 'classic' : '3d';
+  if (answers.reduceMotion === true || answers.screenReader === true) {
+    return 'classic';
+  }
+  if (answers.reduceMotion === false && answers.screenReader === false) {
+    return '3d';
+  }
+  return null;
 }

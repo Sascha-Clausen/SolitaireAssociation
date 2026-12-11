@@ -1,21 +1,26 @@
-import type { Mesh, Object3D } from 'three';
-import { Vector3 } from 'three';
+import type { Mesh, Object3D, PlaneGeometry } from 'three';
+import { Material, Vector3 } from 'three';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { layoutBoard } from '@/presentation/board3d/board-layout';
+import { layoutBoard, type BoardLayout } from '@/presentation/board3d/board-layout';
 import { createBoardScene } from '@/presentation/board3d/board-scene';
 import { FLIGHT_MS, LANDING_MS, SHAKE_MS, STACK_STAGGER_MS } from '@/presentation/board3d/motion';
 import { loadWordFont } from '@/presentation/board3d/word-mesh';
-import { boardViewModel, card, column } from './board-fixtures';
+import { activeSlot, boardViewModel, card, column, emptySlot, waste } from './board-fixtures';
 
 const font = loadWordFont();
 const base = boardViewModel();
 const layout = layoutBoard(base, 390);
 const region = { width: 390, height: 844 };
 
-function makeScene() {
+/** A scene that shows `shown` from the start. */
+function sceneShowing(shown: BoardLayout) {
   const board = createBoardScene({ region, font });
-  board.sync(layout, 0);
+  board.sync(shown, 0);
   return board;
+}
+
+function makeScene() {
+  return sceneShowing(layout);
 }
 
 const named = (root: Object3D, prefix: string) => {
@@ -26,15 +31,17 @@ const named = (root: Object3D, prefix: string) => {
   return found;
 };
 
-const centreOf = (id: string, source = layout) => {
+/** A card's rect centre in a layout, in board points. */
+const rectCentreOf = (id: string, source: BoardLayout = layout) => {
   const placement = source.cards.find((candidate) => candidate.card.id === id);
   if (!placement) throw new Error(id);
   const { rect } = placement;
-  return new Vector3(
-    rect.x + rect.width / 2 - region.width / 2,
-    0,
-    rect.y + rect.height / 2 - region.height / 2,
-  );
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+};
+
+const centreOf = (id: string, source: BoardLayout = layout) => {
+  const centre = rectCentreOf(id, source);
+  return new Vector3(centre.x - region.width / 2, 0, centre.y - region.height / 2);
 };
 
 const movedLayout = layoutBoard(
@@ -240,5 +247,270 @@ describe('createBoardScene', () => {
     board.update(3000);
     expect(named(board.scene, 'burst-')).toHaveLength(0);
     expect(board.update(SHAKE_MS + 3000).cameraOffset).toEqual({ x: 0, y: 0 });
+  });
+
+  describe('waste cards', () => {
+    const pileOf = (ids: readonly string[]) => ({
+      cards: waste(ids),
+      isEmpty: ids.length === 0,
+      topCardId: (ids.at(-1) ?? null) as CardId | null,
+    });
+    const deckOf = (remainingCount: number) => ({
+      remainingCount,
+      canDraw: remainingCount > 0,
+      canRecycle: false,
+    });
+    /** A layout whose waste shows the given cards, oldest first, as the selector does. */
+    const layoutWith = (drawCount: number, wasteIds: readonly string[]) =>
+      layoutBoard(
+        boardViewModel({ drawPile: deckOf(drawCount), wastePile: pileOf(wasteIds) }),
+        390,
+      );
+
+    /** A scene that shows `before`, then shows `after` a moment later. */
+    const syncFrom = (before: BoardLayout, after: BoardLayout) => {
+      const board = sceneShowing(before);
+      board.sync(after, 10);
+      return board;
+    };
+
+    it('places a waste card at rest when it comes back into view', () => {
+      // The view shows the newest three waste cards. Playing w4 brings w1 back into view.
+      const before = layoutWith(2, ['w2', 'w3', 'w4']);
+      const after = layoutWith(2, ['w1', 'w2', 'w3']);
+      const board = syncFrom(before, after);
+
+      const returning = board.cardObject('w1' as CardId) as Object3D;
+      expect(returning.position.x).toBeCloseTo(centreOf('w1', after).x);
+      expect(returning.position.z).toBeCloseTo(centreOf('w1', after).z);
+    });
+
+    it('starts a card drawn from the draw pile at the deck', () => {
+      const before = layoutWith(2, ['w1', 'w2']);
+      const after = layoutWith(1, ['w1', 'w2', 'w3']);
+      const board = syncFrom(before, after);
+
+      const drawn = board.cardObject('w3' as CardId) as Object3D;
+      const { rect } = after.drawPile;
+      expect(drawn.position.x).toBeCloseTo(rect.x + rect.width / 2 - region.width / 2);
+      expect(drawn.position.z).toBeCloseTo(rect.y + rect.height / 2 - region.height / 2);
+    });
+  });
+
+  describe('words that join a category', () => {
+    const withCount = (assignedCount: number) => ({
+      ...activeSlot(0, 'tools', 'Tools'),
+      assignedCount,
+    });
+    /** A foundation slot's centre in world coordinates, from the slot rects of a layout. */
+    const slotCentreOf = (source: BoardLayout, slotIndex: number) => {
+      const { rect } = source.slots[slotIndex];
+      return new Vector3(
+        rect.x + rect.width / 2 - region.width / 2,
+        0,
+        rect.y + rect.height / 2 - region.height / 2,
+      );
+    };
+
+    it('flies a word that joins an open category to its slot, then removes it', () => {
+      const before = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, [card('apple')]), ...base.tableauColumns.slice(1)],
+          foundationSlots: [withCount(1), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const after = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, []), ...base.tableauColumns.slice(1)],
+          foundationSlots: [withCount(2), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const board = sceneShowing(before);
+      const apple = board.cardObject('apple' as CardId) as Object3D;
+      board.sync(after, 1000);
+      expect(board.cardObject('apple' as CardId)).toBeDefined();
+
+      const target = slotCentreOf(after, 0);
+      board.update(1000 + FLIGHT_MS + LANDING_MS + 50);
+      expect(apple.position.x).toBeCloseTo(target.x);
+      expect(apple.position.z).toBeCloseTo(target.z);
+      expect(board.cardObject('apple' as CardId)).toBeUndefined();
+    });
+
+    it('flies a completing word to the slot the completed category frees', () => {
+      const before = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, [card('apple')]), ...base.tableauColumns.slice(1)],
+          foundationSlots: [withCount(3), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const after = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, []), ...base.tableauColumns.slice(1)],
+          foundationSlots: [emptySlot(0), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const board = sceneShowing(before);
+      const apple = board.cardObject('apple' as CardId) as Object3D;
+      const diff = board.sync(after, 1000);
+      expect(diff.removed.map((placement) => placement.card.id)).toContain('tools');
+      expect(board.cardObject('tools' as CardId)).toBeUndefined();
+      expect(board.cardObject('apple' as CardId)).toBeDefined();
+
+      const target = centreOf('tools', before);
+      board.update(1000 + FLIGHT_MS + LANDING_MS + 50);
+      expect(apple.position.x).toBeCloseTo(target.x);
+      expect(apple.position.z).toBeCloseTo(target.z);
+      expect(board.cardObject('apple' as CardId)).toBeUndefined();
+    });
+
+    it('words that join together leave one after another', () => {
+      const before = layoutBoard(
+        boardViewModel({
+          tableauColumns: [
+            column(0, [card('apple'), card('pear')]),
+            ...base.tableauColumns.slice(1),
+          ],
+          foundationSlots: [withCount(1), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const after = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, []), ...base.tableauColumns.slice(1)],
+          foundationSlots: [withCount(3), base.foundationSlots[1]],
+        }),
+        390,
+      );
+      const board = sceneShowing(before);
+      const pear = board.cardObject('pear' as CardId) as Object3D;
+      const pearAt = { x: pear.position.x, z: pear.position.z };
+      board.sync(after, 1000);
+      expect(board.cardObject('apple' as CardId)).toBeDefined();
+      expect(board.cardObject('pear' as CardId)).toBeDefined();
+
+      board.update(1000 + STACK_STAGGER_MS / 2);
+      expect(pear.position.x).toBeCloseTo(pearAt.x);
+      expect(pear.position.z).toBeCloseTo(pearAt.z);
+
+      board.update(1000 + FLIGHT_MS + LANDING_MS + STACK_STAGGER_MS + 50);
+      expect(board.cardObject('apple' as CardId)).toBeUndefined();
+      expect(board.cardObject('pear' as CardId)).toBeUndefined();
+    });
+  });
+
+  describe('region changes', () => {
+    const tall = { width: 390, height: 1000 };
+    const floorSize = (object: Object3D) => ((object as Mesh).geometry as PlaneGeometry).parameters;
+
+    it('keeps the flying card and lands it at the centre of the new region', () => {
+      const board = makeScene();
+      board.sync(movedLayout, 1000);
+      const apple = board.cardObject('apple' as CardId) as Object3D;
+      board.update(1000 + FLIGHT_MS / 2);
+
+      board.setRegion(tall);
+      expect(board.cardObject('apple' as CardId)).toBe(apple);
+
+      board.update(1000 + FLIGHT_MS + LANDING_MS + 50);
+      const centre = rectCentreOf('apple', movedLayout);
+      expect(apple.position.x).toBeCloseTo(centre.x - tall.width / 2);
+      expect(apple.position.z).toBeCloseTo(centre.y - tall.height / 2);
+    });
+
+    it('replaces the old arena with one built for the new region', () => {
+      const board = makeScene();
+      const [oldFloor] = named(board.scene, 'arena-floor');
+
+      board.setRegion(tall);
+
+      const floors = named(board.scene, 'arena-floor');
+      expect(floors).toHaveLength(1);
+      expect(oldFloor.parent).toBeNull();
+      const built = createBoardScene({ region: tall, font });
+      expect(floorSize(floors[0])).toEqual(floorSize(named(built.scene, 'arena-floor')[0]));
+    });
+
+    it('moves cards at rest to the place they hold in the new region', () => {
+      const board = makeScene();
+      board.setRegion(tall);
+      board.update(5000);
+
+      const pear = board.cardObject('pear' as CardId) as Object3D;
+      const centre = rectCentreOf('pear', layout);
+      expect(pear.position.x).toBeCloseTo(centre.x - tall.width / 2);
+      expect(pear.position.z).toBeCloseTo(centre.y - tall.height / 2);
+    });
+  });
+
+  describe('freeing GPU objects', () => {
+    // Word shapes are shared by every scene, and earlier tests never dispose theirs. A word that
+    // no other test shows keeps its use count at what this test makes.
+    const quince = layoutBoard(
+      boardViewModel({
+        tableauColumns: [column(0, [card('quince')]), ...base.tableauColumns.slice(1)],
+      }),
+      390,
+    );
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('frees the shape of a word when the scene is disposed', () => {
+      const board = sceneShowing(quince);
+      const word = named(board.cardObject('quince' as CardId) as Object3D, 'word')[0] as Mesh;
+      const dispose = jest.spyOn(word.geometry, 'dispose');
+
+      board.dispose();
+
+      expect(dispose).toHaveBeenCalled();
+    });
+
+    it('keeps the shape of a word that another scene still shows', () => {
+      const first = sceneShowing(quince);
+      const second = sceneShowing(quince);
+      const word = named(first.cardObject('quince' as CardId) as Object3D, 'word')[0] as Mesh;
+      const dispose = jest.spyOn(word.geometry, 'dispose');
+
+      first.dispose();
+      expect(dispose).not.toHaveBeenCalled();
+
+      second.dispose();
+      expect(dispose).toHaveBeenCalled();
+    });
+
+    it('disposes the arena materials when the scene is disposed', () => {
+      const board = makeScene();
+      const materialDispose = jest.spyOn(Material.prototype, 'dispose');
+
+      board.dispose();
+
+      expect(materialDispose).toHaveBeenCalled();
+    });
+
+    it('frees the shape of a word that has left the board, once it has landed', () => {
+      // The base foundation slot already holds one word; the word joining it makes two.
+      const joined = layoutBoard(
+        boardViewModel({
+          tableauColumns: [column(0, []), ...base.tableauColumns.slice(1)],
+          foundationSlots: [{ ...activeSlot(0, 'tools', 'Tools'), assignedCount: 2 }, emptySlot(1)],
+        }),
+        390,
+      );
+      const board = sceneShowing(quince);
+      const word = named(board.cardObject('quince' as CardId) as Object3D, 'word')[0] as Mesh;
+      const dispose = jest.spyOn(word.geometry, 'dispose');
+
+      board.sync(joined, 1000);
+      board.update(1000 + FLIGHT_MS + LANDING_MS + 50);
+
+      expect(board.cardObject('quince' as CardId)).toBeUndefined();
+      expect(dispose).toHaveBeenCalled();
+    });
   });
 });

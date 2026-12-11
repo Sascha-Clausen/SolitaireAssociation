@@ -13,9 +13,17 @@ jest.mock('three', () => ({
       }
     }
     setPixelRatio() {}
-    setSize() {}
+    setSize(...args: unknown[]) {
+      mockSetSize(...args);
+    }
+    dispose() {
+      mockDispose();
+    }
   },
 }));
+
+const mockSetSize = jest.fn();
+const mockDispose = jest.fn();
 
 type Globals = { WebGLRenderingContext?: unknown };
 const globals = globalThis as Globals;
@@ -56,5 +64,30 @@ describe('createGLRenderer', () => {
     const gl = contextOf(LegacyWebGLRenderingContext, false);
     expect(() => createGLRenderer(gl)).toThrow('WebGL 1 is not supported');
     expect(globals.WebGLRenderingContext).toBe(LegacyWebGLRenderingContext);
+  });
+
+  it('disposes the renderer', () => {
+    createGLRenderer(contextOf(LegacyWebGL2RenderingContext, true)).dispose();
+    expect(mockDispose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('syncSize', () => {
+    beforeEach(() => {
+      mockSetSize.mockClear();
+    });
+
+    it('resizes the renderer to the drawing buffer once it changes size', () => {
+      const gl = contextOf(LegacyWebGL2RenderingContext, true);
+      const renderer = createGLRenderer(gl);
+      Object.assign(gl, { drawingBufferWidth: 300, drawingBufferHeight: 500 });
+      renderer.syncSize();
+      expect(mockSetSize).toHaveBeenLastCalledWith(300, 500, false);
+    });
+
+    it('leaves the renderer alone while the drawing buffer keeps its size', () => {
+      const renderer = createGLRenderer(contextOf(LegacyWebGL2RenderingContext, true));
+      renderer.syncSize();
+      expect(mockSetSize).toHaveBeenCalledTimes(1);
+    });
   });
 });

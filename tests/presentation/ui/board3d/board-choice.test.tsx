@@ -7,9 +7,10 @@ import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
-jest.mock('@/presentation/hooks/use-reduced-motion', () => ({
-  useReducedMotion: jest.fn(() => false),
-}));
+jest.mock('@/presentation/hooks/use-reduced-motion', () => {
+  const useReducedMotion = jest.fn(() => false);
+  return { useReducedMotion, useReducedMotionAnswer: useReducedMotion };
+});
 
 const reducedMotion = useReducedMotion as jest.Mock;
 
@@ -35,25 +36,25 @@ async function renderGame(boardStyle: BoardStyleSetting) {
 describe('Game screen board choice', () => {
   it('shows the 3D board for Auto when the phone asks for no calm', async () => {
     await renderGame('auto');
-    expect(screen.getByTestId('board3d')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('board3d')).toBeTruthy());
     expect(screen.queryByTestId('board-scroll')).toBeNull();
   });
 
   it('shows the classic board for Auto under Reduce Motion', async () => {
     reducedMotion.mockReturnValue(true);
     await renderGame('auto');
-    expect(screen.getByTestId('board-scroll')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('board-scroll')).toBeTruthy());
     expect(screen.queryByTestId('board3d')).toBeNull();
   });
 
   it('shows the 3D board for 3D even under Reduce Motion', async () => {
     reducedMotion.mockReturnValue(true);
     await renderGame('3d');
-    expect(screen.getByTestId('board3d')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('board3d')).toBeTruthy());
   });
 
   it('shows the classic board for Classic', async () => {
     await renderGame('classic');
-    expect(screen.getByTestId('board-scroll')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('board-scroll')).toBeTruthy());
   });
 });

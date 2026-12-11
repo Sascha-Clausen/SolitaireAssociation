@@ -41,6 +41,7 @@ export type ColumnPlacement = {
 export type SlotPlacement = {
   readonly slotIndex: number;
   readonly rect: Rect;
+  readonly assignedCount: number;
 };
 
 export type DrawPilePlacement = {
@@ -124,7 +125,7 @@ export function layoutBoard(viewModel: GameViewModel, width: number): BoardLayou
     if (card !== null) {
       cards.push({ card, rect, hit: rect, face: 'centre', layer: 0, pile: 'foundation' });
     }
-    return { slotIndex: slot.slotIndex, rect };
+    return { slotIndex: slot.slotIndex, rect, assignedCount: slot.assignedCount };
   });
 
   // Tableau: columns below the foundation, cards one strip apart.

@@ -1,13 +1,28 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { Board3DView, type Board3DViewProps } from '@/presentation/board3d/board-3d-view';
 import { frameBoard, boardToScreen } from '@/presentation/board3d/board-camera';
 import { layoutBoard } from '@/presentation/board3d/board-layout';
+import { createGLRenderer, type GLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView, type GameViewProps } from '@/presentation/components/game-view';
+import { DEFAULT_DRAG_CONFIG } from '@/presentation/drag/drag-config';
 import type { Point, Rect } from '@/presentation/drag/drop-zones';
 import type { GameViewModel } from '@/presentation/selectors/game-view-model';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { boardViewModel } from '../../board3d/board-fixtures';
+
+// The GL renderer needs a real WebGL context; these tests only need its setup to succeed or fail.
+jest.mock('@/presentation/board3d/gl-renderer', () => ({
+  createGLRenderer: jest.fn(),
+}));
+jest.mock('expo-gl', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  // expo-gl's GLView is native; the tests render it as a View that keeps its props.
+  return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
+});
 
 const VIEWPORT = { width: 390, height: 600 };
 
@@ -152,3 +167,78 @@ describe('GameView with the 3D board', () => {
     expect(callbacks.onCardDrop).not.toHaveBeenCalled();
   });
 });
+
+describe('Board3DView GL setup', () => {
+  afterEach(() => {
+    jest.mocked(createGLRenderer).mockReset();
+  });
+
+  it('frees its renderer when it unmounts', async () => {
+    const dispose = jest.fn();
+    jest.mocked(createGLRenderer).mockReturnValue({
+      renderer: { render: jest.fn() } as unknown as GLRenderer['renderer'],
+      endFrame: jest.fn(),
+      syncSize: jest.fn(),
+      dispose,
+    });
+    const view = await renderBoardView();
+    await startGL();
+
+    await view.unmount();
+
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports that it cannot start when the GL setup throws', async () => {
+    const onUnavailable = jest.fn();
+    jest.mocked(createGLRenderer).mockImplementation(() => {
+      throw new Error('GL context lost');
+    });
+    await renderBoardView({ onUnavailable });
+
+    expect(await startGL()).toBeNull();
+
+    expect(onUnavailable).toHaveBeenCalledTimes(1);
+  });
+});
+
+async function renderBoardView(props: Partial<Board3DViewProps> = {}) {
+  const view = await render(
+    <TestSafeArea>
+      <Board3DView
+        viewModel={boardViewModel()}
+        dragMinDistance={DEFAULT_DRAG_CONFIG.minDistance}
+        dragBlocked={false}
+        {...props}
+      />
+    </TestSafeArea>,
+  );
+  await act(async () => {
+    fireEvent(screen.getByTestId('board3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, ...VIEWPORT } },
+    });
+  });
+  return view;
+}
+
+/** Calls the GLView's onContextCreate; returns what it threw, so the assertion runs outside act. */
+async function startGL(): Promise<unknown> {
+  const glView = screen.getByTestId('gl-view');
+  let thrown: unknown = null;
+  await act(async () => {
+    try {
+      glView.props.onContextCreate(glContext());
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  return thrown;
+}
+
+function glContext() {
+  return {
+    drawingBufferWidth: VIEWPORT.width,
+    drawingBufferHeight: VIEWPORT.height,
+    endFrameEXP: jest.fn(),
+  } as unknown as ExpoWebGLRenderingContext;
+}

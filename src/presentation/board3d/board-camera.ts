@@ -95,3 +95,28 @@ export function screenToBoard(point: Point, view: BoardView): Point | null {
   }
   return { x: hit.x + view.region.width / 2, y: hit.z + view.region.height / 2 };
 }
+
+/**
+ * Slides the camera across the table plane to (x, z), keeping its height, and refreshes
+ * matrixWorld.
+ */
+function moveCameraTo(camera: PerspectiveCamera, x: number, z: number): void {
+  camera.position.x = x;
+  camera.position.z = z;
+  camera.updateMatrixWorld();
+}
+
+/**
+ * Runs `draw` with the camera slid by `offset` across the table plane (the shake: x along world x,
+ * y along world z, the height unchanged), then puts it back exactly, matrixWorld included, so a
+ * touch after the frame hits the same table point.
+ */
+export function withCameraShake<T>(camera: PerspectiveCamera, offset: Point, draw: () => T): T {
+  const { x, z } = camera.position;
+  moveCameraTo(camera, x + offset.x, z + offset.y);
+  try {
+    return draw();
+  } finally {
+    moveCameraTo(camera, x, z);
+  }
+}

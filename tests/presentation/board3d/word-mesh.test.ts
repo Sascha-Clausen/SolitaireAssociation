@@ -1,5 +1,5 @@
 import { Box3 } from 'three';
-import { createWordMesh, loadWordFont } from '@/presentation/board3d/word-mesh';
+import { createWordMesh, loadWordFont, releaseWordMesh } from '@/presentation/board3d/word-mesh';
 
 const font = loadWordFont();
 const widthOf = (mesh: ReturnType<typeof createWordMesh>) => {
@@ -26,5 +26,29 @@ describe('createWordMesh', () => {
     const box = new Box3().setFromObject(mesh);
     expect(box.max.y - box.min.y).toBeLessThan(0.01);
     expect(box.max.z - box.min.z).toBeGreaterThan(5);
+  });
+});
+
+describe('releaseWordMesh', () => {
+  it('frees a word shape once the last mesh that shows it is released', () => {
+    const first = createWordMesh(font, 'Quince', { size: 16, maxWidth: 200 });
+    const second = createWordMesh(font, 'Quince', { size: 16, maxWidth: 200 });
+    const dispose = jest.spyOn(first.geometry, 'dispose');
+
+    releaseWordMesh(first);
+    expect(dispose).not.toHaveBeenCalled();
+
+    releaseWordMesh(second);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    dispose.mockRestore();
+  });
+
+  it('makes a new shape for a word after its shape was freed', () => {
+    const first = createWordMesh(font, 'Quince', { size: 16, maxWidth: 200 });
+    const freed = first.geometry;
+    releaseWordMesh(first);
+
+    const next = createWordMesh(font, 'Quince', { size: 16, maxWidth: 200 });
+    expect(next.geometry).not.toBe(freed);
   });
 });

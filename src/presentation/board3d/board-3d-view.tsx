@@ -17,10 +17,16 @@ import type { Destination } from '../models/destination';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
 import { colors, radii, spacing } from '../theme';
-import { frameBoard, screenToBoard, type BoardView, type Size } from './board-camera';
+import {
+  frameBoard,
+  screenToBoard,
+  withCameraShake,
+  type BoardView,
+  type Size,
+} from './board-camera';
 import { layoutBoard, type BoardLayout } from './board-layout';
 import { createBoardScene, type BoardScene } from './board-scene';
-import { createGLRenderer } from './gl-renderer';
+import { createGLRenderer, type GLRenderer } from './gl-renderer';
 import { dropZonesOf, hitTest } from './hit-test';
 import { loadWordFont, type Font } from './word-mesh';
 
@@ -39,6 +45,8 @@ export type Board3DViewProps = {
   readonly onCardDragStart?: (cardId: CardId) => readonly CardId[] | null;
   readonly onCardDrop?: (destination: Destination | null) => Promise<DropResult>;
   readonly onCardDragCancel?: () => void;
+  /** Called once when the GL setup fails; the board then shows nothing in its place. */
+  readonly onUnavailable?: () => void;
 };
 
 type Drag = {
@@ -71,6 +79,7 @@ export function Board3DView({
   onCardDragStart,
   onCardDrop,
   onCardDragCancel,
+  onUnavailable,
 }: Board3DViewProps) {
   const [viewport, setViewport] = useState<Size | null>(null);
   const [fps, setFps] = useState(0);
@@ -114,9 +123,9 @@ export function Board3DView({
     celebrationRef.current = celebrationId;
   }, [layout, celebration]);
 
-  // The scene is rebuilt when the framed region changes, and torn down on unmount.
   const regionKey = view === null ? null : `${view.region.width}x${view.region.height}`;
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
+  const glRendererRef = useRef<GLRenderer | null>(null);
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -124,6 +133,8 @@ export function Board3DView({
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      glRendererRef.current?.dispose();
+      glRendererRef.current = null;
     };
   }, []);
 
@@ -134,21 +145,32 @@ export function Board3DView({
       return;
     }
     sceneRef.current?.dispose();
+    sceneRef.current = null;
     const scene = createBoardScene({ region: currentView.region, font: wordFont() });
     scene.sync(currentLayout, now());
     sceneRef.current = scene;
   };
 
+  // A new framed region rebuilds the arena in the live scene, keeping the cards and flights.
   useEffect(() => {
-    if (glRef.current !== null && regionKey !== null) {
-      startScene();
-    }
+    const currentView = viewRef.current;
+    if (currentView !== null) sceneRef.current?.setRegion(currentView.region);
   }, [regionKey]);
 
   function onContextCreate(gl: ExpoWebGLRenderingContext) {
     glRef.current = gl;
-    startScene();
-    const { renderer, endFrame } = createGLRenderer(gl);
+    let glRenderer: GLRenderer;
+    try {
+      startScene();
+      glRenderer = createGLRenderer(gl);
+    } catch {
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      onUnavailable?.();
+      return;
+    }
+    glRendererRef.current = glRenderer;
+    const { renderer, endFrame, syncSize } = glRenderer;
     let frames = 0;
     let since = now();
     const render = () => {
@@ -158,11 +180,8 @@ export function Board3DView({
         const time = now();
         const { cameraOffset } = scene.update(time);
         const camera = currentView.camera;
-        camera.position.x += cameraOffset.x;
-        camera.position.y += cameraOffset.y;
-        renderer.render(scene.scene, camera);
-        camera.position.x -= cameraOffset.x;
-        camera.position.y -= cameraOffset.y;
+        syncSize();
+        withCameraShake(camera, cameraOffset, () => renderer.render(scene.scene, camera));
         endFrame();
         frames += 1;
         if (showFps && time - since >= 1000) {

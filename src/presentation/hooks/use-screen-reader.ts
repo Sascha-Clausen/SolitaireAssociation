@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-/** Tracks whether a screen reader (TalkBack or VoiceOver) is on. */
-export function useScreenReader(): boolean {
-  const [enabled, setEnabled] = useState(false);
+/** Tracks whether a screen reader (TalkBack or VoiceOver) is on: `null` until the platform has answered. */
+export function useScreenReaderAnswer(): boolean | null {
+  const [screenReader, setScreenReader] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
-      if (active && on) {
-        setEnabled(true);
+      if (active) {
+        setScreenReader(on);
       }
     });
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setEnabled);
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
     return () => {
       active = false;
       subscription.remove();
     };
   }, []);
 
-  return enabled;
+  return screenReader;
+}
+
+/** True while a screen reader is on. False until the platform answers. */
+export function useScreenReader(): boolean {
+  return useScreenReaderAnswer() === true;
 }

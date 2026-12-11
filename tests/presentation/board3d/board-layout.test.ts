@@ -5,7 +5,7 @@ import {
   stackCardStep,
   wasteStripWidth,
 } from '@/presentation/layout/card-layout';
-import { boardViewModel } from './board-fixtures';
+import { activeSlot, boardViewModel, emptySlot } from './board-fixtures';
 
 const WIDTH = 390;
 const size = calculateCardSize(WIDTH, 4);
@@ -70,6 +70,17 @@ describe('layoutBoard', () => {
     expect(tools.card).toMatchObject({ kind: 'category', label: 'Tools', faceUp: true });
     expect(tools.card.wordCount).toEqual({ current: 1, total: 4 });
     expect(tools.face).toBe('centre');
+  });
+
+  it('counts the words each foundation slot holds', () => {
+    const counted = layoutBoard(
+      boardViewModel({
+        foundationSlots: [{ ...activeSlot(0, 'tools', 'Tools'), assignedCount: 2 }, emptySlot(1)],
+      }),
+      WIDTH,
+    );
+
+    expect(counted.slots.map((slot) => slot.assignedCount)).toEqual([2, 0]);
   });
 
   it('stacks tableau cards one strip apart below the foundation', () => {
