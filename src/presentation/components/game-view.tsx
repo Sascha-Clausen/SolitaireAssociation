@@ -185,6 +185,7 @@ function GameBoard3D({
           celebration={celebration}
           dragMinDistance={dragConfig.minDistance}
           dragBlocked={blocked}
+          dragResetKey={props.dragResetKey}
           onDraggingChange={setDragging}
           onCardPress={props.onCardPress}
           onColumnPress={props.onColumnPress}

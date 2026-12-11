@@ -509,16 +509,46 @@ describe('createBoardScene', () => {
       expect(dispose).toHaveBeenCalled();
     });
 
-    it('keeps the shape of a word that another scene still shows', () => {
+    it('shares no word shape with another scene', () => {
       const first = sceneShowing(quince);
       const second = sceneShowing(quince);
-      const word = named(first.cardObject('quince' as CardId) as Object3D, 'word')[0] as Mesh;
-      const dispose = jest.spyOn(word.geometry, 'dispose');
+      const firstWord = named(first.cardObject('quince' as CardId) as Object3D, 'word')[0] as Mesh;
+      const secondWord = named(
+        second.cardObject('quince' as CardId) as Object3D,
+        'word',
+      )[0] as Mesh;
+      const dispose = jest.spyOn(secondWord.geometry, 'dispose');
 
+      expect(secondWord.geometry).not.toBe(firstWord.geometry);
       first.dispose();
       expect(dispose).not.toHaveBeenCalled();
 
       second.dispose();
+      expect(dispose).toHaveBeenCalled();
+    });
+
+    it('shares no card material with another scene', () => {
+      const first = makeScene();
+      const second = makeScene();
+      const materialOf = (board: ReturnType<typeof makeScene>) =>
+        (board.cardObject('pear' as CardId)?.getObjectByName('outline') as Mesh).material;
+      const dispose = jest.spyOn(materialOf(second) as Material, 'dispose');
+
+      expect(materialOf(second)).not.toBe(materialOf(first));
+      first.dispose();
+      expect(dispose).not.toHaveBeenCalled();
+
+      second.dispose();
+      expect(dispose).toHaveBeenCalled();
+    });
+
+    it('frees the place marker material when the scene is disposed', () => {
+      const board = makeScene();
+      const marker = named(board.scene, 'place-marker')[0] as Mesh;
+      const dispose = jest.spyOn(marker.material as Material, 'dispose');
+
+      board.dispose();
+
       expect(dispose).toHaveBeenCalled();
     });
 
@@ -549,6 +579,47 @@ describe('createBoardScene', () => {
 
       expect(board.cardObject('quince' as CardId)).toBeUndefined();
       expect(dispose).toHaveBeenCalled();
+    });
+  });
+
+  describe('isIdle', () => {
+    it('is idle once the cards have settled', () => {
+      const board = makeScene();
+      board.update(16);
+
+      expect(board.isIdle()).toBe(true);
+    });
+
+    it('is busy while a card is carried, flying or landing', () => {
+      const board = makeScene();
+      board.update(0);
+
+      board.carry(['pear' as CardId], { x: 300, y: 500 }, 0);
+      board.update(16);
+      expect(board.isIdle()).toBe(false);
+
+      board.release(100);
+      board.update(100 + FLIGHT_MS / 2);
+      expect(board.isIdle()).toBe(false);
+
+      board.update(100 + FLIGHT_MS + 10);
+      expect(board.isIdle()).toBe(false);
+
+      board.update(100 + FLIGHT_MS + LANDING_MS + 50);
+      board.update(100 + FLIGHT_MS + LANDING_MS + 600);
+      expect(board.isIdle()).toBe(true);
+    });
+
+    it('is busy through a burst and idle after its effects fade', () => {
+      const board = makeScene();
+      board.update(0);
+
+      board.burst({ x: 100, y: 100 }, 0);
+      board.update(10);
+      expect(board.isIdle()).toBe(false);
+
+      board.update(5000);
+      expect(board.isIdle()).toBe(true);
     });
   });
 });
