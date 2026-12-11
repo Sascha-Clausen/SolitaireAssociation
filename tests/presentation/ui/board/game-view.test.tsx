@@ -14,6 +14,7 @@ import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { locateSelection } from '@/presentation/models/selection';
 import { colors } from '@/presentation/theme';
 
 // The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
@@ -96,7 +97,9 @@ describe('GameView', () => {
   it('applies the gold selection style to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
     const selected = unsafeCardId('category-flowers');
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
 
     await render(<GameView viewModel={viewModel} />);
 

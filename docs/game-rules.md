@@ -579,7 +579,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
 - A last section, **Sound**, holds two choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
   - **Sound**: Off / On (default), so − turns it off and + turns it on. Turning it on plays the tap sound (section 12.5).
-  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default.
+  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default until a player options screen is designed (`docs/architecture.md` §3).
 
 ### 12.5 Sound
 

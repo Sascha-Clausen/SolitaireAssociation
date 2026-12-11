@@ -24,7 +24,7 @@ export type WordBankValidationResult =
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
 /**
- * The most categories the hardest difficulty can need (Phase 12): Hard's 83 cards (33 in the
+ * The most categories the hardest difficulty can need: Hard's 83 cards (33 in the
  * tableau, 50 in the draw pile) with every category at the fewest words, 3, so 4 cards each.
  */
 const MIN_CATEGORIES = 21;
