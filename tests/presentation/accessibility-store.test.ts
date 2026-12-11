@@ -94,9 +94,25 @@ describe('accessibility store', () => {
     expect(listen).toHaveBeenCalledTimes(1);
 
     unsubscribeFirst();
-    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
 
     unsubscribeSecond();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the system listener and the other reader when one subscription of the same listener ends', () => {
+    const remove = jest.fn();
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove });
+    const store = createAccessibilityFlagStore(() => Promise.resolve(true), 'reduceMotionChanged');
+    const listener = jest.fn();
+
+    const first = store.subscribe(listener);
+    const second = store.subscribe(listener);
+    first();
+    first();
+
+    expect(remove).not.toHaveBeenCalled();
+    second();
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });

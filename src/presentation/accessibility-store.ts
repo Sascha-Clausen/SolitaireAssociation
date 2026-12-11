@@ -20,14 +20,15 @@ export function createAccessibilityFlagStore(
   let changed = false;
   let run = 0;
   let subscription: { remove(): void } | null = null;
-  const listeners = new Set<() => void>();
+  // One entry per subscription, so the same function may subscribe twice.
+  const listeners = new Set<{ readonly notify: () => void }>();
 
   const set = (next: boolean) => {
     if (next === value) {
       return;
     }
     value = next;
-    listeners.forEach((listener) => listener());
+    listeners.forEach((entry) => entry.notify());
   };
 
   const start = () => {
@@ -55,12 +56,13 @@ export function createAccessibilityFlagStore(
   return {
     subscribe(listener) {
       const wasEmpty = listeners.size === 0;
-      listeners.add(listener);
+      const entry = { notify: listener };
+      listeners.add(entry);
       if (wasEmpty) {
         start();
       }
       return () => {
-        if (listeners.delete(listener) && listeners.size === 0) {
+        if (listeners.delete(entry) && listeners.size === 0) {
           stop();
         }
       };
