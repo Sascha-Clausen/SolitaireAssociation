@@ -318,6 +318,7 @@ describe('Difficulty picker', () => {
 
     afterEach(() => {
       globals.__DEV__ = true;
+      delete process.env.EXPO_PUBLIC_DEV_TOOLS;
     });
 
     it('shows Custom under Hard in a development build and opens the Custom settings', async () => {
@@ -366,6 +367,16 @@ describe('Difficulty picker', () => {
       await renderReadyPicker(services);
 
       expect(screen.queryByTestId('options-button')).toBeNull();
+    });
+
+    it('shows Custom and Options in a release build when the preview switch is 1', async () => {
+      globals.__DEV__ = false;
+      process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.getByTestId('custom-button')).toBeVisible();
+      expect(screen.getByTestId('options-button')).toBeVisible();
     });
   });
 });

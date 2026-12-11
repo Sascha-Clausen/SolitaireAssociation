@@ -82,7 +82,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root, `ServicesProvider` and the system generation clock.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings. No game rules in components; no direct AsyncStorage access.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `custom.tsx` and `options.tsx`, development only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -91,7 +91,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`).
+- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0014-development-tools-in-preview-bundles.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
 - Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).
@@ -108,7 +108,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
 - Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
-- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a release build ignores it (`docs/level-format.md` §10).
+- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §10).
 - Player settings (the Sound switch) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
@@ -147,7 +147,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`), and the 500-seed sweep in `tests/sweeps/`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`, `routes/`), and the 500-seed sweep in `tests/sweeps/`.
 - `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/data/word-bank.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
 - `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/architecture`.

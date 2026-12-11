@@ -62,6 +62,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0008](0008-undo-as-snapshot-stack.md) | Accepted | Game play | Undo is an in-memory stack of card-movement snapshots |
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
-| [0011](0011-development-only-tuning.md) | Accepted | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
+| [0011](0011-development-only-tuning.md) | Superseded by ADR-0014 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
 | [0012](0012-player-settings-and-sound.md) | Accepted | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
+| [0014](0014-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |

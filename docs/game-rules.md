@@ -516,10 +516,12 @@ The game-state validator must enforce these invariants after initialization and 
 
 User-facing text lives in `src/presentation/strings.ts`.
 
+Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0014-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- In a development build (`__DEV__`), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). A release build shows no Custom row.
+- With development tools on (the start of section 12), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). Without them there is no Custom row.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
@@ -542,7 +544,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 
 ### 12.3 Custom settings (development only)
 
-- Reached only from the **Custom** row in a development build. In a release build `/custom` redirects to the start screen.
+- Reached only from the **Custom** row, which needs development tools on. Without them `/custom` redirects to the start screen.
 - **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Ten settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack and draw chance. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
@@ -554,7 +556,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 
 ### 12.4 Options (development only)
 
-- Reached only from the **Options** row under Custom in a development build. In a release build `/options` redirects to the start screen, and the app uses the default of every option.
+- Reached only from the **Options** row under Custom, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
 - **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**, then **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
