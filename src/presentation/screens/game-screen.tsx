@@ -10,6 +10,7 @@ import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { useAppOptions } from '../hooks/use-app-options';
+import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
 import { useAnnouncement } from '../hooks/use-announcement';
 
@@ -60,6 +61,7 @@ export function GameScreen({
     clearNewLevelError,
   } = useGame(levelId);
   const options = useAppOptions();
+  const boardStyle = useBoardStyle();
   const dragConfig = useMemo(() => dragConfigOf(options), [options]);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
@@ -164,6 +166,7 @@ export function GameScreen({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
+        boardStyle={boardStyle}
         viewModel={viewModel}
         dragResetKey={levelId}
         dragConfig={dragConfig}

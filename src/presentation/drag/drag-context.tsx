@@ -71,12 +71,15 @@ export type DragContextValue = {
   readonly config: DragConfig;
 };
 
+const inertSharedValue = (): SharedValue<number> =>
+  ({ value: 0, get: () => 0, set: () => {} }) as unknown as SharedValue<number>;
+
 const inertValue = (): DragContextValue => ({
   isEnabled: false,
   isDragging: false,
   activeDrag: null,
-  translationX: { value: 0 } as SharedValue<number>,
-  translationY: { value: 0 } as SharedValue<number>,
+  translationX: inertSharedValue(),
+  translationY: inertSharedValue(),
   isCarried: () => false,
   isLanded: () => false,
   boardClipRef: createRef<ScrollRef['current']>(),

@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { useOptions } from '@/presentation/hooks/use-options';
 import { OptionsScreen } from '@/presentation/screens/options-screen';
 
@@ -11,9 +12,9 @@ function goBack() {
   router.replace('/');
 }
 
-/** The Options exist only in a development build: a release build goes to the start screen. */
+/** The Options need development tools on; without them the start screen opens. */
 export default function OptionsRoute() {
-  if (!__DEV__) {
+  if (!devToolsEnabled()) {
     return <Redirect href="/" />;
   }
 
@@ -21,7 +22,7 @@ export default function OptionsRoute() {
 }
 
 function OptionsRouteContent() {
-  const { viewModel, step, sound, stepSound, reset } = useOptions();
+  const { viewModel, step, sound, stepSound, board, stepBoard, reset } = useOptions();
 
   return (
     <OptionsScreen
@@ -29,6 +30,8 @@ function OptionsRouteContent() {
       onStep={step}
       sound={sound}
       onSoundStep={stepSound}
+      board={board}
+      onBoardStep={stepBoard}
       onReset={reset}
       onBack={goBack}
     />

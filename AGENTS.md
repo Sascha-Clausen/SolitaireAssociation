@@ -23,7 +23,7 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 
 Plans and changes:
 
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`; a change with three or more work packages runs through `/run-phase-plan`.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`.
 - Name branches and commits by topic, not by number.
 - In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files and no history rows.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
@@ -64,6 +64,7 @@ npx expo install <package>  # ALWAYS instead of npm/yarn/pnpm add (SDK-compatibl
 npx expo install --fix      # fix incompatible package versions
 npx expo install <package> "--" --dev  # dev dependency (Windows syntax)
 npx expo start              # dev server (--tunnel if the Android phone can't reach the LAN)
+npx eas-cli@latest update --branch <name> --environment preview --platform android  # manual Expo Go preview; CI publishes one per PR
 ```
 
 On a fresh checkout, and after adding routes, run `npx expo start` once before typechecking so Expo generates `expo-env.d.ts` and `.expo/types`.
@@ -82,7 +83,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `GameSession`, use cases, `LevelRepository`, `GameRepository`, `ProgressRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root, `ServicesProvider` and the system generation clock.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings. No game rules in components; no direct AsyncStorage access.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `custom.tsx` and `options.tsx`, development only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -91,7 +92,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`).
+- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0015-development-tools-in-preview-bundles.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
 - Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).
@@ -108,8 +109,8 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
 - Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
-- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a release build ignores it (`docs/level-format.md` §10).
-- Player settings (the Sound switch) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
+- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §10).
+- Player settings (the Sound switch and the Board style) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
 
@@ -118,6 +119,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; they are announced through VoiceOver hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
 - Visual style: green felt, cream word cards, yellow category cards, blue patterned card backs, gold selection highlight.
+- The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Testing (TDD)
@@ -147,8 +149,8 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`), and the 500-seed sweep in `tests/sweeps/`.
-- `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/data/word-bank.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
+- `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
 - `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/architecture`.
 - Add new test folders to this table when they are introduced.
@@ -159,4 +161,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Expo Go only includes its bundled native modules. A library with native code needs a development build (`npx expo run:ios|android` or `eas build --profile development`).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
+- Each pull request gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. `.github/workflows/preview-cleanup.yml` deletes that branch when the pull request closes (`docs/adr/0016-pull-request-previews-in-expo-go.md`).
+- Both workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
+- Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.
 - Do not add advertising, analytics, or backend SDKs in the MVP.

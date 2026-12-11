@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -9,12 +10,33 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
+import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { locateSelection } from '@/presentation/models/selection';
 import { colors } from '@/presentation/theme';
 
+// The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
+jest.mock('@/presentation/board3d/gl-renderer', () => ({
+  createGLRenderer: jest.fn(),
+}));
+jest.mock('expo-gl', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  // expo-gl's GLView is native; the tests render it as a View that keeps its props.
+  return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
+});
+
 const repository = new JsonLevelRepository();
+
+function glContext() {
+  return {
+    drawingBufferWidth: 390,
+    drawingBufferHeight: 600,
+    endFrameEXP: jest.fn(),
+  } as unknown as ExpoWebGLRenderingContext;
+}
 
 async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; state: GameState }> {
   const level = await repository.load(levelId);
@@ -61,6 +83,16 @@ describe('GameView', () => {
       expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
     },
   );
+
+  it('renders no board while the board style is not known yet', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+
+    await render(<GameView viewModel={viewModel} boardStyle={null} />);
+
+    expect(screen.queryByTestId('board3d')).toBeNull();
+    expect(screen.queryByTestId('board-scroll')).toBeNull();
+  });
 
   it('applies the gold selection style to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
@@ -284,5 +316,37 @@ describe('GameView', () => {
       expect(screen.getByTestId(`waste-card-${middle}`)).toBeDisabled();
       expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
+  });
+
+  it('shows the classic board when the 3D board cannot start', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    jest.mocked(createGLRenderer).mockImplementationOnce(() => {
+      throw new Error('GL context lost');
+    });
+
+    await render(
+      <TestSafeArea>
+        <GameView viewModel={viewModel} boardStyle="3d" />
+      </TestSafeArea>,
+    );
+    await act(async () => {
+      fireEvent(screen.getByTestId('board3d'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
+      });
+    });
+    const glView = screen.getByTestId('gl-view');
+    let thrown: unknown = null;
+    await act(async () => {
+      try {
+        glView.props.onContextCreate(glContext());
+      } catch (error) {
+        thrown = error;
+      }
+    });
+    expect(thrown).toBeNull();
+
+    expect(screen.getByTestId('board-scroll')).toBeTruthy();
+    expect(screen.queryByTestId('board3d')).toBeNull();
   });
 });

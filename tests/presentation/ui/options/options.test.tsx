@@ -155,3 +155,22 @@ describe('Options route in a release build', () => {
     expect(screen.queryByTestId('options-reset')).toBeNull();
   });
 });
+
+describe('Options route with the preview switch on', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+
+  afterEach(() => {
+    globals.__DEV__ = true;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+  });
+
+  it('shows the options in a release build when the preview switch is 1', async () => {
+    globals.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+
+    await renderOptions();
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('options-reset')).toBeVisible();
+  });
+});

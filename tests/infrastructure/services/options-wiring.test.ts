@@ -109,3 +109,44 @@ describe('options wiring', () => {
     expect(services.options.get().candidateLimit).toBe(4);
   });
 });
+
+describe('options saving follows the development tools switch', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+  const originalDev = globals.__DEV__;
+  const originalSwitch = process.env.EXPO_PUBLIC_DEV_TOOLS;
+
+  afterEach(() => {
+    globals.__DEV__ = originalDev;
+    if (originalSwitch === undefined) {
+      delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+    } else {
+      process.env.EXPO_PUBLIC_DEV_TOOLS = originalSwitch;
+    }
+  });
+
+  it('saves a changed option by default in a release build with the preview switch on', async () => {
+    globals.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+    const storage = new MemoryStorage();
+    const first = createAppServices({ storage });
+    await first.options.load();
+    await first.options.set({ ...first.options.get(), dragMinDistance: 15 });
+
+    const second = createAppServices({ storage });
+    await second.options.load();
+
+    expect(second.options.get().dragMinDistance).toBe(15);
+  });
+
+  it('saves nothing by default in a store build', async () => {
+    globals.__DEV__ = false;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+    const storage = new MemoryStorage();
+    const services = createAppServices({ storage });
+    await services.options.load();
+
+    await services.options.set({ ...services.options.get(), dragMinDistance: 15 });
+
+    expect(await storage.getItem(STORAGE_KEYS.options)).toBeNull();
+  });
+});

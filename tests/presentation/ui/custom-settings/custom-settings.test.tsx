@@ -304,6 +304,26 @@ describe('Custom settings route in a release build', () => {
   });
 });
 
+describe('Custom settings route with the preview switch on', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+
+  afterEach(() => {
+    globals.__DEV__ = true;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+  });
+
+  it('shows the settings in a release build when the preview switch is 1', async () => {
+    globals.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+    const { services } = setup(null);
+
+    await renderCustom(services);
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('custom-generate')).toBeVisible();
+  });
+});
+
 describe('Custom settings replace dialog', () => {
   it('asks before replacing a game in progress, and generates only when confirmed', async () => {
     const { services } = setup(null);
