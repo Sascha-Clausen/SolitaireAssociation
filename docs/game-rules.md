@@ -380,7 +380,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays (today the same animation as a joining word, in the **Word joins category** style), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on the card leaves at once. When the word also completes the level, the win overlay appears at once over it.
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on, or when the word also completes the level (the win overlay appears at once), the card leaves at once.
 
 If every category is complete, the level is complete.
 
@@ -575,6 +575,7 @@ User-facing text lives in `src/presentation/strings.ts`.
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
+| Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
