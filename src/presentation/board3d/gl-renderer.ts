@@ -8,7 +8,7 @@ export type GLRenderer = {
 };
 
 /**
- * A Three.js renderer on an expo-gl context (ADR-0015). expo-gl has no canvas, so the renderer
+ * A Three.js renderer on an expo-gl context (ADR-0017). expo-gl has no canvas, so the renderer
  * gets a stand-in with the drawing buffer's size, and the frame is shown with `endFrameEXP`.
  */
 export function createGLRenderer(gl: ExpoWebGLRenderingContext): GLRenderer {

@@ -18,6 +18,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §10.
 - Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android`.
+- Each pull request gets an Android preview in Expo Go, published as an EAS Update; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0016.
 
 ### Open items
 
@@ -49,6 +50,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
 | VoiceOver silence on iOS after a move | Open item in section 3. |
+| A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0016). |
 
 ## 6. Definition of Done
 
@@ -60,7 +62,7 @@ A feature is complete only when:
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.
-- The feature is tested on the physical Android phone when applicable, and the PR body lists the checks.
+- The feature is tested on the physical Android phone through the pull request's preview when applicable, and the PR body lists the checks.
 - The relevant documentation is updated.
 
 A change is complete when its Android checks pass and the user has merged its PR.

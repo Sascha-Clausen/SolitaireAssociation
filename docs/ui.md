@@ -18,14 +18,14 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `Stack` (no headers, felt background), light status bar | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
-| `src/app/custom.tsx` | In a release build `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
-| `src/app/options.tsx` | In a release build `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
+| `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
+| `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard and an Options row under Custom.
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; with development tools on, a Custom row under Hard and an Options row under Custom.
 - `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
 - `options-screen.tsx` — development only: option stepper rows in three sections, Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
 - `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView` plus two `ConfirmModal`s.
@@ -121,7 +121,7 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 
 ## 9. 3D board (`src/presentation/board3d/`)
 
-The second look of the board (`docs/game-rules.md` §12.6, ADR-0015). `GameView` takes `boardStyle` from `GameScreen`, which resolves it with `hooks/use-board-style.ts` (the Board setting, Reduce Motion and the screen reader, through the pure `resolveBoardStyle` in `board-style.ts`). With `3d`, `GameView` renders `Board3DView` in place of the pile row and the board ScrollView; header, banners, action bar, modals and overlays are shared.
+The second look of the board (`docs/game-rules.md` §12.6, ADR-0017). `GameView` takes `boardStyle` from `GameScreen`, which resolves it with `hooks/use-board-style.ts` (the Board setting, Reduce Motion and the screen reader, through the pure `resolveBoardStyle` in `board-style.ts`). With `3d`, `GameView` renders `Board3DView` in place of the pile row and the board ScrollView; header, banners, action bar, modals and overlays are shared.
 
 - `board-layout.ts` — `layoutBoard(viewModel, width)`: every card's rect, face text and strip, plus the column, slot and draw-pile rects, in board points (the classic layout of §7, unscrolled). Pure.
 - `board-camera.ts` — `frameBoard` builds the tilted `PerspectiveCamera` that fits the board into the viewport; `screenToBoard` turns a touch into a table point. Three.js math only.
@@ -130,5 +130,5 @@ The second look of the board (`docs/game-rules.md` §12.6, ADR-0015). `GameView`
 - `motion.ts` — pure curves: the flight arc and spin, the landing squash, the camera shake and particle paths.
 - `board-scene.ts` and `word-mesh.ts` — the Three.js scene: toy-box arena, toon cards with outlines, word meshes from `assets/fonts/droid-sans-bold.typeface.json` (Apache 2.0, NOTICE beside it), dust puffs and confetti. They build plain Three.js objects, so Jest tests them without GL.
 - `gl-renderer.ts` — the only GL code: a `WebGLRenderer` on the expo-gl context, `endFrameEXP` after each frame.
-- `board-3d-view.tsx` — the `GLView`, the render loop, a tap and a pan gesture (test IDs `board3d-tap`, `board3d-pan`) wired to the same callbacks as the classic board, and the development frame-rate counter.
+- `board-3d-view.tsx` — the `GLView`, the render loop, a tap and a pan gesture (test IDs `board3d-tap`, `board3d-pan`) wired to the same callbacks as the classic board, and the frame-rate counter, shown while the development tools are on (`devToolsEnabled()`).
 - Tests: pure modules in `tests/presentation/board3d/`, the component in `tests/presentation/ui/board3d/`. A component test drives the gestures with points from `layoutBoard` and `frameBoard`.

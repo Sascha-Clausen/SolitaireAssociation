@@ -9,6 +9,7 @@ import {
 } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import { findDropTarget, type Point } from '../drag/drop-zones';
 import type { DropResult } from '../hooks/use-game';
@@ -73,6 +74,7 @@ export function Board3DView({
 }: Board3DViewProps) {
   const [viewport, setViewport] = useState<Size | null>(null);
   const [fps, setFps] = useState(0);
+  const showFps = devToolsEnabled();
   const layout = useMemo(
     () => (viewport === null ? null : layoutBoard(viewModel, viewport.width)),
     [viewModel, viewport],
@@ -163,7 +165,7 @@ export function Board3DView({
         camera.position.y -= cameraOffset.y;
         endFrame();
         frames += 1;
-        if (__DEV__ && time - since >= 1000) {
+        if (showFps && time - since >= 1000) {
           setFps(Math.round((frames * 1000) / (time - since)));
           frames = 0;
           since = time;
@@ -293,7 +295,7 @@ export function Board3DView({
         {viewport !== null ? (
           <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
         ) : null}
-        {__DEV__ ? (
+        {showFps ? (
           <Text testID="board3d-fps" style={styles.fps} pointerEvents="none">
             {strings.board.frameRate(fps)}
           </Text>
