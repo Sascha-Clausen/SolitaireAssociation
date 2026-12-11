@@ -36,7 +36,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 >
 > 1. `npm run test:coverage`, then `node scripts/coverage-by-layer.mjs` for the per-layer table against the thresholds in `jest.config.js`.
 > 2. `npx expo-doctor`, only if `package.json` changed in this phase. In a cloud session its network checks fail: report them as "run locally".
-> 3. `npx expo export --platform ios --output-dir <a temp folder outside the repo>`, so the repo's `dist/` stays untouched. Report the bundle size.
+> 3. `npx expo export --platform android --output-dir <a temp folder outside the repo>`, so the repo's `dist/` stays untouched. Report the bundle size.
 >
 > Mark any failure caused by the environment, such as no network access, as such, and name the check to re-run on the user's machine.
 

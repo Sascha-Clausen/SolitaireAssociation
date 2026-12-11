@@ -170,7 +170,7 @@ Ten candidates and ten branches per request, unsolved last.
 | Winner solved | 100% | 100% | 92% | 100% |
 | Request time in Node, mean (max) | 235 (349) ms | 298 (440) ms | 397 (578) ms | 275 (369) ms |
 
-A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves. No Custom request reached the 5-second limit in Node; the iPhone is slower, and the device check decides.
+A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves. No Custom request reached the 5-second limit in Node; the phone is slower, and the device check decides.
 
 Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
 

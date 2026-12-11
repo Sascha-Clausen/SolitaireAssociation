@@ -11,7 +11,7 @@ For work that fits one PR. A change with three or more work packages gets a `doc
 ## 1. Plan, then stop
 
 1. Read only the doc sections and code the change touches; `docs/ui.md` first for UI work.
-2. Post the plan in the thread reply, not as a file: goal, files, behaviors (one TDD cycle each), doc changes, iPhone checks, open choices. At most 30 lines.
+2. Post the plan in the thread reply, not as a file: goal, files, behaviors (one TDD cycle each), doc changes, Android checks, open choices. At most 30 lines.
 3. Put each open choice on a decision card with a recommendation. Wait for the user's go.
 
 ## 2. Start from a green master
@@ -31,5 +31,5 @@ For work that fits one PR. A change with three or more work packages gets a `doc
 1. Once: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`. Run `npx expo-doctor` only if `package.json` changed; in a cloud session, report its network checks as "run locally".
 2. Add the phase's row to `docs/history.md` with the next free number.
 3. Merge `origin/master` once more and rerun the touched suites. Files other open PRs often touch: `docs/history.md`, `docs/game-rules.md` §12, `src/presentation/strings.ts`, `options-view-model.ts`.
-4. Open the PR. Its body ends with the iPhone checks: three to five lines, each one action and the expected result. CI runs on the PR.
-5. The user's merge after the iPhone check closes the phase. Add no gate commit.
+4. Open the PR. Its body ends with the Android checks: three to five lines, each one action and the expected result. CI runs on the PR.
+5. The user's merge after the Android check closes the phase. Add no gate commit.

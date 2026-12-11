@@ -6,20 +6,20 @@ The locked decisions and the rules for changing the game. The layers, key model 
 
 ## 1. Goal
 
-A playable, offline solitaire and word-association game for iPhone, built with Expo Go.
+A playable, offline solitaire and word-association phone game, built with Expo and tested in Expo Go on a physical Android phone.
 
 The engine is fully playable through automated tests before UI work. The UI is a thin layer: it renders state, collects taps and drags, and dispatches actions. It contains no game rules.
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition: no local iOS Simulator, no backend, TDD bottom-up.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition: no local emulator or simulator, no backend, TDD bottom-up.
 
 ## 3. Current state
 
 - Quick play and dormant parts: see [AGENTS.md](../AGENTS.md) ("Status", "Architecture").
 - Drag-and-drop is presentation-only and builds the same actions as taps.
 - The save envelope: see [AGENTS.md](../AGENTS.md) ("Persistence").
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios`.
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android`.
 
 ### Open items
 
@@ -64,7 +64,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | Risk | Mitigation |
 |---|---|
 | A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`). |
-| Choosing among candidate levels makes a new game slow on the iPhone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4). |
+| Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4). |
 | A generator or word-bank change breaks a game in progress | The save stores the full definition. |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
 | VoiceOver silence on iOS after a move | Known open item; do not claim accessibility done until fixed. |
@@ -79,7 +79,7 @@ A feature is complete only when:
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.
-- The feature is tested on the physical iPhone when applicable.
+- The feature is tested on the physical Android phone when applicable.
 - The relevant documentation is updated.
 
 A phase is complete only when its gate criteria are satisfied.

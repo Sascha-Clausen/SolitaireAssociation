@@ -1,6 +1,6 @@
 # Solitaire Associations
 
-Solitaire Associations is a portrait iPhone solitaire and word-association game. Move cards
+Solitaire Associations is a portrait phone solitaire and word-association game. Move cards
 between tableau columns, activate category cards in the foundation, and assign the matching
 words to complete each category before you run out of moves. Pick Easy, Medium or Hard and the
 app builds a new level on the phone.
@@ -8,7 +8,7 @@ app builds a new level on the phone.
 ## Requirements
 
 - Node >= 22.13 and npm
-- Expo Go on a physical iPhone
+- Expo Go on a physical Android phone
 - No backend and no account
 
 ## Getting started
@@ -18,7 +18,7 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with Expo Go. If the iPhone cannot reach the LAN, use `npx expo start --tunnel`.
+Scan the QR code with Expo Go. If the Android phone cannot reach the LAN, use `npx expo start --tunnel`.
 
 ## Commands
 
@@ -31,7 +31,7 @@ npm run typecheck      # tsc --noEmit
 npm run lint           # expo lint
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
-npx expo export --platform ios  # bundle check
+npx expo export --platform android  # bundle check
 ```
 
 ## Project structure
