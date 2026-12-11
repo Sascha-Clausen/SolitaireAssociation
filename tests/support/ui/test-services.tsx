@@ -7,9 +7,13 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
+import { loadLevelSelect } from '@/application/use-cases/load-level-select';
+import { readSave } from '@/application/persistence';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
-import type { AppServices } from '@/infrastructure/services/composition-root';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import type { AppServices } from '@/application/app-services';
+import { ServicesProvider } from '@/presentation/services-context';
+import type { CustomSettings } from '@/domain/generation/custom-settings';
+import type { Difficulty } from '@/domain/generation/difficulty-config';
 import type { GameAction } from '@/domain/models/game-action';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import {
@@ -62,12 +66,15 @@ export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(
   return services;
 }
 
+/** The services plus the in-memory repositories behind them, for tests that seed or inspect storage. */
+export type TestServices = ReturnType<typeof makeServices>;
+
 export function makeServices(
   levels: readonly LevelDefinition[],
   saved: GameSaveV2 | null = null,
   wrapSession: (session: GameSession) => GameSession = (session) => session,
   undoMode?: UndoMode,
-): AppServices {
+) {
   const levelRepository = new InMemoryLevelRepository(levels);
   const games = new InMemoryGameRepository(saved);
   const progress = new InMemoryProgressRepository();
@@ -85,7 +92,8 @@ export function makeServices(
   });
   withClassicBoard({ playerSettings });
 
-  return {
+  const services = {
+    devToolsEnabled: false,
     levels: levelRepository,
     games,
     progress,
@@ -107,12 +115,23 @@ export function makeServices(
           getUndoDepth: () => options.get().undoDepth,
         }),
       ),
-    createGeneratedGame: (difficulty) =>
+    loadActiveSave: () => readSave({ games }),
+    loadLevelSelect: () => loadLevelSelect({ levels: levelRepository, games, progress }),
+    findNextShippedLevelId: async (levelId: string) => {
+      const summaries = await levelRepository.list();
+      const index = summaries.findIndex((summary) => summary.id === levelId);
+      return index >= 0 ? (summaries[index + 1]?.id ?? null) : null;
+    },
+    createGeneratedGame: (difficulty: Difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
-    createCustomGame: (settings) =>
+    createCustomGame: (settings: CustomSettings) =>
       createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),
   };
+  // The test services must stay assignable to the contract presentation sees.
+  const contract: AppServices = services;
+  void contract;
+  return services;
 }
 
 export function makeWrapper(services: AppServices) {

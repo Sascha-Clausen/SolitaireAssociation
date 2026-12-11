@@ -5,7 +5,7 @@ import {
   stepAppOption,
   type AppOptionKey,
 } from '@/application/options/app-options';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import {
   selectBoardRow,

@@ -76,6 +76,8 @@ export type GameViewProps = {
   /** Start distance, snap-back time and ghost scale for drags. */
   readonly dragConfig?: DragConfig;
   readonly dragBlocked?: boolean;
+  /** Shows the 3D board's frame-rate counter (development tools). */
+  readonly showFps?: boolean;
 };
 
 /**
@@ -186,6 +188,7 @@ function GameBoard3D({
           dragMinDistance={dragConfig.minDistance}
           dragBlocked={blocked}
           dragResetKey={props.dragResetKey}
+          showFps={props.showFps}
           onDraggingChange={setDragging}
           onCardPress={props.onCardPress}
           onColumnPress={props.onColumnPress}

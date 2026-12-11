@@ -212,4 +212,35 @@ describe('composition root', () => {
       { message: 'Failed to saveGame.', error },
     ]);
   });
+
+  it('finds the next shipped level id, and null after the last or for an unknown id', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+    const ids = (await services.levels.list()).map((summary) => summary.id);
+
+    await expect(services.findNextShippedLevelId(ids[0])).resolves.toBe(ids[1]);
+    await expect(services.findNextShippedLevelId(ids[ids.length - 1])).resolves.toBeNull();
+    await expect(services.findNextShippedLevelId('missing')).resolves.toBeNull();
+  });
+
+  it('loads the active save, or null when none is saved', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+    await expect(services.loadActiveSave()).resolves.toBeNull();
+
+    const session = services.createSession();
+    const loaded = await session.load('level-001');
+    await session.dispatch(buildShippedLevelSolution(loaded.level).actions[0]);
+    const saved = await services.loadActiveSave();
+    expect(saved?.level.id).toBe('level-001');
+  });
+
+  it('loads the level-select data', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+    const data = await services.loadLevelSelect();
+    expect(data.totalCount).toBe((await services.levels.list()).length);
+  });
+
+  it('reports whether the development tools are on', () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+    expect(typeof services.devToolsEnabled).toBe('boolean');
+  });
 });

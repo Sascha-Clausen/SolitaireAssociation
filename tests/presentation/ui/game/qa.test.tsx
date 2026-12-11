@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-li
 import { AppState, type AppStateStatus } from 'react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { withClassicBoard } from '@tests/support/ui/test-services';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { ServicesProvider } from '@/presentation/services-context';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixtures/engine';

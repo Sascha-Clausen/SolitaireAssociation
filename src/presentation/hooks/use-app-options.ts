@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AppOptions } from '@/application/options/app-options';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 
 /** The live development options; the component re-renders when one changes. */
 export function useAppOptions(): AppOptions {

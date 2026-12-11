@@ -1,13 +1,13 @@
 import { Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { ServicesProvider, useServices } from '@/infrastructure/services/services-provider';
+import { ServicesProvider, useServices } from '@/presentation/services-context';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 function ServicesProbe() {
   const services = useServices();
 
-  return <Text>{services.levels ? 'services-ready' : 'services-missing'}</Text>;
+  return <Text>{typeof services.createSession}</Text>;
 }
 
 describe('ServicesProvider', () => {
@@ -20,17 +20,7 @@ describe('ServicesProvider', () => {
       </ServicesProvider>,
     );
 
-    expect(screen.getByText('services-ready')).toBeTruthy();
-  });
-
-  it('creates default services when none are supplied', async () => {
-    await render(
-      <ServicesProvider>
-        <ServicesProbe />
-      </ServicesProvider>,
-    );
-
-    expect(screen.getByText('services-ready')).toBeTruthy();
+    expect(screen.getByText('function')).toBeTruthy();
   });
 
   it('throws when useServices is called outside a provider', async () => {
