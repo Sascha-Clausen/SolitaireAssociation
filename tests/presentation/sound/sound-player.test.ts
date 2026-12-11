@@ -15,14 +15,14 @@ function loadPlayer() {
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('configureAudio', () => {
-  it('sets the audio mode once: silent switch muted, mixed with other audio, no background play', () => {
+  it('sets the audio mode once: plays in silent mode, mixed with other audio, no background play', () => {
     const { player, audio } = loadPlayer();
 
     player.configureAudio();
 
     expect(audio.setAudioModeAsync).toHaveBeenCalledTimes(1);
     expect(audio.setAudioModeAsync).toHaveBeenCalledWith({
-      playsInSilentMode: false,
+      playsInSilentMode: true,
       interruptionMode: 'mixWithOthers',
       shouldPlayInBackground: false,
     });
@@ -80,8 +80,8 @@ describe('soundPlayer', () => {
   it('plays the same player again on a repeated cue without creating a new one', async () => {
     const { player, audio } = loadPlayer();
 
-    player.soundPlayer.play('select');
-    player.soundPlayer.play('select');
+    player.soundPlayer.play('place');
+    player.soundPlayer.play('place');
     await flush();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);

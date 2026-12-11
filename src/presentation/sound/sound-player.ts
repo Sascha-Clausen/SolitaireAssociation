@@ -15,7 +15,7 @@ function ignoreFailure(promise: Promise<unknown>): void {
   void promise.catch(() => undefined);
 }
 
-/** Silent switch mutes, other audio keeps playing, no background playback. */
+/** Plays with the silent switch on, other audio keeps playing, no background playback. */
 export function configureAudio(): void {
   try {
     ignoreFailure(

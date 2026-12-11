@@ -9,6 +9,7 @@ import { createGeneratedGame } from '@/application/use-cases/create-generated-ga
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import type { AppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import type { GameAction } from '@/domain/models/game-action';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import {
   FakeGenerationClock,
@@ -20,6 +21,36 @@ import {
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
+
+/** Records every dispatched action; optionally holds dispatches until released. */
+export function createDispatchSpy() {
+  const dispatched: GameAction[] = [];
+  const pending: (() => void)[] = [];
+  const gate = { hold: false };
+
+  const wrapSession = (session: GameSession): GameSession => ({
+    ...session,
+    dispatch: (action) => {
+      dispatched.push(action);
+      if (!gate.hold) {
+        return session.dispatch(action);
+      }
+      return new Promise((resolve, reject) => {
+        pending.push(() => {
+          session.dispatch(action).then(resolve, reject);
+        });
+      });
+    },
+  });
+
+  const releaseAll = () => {
+    while (pending.length > 0) {
+      pending.shift()?.();
+    }
+  };
+
+  return { dispatched, gate, wrapSession, releaseAll };
+}
 
 export function makeServices(
   levels: readonly LevelDefinition[],
