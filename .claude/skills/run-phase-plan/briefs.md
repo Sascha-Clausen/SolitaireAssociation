@@ -4,7 +4,7 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 ## Shared header
 
-> You are the <ROLE> thread for work package <n> (<WP name>) of `<plan path>`. Do this package only; later packages belong to other threads. Do not stop to ask the user: decide, and list every decision in your report. Follow `AGENTS.md`, including its docs rules: docs record the current state, so add no "as built" notes, no test counts and no phase status, phase numbers or dates to any doc; decisions go to `docs/adr/`.
+> You are the <ROLE> thread for work package <n> (<WP name>) of `<plan path>`. Do this package only; later packages belong to other threads. Do not stop to ask the user: decide, and list every decision in your report. Follow `AGENTS.md`, including its docs rules: docs record the current state, so add no "as built" notes, no test counts and no phase status, phase numbers or dates to any rule doc; decisions go to `docs/adr/`, where an ADR carries its own decision date and origin.
 >
 > Checkout mode: <shared: leave your changes uncommitted | separate: commit and push when you finish; never rewrite or force-push history>.
 >

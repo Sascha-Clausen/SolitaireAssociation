@@ -19,7 +19,7 @@ Source of truth, in this order:
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a doc. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces line budgets, links and section references for the docs and the ADRs.
+Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a rule doc (`AGENTS.md`, `README.md` and the files directly under `docs/`). An ADR is the exception only for its own `Decided:` date and origin. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces line budgets, links and section references for the docs and the ADRs.
 
 Plans and changes:
 

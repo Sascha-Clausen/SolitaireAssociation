@@ -195,7 +195,7 @@ Card IDs and category IDs are strings at runtime. The domain uses branded types 
 
 Shipped levels only; generated levels are built by the generator (section 11).
 
-1. Write the JSON under `src/infrastructure/data/levels/` with the ID conventions of section 6, and add it to the static level index.
+1. Write the JSON under `src/infrastructure/data/levels/` with the ID conventions of section 6, and add it to the static level index. Levels are static JSON imports so Metro can bundle them; never load them with a dynamic `require` or a directory scan.
 2. Run the validation test, then write a scripted solution test that reaches `LEVEL_COMPLETED` within the move budget.
 
 Shipped levels stay deterministic: no randomness.
@@ -204,7 +204,7 @@ Shipped levels stay deterministic: no randomness.
 
 ## 8. Shipped levels
 
-Dormant (`docs/adr/0003-quick-play-and-dormant-levels.md`). The three files stay in `src/infrastructure/data/levels/`, keep their validation and scripted-solution tests, and load through `JsonLevelRepository`, but no screen lists them. They serve as independent engine tests. The game and drag UI tests in `tests/presentation/ui/` use level 1. The move budgets are starting values.
+Dormant (`docs/adr/0003-quick-play-and-dormant-levels.md`). The three files stay in `src/infrastructure/data/levels/`, keep their validation and scripted-solution tests, and load through `JsonLevelRepository`, but no screen lists them. They serve as independent engine tests. Levels 2 and 3 have more categories than foundation slots, so their scripted solutions exercise slot reuse (`docs/game-rules.md` §8.4); keep it that way when editing them. The game and drag UI tests in `tests/presentation/ui/` use level 1. The move budgets are starting values.
 
 ---
 

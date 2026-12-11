@@ -10,7 +10,7 @@ The engine is fully playable through automated tests before UI work. The UI is a
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up. Hints, ads and music are deferred: each needs a plan before any work.
 
 ## 3. Current state
 

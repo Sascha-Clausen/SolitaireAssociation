@@ -9,7 +9,7 @@ import { basename, dirname, join, resolve } from 'node:path';
  * `docs/adr/`. A new document must be registered here with a budget, so size is
  * a decision rather than an accident. Every ADR shares ADR_BUDGET. Plans are not
  * kept in the repository: they stay in their threads, so no `-plan.md` file may
- * exist under `docs/`.
+ * exist anywhere in it.
  */
 const ADR_INDEX = 'docs/adr/README.md';
 const ADR_BUDGET = 60;
@@ -38,6 +38,16 @@ const BACKTICKED_DOC = /`(docs\/[^`]+\.md)`/g;
 const SECTION_REFERENCE = /`(docs\/[^`]+\.md)`\s*§(\d+(?:\.\d+)*)/g;
 const RUN_STATISTIC = /\b\d{2,4}\s+(?:tests|suites)\b/g;
 const ADR_NAME = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+const ADR_INDEX_ROW = /^\| \[\d{4}\]\(([^)\s]+)\) \|/gm;
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.expo',
+  'coverage',
+  'dist',
+  'android',
+  'ios',
+]);
 
 function markdownIn(dir: string): string[] {
   return readdirSync(join(ROOT, dir))
@@ -47,6 +57,16 @@ function markdownIn(dir: string): string[] {
 
 function docFiles(): string[] {
   return ['AGENTS.md', 'README.md', ...markdownIn('docs'), ...markdownIn('docs/adr')];
+}
+
+function planFiles(dir = ''): string[] {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      return SKIPPED_DIRS.has(entry.name) ? [] : planFiles(path);
+    }
+    return entry.name.endsWith('-plan.md') ? [path] : [];
+  });
 }
 
 function adrFiles(): string[] {
@@ -84,7 +104,7 @@ describe('documentation', () => {
   });
 
   it('keeps no plan files in the repository', () => {
-    const plans = files.filter((file) => file.endsWith('-plan.md'));
+    const plans = planFiles();
 
     expect(plans).toEqual([]);
   });
@@ -96,8 +116,8 @@ describe('documentation', () => {
   });
 
   it('lists every ADR in the index', () => {
-    const index = read(ADR_INDEX);
-    const unlisted = adrFiles().filter((file) => !index.includes(basename(file)));
+    const listed = new Set([...read(ADR_INDEX).matchAll(ADR_INDEX_ROW)].map((match) => match[1]));
+    const unlisted = adrFiles().filter((file) => !listed.has(basename(file)));
 
     expect(unlisted).toEqual([]);
   });

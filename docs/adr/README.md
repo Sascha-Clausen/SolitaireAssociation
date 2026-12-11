@@ -17,7 +17,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 ## How to write one
 
 1. Take the next free number and name the file `NNNN-kebab-title.md`.
-2. Use the template below. Keep it under 60 lines.
+2. Use the template below. Keep it to at most 60 lines.
 3. Point to the rule sections it governs, as `docs/game-rules.md` §8.2 for example.
 4. Never rewrite an accepted ADR. To change a decision, add a new ADR and set the old one's status to `Superseded by ADR-NNNN`.
 
