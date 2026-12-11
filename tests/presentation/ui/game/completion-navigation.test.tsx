@@ -6,6 +6,7 @@ import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { freshSave } from '@tests/support/fixtures/generation';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 async function loadShippedLevel(levelId: string): Promise<LevelDefinition> {
@@ -55,6 +56,20 @@ describe('useGame next level', () => {
     });
 
     await waitFor(() => expect(result.current.phase).toBe('ready'));
+    expect(result.current.nextLevelId).toBeNull();
+  });
+
+  it('a generated game never reads the shipped level index', async () => {
+    const save = freshSave(1, 'easy');
+    const services = makeServices([], save);
+    const list = jest.spyOn(services.levels, 'list');
+
+    const { result } = await renderHook(() => useGame(save.level.id), {
+      wrapper: makeWrapper(services),
+    });
+
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    expect(list).not.toHaveBeenCalled();
     expect(result.current.nextLevelId).toBeNull();
   });
 

@@ -147,52 +147,6 @@ describe('GameView', () => {
     expect(pillStyle.maxWidth).toEqual(expect.any(Number));
   });
 
-  it('shows the completion overlay with a next-level action', async () => {
-    const user = userEvent.setup();
-    const onNextLevel = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
-    const viewModel = selectGameViewModel(completed, level);
-
-    await render(<GameView viewModel={viewModel} hasNextLevel onNextLevel={onNextLevel} />);
-
-    expect(screen.getByTestId('level-completed-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('completion-next-button'));
-    expect(onNextLevel).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the out-of-moves overlay and forwards the grant action', async () => {
-    const user = userEvent.setup();
-    const onGrantMoves = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const outOfMoves: GameState = {
-      ...state,
-      status: GAME_STATUS.OUT_OF_MOVES,
-      movesRemaining: 0,
-    };
-    const viewModel = selectGameViewModel(outOfMoves, level);
-
-    await render(<GameView viewModel={viewModel} onGrantMoves={onGrantMoves} />);
-
-    expect(screen.getByTestId('out-of-moves-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('grant-moves-button'));
-    expect(onGrantMoves).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the menu and the rules reference', async () => {
-    const { level, state } = await loadLevel('level-001');
-    const viewModel = selectGameViewModel(state, level);
-    const { rerender } = await render(<GameView viewModel={viewModel} menuVisible />);
-
-    expect(screen.getByTestId('menu-modal')).toBeTruthy();
-
-    await rerender(<GameView viewModel={viewModel} rulesVisible />);
-
-    expect(screen.getByTestId('rules-modal')).toBeTruthy();
-    expect(screen.getByText('How to play')).toBeTruthy();
-    expect(screen.getByText('The goal')).toBeTruthy();
-  });
-
   it('forwards taps from the header, draw pile, and tableau cards', async () => {
     const user = userEvent.setup();
     const onMenuPress = jest.fn();

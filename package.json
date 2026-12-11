@@ -46,7 +46,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:fast": "jest tests/domain tests/application tests/gameplay tests/architecture tests/infrastructure tests/sweeps tests/support tests/presentation/selectors tests/presentation/layout tests/presentation/models tests/presentation/drag tests/presentation/strings tests/presentation/haptics tests/presentation/board3d",
+    "test:fast": "jest tests/domain tests/application tests/gameplay tests/architecture tests/infrastructure tests/sweeps tests/support tests/presentation/selectors tests/presentation/layout tests/presentation/models tests/presentation/drag tests/presentation/strings tests/presentation/haptics tests/presentation/board3d tests/presentation/game-feedback.test.ts",
     "test:domain": "jest tests/domain tests/gameplay tests/architecture",
     "test:application": "jest tests/application tests/gameplay tests/architecture",
     "test:infrastructure": "jest tests/infrastructure",
