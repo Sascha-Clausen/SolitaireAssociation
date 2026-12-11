@@ -47,7 +47,7 @@ export type UseGameResult = {
   readonly pulse: SlotPulse | null;
   /**
    * The category that just completed, still shown in its slot while its completion animation
-   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion; the next operation, a
+   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion or on a level win; the next operation, a
    * reload or a 1.5 s cap ends it.
    */
   readonly completing: SlotCompletion | null;
@@ -487,7 +487,7 @@ export function useGame(levelId: string): UseGameResult {
             result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
             strings.game.categoryCard;
           setCelebration({ id: celebrationIdRef.current, categoryName });
-          if (pulseSlot !== null && !reduceMotionRef.current) {
+          if (pulseSlot !== null && !outcome.levelCompleted && !reduceMotionRef.current) {
             completingIdRef.current += 1;
             setCompleting({
               id: completingIdRef.current,
