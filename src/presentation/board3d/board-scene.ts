@@ -266,6 +266,8 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
       return;
     }
     if (carried === null || carried.ids[0] !== cardIds[0]) {
+      // A stack still in hand from an earlier lift goes home first, or it keeps following the finger.
+      if (carried !== null) release(now);
       const origin = centreOf(first.placement);
       cardIds.forEach((id, index) => {
         const entry = entries.get(id);

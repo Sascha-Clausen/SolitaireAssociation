@@ -237,6 +237,22 @@ describe('createBoardScene', () => {
     expect(pear.position.x).toBeCloseTo(centreOf('pear').x);
   });
 
+  it('lets go of the stack it carried when a new stack is lifted, so only the new one follows the finger', () => {
+    const board = makeScene();
+    board.carry(['pear' as CardId], { x: 300, y: 500 }, 0);
+    board.update(20);
+    // The first stack is still in hand (its move had not reached the scene) when the next lift starts.
+    board.carry(['apple' as CardId], { x: 100, y: 200 }, 100);
+    board.carry(['apple' as CardId], { x: 120, y: 220 }, 120);
+    board.update(100 + FLIGHT_MS + LANDING_MS + 400);
+
+    const pear = board.cardObject('pear' as CardId) as Object3D;
+    expect(pear.position.x).toBeCloseTo(centreOf('pear').x);
+    const apple = board.cardObject('apple' as CardId) as Object3D;
+    expect(pear.position.y).toBeLessThan(apple.position.y);
+    expect(apple.position.x).toBeCloseTo(120 - region.width / 2);
+  });
+
   it('bursts confetti that falls away, and shakes the camera for a moment', () => {
     const board = makeScene();
     board.burst({ x: 100, y: 200 }, 0);

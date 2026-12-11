@@ -287,8 +287,10 @@ describe('Board3DView lifecycle', () => {
     });
     jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
       const id = nextFrame++;
-      // Only frames asked for after the GL context started are the board's own loop.
-      if (trackFrames) frames.set(id, () => callback(0));
+      // Only frames asked for after the GL context started are the board's own loop; Gesture
+      // Handler asks for frames of its own when the view re-renders.
+      const foreign = new Error().stack?.includes('react-native-gesture-handler') ?? false;
+      if (trackFrames && !foreign) frames.set(id, () => callback(0));
       return id;
     });
     jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation((id) => {
