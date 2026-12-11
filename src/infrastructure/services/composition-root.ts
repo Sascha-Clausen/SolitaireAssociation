@@ -38,6 +38,7 @@ import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import { devToolsEnabled } from './dev-tools';
 
 export type AppServices = {
   readonly levels: LevelRepository;
@@ -64,8 +65,8 @@ export type CreateAppServicesOptions = {
   /** Starting options over the defaults, for tests. */
   readonly options?: Partial<AppOptions>;
   /**
-   * Reads and saves the options in storage. Defaults to `__DEV__`: a release build uses the
-   * defaults only (`docs/game-rules.md` §12.4).
+   * Reads and saves the options in storage. Defaults to `devToolsEnabled()`: a build without
+   * the development tools uses the defaults only (`docs/game-rules.md` §12.4).
    */
   readonly persistOptions?: boolean;
 };
@@ -92,7 +93,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
-  const persistOptions = options.persistOptions ?? __DEV__;
+  const persistOptions = options.persistOptions ?? devToolsEnabled();
   const appOptions = createOptionsStore({
     repository: persistOptions ? new AsyncStorageOptionsRepository(storage) : null,
     logger,

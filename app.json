@@ -57,6 +57,12 @@
         "projectId": "1b9ac33d-b440-4fda-910d-9b749deb0da6"
       }
     },
-    "owner": "r4v3r-apps"
+    "owner": "r4v3r-apps",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1b9ac33d-b440-4fda-910d-9b749deb0da6"
+    }
   }
 }
