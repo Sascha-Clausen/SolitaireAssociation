@@ -1,7 +1,6 @@
 # Solitaire Associations — Game Rules
 
-**Status:** Canonical implementation reference
-**Last updated:** 2026-12-07
+**Status:** Canonical. The engine, the validator and the screens implement exactly these rules. The reasons are in `docs/adr/`.
 
 ---
 
@@ -9,11 +8,11 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; each generated category uses 3 to 9 (Phase 12).
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; a generated category uses 3 to 9 (`docs/level-format.md` §11.2).
 
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
 
-From Phase 10 the player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
+The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
 
 ---
 
@@ -46,7 +45,7 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - The last element of a column is the top card.
 - Columns may be empty.
 - The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns; generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
-- From Phase 11, a generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §11.2). This is a property of the level, not a rule: play is the same for any layout.
+- A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §11.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
 ### 3.2 Draw pile
@@ -459,7 +458,7 @@ This guarantees that a winning move which uses the last move completes the level
 - If the status is `OUT_OF_MOVES`, granting moves transitions the game back to `PLAYING` once the budget is greater than zero.
 - Granting while `PLAYING` is allowed by the engine, although the MVP UI only offers it from the out-of-moves overlay.
 - Granting after `LEVEL_COMPLETED` is rejected.
-- The MVP offers a demo **Get +5 moves** button; no advertising SDK. A rewarded ad can later call the same grant use case.
+- The out-of-moves overlay offers **Get +5 moves**. No advertising SDK is added (`docs/adr/0013-offline-expo-go-on-android.md`); a rewarded ad would call the same grant use case.
 
 ### 10.5 Restarting
 
@@ -467,7 +466,7 @@ This guarantees that a winning move which uses the last move completes the level
 - Restart reinitializes the level from its immutable `LevelDefinition`. For a generated level this is the same level, not a new one; a new level is a separate "New level" action.
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
-- Player progress, such as completed levels, is retained. (Completed-level progress is dormant from Phase 10: generated levels do not record it.)
+- Player progress, such as completed levels, is retained. Generated levels record none (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - Restart costs zero moves.
 
 ### 10.6 Undo

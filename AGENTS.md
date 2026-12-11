@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Completed phases are the rows of `docs/history.md`; an open phase is a plan file under `docs/`.
+Quick play is the shipped flow: the player picks Easy, Medium or Hard and the app generates a level on the device. The three shipped levels, level select and progress are **dormant** (kept, wired and tested, but not shown). Decisions and their reasons are ADRs in `docs/adr/`; the rule docs describe the current state.
 
 ## Project documents
 
@@ -12,20 +12,21 @@ Source of truth, in this order:
 
 - `docs/game-rules.md` — game behavior, move costs, statuses, invariants, screens and flows.
 - `docs/level-format.md` — level JSON schema, validation, generated levels, word bank.
-- `docs/architecture.md` — goal, locked decisions, drag notes, risks, open items, Definition of Done.
+- `docs/architecture.md` — goal, constraints, open items, risks, drag notes, Definition of Done.
 - `docs/generation.md` — the generator: algorithm, difficulty knobs, acceptance checks.
-- `docs/history.md` — one row per completed phase.
+- `docs/adr/` — decisions and their reasons, one DDD-style ADR each. Read the index, `docs/adr/README.md`, before changing an area it covers.
 - `docs/ui.md` — GUI map: routes, component tree, view models, drag, styling, phone layout, presentation tests. Read it before UI work.
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Never append "as built" notes to a plan or hard-code test counts in a doc — `docs/history.md` is the historical record, and the only place that counts phases. `tests/architecture/docs.test.ts` enforces line budgets, links and section references.
+Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a doc. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces line budgets, links and section references for the docs and the ADRs.
 
-Plans and phases:
+Plans and changes:
 
-- Plan first for any change beyond a one-line fix, and wait for the user's go. A change that fits one PR is planned in the thread reply (`/ship-change`); a change with three or more work packages gets a `<topic>-plan.md` under `docs/` (`/run-phase-plan`). Plans need no entry in `docs.test.ts`.
-- Name plans, branches and commits by topic, not by phase number. The number is taken when the history row is written: the next free row in `docs/history.md`. If master gains that number before the merge, take the next one while merging master.
-- The PR closes its own phase: it adds the history row and deletes its plan, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`; a change with three or more work packages runs through `/run-phase-plan`.
+- Name branches and commits by topic, not by number.
+- In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files and no history rows.
+- The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
 
 ## Expo has changed — do not trust your training data
 
@@ -85,15 +86,15 @@ Presentation  ──>  Application  ──>  Domain
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
-Key decisions:
+Key decisions (the reasons are in `docs/adr/`):
 
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/architecture.md` §4).
+- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - `ProgressRepository` is separate from `GameRepository` so a corrupt save cannot erase completed-level progress.
-- Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a phase plan.
+- Dormant parts: `LevelRepository`, `JsonLevelRepository`, `level-001` to `level-003`, `ProgressRepository`, `LevelSelectScreen`, `useLevelSelect`, `loadLevelSelect`. Do not delete them, and do not route a screen to them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
 - Incorrect word associations are a **valid attempt**: they cost one move (none when the **Wrong association** option is `free`; the reducer takes it as `MoveRules`), leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.

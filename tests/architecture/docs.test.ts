@@ -1,30 +1,35 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 /**
  * Documentation budget.
  *
- * Every Markdown file an agent may read costs context. These limits keep the
- * docs honest: a phase plan is deleted at its gate, and its outcome moves to
- * `docs/history.md`. A new document must be registered here with a budget, so
- * size is a decision rather than an accident. Phase plans (`docs/*-plan.md`)
- * need no entry: each gets PLAN_BUDGET, so opening a phase edits no test.
+ * Every Markdown file an agent may read costs context. The rule docs describe
+ * the current state; a decision and its reason live in one ADR under
+ * `docs/adr/`. A new document must be registered here with a budget, so size is
+ * a decision rather than an accident. Every ADR shares ADR_BUDGET. Plans are not
+ * kept in the repository: they stay in their threads, so no `-plan.md` file may
+ * exist under `docs/`.
  */
+const ADR_INDEX = 'docs/adr/README.md';
+const ADR_BUDGET = 60;
+
 const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 250,
   'README.md': 150,
-  'docs/game-rules.md': 750,
-  'docs/level-format.md': 600,
-  'docs/architecture.md': 245,
-  'docs/generation.md': 300,
-  'docs/history.md': 200,
-  'docs/ui.md': 250,
+  [ADR_INDEX]: 90,
+  'docs/architecture.md': 100,
+  'docs/game-rules.md': 650,
+  'docs/level-format.md': 420,
+  'docs/generation.md': 230,
+  'docs/ui.md': 170,
 };
 
-const PLAN_BUDGET = 300;
-
 function budgetOf(file: string): number | undefined {
-  return LINE_BUDGETS[file] ?? (file.endsWith('-plan.md') ? PLAN_BUDGET : undefined);
+  if (file.startsWith('docs/adr/') && file !== ADR_INDEX) {
+    return ADR_BUDGET;
+  }
+  return LINE_BUDGETS[file];
 }
 
 const ROOT = process.cwd();
@@ -32,12 +37,20 @@ const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
 const BACKTICKED_DOC = /`(docs\/[^`]+\.md)`/g;
 const SECTION_REFERENCE = /`(docs\/[^`]+\.md)`\s*§(\d+(?:\.\d+)*)/g;
 const RUN_STATISTIC = /\b\d{2,4}\s+(?:tests|suites)\b/g;
+const ADR_NAME = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+
+function markdownIn(dir: string): string[] {
+  return readdirSync(join(ROOT, dir))
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => `${dir}/${name}`);
+}
 
 function docFiles(): string[] {
-  const docs = readdirSync(join(ROOT, 'docs'))
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => `docs/${name}`);
-  return ['AGENTS.md', 'README.md', ...docs];
+  return ['AGENTS.md', 'README.md', ...markdownIn('docs'), ...markdownIn('docs/adr')];
+}
+
+function adrFiles(): string[] {
+  return docFiles().filter((file) => file.startsWith('docs/adr/') && file !== ADR_INDEX);
 }
 
 function read(file: string): string {
@@ -68,6 +81,25 @@ describe('documentation', () => {
     const stale = Object.keys(LINE_BUDGETS).filter((file) => !existsSync(join(ROOT, file)));
 
     expect(stale).toEqual([]);
+  });
+
+  it('keeps no plan files in the repository', () => {
+    const plans = files.filter((file) => file.endsWith('-plan.md'));
+
+    expect(plans).toEqual([]);
+  });
+
+  it('names every ADR NNNN-title.md', () => {
+    const misnamed = adrFiles().filter((file) => !ADR_NAME.test(basename(file)));
+
+    expect(misnamed).toEqual([]);
+  });
+
+  it('lists every ADR in the index', () => {
+    const index = read(ADR_INDEX);
+    const unlisted = adrFiles().filter((file) => !index.includes(basename(file)));
+
+    expect(unlisted).toEqual([]);
   });
 
   it('resolves every relative Markdown link', () => {

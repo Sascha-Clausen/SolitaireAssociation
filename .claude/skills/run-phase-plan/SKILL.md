@@ -2,7 +2,7 @@
 name: run-phase-plan
 description: Coordinate a phase plan in project threads, work package by work package (implement, review, commit), then run the final gate and report.
 disable-model-invocation: false
-argument-hint: <docs/…-plan.md> [model overrides]
+argument-hint: <plan file path, or the plan in this thread> [model overrides]
 ---
 
 # Run a phase plan
@@ -11,7 +11,7 @@ You are the **coordinator**. Threads write the code; you start them, pass contex
 
 ## Inputs
 
-- **Plan**: the path in the arguments, or the one `docs/*-plan.md` file. If there are several and none is named, ask.
+- **Plan**: the path in the arguments, or the plan posted in this thread, saved outside the repository (for example under `/mnt/project-files/`) so the threads can read it. Plans are never committed. If there are several and none is named, ask.
 - **Roles**: defaults are below. A model or effort in the arguments overrides them.
 
 | Role      | Model               | Effort   |
@@ -56,4 +56,4 @@ End with one message, in this order:
 3. **Device check**: the Android checklist from the plan, as the user will run it. The phase stays open until it passes.
 4. **Decisions taken without you**: the whole ledger, grouped by work package, each one with the thread that took it. If a later thread reversed a decision, show only the final one and mention the reversal.
 5. **Tuning left**: measured value against target for each open knob, and who decides (playtesting or the user).
-6. **Phase close**: the final-gate thread has already added the history row and deleted the plan in the PR (see "Plans and phases" in `AGENTS.md`). The user's merge after the device check closes the phase.
+6. **Close**: the final-gate thread has already added an ADR for each decision the plan settled that is worth keeping (see "Plans and changes" in `AGENTS.md`). The user's merge after the device check closes the change.

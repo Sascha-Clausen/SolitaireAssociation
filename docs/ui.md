@@ -1,8 +1,6 @@
 # UI Context
 
-**Last updated:** 2026-12-07
-
-A map of `src/app/` and `src/presentation/` for GUI work, so a change can start without re-reading the code. Behavior lives in `docs/game-rules.md` (§5.6 input, §12 screens); this file says where it is built. Layers and UI style rules are in [AGENTS.md](../AGENTS.md), drag internals in `docs/architecture.md` §5.1.
+A map of `src/app/` and `src/presentation/` for GUI work, so a change can start without re-reading the code. Behavior lives in `docs/game-rules.md` (§5.6 input, §12 screens); this file says where it is built. Layers and UI style rules are in [AGENTS.md](../AGENTS.md), drag internals in `docs/architecture.md` §4.1.
 
 ## 1. Rules for UI work
 
@@ -10,7 +8,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 - **TDD gate:** behavior changes run through `/tdd-cycle` with `--layer presentation`; `scripts/tdd-gate.mjs` proves red, green and refactor. Do not edit `.tdd/`.
 - **Coverage:** `src/presentation/` must stay at 80 (branches, functions, lines, statements); global 85.
 - **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. No AsyncStorage in presentation; storage goes through `useServices()` and the application session. Route files stay thin.
-- **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a phase plan.
+- **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - **Doc budgets:** `tests/architecture/docs.test.ts` caps every doc's lines (this file included), checks links and § references, and bans hard-coded test counts.
 - **Expo APIs:** check the SDK 58 docs before touching an Expo, Router, Gesture Handler or Reanimated API (AGENTS.md).
 - **Native modules:** only modules bundled in Expo Go. New animation, blur or SVG libraries need a check first.

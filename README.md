@@ -43,7 +43,7 @@ src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
 src/infrastructure/  word bank and level JSON, AsyncStorage repositories, composition root
 tests/               domain, application, presentation, gameplay, support
-docs/                rules, level format, generator, architecture, history
+docs/                rules, level format, generator, UI map, architecture, decision records
 ```
 
 ## Architecture
@@ -79,5 +79,6 @@ Presentation ──> Application ──> Domain
 - [Game rules](docs/game-rules.md)
 - [Level format](docs/level-format.md)
 - [Level generation](docs/generation.md)
-- [Architecture and decisions](docs/architecture.md)
-- [Delivery history](docs/history.md)
+- [UI map](docs/ui.md)
+- [Architecture](docs/architecture.md)
+- [Decision records](docs/adr/README.md)
