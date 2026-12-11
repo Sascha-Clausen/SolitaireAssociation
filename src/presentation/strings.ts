@@ -108,6 +108,10 @@ export const strings = {
       on: 'On',
       off: 'Off',
     },
+    board: {
+      label: 'Board',
+      choices: { auto: 'Auto', '3d': '3D', classic: 'Classic' },
+    },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',
       customTimeLimitMs: 'Custom time limit',

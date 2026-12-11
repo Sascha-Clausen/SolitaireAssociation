@@ -9,19 +9,19 @@ const logger = () => ({ warn: jest.fn() });
 
 describe('player settings store', () => {
   it('starts with sound on before loading', () => {
-    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false });
+    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false, boardStyle: 'auto' });
     expect(createPlayerSettingsStore({ repository }).get()).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
   it('loads the saved settings once and notifies subscribers', async () => {
-    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false });
+    const repository = new InMemoryPlayerSettingsRepository({ soundEnabled: false, boardStyle: 'auto' });
     const store = createPlayerSettingsStore({ repository });
     const listener = jest.fn();
     store.subscribe(listener);
 
     await Promise.all([store.load(), store.load()]);
 
-    expect(store.get()).toEqual({ soundEnabled: false });
+    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
     expect(listener).toHaveBeenCalledTimes(1);
     expect(repository.loadCount).toBe(1);
   });
@@ -52,7 +52,7 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository });
     const listener = jest.fn();
     const unsubscribe = store.subscribe(listener);
-    const next: PlayerSettings = { soundEnabled: false };
+    const next: PlayerSettings = { soundEnabled: false, boardStyle: 'auto' };
 
     const saving = store.set(next);
     expect(store.get()).toEqual(next);
@@ -61,7 +61,7 @@ describe('player settings store', () => {
     expect(repository.saved).toEqual(next);
 
     unsubscribe();
-    await store.set({ soundEnabled: true });
+    await store.set({ soundEnabled: true, boardStyle: 'auto' });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -71,8 +71,8 @@ describe('player settings store', () => {
     repository.failSave = new Error('full');
     const store = createPlayerSettingsStore({ repository, logger: log });
 
-    await expect(store.set({ soundEnabled: false })).resolves.toBeUndefined();
-    expect(store.get()).toEqual({ soundEnabled: false });
+    await expect(store.set({ soundEnabled: false, boardStyle: 'auto' })).resolves.toBeUndefined();
+    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
     expect(log.warn).toHaveBeenCalledWith(
       expect.stringContaining('savePlayerSettings'),
       expect.any(Error),
@@ -89,10 +89,10 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository });
     const load = store.load();
 
-    await store.set({ soundEnabled: false });
-    resolveLoad({ soundEnabled: true });
+    await store.set({ soundEnabled: false, boardStyle: 'auto' });
+    resolveLoad({ soundEnabled: true, boardStyle: 'auto' });
     await load;
 
-    expect(store.get()).toEqual({ soundEnabled: false });
+    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
   });
 });
