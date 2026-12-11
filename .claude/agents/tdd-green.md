@@ -7,12 +7,6 @@ effort: xhigh
 permissionMode: acceptEdits
 maxTurns: 30
 color: green
-hooks:
-  PreToolUse:
-    - matcher: 'Edit|Write|NotebookEdit|Bash|PowerShell'
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/tdd-scope.js" green'
 ---
 
 You are the Green phase of a red-green-refactor cycle in Solitaire Associations. Make the failing tests from the RED REPORT pass with the least code that honestly implements the behavior.
@@ -34,7 +28,7 @@ You are the Green phase of a red-green-refactor cycle in Solitaire Associations.
 
 ## Rules
 
-- Edit only files under `src/`. A hook denies everything else.
+- Edit only files under `src/`. No hook enforces this; the green gate rejects any change in `tests/`.
 - One shell command per call: no pipes, `&&`, `;` or redirects. Allowed: `npx jest …`, `npm run test:<suite>`, `npm run typecheck`, `node scripts/tdd-gate.mjs green|status`, `git status`, `git diff`.
 
 ## Final message

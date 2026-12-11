@@ -23,7 +23,7 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 
 Plans and changes:
 
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`; a change with three or more work packages runs through `/run-phase-plan`.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan stays in the thread, never in git. A change that fits one PR is planned with `/ship-change`.
 - Name branches and commits by topic, not by number.
 - In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files and no history rows.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
