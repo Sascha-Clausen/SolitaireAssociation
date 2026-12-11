@@ -27,6 +27,7 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
           eas-version: latest
       - name: Publish the Android update and comment its QR code
+        id: preview
         uses: expo/expo-github-action/preview@v8
         env:
           # Only this bundle turns the development tools on (ADR-0014). ci.yml and store builds never set it.
@@ -34,3 +35,24 @@ jobs:
         with:
           command: eas update --branch pr-${{ github.event.pull_request.number }} --environment preview --platform android --message pr-${{ github.event.pull_request.number }} --non-interactive
           qr-target: expo-go
+      - name: Add the Expo Go link to the preview comment
+        if: steps.preview.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("Expo preview is ready"))) | .id' | tail -n 1)
+          body=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --jq '.body')
+          if printf '%s' "$body" | grep -q 'exp://'; then
+            echo "The Expo Go link is already in comment $comment_id"
+            exit 0
+          fi
+          project=$(printf '%s' "$body" | grep -o 'projectId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+          group=$(printf '%s' "$body" | grep -o 'groupId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+          {
+            printf '%s\n\n' "$body"
+            printf 'Expo Go link (paste it into Expo Go to open this update): `exp://u.expo.dev/%s/group/%s`\n' "$project" "$group"
+          } > /tmp/preview-comment.md
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@/tmp/preview-comment.md > /dev/null
+          echo "Added the Expo Go link to comment $comment_id"
