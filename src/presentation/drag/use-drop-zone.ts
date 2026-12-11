@@ -13,10 +13,17 @@ export function useDropZone(destination: Destination, options?: Options): ViewRe
   const clipRef = options?.clipRef;
   const extendToClipBottom = options?.extendToClipBottom;
 
-  useEffect(
-    () => registerZone({ destination, ref, clipRef, extendToClipBottom }),
-    [registerZone, destination, clipRef, extendToClipBottom],
-  );
+  // Primitive keys keep the registration stable when callers pass inline destination literals.
+  const kind = destination.kind;
+  const index = destination.kind === 'tableau' ? destination.columnIndex : destination.slotIndex;
+
+  useEffect(() => {
+    const stableDestination: Destination =
+      kind === 'tableau'
+        ? { kind: 'tableau', columnIndex: index }
+        : { kind: 'foundation', slotIndex: index };
+    return registerZone({ destination: stableDestination, ref, clipRef, extendToClipBottom });
+  }, [registerZone, kind, index, clipRef, extendToClipBottom]);
 
   return ref;
 }

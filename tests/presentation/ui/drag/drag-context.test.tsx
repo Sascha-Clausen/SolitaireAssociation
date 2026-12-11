@@ -529,3 +529,12 @@ describe('DragProvider AppState', () => {
     expect(remove).toHaveBeenCalled();
   });
 });
+
+describe('useDrag outside a DragProvider', () => {
+  it('gives translation values that support get and set', async () => {
+    const { result } = await renderHook(() => useDrag());
+
+    expect(result.current.translationX.get()).toBe(0);
+    expect(() => result.current.translationY.set(5)).not.toThrow();
+  });
+});
