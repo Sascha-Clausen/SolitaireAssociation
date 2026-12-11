@@ -5,7 +5,7 @@ import type { AssociationCost } from '@/application/association-cost';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GenerationMetadata } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
-import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
+import { isMoveRejection, type GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -89,36 +89,12 @@ function toError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
 
-const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
-  'COLUMN_NOT_FOUND',
-  'CARD_UNKNOWN',
-  'CARD_NOT_IN_COLUMN',
-  'CARD_NOT_FACE_UP',
-  'STACK_HAS_FACE_DOWN_CARD',
-  'STACK_MIXED_CATEGORIES',
-  'SAME_COLUMN',
-  'DESTINATION_TOP_FACE_DOWN',
-  'DESTINATION_CATEGORY_MISMATCH',
-  'DESTINATION_TOP_IS_CATEGORY',
-  'DRAW_PILE_EMPTY',
-  'DRAW_PILE_NOT_EMPTY',
-  'WASTE_PILE_EMPTY',
-  'CARD_NOT_ACCESSIBLE',
-  'CARD_NOT_CATEGORY',
-  'CARD_NOT_WORD',
-  'SLOT_NOT_FOUND',
-  'SLOT_OCCUPIED',
-  'SLOT_EMPTY',
-  'CATEGORY_ALREADY_COMPLETED',
-  'CATEGORY_ALREADY_FULL',
-]);
-
 function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
   if (result.rejection !== null) {
     if (result.rejection.code === 'DESTINATION_TOP_IS_CATEGORY') {
       return { message: strings.feedback.categoryCapped };
     }
-    return MOVE_REJECTION_CODES.has(result.rejection.code)
+    return isMoveRejection(result.rejection.code)
       ? { message: strings.feedback.invalidMove }
       : null;
   }
@@ -199,7 +175,7 @@ function soundCuesOf(
   associationCost: AssociationCost,
 ): SoundCue[] {
   if (result.rejection !== null) {
-    return MOVE_REJECTION_CODES.has(result.rejection.code) ? ['thud'] : [];
+    return isMoveRejection(result.rejection.code) ? ['thud'] : [];
   }
 
   const outcome = result.outcome;
@@ -462,7 +438,7 @@ export function useGame(levelId: string): UseGameResult {
 
         // Status rejections (out of moves, level complete) stay silent; the overlay explains them.
         if (
-          (result.rejection !== null && MOVE_REJECTION_CODES.has(result.rejection.code)) ||
+          (result.rejection !== null && isMoveRejection(result.rejection.code)) ||
           result.outcome?.kind === 'INCORRECT_ASSOCIATION'
         ) {
           haptics.warning();
