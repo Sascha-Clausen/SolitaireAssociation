@@ -18,7 +18,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §10.
 - Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform all`.
-- Each pull request gets an Android and iOS preview in Expo Go, published as an EAS Update; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
+- Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
 ### Known limitations
 

@@ -1,0 +1,96 @@
+name: Preview (master and on demand)
+
+# Android: every push to master publishes an EAS Update to the branch `master`.
+# On demand: Actions > "Preview (master and on demand)" > Run workflow, pick master or a
+# pull request's branch and a platform (iOS by default). A pull request's branch publishes to
+# `pr-<number>` and the links go into a comment on that pull request (ADR-0020).
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to publish
+        type: choice
+        options: [ios, android, all]
+        default: ios
+
+concurrency:
+  group: preview-dispatch-${{ github.ref }}-${{ inputs.platform || 'android' }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PLATFORM: ${{ inputs.platform || 'android' }}
+      REF_NAME: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Pick the EAS branch
+        id: target
+        run: |
+          set -euo pipefail
+          if [ "$REF_NAME" = "master" ]; then
+            echo "branch=master" >> "$GITHUB_OUTPUT"
+            echo "pr=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Only the pull request number names a preview branch (ADR-0016, ADR-0020).
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${REF_NAME}" --jq '.[0].number // empty')
+          if ! printf '%s' "$pr" | grep -Eq '^[0-9]+$'; then
+            echo "::error::Run this on master or on the branch of an open pull request."
+            exit 1
+          fi
+          echo "branch=pr-$pr" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          token: ${{ secrets.EXPO_TOKEN }}
+          eas-version: latest
+      - name: Publish the update
+        id: publish
+        env:
+          # Only preview bundles turn the development tools on (ADR-0015).
+          EXPO_PUBLIC_DEV_TOOLS: '1'
+          EAS_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse --short HEAD)
+          eas update --branch "$EAS_BRANCH" --environment preview --platform "$PLATFORM" --message "$EAS_BRANCH $PLATFORM $sha" --non-interactive --json > /tmp/update.json
+          cat /tmp/update.json
+          echo "group=$(jq -r '.[0].group' /tmp/update.json)" >> "$GITHUB_OUTPUT"
+          echo "runtime=$(jq -r '.[0].runtimeVersion' /tmp/update.json)" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Post the Expo Go links
+        env:
+          GROUP: ${{ steps.publish.outputs.group }}
+          RUNTIME: ${{ steps.publish.outputs.runtime }}
+          SHA: ${{ steps.publish.outputs.sha }}
+          PR_NUMBER: ${{ steps.target.outputs.pr }}
+          EAS_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -euo pipefail
+          project=$(jq -r '.expo.extra.eas.projectId' app.json)
+          runtime_uri=$(jq -rn --arg v "$RUNTIME" '$v|@uri')
+          {
+            printf '### Expo preview: %s on `%s` (%s)\n\n' "$PLATFORM" "$EAS_BRANCH" "$SHA"
+            printf '<img src="https://qr.expo.dev/eas-update?projectId=%s&groupId=%s" width="250px" height="250px" />\n\n' "$project" "$GROUP"
+            printf '**[Open in Expo Go](https://expo.dev/preview/update?projectId=%s&group=%s&slug=exp&updateRuntimeVersion=%s)**\n\n' "$project" "$GROUP" "$runtime_uri"
+            printf 'Or paste this link into Expo Go: `exp://u.expo.dev/%s/group/%s`\n' "$project" "$GROUP"
+          } > /tmp/links.md
+          cat /tmp/links.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR_NUMBER" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@/tmp/links.md > /dev/null
+            echo "Commented the links on pull request $PR_NUMBER"
+          fi
