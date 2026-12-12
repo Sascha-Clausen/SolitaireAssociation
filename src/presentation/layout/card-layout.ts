@@ -40,6 +40,11 @@ export function wordCardFontSize(cardWidth: number): number {
   return Math.max(9, Math.round(cardWidth / 4.6));
 }
 
+/** The category name on a card face: the card width ÷ 4.8, rounded, at least 9 points. */
+export function categoryCardFontSize(cardWidth: number): number {
+  return Math.max(9, Math.round(cardWidth / 4.8));
+}
+
 /** The line height of a tableau strip, as a multiple of the word font size. */
 const STRIP_LINE_HEIGHT = 1.25;
 /** The border above and below the word in a tableau strip. */

@@ -2,7 +2,34 @@
  * Listed words a card cannot show whole, each with its hand-picked split point marked by `|`.
  * Add a word here when the bank gains one too wide to fit at 70% of its font size.
  */
-const MARKED_SPLIT_WORDS: readonly string[] = ['Screw|driver'];
+const MARKED_SPLIT_WORDS: readonly string[] = [
+  'Alu|minum',
+  'Camem|bert',
+  'Carna|tion',
+  'Cinna|mon',
+  'Dragon|fly',
+  'Fla|menco',
+  'Instru|ments',
+  'Land|forms',
+  'Lemon|ade',
+  'Milk|shake',
+  'Moc|casins',
+  'Motor|cycle',
+  'Moun|tain',
+  'Mozza|rella',
+  'Note|book',
+  'Parme|san',
+  'Pine|apple',
+  'Rect|angle',
+  'Screw|driver',
+  'Season|ings',
+  'Straw|berry',
+  'Sun|flower',
+  'Vege|tables',
+  'Volley|ball',
+  'Ward|robe',
+  'Work|shop',
+];
 
 /** A listed word without its marker, with the index where it splits. */
 function splitEntry(marked: string): readonly [string, number] {
