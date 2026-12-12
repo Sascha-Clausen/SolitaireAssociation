@@ -23,10 +23,10 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 
 Plans and changes:
 
-- Jira project SOL is the task tracker. Open work is a SOL ticket, and a plan is written in its ticket, never as a file in git. A multi-package change gets one parent ticket, with a child ticket per work package.
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket. A change that fits one PR is planned with `/ship-change`.
+- Jira project SOL is the task tracker. An agent creates a SOL ticket, epic or sub-task only when the user explicitly asks for one; a skill, a plan or a doc is never that ask (`docs/adr/0021-agents-create-tickets-only-when-asked.md`). If work turns up something worth tracking, say so in the report and create nothing.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. A plan is never a file in git: it goes in the change's SOL ticket when the user named or asked for one, otherwise in the conversation. A multi-package change gets child tickets only if the user asks for them. A change that fits one PR is planned with `/ship-change`.
 - Name branches and commits by topic, not by number.
-- In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers.
+- In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers, if the change has one.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
 
 ## Expo has changed — do not trust your training data

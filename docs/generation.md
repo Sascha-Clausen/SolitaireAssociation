@@ -156,7 +156,7 @@ The decision behind selection is `docs/adr/0006-solver-based-candidate-selection
 - `npm run measure:generation -- --seeds 500 --difficulty easy,medium,hard,custom` reports every construction attempt, rejected ones included, and the mixing before the band filter.
 - `npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom` reports the selection outcomes: candidates with a solved branch, branch outcomes, relative moves and request time.
 
-Record measured numbers in the PR body, not in this file (`docs/adr/0019-jira-tracks-tasks-and-plans.md`).
+Record measured numbers in the PR body, not in this file (`docs/adr/0021-agents-create-tickets-only-when-asked.md`).
 
 ### 5.1 Selection
 
@@ -178,7 +178,7 @@ Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs
 ## 7. Rules for changing the generator
 
 - Never call `Math.random` in the domain and never weaken the replay check.
-- A new layout, difficulty or word rule is planned in its SOL ticket and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
+- A new layout, difficulty or word rule is planned with the user, in its SOL ticket if it has one, and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
 - Bump `GENERATOR_VERSION` when the output for a seed changes, and update the table in `docs/level-format.md` §11.2 in the same commit.
 - A change to the solver, the ranking or `selection-config.ts` is measured with `npm run measure:selection` before it merges, and the numbers go in the PR body.
 - Keep measured numbers out of this file (section 5).

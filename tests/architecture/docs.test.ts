@@ -8,8 +8,8 @@ import { basename, dirname, join, resolve } from 'node:path';
  * the current state; a decision and its reason live in one ADR under
  * `docs/adr/`. A new document must be registered here with a budget, so size is
  * a decision rather than an accident. Every ADR shares ADR_BUDGET. Plans are not
- * kept in the repository: they live in Jira project SOL, so no `-plan.md` file may
- * exist anywhere in it.
+ * kept in the repository: they live in a SOL ticket the user asked for, or in the
+ * conversation, so no `-plan.md` file may exist anywhere in it.
  */
 const ADR_INDEX = 'docs/adr/README.md';
 const ADR_BUDGET = 60;

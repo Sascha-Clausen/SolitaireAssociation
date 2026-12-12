@@ -70,4 +70,5 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0016](0016-pull-request-previews-in-expo-go.md) | Accepted | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
 | [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
-| [0019](0019-jira-tracks-tasks-and-plans.md) | Accepted | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
+| [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0021 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
+| [0021](0021-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |

@@ -12,8 +12,8 @@ You are the **coordinator**. Subagents write the code; you start them, pass cont
 
 ## Inputs
 
-- **Plan**: the SOL epic key in the arguments. The epic's child tickets are its work packages. Never save the plan as a file. If the arguments name no epic, ask.
-- **Tickets**: move their statuses with the Atlassian connector. If it is not connected, say so to the user and leave the statuses to them.
+- **Plan**: the SOL epic key in the arguments. The user supplies the epic; its child tickets are its work packages. Never save the plan as a file. If the arguments name no epic, ask; do not create one.
+- **Tickets**: move their statuses with the Atlassian connector. If it is not connected, say so to the user and leave the statuses to them. Create no ticket, not even for a follow-up: list it in the summary and let the user decide (`docs/adr/0021-agents-create-tickets-only-when-asked.md`).
 - **Roles**: defaults are below. A model or effort in the arguments overrides them.
 
 | Role      | Model              | Effort   |

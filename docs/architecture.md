@@ -10,7 +10,7 @@ The engine is fully playable through automated tests before UI work. The UI is a
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up. Hints, ads and music are deferred: each needs a SOL ticket with its plan before any work.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up. Hints, ads and music are deferred: each needs a plan and the user's go before any work.
 
 ## 3. Current state
 
@@ -26,7 +26,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - **VoiceOver on iOS does not announce move counter changes.** Feedback hints and category celebrations announce through `useAnnouncement`; the move counter does not. Do not claim accessibility is complete until this is fixed.
 - **Easy category mixing** averages above its target, inside the band; see `docs/generation.md` §5.1.
 
-Each limitation is tracked as a ticket in Jira project SOL. This section records only the current behavior.
+The user tracks these limitations in Jira project SOL; an agent files no ticket for one unless asked (ADR-0021). This section records only the current behavior.
 
 ## 4. Architecture
 
