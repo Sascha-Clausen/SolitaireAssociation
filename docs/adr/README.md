@@ -71,3 +71,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Accepted | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
+| [0020](0020-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
