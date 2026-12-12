@@ -3,9 +3,12 @@ import {
   calculateCardWidth,
   calculateFoundationSpacing,
   cardLayout,
+  fitWordFontSize,
   stackCardOffset,
   stackCardStep,
   tableauStripHeight,
+  wasteEdgeFanWidth,
+  wasteEdgeWidth,
   wasteFanOffset,
   wasteFanWidth,
   wasteStripFontSize,
@@ -196,5 +199,37 @@ describe('tableau strip', () => {
     ]) {
       expect(stackCardOffset(width, height) + stackCardStep(width)).toBe(height);
     }
+  });
+});
+
+describe('fit-to-card word size', () => {
+  it('steps the word font down with the word length, from the full card font to 58%', () => {
+    const full = wordCardFontSize(87);
+    expect(fitWordFontSize('Dance', 87)).toBe(full);
+    expect(fitWordFontSize('Glacier', 87)).toBe(Math.round(full * 0.89));
+    expect(fitWordFontSize('Buildings', 87)).toBe(Math.round(full * 0.79));
+    expect(fitWordFontSize('Strawberry', 87)).toBe(Math.round(full * 0.68));
+    expect(fitWordFontSize('Thunderstorm', 87)).toBe(Math.round(full * 0.58));
+  });
+
+  it('never goes below 8 points on the narrowest card', () => {
+    expect(fitWordFontSize('Thunderstorms', 44)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('counts letters, so spaces and hyphens do not push a word down a step', () => {
+    expect(fitWordFontSize('Ice cream', 87)).toBe(fitWordFontSize('Icecream', 87));
+  });
+});
+
+describe('upright waste fan', () => {
+  it('shows a plain edge of 14% of the card width, at least 8 points, for each covered card', () => {
+    expect(wasteEdgeWidth(85)).toBe(12);
+    expect(wasteEdgeWidth(44)).toBe(8);
+  });
+
+  it('is one card wide plus one edge for each covered card', () => {
+    expect(wasteEdgeFanWidth(85, 0)).toBe(0);
+    expect(wasteEdgeFanWidth(85, 1)).toBe(85);
+    expect(wasteEdgeFanWidth(85, 3)).toBe(85 + 2 * 12);
   });
 });

@@ -397,7 +397,7 @@ The board shows a word count `current / total` on every face-up category card, w
 
 - In a foundation slot, `current` is the number of assigned words.
 - In a tableau column, `current` is the number of face-up words of its own category directly below it (its category stack, section 6.3); on face-down cards or alone, it is 0.
-- On the waste pile, `current` is 0. A covered waste card whose full face is hidden (its word is written in its visible strip) shows no count; while the card above it is dragged, its full face and count show.
+- On the waste pile, `current` is 0. A covered waste card shows only a plain edge and no count; while the card above it is dragged, its full face and count show.
 - A face-down category card shows no count.
 
 ---
@@ -608,5 +608,5 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
-- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit.
+- **Words:** centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card (the 3D board keeps the rotated waste strips that the classic board dropped). A word too wide for its space shrinks to fit.
 - The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.

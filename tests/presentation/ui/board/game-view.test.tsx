@@ -94,7 +94,7 @@ describe('GameView', () => {
     expect(screen.queryByTestId('board-scroll')).toBeNull();
   });
 
-  it('applies the gold selection style to the selected card', async () => {
+  it('applies the selection ring to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
     const selected = unsafeCardId('category-flowers');
     const viewModel = selectGameViewModel(state, level, {
@@ -104,7 +104,7 @@ describe('GameView', () => {
     await render(<GameView viewModel={viewModel} />);
 
     expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
     });
   });

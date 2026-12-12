@@ -1,27 +1,25 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { wordCardFontSize } from '../layout/card-layout';
-import { colors } from '../theme';
+import { fitWordFontSize } from '../layout/card-layout';
+import { colors, fonts } from '../theme';
 
 export type CardTopStripProps = {
   readonly label: string;
   readonly cardWidth: number;
   readonly height: number;
-  readonly fontWeight: '600' | '700';
+  /** Words are written in Nunito on paper, category names in Fredoka on honey. */
+  readonly kind: 'word' | 'category';
   /** The card's test ID; the strip appends `-strip`. */
   readonly cardTestID?: string;
 };
 
 /**
- * The label of a covered tableau card, on one line in the band along the top of the face that
- * the card above leaves showing. A long word shrinks to 80%, then ends in an ellipsis.
+ * The label of a face-up card, on one line in the band along the top of its face. A covered
+ * tableau card shows only this band, so every word in a column sits in the same spot and the
+ * column reads like a list. The size comes from the word's length (`fitWordFontSize`); a word that
+ * is still too wide shrinks further, and never wraps or breaks.
  */
-export function CardTopStrip({
-  label,
-  cardWidth,
-  height,
-  fontWeight,
-  cardTestID,
-}: CardTopStripProps) {
+export function CardTopStrip({ label, cardWidth, height, kind, cardTestID }: CardTopStripProps) {
+  const fontSize = fitWordFontSize(label, cardWidth);
   return (
     <View
       testID={cardTestID ? `${cardTestID}-strip` : undefined}
@@ -30,9 +28,13 @@ export function CardTopStrip({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.8}
+        minimumFontScale={0.7}
         ellipsizeMode="tail"
-        style={[styles.label, { fontSize: wordCardFontSize(cardWidth), fontWeight }]}
+        style={[
+          styles.label,
+          kind === 'category' ? styles.category : styles.word,
+          { fontSize, lineHeight: Math.round(fontSize * 1.25) },
+        ]}
       >
         {label}
       </Text>
@@ -44,10 +46,17 @@ const styles = StyleSheet.create({
   strip: {
     alignSelf: 'stretch',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
   label: {
-    color: colors.text,
     textAlign: 'center',
+  },
+  word: {
+    color: colors.ink,
+    fontFamily: fonts.word,
+  },
+  category: {
+    color: colors.cocoa,
+    fontFamily: fonts.display,
   },
 });

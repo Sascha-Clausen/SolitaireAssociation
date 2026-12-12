@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { render, screen, within } from '@testing-library/react-native';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { WastePile } from '@/presentation/components/waste-pile';
-import { wasteStripFontSize, wasteStripWidth } from '@/presentation/layout/card-layout';
+import { fitWordFontSize, wasteEdgeWidth } from '@/presentation/layout/card-layout';
 import type {
   WasteCardViewModel,
   WastePileViewModel,
@@ -11,7 +11,7 @@ import { strings } from '@/presentation/strings';
 
 const CARD_WIDTH = 45;
 const CARD_HEIGHT = 63;
-/** The strip is hidden from VoiceOver, so queries must include hidden elements. */
+/** Covered faces may hold hidden nodes, so negative queries include hidden elements. */
 const hidden = { includeHiddenElements: true } as const;
 
 function wasteCard(
@@ -60,65 +60,38 @@ function marginWrapper(cardId: string) {
   throw new Error('No fan wrapper above the card');
 }
 
-describe('WastePile strips', () => {
-  it('writes the word of each covered card down its strip, turned 90 degrees clockwise', async () => {
+describe('WastePile upright fan', () => {
+  it('writes no rotated strips: every waste card stands upright', async () => {
     await renderWaste();
 
-    const strip = screen.getByTestId('waste-strip-oldest', hidden);
-    expect(within(strip).getByText('Screwdriver', hidden)).toBeTruthy();
-    expect(StyleSheet.flatten(strip.props.style).transform).toEqual([{ rotate: '90deg' }]);
-    expect(
-      within(screen.getByTestId('waste-strip-middle', hidden)).getByText('Flowers', hidden),
-    ).toBeTruthy();
+    expect(screen.queryByTestId(/^waste-strip-/, hidden)).toBeNull();
   });
 
-  it('hides the horizontal word of each covered card, so only the rotated word shows', async () => {
+  it('shows the word only on the top card; covered cards are plain edges', async () => {
     await renderWaste();
 
-    const oldest = screen.getByTestId('waste-card-oldest');
-    expect(within(oldest).queryByText('Screwdriver', hidden)).toBeNull();
+    expect(
+      within(screen.getByTestId('waste-card-oldest')).queryByText('Screwdriver', hidden),
+    ).toBeNull();
     const middle = screen.getByTestId('waste-card-middle');
     expect(within(middle).queryByText('Flowers', hidden)).toBeNull();
     expect(within(middle).queryByText('CATEGORY', hidden)).toBeNull();
-    expect(within(screen.getByTestId('waste-card-top')).getByText('Rose')).toBeTruthy();
+    const word = within(screen.getByTestId('waste-card-top')).getByText('Rose');
+    expect(word.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(word.props.style).fontSize).toBe(fitWordFontSize('Rose', CARD_WIDTH));
   });
 
-  it('gives the top card no strip', async () => {
+  it('overlaps each newer card so the covered card shows only its plain edge', async () => {
     await renderWaste();
 
-    expect(screen.queryByTestId('waste-strip-top', hidden)).toBeNull();
+    const edge = wasteEdgeWidth(CARD_WIDTH);
+    expect(marginWrapper('middle').marginRight).toBe(-(CARD_WIDTH - edge));
+    expect(marginWrapper('top').marginRight).toBe(-(CARD_WIDTH - edge));
   });
 
-  it('keeps the rotated word on one line, shrinking to 80% before it cuts off', async () => {
+  it('keeps the card labels for VoiceOver', async () => {
     await renderWaste();
 
-    const text = within(screen.getByTestId('waste-strip-oldest', hidden)).getByText(
-      'Screwdriver',
-      hidden,
-    );
-    expect(text.props.numberOfLines).toBe(1);
-    expect(text.props.adjustsFontSizeToFit).toBe(true);
-    expect(text.props.minimumFontScale).toBe(0.8);
-    expect(text.props.ellipsizeMode).toBe('tail');
-    expect(StyleSheet.flatten(text.props.style).fontSize).toBe(
-      wasteStripFontSize(wasteStripWidth(CARD_WIDTH)),
-    );
-  });
-
-  it('overlaps each newer card so the covered card shows exactly the strip width', async () => {
-    await renderWaste();
-
-    const strip = wasteStripWidth(CARD_WIDTH);
-    expect(marginWrapper('middle').marginRight).toBe(-(CARD_WIDTH - strip));
-    expect(marginWrapper('top').marginRight).toBe(-(CARD_WIDTH - strip));
-  });
-
-  it('hides the rotated word from VoiceOver and keeps the card labels', async () => {
-    await renderWaste();
-
-    const strip = screen.getByTestId('waste-strip-oldest', hidden);
-    expect(strip.props.accessibilityElementsHidden).toBe(true);
-    expect(strip.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(screen.getByTestId('waste-card-oldest').props.accessibilityLabel).toBe(
       strings.game.wordCardLabel('Screwdriver'),
     );

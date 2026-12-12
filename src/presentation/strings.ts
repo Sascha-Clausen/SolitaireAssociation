@@ -152,6 +152,8 @@ export const strings = {
   },
   board: {
     categoryKicker: 'CATEGORY',
+    /** The visible invitation on an empty foundation slot. */
+    dropCategory: 'Drop a category',
     /** The development frame-rate counter on the 3D board. */
     frameRate: (fps: number) => `${fps} fps`,
   },

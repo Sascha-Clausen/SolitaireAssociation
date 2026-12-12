@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
@@ -6,7 +6,7 @@ import { useDropZone } from '../drag/use-drop-zone';
 import { stackCardOffset, tableauStripHeight } from '../layout/card-layout';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
-import { radii } from '../theme';
+import { cardRadius } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 
@@ -54,11 +54,9 @@ export function TableauColumnView({
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={[
           styles.empty,
-          { width: cardWidth, height: Math.round(cardHeight * 0.8), borderRadius: radii.md },
+          { width: cardWidth, height: cardHeight, borderRadius: cardRadius(cardWidth) },
         ]}
-      >
-        <Text style={styles.emptyText}>+</Text>
-      </Pressable>
+      />
     );
   }
 
@@ -122,14 +120,8 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyText: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 22,
-    fontWeight: '700',
+    borderColor: 'rgba(255, 251, 242, 0.3)',
   },
 });

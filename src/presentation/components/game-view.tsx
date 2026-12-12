@@ -15,6 +15,7 @@ import type { GameViewModel } from '../selectors/game-view-model';
 import { colors, spacing } from '../theme';
 import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { DrawPile } from './draw-pile';
+import { FeltTexture } from './felt-texture';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
@@ -100,6 +101,7 @@ function GameChrome({
 }: ChromeProps) {
   return (
     <View style={styles.root}>
+      <FeltTexture />
       <GameHeader
         levelName={viewModel.levelName}
         movesRemaining={viewModel.movesRemaining}
@@ -285,9 +287,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: cardLayout.boardPadding,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    backgroundColor: colors.feltDark,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(0, 0, 0, 0.08)',
   },
   wasteSlot: {
     flex: 1,
