@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-12, by Erik (the iOS preview request, SOL-38)
-- **Origin:** SOL-38
+- **Origin:** PR #75 (SOL-38)
 - **Bounded context:** Delivery workflow
 
 ## Context
