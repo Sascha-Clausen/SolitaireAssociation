@@ -54,6 +54,6 @@ const styles = StyleSheet.create({
   glow: {
     ...StyleSheet.absoluteFill,
     borderWidth: 3,
-    borderColor: colors.gold,
+    borderColor: colors.selection,
   },
 });

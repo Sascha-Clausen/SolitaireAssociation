@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { strings } from '../strings';
-import { colors, radii, shadows, spacing } from '../theme';
+import { colors, fonts, shadows, spacing } from '../theme';
 
 export type CategoryCelebrationViewModel = {
   readonly id: number;
@@ -57,8 +57,13 @@ export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
       testID="category-celebration"
       style={[styles.container, { opacity: progress, transform: [{ scale }] }]}
     >
+      <View testID="category-celebration-check" style={styles.checkCircle}>
+        <View style={styles.checkMark} />
+      </View>
       <Text style={styles.kicker}>{strings.feedback.categoryCompleteKicker}</Text>
-      <Text style={styles.name}>{celebration.categoryName}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.name}>
+        {celebration.categoryName}
+      </Text>
     </Animated.View>
   );
 }
@@ -66,29 +71,47 @@ export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: '38%',
-    left: spacing.xl,
-    right: spacing.xl,
+    top: '34%',
+    left: spacing.xxl * 2,
+    right: spacing.xxl * 2,
     alignItems: 'center',
     gap: spacing.xs,
-    borderRadius: radii.lg,
-    borderWidth: 2,
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(21, 81, 51, 0.94)',
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: colors.honey,
+    backgroundColor: colors.paper,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
     ...shadows.floating,
   },
+  checkCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.felt,
+  },
+  checkMark: {
+    width: 12,
+    height: 22,
+    marginTop: -4,
+    borderRightWidth: 3.5,
+    borderBottomWidth: 3.5,
+    borderColor: colors.paper,
+    transform: [{ rotate: '45deg' }],
+  },
   kicker: {
-    color: colors.gold,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.5,
+    color: colors.cocoaMuted,
+    fontSize: 11,
+    fontFamily: fonts.label,
+    letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
   name: {
-    color: colors.textOnDark,
+    color: colors.cocoa,
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: fonts.display,
   },
 });

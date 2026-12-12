@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../theme';
+import { colors, fonts, radii, raisedEdge, spacing } from '../theme';
 import { SoundPressable } from './sound-pressable';
 
 /** One button in the bar under the board. The screen builds these; the bar holds no rules. */
@@ -21,7 +21,7 @@ export type GameActionBarProps = {
 };
 
 /**
- * A centred row of pill buttons under the board. It wraps when more buttons are added, and the
+ * A centred row of raised cream buttons under the board; a disabled one is an outline. It wraps when more buttons are added, and the
  * board above shrinks to make room. An empty list renders nothing.
  */
 export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
@@ -46,16 +46,20 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
             onPress={item.onPress}
             style={({ pressed }) => [
               styles.pill,
-              pressed ? styles.pressed : null,
-              itemDisabled ? styles.disabled : null,
+              itemDisabled ? styles.disabled : pressed ? styles.pressed : null,
             ]}
           >
             {item.icon ? (
-              <Text style={styles.icon} importantForAccessibility="no">
+              <Text
+                style={[styles.icon, itemDisabled ? styles.disabledText : null]}
+                importantForAccessibility="no"
+              >
                 {item.icon}
               </Text>
             ) : null}
-            <Text style={styles.label}>{item.label}</Text>
+            <Text style={[styles.label, itemDisabled ? styles.disabledText : null]}>
+              {item.label}
+            </Text>
           </SoundPressable>
         );
       })}
@@ -76,29 +80,39 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255, 255, 255, 0.12)',
   },
   pill: {
-    minHeight: 44,
-    minWidth: 96,
+    minHeight: 48,
+    minWidth: 120,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
     borderRadius: radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: colors.paper,
+    ...raisedEdge(colors.buttonEdge),
   },
   pressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    borderBottomWidth: 1,
+    transform: [{ translateY: 2 }],
   },
   disabled: {
-    opacity: 0.4,
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: 'rgba(255, 251, 242, 0.3)',
+    borderBottomColor: 'rgba(255, 251, 242, 0.3)',
   },
   icon: {
-    color: colors.textOnDark,
-    fontSize: 18,
+    color: colors.feltDark,
+    fontSize: 20,
+    fontFamily: fonts.display,
   },
   label: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '600',
+    color: colors.feltDark,
+    fontSize: 19,
+    fontFamily: fonts.display,
+  },
+  disabledText: {
+    color: '#A9C9BA',
   },
 });

@@ -13,7 +13,7 @@ import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
-import { tableauStripHeight, wordCardFontSize } from '@/presentation/layout/card-layout';
+import { fitWordFontSize, tableauStripHeight } from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import type { TableauColumnViewModel } from '@/presentation/selectors/game-view-model';
@@ -153,9 +153,11 @@ describe('tableau column view', () => {
       const text = within(strip).getByText(`Label ${id}`);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.adjustsFontSizeToFit).toBe(true);
-      expect(text.props.minimumFontScale).toBe(0.8);
+      expect(text.props.minimumFontScale).toBe(0.7);
       expect(text.props.ellipsizeMode).toBe('tail');
-      expect(StyleSheet.flatten(text.props.style).fontSize).toBe(wordCardFontSize(STRIP_WIDTH));
+      expect(StyleSheet.flatten(text.props.style).fontSize).toBe(
+        fitWordFontSize(`Label ${id}`, STRIP_WIDTH),
+      );
       // The word is written once, in the strip, not also in the middle of the face.
       expect(
         within(screen.getByTestId(`tableau-card-${id}`)).getAllByText(`Label ${id}`),
@@ -167,6 +169,19 @@ describe('tableau column view', () => {
     );
     expect(screen.getByTestId('tableau-card-up-d').props.accessibilityLabel).toBe(
       strings.game.wordCardLabel('Label up-d'),
+    );
+  });
+
+  it("writes the top card's word at the top of its face too, so the column reads like a list", async () => {
+    await render(
+      <TableauColumnView column={stripColumn} cardWidth={STRIP_WIDTH} cardHeight={STRIP_HEIGHT} />,
+    );
+
+    const top = screen.getByTestId('tableau-card-up-e');
+    const word = within(top).getByText('Label up-e');
+    expect(word.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(word.props.style).fontSize).toBe(
+      fitWordFontSize('Label up-e', STRIP_WIDTH),
     );
   });
 

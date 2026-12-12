@@ -14,6 +14,11 @@ import { GameHeader } from '@/presentation/components/game-header';
 import { WastePile } from '@/presentation/components/waste-pile';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
+import { strings } from '@/presentation/strings';
+import { colors } from '@/presentation/theme';
+
+/** Decor text on empty slots is hidden from VoiceOver. */
+const hidden = { includeHiddenElements: true } as const;
 
 const repository = new JsonLevelRepository();
 
@@ -65,17 +70,43 @@ describe('game board components', () => {
     expect(screen.getByText('Moves left')).toBeTruthy();
   });
 
-  it('highlights the move counter when moves are low', async () => {
+  it('turns the move counter coral below 20 moves', async () => {
     await render(
       <GameHeader
         levelName="First Bloom"
-        movesRemaining={4}
+        movesRemaining={19}
         completedCategories={0}
         totalCategories={3}
       />,
     );
 
-    expect(screen.getByText('4')).toHaveStyle({ color: '#FFFFFF' });
+    expect(screen.getByTestId('moves-pill')).toHaveStyle({ backgroundColor: colors.coral });
+  });
+
+  it('keeps the move counter honey at 20 moves or more', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={20}
+        completedCategories={0}
+        totalCategories={3}
+      />,
+    );
+
+    expect(screen.getByTestId('moves-pill')).toHaveStyle({ backgroundColor: colors.honey });
+  });
+
+  it('fills the header progress bar with the share of completed categories', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={50}
+        completedCategories={1}
+        totalCategories={4}
+      />,
+    );
+
+    expect(screen.getByTestId('category-progress-fill')).toHaveStyle({ width: '25%' });
   });
 
   it('renders an active foundation slot with its category, words, and progress', async () => {
@@ -94,7 +125,8 @@ describe('game board components', () => {
     expect(screen.getAllByText('Flowers').length).toBeGreaterThan(0);
     expect(screen.getByText('1 / 4')).toBeTruthy();
     expect(screen.queryByText('Rose')).toBeNull();
-    expect(screen.getAllByText('+')).toHaveLength(2);
+    expect(screen.getAllByText(strings.board.dropCategory, hidden)).toHaveLength(2);
+    expect(screen.getByText(strings.board.categoryKicker)).toBeTruthy();
   });
 
   it('sizes every foundation slot to exactly one card, empty or active', async () => {
@@ -167,7 +199,8 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getAllByText('+')).toHaveLength(3);
+    expect(screen.getAllByText(strings.board.dropCategory, hidden)).toHaveLength(3);
+    expect(screen.getAllByTestId('foundation-slot-tag-icon', hidden)).toHaveLength(3);
     expect(screen.queryByText('Empty')).toBeNull();
     expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
     expect(screen.getByLabelText('Empty foundation slot 2')).toBeTruthy();

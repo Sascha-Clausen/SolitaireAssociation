@@ -29,12 +29,12 @@ describe('card views', () => {
     });
   });
 
-  it('renders a word card and applies the gold selection style', async () => {
+  it('renders a word card and applies the selection ring', async () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="word-card" />);
 
     expect(screen.getByText('Tulip')).toBeTruthy();
     expect(screen.getByTestId('word-card')).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
       backgroundColor: colors.cardFace,
     });
@@ -158,12 +158,13 @@ describe('card views', () => {
       wordCount,
     });
 
-    it('shows current / total in a gold pill on a face-up category card', async () => {
+    it('shows current / total under a progress bar filled to that share', async () => {
       await render(<CardView card={category({ current: 2, total: 5 })} width={60} height={84} />);
 
       expect(screen.getByText('2 / 5')).toBeTruthy();
-      expect(screen.getByTestId('card-category-fruit-word-count')).toHaveStyle({
-        backgroundColor: colors.gold,
+      expect(screen.getByTestId('card-category-fruit-word-count-fill')).toHaveStyle({
+        width: '40%',
+        backgroundColor: colors.cocoa,
       });
     });
 

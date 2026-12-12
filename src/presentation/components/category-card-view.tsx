@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { WordCount } from '../selectors/game-view-model';
-import { colors, radii, shadows } from '../theme';
+import { tableauStripHeight } from '../layout/card-layout';
+import { strings } from '../strings';
+import { cardRadius, colors, fonts, raisedEdge, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 import { WordCountBadge } from './word-count-badge';
@@ -25,17 +27,20 @@ export type CategoryCardViewProps = {
   readonly wordCount?: WordCount | null;
   /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
   readonly wordCountPopKey?: number | null;
+  /** Draws the CATEGORY label as a ribbon across the top, as a placed foundation pile. */
+  readonly ribbon?: boolean;
 };
 
 /** The corner radius of a card this wide. */
 export function categoryCardRadius(width: number): number {
-  return Math.max(radii.sm, Math.round(width * 0.12));
+  return cardRadius(width);
 }
 
 /**
- * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
- * from word cards even at 7-column sizes. A face-down category card renders the shared card back,
- * so a buried category stays hidden until it flips face-up.
+ * A honey category card: the name in Fredoka at the top, in the same band a word card uses, a
+ * small CATEGORY label, and a progress bar with its count at the bottom. In a foundation slot the
+ * label is a ribbon across the top instead (`ribbon`). A face-down category card renders the
+ * shared card back, so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
   label,
@@ -53,6 +58,7 @@ export function CategoryCardView({
   topStripHeight,
   wordCount,
   wordCountPopKey,
+  ribbon = false,
 }: CategoryCardViewProps) {
   if (!faceUp) {
     return (
@@ -70,7 +76,17 @@ export function CategoryCardView({
   }
 
   const radius = categoryCardRadius(width);
-  const fontSize = Math.max(9, Math.round(width / 4.8));
+  const covered = topStripHeight !== undefined;
+  const fullFace = !labelHidden && !covered;
+  const kickerSize = Math.max(6, Math.round(width * 0.105));
+  const kicker = (
+    <Text
+      style={[styles.kicker, { fontSize: kickerSize, letterSpacing: kickerSize * 0.12 }]}
+      numberOfLines={1}
+    >
+      {strings.board.categoryKicker}
+    </Text>
+  );
 
   return (
     <Pressable
@@ -84,47 +100,42 @@ export function CategoryCardView({
       style={[
         styles.card,
         shadows.card,
+        raisedEdge(colors.honeyDeep),
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.categoryCardMuted,
-          borderWidth: selected ? 3 : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
         style,
       ]}
     >
-      {labelHidden || topStripHeight === undefined ? null : (
+      {fullFace && ribbon ? (
+        <View
+          testID={testID ? `${testID}-ribbon` : undefined}
+          style={[
+            styles.ribbon,
+            { borderTopLeftRadius: radius - 1, borderTopRightRadius: radius - 1 },
+          ]}
+        >
+          {kicker}
+        </View>
+      ) : null}
+      {labelHidden ? null : (
         <CardTopStrip
           label={label}
           cardWidth={width}
-          height={topStripHeight}
-          fontWeight="700"
-          cardTestID={testID}
+          height={topStripHeight ?? tableauStripHeight(width)}
+          kind="category"
+          cardTestID={covered ? testID : undefined}
         />
       )}
-      <View style={styles.content}>
-        {labelHidden || topStripHeight !== undefined ? null : (
-          <>
-            <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
-              CATEGORY
-            </Text>
-            <Text
-              numberOfLines={2}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
-            >
-              {label}
-            </Text>
-          </>
-        )}
-      </View>
-      {wordCount && !labelHidden && topStripHeight === undefined ? (
+      {fullFace && !ribbon ? kicker : null}
+      {wordCount && fullFace ? (
         <WordCountBadge
           wordCount={wordCount}
+          cardWidth={width}
           popKey={wordCountPopKey}
           testID={testID ? `${testID}-word-count` : undefined}
         />
@@ -135,26 +146,24 @@ export function CategoryCardView({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.categoryCard,
+    backgroundColor: colors.honey,
+    borderWidth: 1,
+    borderColor: colors.honeyEdge,
   },
   selected: {
+    borderWidth: 3,
+    borderColor: colors.selection,
+    borderBottomColor: colors.selection,
     transform: [{ scale: 1.04 }],
   },
-  content: {
-    flex: 1,
+  ribbon: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    gap: 2,
+    paddingVertical: 2,
+    backgroundColor: colors.honeyEdge,
   },
   kicker: {
-    color: colors.textMuted,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '700',
+    color: colors.cocoaMuted,
+    fontFamily: fonts.label,
     textAlign: 'center',
   },
 });

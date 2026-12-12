@@ -141,21 +141,20 @@ describe('GameView drag wiring', () => {
       expect(() => getByGestureTestId(`drag-card-${buried}`)).toThrow();
     });
 
-    it('hides the rotated word of the card beneath while the waste top card is carried', async () => {
+    it('shows the face of the card beneath while the waste top card is carried', async () => {
       const state = withWaste(initializeGameState(level), 2);
       const [buried, top] = state.wastePile;
       await setup(state, true);
+      const buriedCard = state.cards[buried];
+      const buriedLabel = buriedCard.type === 'word' ? buriedCard.text : buriedCard.name;
       expect(
-        screen.getByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
-      ).toBeTruthy();
+        within(screen.getByTestId(`waste-card-${buried}`)).queryByText(buriedLabel, {
+          includeHiddenElements: true,
+        }),
+      ).toBeNull();
 
       await dragCard(top, 200, 0, false);
 
-      expect(
-        screen.queryByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
-      ).toBeNull();
-      const buriedCard = state.cards[buried];
-      const buriedLabel = buriedCard.type === 'word' ? buriedCard.text : buriedCard.name;
       expect(
         within(screen.getByTestId(`waste-card-${buried}`)).getByText(buriedLabel),
       ).toBeTruthy();

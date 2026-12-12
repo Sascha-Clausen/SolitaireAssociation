@@ -40,6 +40,28 @@ export function wordCardFontSize(cardWidth: number): number {
   return Math.max(9, Math.round(cardWidth / 4.6));
 }
 
+/** Word-length steps of the fit-to-card ladder: up to this many letters, this share of the font. */
+const WORD_SIZE_LADDER: readonly (readonly [maxLetters: number, scale: number])[] = [
+  [5, 1],
+  [7, 0.89],
+  [9, 0.79],
+  [11, 0.68],
+];
+const LONGEST_WORD_SCALE = 0.58;
+const MIN_FIT_FONT = 8;
+
+/**
+ * The font size for `label` on a card this wide. A word never wraps or breaks, so a longer word
+ * starts smaller: the full card word font for 1 to 5 letters, then 89%, 79%, 68% and 58% for 12
+ * letters or more. Only letters and digits count. The text still shrinks to fit if it is wider.
+ */
+export function fitWordFontSize(label: string, cardWidth: number): number {
+  const letters = label.replace(/[^\p{L}\p{N}]/gu, '').length;
+  const step = WORD_SIZE_LADDER.find(([maxLetters]) => letters <= maxLetters);
+  const scale = step ? step[1] : LONGEST_WORD_SCALE;
+  return Math.max(MIN_FIT_FONT, Math.round(wordCardFontSize(cardWidth) * scale));
+}
+
 /** The line height of a tableau strip, as a multiple of the word font size. */
 const STRIP_LINE_HEIGHT = 1.25;
 /** The border above and below the word in a tableau strip. */
@@ -122,4 +144,18 @@ export function wasteStripFontSize(stripWidth: number): number {
     MAX_WASTE_STRIP_FONT,
     Math.max(MIN_WASTE_STRIP_FONT, Math.round(stripWidth * 0.5)),
   );
+}
+
+/** A covered card in the upright waste fan peeks out as a plain edge of 14% of the card width. */
+const WASTE_EDGE_SHARE = 0.14;
+const MIN_WASTE_EDGE = 8;
+
+/** The plain edge a covered waste card shows beside the card above it. */
+export function wasteEdgeWidth(cardWidth: number): number {
+  return Math.max(MIN_WASTE_EDGE, Math.round(cardWidth * WASTE_EDGE_SHARE));
+}
+
+/** The width of an upright waste fan of `cardCount` cards: one card plus one edge per covered card. */
+export function wasteEdgeFanWidth(cardWidth: number, cardCount: number): number {
+  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * wasteEdgeWidth(cardWidth);
 }

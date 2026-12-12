@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../theme';
+import { cardRadius, colors, fonts, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { CardBack } from './card-back';
 
@@ -71,7 +71,10 @@ export function DrawPile({
           </>
         ) : (
           <View
-            style={[styles.empty, { width: cardWidth, height: cardHeight, borderRadius: radii.md }]}
+            style={[
+              styles.empty,
+              { width: cardWidth, height: cardHeight, borderRadius: cardRadius(cardWidth) },
+            ]}
           >
             {recycles ? (
               <Text
@@ -103,9 +106,9 @@ const styles = StyleSheet.create({
   },
   shadowCard: {
     position: 'absolute',
-    backgroundColor: colors.cardBack,
-    borderRadius: radii.md,
-    opacity: 0.5,
+    backgroundColor: colors.blueberryDeep,
+    borderRadius: radii.lg,
+    opacity: 0.6,
   },
   offsetCard: {
     transform: [{ translateX: -2 }, { translateY: -2 }],
@@ -113,25 +116,25 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
+    borderColor: 'rgba(255, 251, 242, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.08)',
   },
   countBadge: {
     position: 'absolute',
-    bottom: -6,
+    bottom: -9,
     borderRadius: radii.pill,
     backgroundColor: colors.feltDark,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderWidth: 2,
+    borderColor: colors.paper,
     paddingHorizontal: spacing.sm,
     paddingVertical: 1,
   },
   countText: {
     color: colors.textOnDark,
-    fontSize: 9,
-    fontWeight: '700',
+    fontSize: 11,
+    fontFamily: fonts.label,
   },
   recycleIcon: {
     color: 'rgba(255, 255, 255, 0.4)',

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { wordCardFontSize } from '../layout/card-layout';
-import { colors, radii, shadows } from '../theme';
+import { tableauStripHeight } from '../layout/card-layout';
+import { cardRadius, colors, raisedEdge, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 
@@ -23,7 +23,8 @@ export type WordCardViewProps = {
 };
 
 /**
- * A cream word card. Face-down cards render the shared card back instead of the word.
+ * A cream paper word card. The word sits at the top, in the same band a covered card shows, with
+ * a small star at the bottom of a full face. Face-down cards render the shared card back instead.
  */
 export function WordCardView({
   label,
@@ -40,8 +41,6 @@ export function WordCardView({
   labelHidden = false,
   topStripHeight,
 }: WordCardViewProps) {
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
-
   if (!faceUp) {
     return (
       <FaceDownCardView
@@ -57,7 +56,7 @@ export function WordCardView({
     );
   }
 
-  const fontSize = wordCardFontSize(width);
+  const covered = topStripHeight !== undefined;
 
   return (
     <Pressable
@@ -71,61 +70,63 @@ export function WordCardView({
       style={[
         styles.card,
         shadows.card,
+        raisedEdge(colors.paperShadow),
         {
           width,
           height,
-          borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.cardFaceMuted,
-          borderWidth: selected ? 3 : 1,
+          borderRadius: cardRadius(width),
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
         style,
       ]}
     >
-      {labelHidden || topStripHeight === undefined ? null : (
+      {labelHidden ? null : (
         <CardTopStrip
           label={label}
           cardWidth={width}
-          height={topStripHeight}
-          fontWeight="600"
-          cardTestID={testID}
+          height={topStripHeight ?? tableauStripHeight(width)}
+          kind="word"
+          cardTestID={covered ? testID : undefined}
         />
       )}
-      <View style={styles.content}>
-        {labelHidden || topStripHeight !== undefined ? null : (
-          <>
-            <Text
-              numberOfLines={3}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
-            >
-              {label}
-            </Text>
-          </>
-        )}
-      </View>
+      {labelHidden || covered ? null : (
+        <View
+          style={styles.footer}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Text
+            accessibilityElementsHidden
+            style={[styles.star, { fontSize: Math.max(9, Math.round(width * 0.2)) }]}
+          >
+            ★
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.cardFace,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.paperEdge,
   },
   selected: {
+    borderWidth: 3,
+    borderColor: colors.selection,
+    borderBottomColor: colors.selection,
     transform: [{ scale: 1.04 }],
   },
-  content: {
+  footer: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
+    justifyContent: 'flex-end',
+    paddingBottom: 6,
   },
-  label: {
-    color: colors.text,
-    fontWeight: '600',
-    textAlign: 'center',
+  star: {
+    color: colors.paperEdge,
   },
 });

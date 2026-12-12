@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { colors, radii, spacing } from '../theme';
+import { colors, fonts, radii, raisedEdge, spacing } from '../theme';
 import { SoundPressable } from './sound-pressable';
 
 export type DialogButtonTone = 'primary' | 'secondary' | 'danger';
@@ -45,12 +45,13 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.lg,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
   },
   primary: {
-    backgroundColor: colors.gold,
+    backgroundColor: colors.paper,
+    ...raisedEdge(colors.buttonEdge),
   },
   secondary: {
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
@@ -58,20 +59,21 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   danger: {
-    backgroundColor: colors.danger,
+    backgroundColor: colors.coral,
+    ...raisedEdge(colors.coralDeep),
   },
   text: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 17,
+    fontFamily: fonts.display,
   },
   primaryText: {
-    color: colors.text,
+    color: colors.feltDark,
   },
   secondaryText: {
     color: colors.textOnDark,
   },
   dangerText: {
-    color: colors.textOnDark,
+    color: colors.coralInk,
   },
   pressed: {
     opacity: 0.8,

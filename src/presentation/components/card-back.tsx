@@ -1,5 +1,14 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radii, shadows } from '../theme';
+import {
+  ImageBackground,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { textures } from '../textures';
+import { cardRadius, colors, shadows } from '../theme';
 
 export type CardBackProps = {
   readonly width: number;
@@ -8,54 +17,52 @@ export type CardBackProps = {
 };
 
 /**
- * The blue patterned card back. It draws its pattern with plain views so it needs no asset and
- * scales cleanly to the small 7-column layout.
+ * The blueberry card back: tiled polka dots inside a cream rim, with a honey star in the middle.
+ * The dots are one repeated image, so a column of backs stays cheap to draw.
  */
 export function CardBack({ width, height, testID }: CardBackProps) {
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
-  const inset = Math.max(3, Math.round(width * 0.08));
-  const diamond = Math.max(6, Math.round(width * 0.22));
+  const radius = cardRadius(width);
+  const rim = Math.max(2, Math.round(width * 0.035));
+  const star = Math.max(10, Math.round(width * 0.32));
 
   return (
     <View
       testID={testID}
-      style={[styles.card, shadows.card, { width, height, borderRadius: radius }]}
+      style={[styles.card, shadows.card, { width, height, borderRadius: radius, borderWidth: rim }]}
     >
-      <View
-        style={[
-          styles.innerBorder,
-          {
-            borderRadius: Math.max(radii.sm, radius - 2),
-            margin: inset,
-          },
-        ]}
+      <ImageBackground
+        source={textures.cardBackDots}
+        resizeMode="repeat"
+        imageStyle={{ borderRadius: radius - rim }}
+        style={styles.dots}
       >
-        <View
-          style={{
-            width: diamond,
-            height: diamond,
-            backgroundColor: colors.cardBackPattern,
-            transform: [{ rotate: '45deg' }],
-            borderRadius: 2,
-          }}
-        />
-      </View>
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={[styles.star, { fontSize: star, lineHeight: Math.round(star * 1.15) }]}
+        >
+          ★
+        </Text>
+      </ImageBackground>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.cardBack,
-    borderWidth: 1,
-    borderColor: colors.cardBackPattern,
-  },
-  innerBorder: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.cardBackPattern,
+    backgroundColor: colors.blueberry,
+    borderColor: colors.paper,
+  },
+  dots: {
+    flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  star: {
+    color: colors.honey,
   },
 });
 
