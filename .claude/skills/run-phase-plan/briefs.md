@@ -6,6 +6,8 @@ Fill in `<…>`. Every brief starts with the shared header and ends with the sha
 
 > You are the <ROLE> thread for work package <n> (<WP name>) of `<SOL epic key>`. Do this package only; later packages belong to other threads. Do not stop to ask the user: decide, and list every decision in your report. Follow `AGENTS.md`, including its docs rules: docs record the current state, so add no "as built" notes, no test counts and no phase status, phase numbers or dates to any rule doc; decisions go to `docs/adr/`, where an ADR carries its own decision date and origin.
 >
+> Ticket <key>, copied from SOL: <the work package's summary and description, then the epic's description>. Work from this text; it is the plan.
+>
 > Checkout mode: <shared: leave your changes uncommitted | separate: commit and push when you finish; never rewrite or force-push history>.
 >
 > Earlier threads of this package: <one line each: role, commit hash or "uncommitted", key decisions>.

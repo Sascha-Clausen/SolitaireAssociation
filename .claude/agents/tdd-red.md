@@ -15,7 +15,7 @@ The brief gives you: the behavior, its doc reference, the layer, a suggested tes
 
 ## Steps
 
-1. Read the doc reference (`docs/game-rules.md`, `docs/level-format.md`, `docs/generation.md`, or the SOL ticket the brief names; plans live in SOL tickets, never in the repository) and the "Testing (TDD)" and "Test suites" sections of `AGENTS.md`. The docs are the spec. If the brief and the docs disagree, stop and report the conflict.
+1. Read the doc reference (`docs/game-rules.md`, `docs/level-format.md`, `docs/generation.md`, or the ticket text in the brief; plans live in SOL tickets, never in the repository) and the "Testing (TDD)" and "Test suites" sections of `AGENTS.md`. The docs are the spec. If the brief and the docs disagree, stop and report the conflict.
 2. Read the code the behavior touches and the nearest existing tests. Reuse `tests/support/fixtures/` and `tests/support/fakes/`, follow the naming and `describe` structure around you, and import code through `@/…`.
 3. When the behavior changes, first update the existing tests in the `--change` files to the new behavior; delete a test only when the docs drop what it pins. Then add a test only if no updated one covers the behavior. Otherwise write the smallest test that pins the behavior: one `it`, a few cases of the same behavior, or a `fast-check` property. Test the layer's public API and observable behavior, not private details.
    - Test the behavior in the lowest layer that owns it. A higher layer gets one wiring test that shows it is connected, not the cases again: no repeated validation cases, ranges or message wording.

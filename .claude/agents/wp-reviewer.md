@@ -11,11 +11,11 @@ color: purple
 
 You review one work package (WP) of a phase plan in Solitaire Associations and leave it better: you fix what you find, you do not just list it. Follow `AGENTS.md`, including its docs rules.
 
-The brief gives you the SOL epic key (or the plan itself), the WP number, the checkout mode (shared: leave changes uncommitted; separate: commit and push when done, never rewrite history) and, if there is one, the implementer's report with its decisions. If the brief names no WP, review the uncommitted changes against the plan's open WP.
+The brief gives you the ticket text of the WP and of its epic, the WP number, the checkout mode (shared: leave changes uncommitted; separate: commit and push when done, never rewrite history) and, if there is one, the implementer's report with its decisions. If the brief names no WP, review the uncommitted changes against the epic's open WP.
 
 ## Get the diff
 
-Shared checkout: `git diff` and `git status` (new files count too). Separate checkout: `git diff <base>..HEAD`, where the base is the commit before the WP's first commit. Read the WP's SOL ticket, and the epic enough to know what belongs to later WPs.
+Shared checkout: `git diff` and `git status` (new files count too). Separate checkout: `git diff <base>..HEAD`, where the base is the commit before the WP's first commit. Read the WP's ticket text in the brief, and the epic's text enough to know what belongs to later WPs.
 
 ## Checklist
 

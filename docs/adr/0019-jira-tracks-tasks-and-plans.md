@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-11, by Erik
-- **Origin:** `git log -- docs/adr/0019-jira-tracks-tasks-and-plans.md`
+- **Origin:** PR #70
 - **Bounded context:** Delivery workflow
 
 ## Context
@@ -12,7 +12,7 @@ Erik tracks the project's tasks in Jira, project SOL. Plans committed to git wen
 ## Decision
 
 - Jira project SOL is the task tracker. Open work is a SOL ticket. A plan is written in its ticket; a multi-package change gets a parent ticket with a child ticket per work package.
-- Plans are not committed. `docs/` holds no plan files and no roadmap folders, and `tests/architecture/docs.test.ts` keeps `-plan.md` files out of the repository.
+- Plans are not committed: `docs/` holds no plan files and no roadmap folders. `tests/architecture/docs.test.ts` checks only that no file name ends in `-plan.md`; review keeps the rest of this rule.
 - The rule docs (`AGENTS.md`, `README.md` and the files directly under `docs/`) describe the current state. Known limitations stay in `docs/architecture.md` §3, and each one is tracked as a SOL ticket.
 - A decision worth keeping gets an ADR under `docs/adr/` in the PR that makes it. The delivery record is git history and the PR body; the PR body names the SOL ticket it delivers.
 - This supersedes ADR-0001, which kept plans in their threads. Its other rules stand and are restated here. Where an earlier ADR says a plan is planned "in the thread", read it as the plan's SOL ticket.
