@@ -1,6 +1,6 @@
 # ADR-0001: Record decisions as ADRs; keep the docs to the current state
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0019
 - **Decided:** 2026-12-11, by Erik
 - **Origin:** PR #48 (plan and phase rules); the change that retired the phase history
 - **Bounded context:** Delivery workflow

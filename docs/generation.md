@@ -162,7 +162,7 @@ Record measured numbers in the PR body, not in this file (`docs/adr/0001-record-
 
 A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves.
 
-Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs and many categories, and at 30% half the first attempts missed the band. Easy's mixing averages above its target, inside the band; this is an open item in `docs/architecture.md`.
+Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs and many categories, and at 30% half the first attempts missed the band. Easy's mixing averages above its target, inside the band; this is a known limitation in `docs/architecture.md` §3.
 
 ---
 
@@ -178,7 +178,7 @@ Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs
 ## 7. Rules for changing the generator
 
 - Never call `Math.random` in the domain and never weaken the replay check.
-- A new layout, difficulty or word rule is planned in the thread and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
+- A new layout, difficulty or word rule is planned in its SOL ticket and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
 - Bump `GENERATOR_VERSION` when the output for a seed changes, and update the table in `docs/level-format.md` §11.2 in the same commit.
 - A change to the solver, the ranking or `selection-config.ts` is measured with `npm run measure:selection` before it merges, and the numbers go in the PR body.
 - Keep measured numbers out of this file (section 5).
