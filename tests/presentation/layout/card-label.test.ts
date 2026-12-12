@@ -51,3 +51,37 @@ describe('fitCardLabel', () => {
     expect(fit.fontSize).toBeCloseTo(MIN_FONT_SIZE);
   });
 });
+
+describe('fitCardLabel splitting', () => {
+  it('splits a listed word still too wide at 70% with a hyphen on the first line', () => {
+    // 'Screwdriver' is about 44.7 points at 70% of 11, more than the 37-point label. Its halves are
+    // 'Screw-' (35.2 points at 11) and 'driver', so both fit at full size.
+    expect(fitCardLabel('Screwdriver', CARD_WIDTH, FONT)).toEqual({
+      text: 'Screw-\ndriver',
+      fontSize: FONT,
+    });
+  });
+
+  it('shrinks a listed word that fits at 70% instead of splitting it', () => {
+    // A 104-point card leaves 90 points, and 'Screwdriver' is 5.80 em wide.
+    const fit = fitCardLabel('Screwdriver', 104, 16);
+
+    expect(fit.text).toBe('Screwdriver');
+    expect(fit.fontSize).toBeCloseTo(90 / 5.8);
+  });
+
+  it('shrinks a half that is still too wide after the split to the size that fits', () => {
+    // A 44-point card leaves 30 points. 'Screw-' is 32 points at 10, so it shrinks to 30 / 3.2.
+    const fit = fitCardLabel('Screwdriver', 44, 10);
+
+    expect(fit.text).toBe('Screw-\ndriver');
+    expect(fit.fontSize).toBeCloseTo(9.375);
+  });
+
+  it('splits only the too-wide word of a label', () => {
+    expect(fitCardLabel('Big Screwdriver', CARD_WIDTH, FONT)).toEqual({
+      text: 'Big Screw-\ndriver',
+      fontSize: FONT,
+    });
+  });
+});

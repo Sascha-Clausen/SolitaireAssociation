@@ -1,3 +1,5 @@
+import { splitPointOf } from './word-splits';
+
 /** The smallest a centred card label shrinks to, as a share of its font size. */
 export const CARD_LABEL_MIN_SCALE = 0.7;
 
@@ -95,11 +97,12 @@ export function textWidth(text: string, fontSize: number): number {
 }
 
 /**
- * The em width of the widest piece of `label`. A piece is a word, or a part of a word ending at a
- * hyphen (the hyphen stays on that part), because a label breaks only at a space or after a hyphen.
+ * The em width of the widest piece of `text`. A piece is a word, or a part of a word ending at a
+ * hyphen (the hyphen stays on that part), because a label breaks only at a space, at a newline or
+ * after a hyphen.
  */
-function widestPieceEm(label: string): number {
-  const pieces = label.split(' ').flatMap((word) => {
+function widestPieceEm(text: string): number {
+  const pieces = text.split(/[ \n]/).flatMap((word) => {
     const parts = word.split('-');
     return parts.map((part, index) => (index < parts.length - 1 ? `${part}-` : part));
   });
@@ -107,13 +110,34 @@ function widestPieceEm(label: string): number {
 }
 
 /**
- * Fits a centred card label to a card `cardWidth` points wide. The label keeps `fontSize` when its
- * widest piece fits the label width, and otherwise shrinks to the largest size that fits, but never
- * below `CARD_LABEL_MIN_SCALE` of `fontSize`. The text is returned unchanged.
+ * Breaks each word of `label` that is still too wide at `smallestSize` and has a hand-picked split
+ * point: the word splits once, with a hyphen ending the first line. A word with a hyphen already
+ * breaks there, so it is left alone.
+ */
+function breakWideWords(label: string, labelWidth: number, smallestSize: number): string {
+  return label
+    .split(' ')
+    .map((word) => {
+      const point = splitPointOf(word);
+      const tooWide = !word.includes('-') && textWidth(word, smallestSize) > labelWidth;
+      if (!tooWide || point === undefined) return word;
+      return `${word.slice(0, point)}-\n${word.slice(point)}`;
+    })
+    .join(' ');
+}
+
+/**
+ * Fits a centred card label to a card `cardWidth` points wide. A listed word too wide at 70% of
+ * `fontSize` splits once, as `breakWideWords` describes. The label keeps `fontSize` when its
+ * widest piece fits the label width, and otherwise shrinks to the largest size that fits, but
+ * never below `CARD_LABEL_MIN_SCALE` of `fontSize`. The text is returned as drawn, including any
+ * newline from a split.
  */
 export function fitCardLabel(label: string, cardWidth: number, fontSize: number): FittedCardLabel {
-  const fittingSize = cardLabelWidth(cardWidth) / widestPieceEm(label);
+  const labelWidth = cardLabelWidth(cardWidth);
   const smallestSize = fontSize * CARD_LABEL_MIN_SCALE;
+  const text = breakWideWords(label, labelWidth, smallestSize);
+  const fittingSize = labelWidth / widestPieceEm(text);
   const size = Math.max(smallestSize, Math.min(fontSize, fittingSize));
-  return { text: label, fontSize: size };
+  return { text, fontSize: size };
 }
