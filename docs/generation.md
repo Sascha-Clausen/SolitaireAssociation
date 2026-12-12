@@ -156,7 +156,7 @@ The decision behind selection is `docs/adr/0006-solver-based-candidate-selection
 - `npm run measure:generation -- --seeds 500 --difficulty easy,medium,hard,custom` reports every construction attempt, rejected ones included, and the mixing before the band filter.
 - `npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom` reports the selection outcomes: candidates with a solved branch, branch outcomes, relative moves and request time.
 
-Record measured numbers in the PR body, not in this file (`docs/adr/0001-record-decisions-as-adrs.md`).
+Record measured numbers in the PR body, not in this file (`docs/adr/0019-jira-tracks-tasks-and-plans.md`).
 
 ### 5.1 Selection
 
