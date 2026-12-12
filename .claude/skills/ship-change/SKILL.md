@@ -1,6 +1,8 @@
 ---
 name: ship-change
 description: Plan and ship one change that fits one PR (GUI tweak, option, sound, animation, bug fix). Use when the user asks for such a change, says "plan first", or says go on a plan of that size, or types /ship-change.
+disable-model-invocation: true
+user-invocable: false
 argument-hint: <what to change>
 ---
 
