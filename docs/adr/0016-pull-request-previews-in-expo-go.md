@@ -1,6 +1,6 @@
 # ADR-0016: Each pull request is previewed in Expo Go as an EAS Update
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0020
 - **Decided:** 2026-12-11, by Erik (the Android previews plan)
 - **Origin:** PR #51
 - **Bounded context:** Delivery workflow

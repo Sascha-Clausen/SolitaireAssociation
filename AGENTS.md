@@ -65,7 +65,7 @@ npx expo install <package>  # ALWAYS instead of npm/yarn/pnpm add (SDK-compatibl
 npx expo install --fix      # fix incompatible package versions
 npx expo install <package> "--" --dev  # dev dependency (Windows syntax)
 npx expo start              # dev server (--tunnel if the Android phone can't reach the LAN)
-npx eas-cli@latest update --branch <name> --environment preview --platform android  # manual Expo Go preview; CI publishes one per PR
+npx eas-cli@latest update --branch <name> --environment preview --platform all  # manual Expo Go preview (Android and iOS); CI publishes one per PR
 ```
 
 On a fresh checkout, and after adding routes, run `npx expo start` once before typechecking so Expo generates `expo-env.d.ts` and `.expo/types`.
@@ -162,7 +162,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Expo Go only includes its bundled native modules. A library with native code needs a development build (`npx expo run:ios|android` or `eas build --profile development`).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
-- Each pull request gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. `.github/workflows/preview-cleanup.yml` deletes that branch when the pull request closes (`docs/adr/0016-pull-request-previews-in-expo-go.md`).
+- Each pull request gets an Android and iOS preview: `.github/workflows/preview.yml` publishes an EAS Update for both platforms to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. `.github/workflows/preview-cleanup.yml` deletes that branch when the pull request closes (`docs/adr/0020-pull-request-previews-for-android-and-ios.md`).
 - Both workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.
 - Do not add advertising, analytics, or backend SDKs in the MVP.
