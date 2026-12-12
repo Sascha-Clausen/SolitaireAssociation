@@ -24,7 +24,7 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 Plans and changes:
 
 - Jira project SOL is the task tracker. Open work is a SOL ticket, and a plan is written in its ticket, never as a file in git. A multi-package change gets one parent ticket, with a child ticket per work package.
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket. The `/ship-change` skill is switched off.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket.
 - Name branches and commits by topic, not by number.
 - In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
