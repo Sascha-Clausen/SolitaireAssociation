@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-12, by Erik
-- **Origin:** SOL-5
+- **Origin:** PR #73 (SOL-5)
 - **Bounded context:** Presentation
 
 ## Context
