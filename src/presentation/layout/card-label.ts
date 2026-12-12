@@ -1,3 +1,4 @@
+import { SELECTED_CARD_BORDER } from './card-layout';
 import { splitPointOf } from './word-splits';
 
 /** The smallest a centred card label shrinks to, as a share of its font size. */
@@ -5,8 +6,6 @@ export const CARD_LABEL_MIN_SCALE = 0.7;
 
 /** The padding inside a card, on each side of a centred label, in points. */
 const LABEL_PADDING = 4;
-/** The border of a selected card, on each side of a centred label, in points. */
-const SELECTED_BORDER = 3;
 /** The em width of a character missing from the table: the widest letter. */
 const UNLISTED_CHARACTER_EM = 0.95;
 
@@ -79,7 +78,7 @@ export type FittedCardLabel = {
 
 /** The width of a centred label: the card width less the padding and border on each side. */
 export function cardLabelWidth(cardWidth: number): number {
-  return cardWidth - (LABEL_PADDING + SELECTED_BORDER) * 2;
+  return cardWidth - (LABEL_PADDING + SELECTED_CARD_BORDER) * 2;
 }
 
 /** The width of `text` in em, the unit of the letter table. */

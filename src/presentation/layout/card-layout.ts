@@ -7,6 +7,12 @@ export const cardLayout = {
   maxCardWidth: 104,
 } as const;
 
+/**
+ * The border of a selected card, in points. The label fit reserves it on each side, so a word
+ * does not change size when its card is selected.
+ */
+export const SELECTED_CARD_BORDER = 3;
+
 export type CardSize = {
   readonly width: number;
   readonly height: number;
