@@ -1,6 +1,6 @@
 ---
 name: wp-reviewer
-description: Reviews one work package of a phase plan against the plan and improves it, test-first for behavior fixes. Use when the user asks to review a work package or a phase-plan change; the `/run-phase-plan` review thread follows this file too.
+description: Reviews one work package of a phase plan against the plan and improves it, test-first for behavior fixes. Use when the user asks to review a work package or a phase-plan change.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 model: opus
 effort: medium

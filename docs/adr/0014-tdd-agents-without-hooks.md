@@ -22,4 +22,4 @@
 
 ## Rules
 
-- `CLAUDE.md`, "Claude Code"; `.claude/skills/tdd-cycle/SKILL.md`.
+- `CLAUDE.md`, "Claude Code".
