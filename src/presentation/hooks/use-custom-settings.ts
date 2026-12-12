@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readSave } from '@/application/persistence';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import {
   DEFAULT_CUSTOM_SETTINGS,
   type CustomSettingKey,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import {
   describeCustomGenerationError,
   selectCustomSettingsViewModel,
@@ -45,14 +44,16 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([services.loadCustomSettings(), readSave(services)]).then(([loaded, read]) => {
-      if (cancelled) {
-        return;
-      }
-      setSettings(loaded.settings);
-      setSaved(read.saved);
-      setLoading(false);
-    });
+    Promise.all([services.loadCustomSettings(), services.loadActiveSave()]).then(
+      ([loaded, savedGame]) => {
+        if (cancelled) {
+          return;
+        }
+        setSettings(loaded);
+        setSaved(savedGame);
+        setLoading(false);
+      },
+    );
 
     return () => {
       cancelled = true;

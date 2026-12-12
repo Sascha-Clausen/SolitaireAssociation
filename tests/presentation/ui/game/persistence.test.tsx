@@ -4,7 +4,7 @@ import type { GameSession } from '@/application/game-session';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { ServicesProvider } from '@/presentation/services-context';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
@@ -16,7 +16,7 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withClassicBoard } from '@tests/support/ui/test-services';
 
 const TULIP = wordCardId('flowers', 'Tulip');
 const ROSE = wordCardId('flowers', 'Rose');
@@ -252,10 +252,12 @@ describe('useGame AppState flush', () => {
 describe('GameScreen resume', () => {
   it('resume after remount', async () => {
     const user = userEvent.setup();
-    const services = createAppServices({
-      storage: new MemoryStorage(),
-      logger: { warn: () => undefined },
-    });
+    const services = withClassicBoard(
+      createAppServices({
+        storage: new MemoryStorage(),
+        logger: { warn: () => undefined },
+      }),
+    );
     const tree = (
       <TestSafeArea>
         <ServicesProvider services={services}>

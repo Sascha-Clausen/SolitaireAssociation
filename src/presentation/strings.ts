@@ -108,6 +108,10 @@ export const strings = {
       on: 'On',
       off: 'Off',
     },
+    board: {
+      label: 'Board',
+      choices: { auto: 'Auto', '3d': '3D', classic: 'Classic' },
+    },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',
       customTimeLimitMs: 'Custom time limit',
@@ -147,6 +151,11 @@ export const strings = {
     resetBody: 'Every option goes back to its default value.',
     resetConfirm: 'Reset',
     resetCancel: 'Cancel',
+  },
+  board: {
+    categoryKicker: 'CATEGORY',
+    /** The development frame-rate counter on the 3D board. */
+    frameRate: (fps: number) => `${fps} fps`,
   },
   game: {
     level: (name: string) => name,

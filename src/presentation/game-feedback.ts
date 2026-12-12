@@ -1,0 +1,165 @@
+import type { AssociationCost } from '@/application/association-cost';
+import type { GameSessionActionResult } from '@/application/game-session-types';
+import { isMoveRejection, type GameAction } from '@/domain/models/game-action';
+import type { GameState } from '@/domain/models/game-state';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import type { FeedbackViewModel } from './components/feedback-banner';
+import type { SoundCue } from './sound/sound-cues';
+import { strings } from './strings';
+
+/** The haptic an applied action gets. */
+export type AppliedCue = 'select' | 'move';
+
+/** Every haptic a result can trigger. */
+export type HapticCue = 'warning' | AppliedCue | 'success';
+
+/** The hint a result shows, or `null` when it needs none (a status rejection, an applied move). */
+export function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
+  if (result.rejection !== null) {
+    if (result.rejection.code === 'DESTINATION_TOP_IS_CATEGORY') {
+      return { message: strings.feedback.categoryCapped };
+    }
+    return isMoveRejection(result.rejection.code)
+      ? { message: strings.feedback.invalidMove }
+      : null;
+  }
+
+  const outcome = result.outcome;
+  if (outcome === null) {
+    return null;
+  }
+
+  if (outcome.kind === 'INCORRECT_ASSOCIATION') {
+    const word = result.state.cards[outcome.cardId];
+    const category = result.state.categories.find(
+      (candidate) => candidate.id === outcome.slotCategoryId,
+    );
+
+    return {
+      message: strings.feedback.incorrectAssociation(
+        word?.type === 'word' ? word.text : 'That word',
+        category?.name ?? 'that category',
+      ),
+    };
+  }
+
+  if (outcome.kind === 'MOVES_GRANTED') {
+    return { message: strings.feedback.movesGranted(outcome.amount) };
+  }
+
+  return null;
+}
+
+/**
+ * Every applied player action gets a cue: a draw or recycle the light selection tick, a card move
+ * the move impact. A grant or restart gets none.
+ */
+export function appliedCueOf(action: GameAction): AppliedCue | null {
+  switch (action.type) {
+    case 'DRAW_CARD':
+    case 'RECYCLE_WASTE':
+      return 'select';
+    case 'GRANT_MOVES':
+      return null;
+    default:
+      return 'move';
+  }
+}
+
+/** The sound an applied player action plays when nothing louder happens (`docs/game-rules.md` §12.5). */
+export function soundCueOf(action: GameAction): SoundCue {
+  switch (action.type) {
+    case 'DRAW_CARD':
+      return 'draw';
+    case 'RECYCLE_WASTE':
+      return 'recycle';
+    case 'GRANT_MOVES':
+      return 'grant';
+    default:
+      return 'place';
+  }
+}
+
+/**
+ * The sound candidates of one operation; `pickCue` keeps the single one that plays. A rejected
+ * move thuds, a status rejection (game over) stays silent, and the lose transition is a candidate
+ * alongside the success cue.
+ */
+export function soundCuesOf(
+  result: GameSessionActionResult,
+  before: GameState,
+  successCue: SoundCue | null,
+  associationCost: AssociationCost,
+): SoundCue[] {
+  if (result.rejection !== null) {
+    return isMoveRejection(result.rejection.code) ? ['thud'] : [];
+  }
+
+  const outcome = result.outcome;
+  if (outcome?.kind === 'INCORRECT_ASSOCIATION') {
+    return [associationCost === 'free' ? 'thud' : 'error'];
+  }
+  if (outcome?.kind === 'CATEGORY_COMPLETED') {
+    return [outcome.levelCompleted ? 'win' : 'category'];
+  }
+
+  const cues: SoundCue[] = successCue === null ? [] : [successCue];
+  if (
+    before.status !== GAME_STATUS.OUT_OF_MOVES &&
+    result.state.status === GAME_STATUS.OUT_OF_MOVES
+  ) {
+    cues.push('lose');
+  }
+  return cues;
+}
+
+/** The foundation slot a word action targets; only a correct assignment there pulses it. */
+export function pulseSlotOf(action: GameAction): number | null {
+  return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
+}
+
+/**
+ * The haptics a result triggers, in order. A move rejection or a wrong association warns (a status
+ * rejection stays silent; the overlay explains it). Only an applied player action gets its cue, and
+ * a completed category keeps only the success cue.
+ */
+export function hapticsOf(
+  result: GameSessionActionResult,
+  appliedCue: AppliedCue | null,
+): HapticCue[] {
+  const cues: HapticCue[] = [];
+  if (
+    (result.rejection !== null && isMoveRejection(result.rejection.code)) ||
+    result.outcome?.kind === 'INCORRECT_ASSOCIATION'
+  ) {
+    cues.push('warning');
+  }
+  if (appliedCue !== null && result.rejection === null && result.outcome?.kind === 'APPLIED') {
+    cues.push(appliedCue);
+  }
+  if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
+    cues.push('success');
+  }
+  return cues;
+}
+
+/** What one session operation needs to report its result: the haptic, the success sound, the pulse. */
+export type OperationIntent = {
+  readonly appliedCue: AppliedCue | null;
+  readonly successSound: SoundCue | null;
+  readonly pulseSlot: number | null;
+};
+
+/** The intent of an operation that is not a player action (undo, restart, a move grant). */
+export function silentIntent(successSound: SoundCue | null): OperationIntent {
+  return { appliedCue: null, successSound, pulseSlot: null };
+}
+
+/** The intent of dispatching one player action. */
+export function intentOf(action: GameAction): OperationIntent {
+  return {
+    appliedCue: appliedCueOf(action),
+    successSound: soundCueOf(action),
+    pulseSlot: pulseSlotOf(action),
+  };
+}

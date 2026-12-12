@@ -339,7 +339,7 @@ describe('generateLevel', () => {
       {
         numRuns: SEEDS_PER_DIFFICULTY,
         examples: [
-          [corner({ drawPileMin: 0, recycles: 4 }), 1],
+          [corner({ drawPileMin: 5, recycles: 4 }), 1],
           [corner({ foundationSlots: 1, columns: 8, firstColumnFaceDown: 6 }), 2],
           [corner({ firstColumnFaceDown: 0, columns: 3, drawPileMin: 120 }), 3],
           [corner({ mixing: 100, mixingTolerance: 0, slack: 0, drawChance: 100 }), 4],

@@ -4,13 +4,8 @@ import {
   type ProgressRepository,
 } from '@/application/ports/progress-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
-import { asyncStorageAdapter } from '../storage/key-value-storage';
-import {
-  decodeSaveEnvelope,
-  encodeSaveEnvelope,
-  PROGRESS_SAVE_VERSION,
-  STORAGE_KEYS,
-} from './save-envelope';
+import { createEnvelopeRepository } from './envelope-repository';
+import { PROGRESS_SAVE_VERSION, STORAGE_KEYS } from './save-envelope';
 
 function parsePlayerProgress(data: unknown): PlayerProgress {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
@@ -36,21 +31,22 @@ function parsePlayerProgress(data: unknown): PlayerProgress {
  * version-mismatched progress documents read as empty progress instead of crashing.
  */
 export class AsyncStorageProgressRepository implements ProgressRepository {
-  private readonly storage: KeyValueStorage;
+  private readonly envelope;
 
-  constructor(storage: KeyValueStorage = asyncStorageAdapter) {
-    this.storage = storage;
+  constructor(storage?: KeyValueStorage) {
+    this.envelope = createEnvelopeRepository<PlayerProgress>({
+      storage,
+      key: STORAGE_KEYS.progress,
+      version: PROGRESS_SAVE_VERSION,
+      decode: parsePlayerProgress,
+    });
   }
 
   async load(): Promise<PlayerProgress> {
-    const raw = await this.storage.getItem(STORAGE_KEYS.progress);
-    return parsePlayerProgress(decodeSaveEnvelope(raw, PROGRESS_SAVE_VERSION));
+    return (await this.envelope.load()) ?? EMPTY_PLAYER_PROGRESS;
   }
 
-  async save(progress: PlayerProgress): Promise<void> {
-    await this.storage.setItem(
-      STORAGE_KEYS.progress,
-      encodeSaveEnvelope(PROGRESS_SAVE_VERSION, progress),
-    );
+  save(progress: PlayerProgress): Promise<void> {
+    return this.envelope.save(progress);
   }
 }

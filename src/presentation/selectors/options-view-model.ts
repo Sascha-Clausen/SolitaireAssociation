@@ -6,7 +6,7 @@ import {
   type AppOptions,
   type NumericOptionKey,
 } from '@/application/options/app-options';
-import type { PlayerSettings } from '@/application/player-settings/player-settings';
+import { BOARD_STYLES, type PlayerSettings } from '@/application/player-settings/player-settings';
 import { strings } from '../strings';
 
 export type OptionRow = {
@@ -100,8 +100,8 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
   };
 }
 
-/** The Sound row of the Options screen: a player setting, outside the development options. */
-export type SoundRow = {
+/** A player-setting row of the Options screen (Sound, Board): outside the development options. */
+export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
   readonly canDecrement: boolean;
@@ -109,12 +109,24 @@ export type SoundRow = {
 };
 
 /** Sound is On or Off: − turns it Off, + turns it On. */
-export function selectSoundRow(settings: PlayerSettings): SoundRow {
+export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
   const { sound } = strings.options;
   return {
     label: sound.label,
     valueText: settings.soundEnabled ? sound.on : sound.off,
     canDecrement: settings.soundEnabled,
     canIncrement: !settings.soundEnabled,
+  };
+}
+
+/** The Board row of the Options screen (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
+export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
+  const { board } = strings.options;
+  const index = BOARD_STYLES.indexOf(settings.boardStyle);
+  return {
+    label: board.label,
+    valueText: board.choices[settings.boardStyle],
+    canDecrement: index > 0,
+    canIncrement: index < BOARD_STYLES.length - 1,
   };
 }

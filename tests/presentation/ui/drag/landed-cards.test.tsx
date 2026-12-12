@@ -191,9 +191,7 @@ describe('GameView landed cards', () => {
       <TestSafeArea>
         <GameView
           viewModel={vm}
-          onCardDragStart={onCardDragStart}
-          onCardDrop={onCardDrop}
-          dragMeasure={dragMeasure}
+          drag={{ onStart: onCardDragStart, onDrop: onCardDrop, measure: dragMeasure }}
         />
       </TestSafeArea>
     );

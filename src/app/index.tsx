@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
+import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
 import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
 import { RulesModal } from '@/presentation/components/rules-modal';
@@ -47,7 +48,7 @@ export default function DifficultyPickerRoute() {
         onContinue={openLevel}
         onHowToPlay={() => setRulesVisible(true)}
         onRetry={retry}
-        showCustom={__DEV__}
+        showCustom={devToolsEnabled()}
         onCustom={openCustom}
         onOptions={openOptions}
       />

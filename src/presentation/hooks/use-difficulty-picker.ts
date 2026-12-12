@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readSave } from '@/application/persistence';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import {
   selectDifficultyPickerViewModel,
   type DifficultyPickerViewModel,
@@ -43,11 +42,11 @@ export function useDifficultyPicker(
   useEffect(() => {
     let cancelled = false;
 
-    readSave(services).then((read) => {
+    services.loadActiveSave().then((savedGame) => {
       if (cancelled) {
         return;
       }
-      setSaved(read.saved);
+      setSaved(savedGame);
       setLoading(false);
     });
 

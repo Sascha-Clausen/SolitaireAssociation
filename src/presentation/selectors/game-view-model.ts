@@ -7,7 +7,7 @@ import { getMovableTableauStack } from '@/domain/rules/stack';
 import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
-import { locateSelection, type Selection } from '../models/selection';
+import type { Selection } from '../models/selection';
 import { strings } from '../strings';
 
 export type CardKind = 'word' | 'category';
@@ -115,8 +115,6 @@ export type GameViewModel = {
 };
 
 export type SelectGameViewOptions = {
-  /** Phase 7 compatibility; prefer `selection`. */
-  readonly selectedCardId?: CardId | null;
   readonly selection?: Selection | null;
   readonly pulse?: SlotPulse | null;
   readonly completing?: SlotCompletion | null;
@@ -258,10 +256,8 @@ export function selectGameViewModel(
   level: LevelDefinition,
   options: SelectGameViewOptions = {},
 ): GameViewModel {
-  const selection =
-    options.selection ??
-    (options.selectedCardId ? locateSelection(state, options.selectedCardId) : null);
-  const selectedCardId = selection?.cardId ?? options.selectedCardId ?? null;
+  const selection = options.selection ?? null;
+  const selectedCardId = selection?.cardId ?? null;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
 

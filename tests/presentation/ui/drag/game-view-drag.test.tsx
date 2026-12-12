@@ -84,11 +84,13 @@ async function setup(
     <TestSafeArea>
       <GameView
         viewModel={viewModel}
-        onCardDragStart={onCardDragStart}
-        onCardDrop={onCardDrop}
-        onCardDragCancel={onCardDragCancel}
-        dragMeasure={dragMeasure}
-        menuVisible={menuVisible}
+        drag={{
+          onStart: onCardDragStart,
+          onDrop: onCardDrop,
+          onCancel: onCardDragCancel,
+          measure: dragMeasure,
+        }}
+        dragBlocked={menuVisible}
       />
     </TestSafeArea>
   );

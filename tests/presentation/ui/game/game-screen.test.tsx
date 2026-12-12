@@ -1,14 +1,15 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { ServicesProvider } from '@/presentation/services-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { withClassicBoard } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
 
 function renderGame(levelId: string, onExit?: () => void) {
-  const services = createAppServices({ storage: new MemoryStorage() });
+  const services = withClassicBoard(createAppServices({ storage: new MemoryStorage() }));
 
   return render(
     <TestSafeArea>

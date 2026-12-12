@@ -1,0 +1,73 @@
+# Architecture decision records
+
+Each ADR records one decision that shapes later work: the context, the decision in the game's own terms, and what it means for the code. The rule docs in `docs/` say what the code does now. An ADR says why, and what would have to change for the decision to change.
+
+Read this index first, and open the ADR for an area before changing it.
+
+## When to write one
+
+In the PR that makes the decision, write an ADR when the decision:
+
+- chooses between alternatives that a later change could reverse by mistake;
+- sets a rule an agent could plausibly break;
+- fixes a constraint that outlives the PR.
+
+Routine features, visual changes and bug fixes need no ADR. Their rules go into the rule docs.
+
+## How to write one
+
+1. Take the next free number and name the file `NNNN-kebab-title.md`.
+2. Use the template below. Keep it to at most 60 lines.
+3. Point to the rule sections it governs, as `docs/game-rules.md` §8.2 for example.
+4. Never rewrite an accepted ADR. To change a decision, add a new ADR and set the old one's status to `Superseded by ADR-NNNN`.
+
+## Template
+
+```markdown
+# ADR-NNNN: <the decision, in the game's words>
+
+- **Status:** Accepted
+- **Decided:** <date and who decided, or "early phases">
+- **Origin:** <PR number, or a git log path>
+- **Bounded context:** <Game play, Level generation, Persistence, Presentation, Platform or Delivery workflow>
+
+## Context
+
+<The forces: what the game needs, and what goes wrong without the decision.>
+
+## Decision
+
+<The decision as statements the code must keep. Name the invariant it protects.>
+
+## Consequences
+
+<What the next change must do, and must not do.>
+
+## Rules
+
+<The rule sections this governs.>
+```
+
+## Index
+
+| ADR | Status | Bounded context | Decision |
+|---|---|---|---|
+| [0001](0001-record-decisions-as-adrs.md) | Superseded by ADR-0019 | Delivery workflow | Decisions go to ADRs; the docs hold the current state only |
+| [0002](0002-layers-point-inward.md) | Accepted | All (structure) | The domain is pure; layers point inward; the engine validates, then reduces |
+| [0003](0003-quick-play-and-dormant-levels.md) | Accepted | Level generation | Quick play generates every level; shipped levels stay dormant |
+| [0004](0004-deterministic-generation-proven-by-replay.md) | Accepted | Level generation | Generated levels are deterministic, versioned and proven by replay |
+| [0005](0005-save-the-full-level-definition.md) | Accepted | Persistence | The game save holds the full level definition |
+| [0006](0006-solver-based-candidate-selection.md) | Accepted | Level generation | Candidate levels are scored by a progress-only solver |
+| [0007](0007-incorrect-association-costs-a-move.md) | Accepted | Game play | An incorrect association is a valid attempt that costs a move |
+| [0008](0008-undo-as-snapshot-stack.md) | Accepted | Game play | Undo is an in-memory stack of card-movement snapshots |
+| [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
+| [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
+| [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
+| [0012](0012-player-settings-and-sound.md) | Accepted | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
+| [0014](0014-tdd-agents-without-hooks.md) | Accepted | Delivery workflow | The TDD subagents carry no hooks, so they load in cloud sessions |
+| [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
+| [0016](0016-pull-request-previews-in-expo-go.md) | Accepted | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
+| [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
+| [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
+| [0019](0019-jira-tracks-tasks-and-plans.md) | Accepted | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |

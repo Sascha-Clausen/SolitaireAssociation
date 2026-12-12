@@ -1,16 +1,18 @@
 import { useCallback, useMemo } from 'react';
+import { BOARD_STYLES } from '@/application/player-settings/player-settings';
 import {
   DEFAULT_APP_OPTIONS,
   stepAppOption,
   type AppOptionKey,
 } from '@/application/options/app-options';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import {
+  selectBoardRow,
   selectOptionsViewModel,
   selectSoundRow,
   type OptionsViewModel,
-  type SoundRow,
+  type PlayerSettingRow,
 } from '../selectors/options-view-model';
 import { useAppOptions } from './use-app-options';
 import { usePlayerSettings } from './use-player-settings';
@@ -20,9 +22,13 @@ export type UseOptionsResult = {
   /** Moves one option a step up (1) or down (-1); the running app sees it at once. */
   readonly step: (key: AppOptionKey, direction: 1 | -1) => void;
   /** The Sound row: its text and which stepper buttons apply. */
-  readonly sound: SoundRow;
+  readonly sound: PlayerSettingRow;
   /** Sound up (1) turns it On, down (-1) turns it Off; saved through the player settings. */
   readonly stepSound: (direction: 1 | -1) => void;
+  /** The Board row: Auto, 3D or Classic. */
+  readonly board: PlayerSettingRow;
+  /** Moves the board style one step through Auto, 3D and Classic; saved as a player setting. */
+  readonly stepBoard: (direction: 1 | -1) => void;
   /** Restores every development option to its default; Sound is left alone. */
   readonly reset: () => void;
 };
@@ -46,7 +52,17 @@ export function useOptions(): UseOptionsResult {
       if (soundEnabled) {
         soundPlayer.play('tap');
       }
-      void playerSettings.set({ soundEnabled });
+      void playerSettings.set({ ...playerSettings.get(), soundEnabled });
+    },
+    [playerSettings],
+  );
+
+  const stepBoard = useCallback(
+    (direction: 1 | -1) => {
+      const current = playerSettings.get();
+      const index = BOARD_STYLES.indexOf(current.boardStyle) + direction;
+      const boardStyle = BOARD_STYLES[Math.min(BOARD_STYLES.length - 1, Math.max(0, index))];
+      void playerSettings.set({ ...current, boardStyle });
     },
     [playerSettings],
   );
@@ -57,9 +73,10 @@ export function useOptions(): UseOptionsResult {
 
   const viewModel = useMemo(() => selectOptionsViewModel(options), [options]);
   const sound = useMemo(() => selectSoundRow(settings), [settings]);
+  const board = useMemo(() => selectBoardRow(settings), [settings]);
 
   return useMemo(
-    () => ({ viewModel, step, sound, stepSound, reset }),
-    [viewModel, step, sound, stepSound, reset],
+    () => ({ viewModel, step, sound, stepSound, board, stepBoard, reset }),
+    [viewModel, step, sound, stepSound, board, stepBoard, reset],
   );
 }

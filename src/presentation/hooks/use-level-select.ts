@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { loadLevelSelect } from '@/application/use-cases/load-level-select';
-import { useServices } from '@/infrastructure/services/services-provider';
+import { useServices } from '@/presentation/services-context';
 import {
   selectLevelSelectViewModel,
   type LevelSelectViewModel,
@@ -30,7 +29,8 @@ export function useLevelSelect(): UseLevelSelectResult {
   useEffect(() => {
     let cancelled = false;
 
-    loadLevelSelect(services)
+    services
+      .loadLevelSelect()
       .then((data) => {
         if (cancelled) {
           return;

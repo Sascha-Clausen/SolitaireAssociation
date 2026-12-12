@@ -58,7 +58,7 @@ describe('AsyncStorageCustomSettingsRepository', () => {
       foundationSlots: 6,
       columns: 8,
       firstColumnFaceDown: 0,
-      drawPileMin: 0,
+      drawPileMin: 5,
       recycles: 4,
       mixing: 100,
       mixingTolerance: 0,
@@ -74,6 +74,7 @@ describe('AsyncStorageCustomSettingsRepository', () => {
   it.each<[string, unknown]>([
     ['a column count above its range', { ...SAVED, columns: 9 }],
     ['a mixing share above 100', { ...SAVED, mixing: 101 }],
+    ['a draw pile minimum of zero', { ...SAVED, drawPileMin: 0 }],
     ['a draw pile minimum off its step', { ...SAVED, drawPileMin: 52 }],
     ['a fractional slack', { ...SAVED, slack: 35.5 }],
     ['a setting stored as text', { ...SAVED, foundationSlots: '3' }],

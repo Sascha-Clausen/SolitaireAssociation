@@ -1,28 +1,20 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { reducedMotionStore } from '@/presentation/accessibility-store';
 
 /**
- * Tracks the OS Reduce Motion setting. Animations should become instant when this is true.
+ * Tracks the OS Reduce Motion setting: `null` until the platform has answered, then true or false.
+ */
+export function useReducedMotionAnswer(): boolean | null {
+  return useSyncExternalStore(
+    reducedMotionStore.subscribe,
+    reducedMotionStore.getSnapshot,
+    reducedMotionStore.getSnapshot,
+  );
+}
+
+/**
+ * Animations should become instant when Reduce Motion is on. False until the platform answers.
  */
 export function useReducedMotion(): boolean {
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (active && enabled) {
-        setReduceMotion(true);
-      }
-    });
-
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  return reduceMotion;
+  return useReducedMotionAnswer() === true;
 }

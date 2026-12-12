@@ -11,9 +11,8 @@ import { AccessibilityInfo } from 'react-native';
 import { CustomGenerationTimedOutError } from '@/application/errors';
 import type { CreateCustomGameResult } from '@/application/use-cases/create-custom-game';
 import CustomRoute from '@/app/custom';
-import type { LoadCustomSettingsResult } from '@/application/use-cases/load-custom-settings';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import type {
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
@@ -157,7 +156,7 @@ describe('Custom settings Generate', () => {
     const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, columns: 6 });
     const createCustomGame = jest
       .spyOn(services, 'createCustomGame')
-      .mockResolvedValue({ levelId: 'gen-custom-1', failures: [] });
+      .mockResolvedValue({ levelId: 'gen-custom-1' });
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-columns-increment'));
@@ -304,6 +303,26 @@ describe('Custom settings route in a release build', () => {
   });
 });
 
+describe('Custom settings route with the preview switch on', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+
+  afterEach(() => {
+    globals.__DEV__ = true;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+  });
+
+  it('shows the settings in a release build when the preview switch is 1', async () => {
+    globals.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+    const { services } = setup(null);
+
+    await renderCustom(services);
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('custom-generate')).toBeVisible();
+  });
+});
+
 describe('Custom settings replace dialog', () => {
   it('asks before replacing a game in progress, and generates only when confirmed', async () => {
     const { services } = setup(null);
@@ -393,7 +412,7 @@ describe('Custom settings steppers', () => {
 
   it('ignores steps until the saved values have loaded', async () => {
     const { services } = setup(null);
-    const pending = deferred<LoadCustomSettingsResult>();
+    const pending = deferred<CustomSettings>();
     jest.spyOn(services, 'loadCustomSettings').mockReturnValue(pending.promise);
     const user = await renderCustom(services);
 
@@ -401,10 +420,7 @@ describe('Custom settings steppers', () => {
     await user.press(screen.getByTestId('custom-drawPileMin-increment'));
 
     await act(async () => {
-      pending.resolve({
-        settings: { ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 75 },
-        failures: [],
-      });
+      pending.resolve({ ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 75 });
     });
 
     await waitFor(() =>

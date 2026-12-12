@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -153,5 +153,24 @@ describe('Options route in a release build', () => {
 
     expect(mockRedirect).toHaveBeenCalledWith('/');
     expect(screen.queryByTestId('options-reset')).toBeNull();
+  });
+});
+
+describe('Options route with the preview switch on', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+
+  afterEach(() => {
+    globals.__DEV__ = true;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+  });
+
+  it('shows the options in a release build when the preview switch is 1', async () => {
+    globals.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+
+    await renderOptions();
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('options-reset')).toBeVisible();
   });
 });

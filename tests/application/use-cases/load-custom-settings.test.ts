@@ -18,7 +18,7 @@ describe('loadCustomSettings', () => {
 
     const result = await loadCustomSettings({ customSettings });
 
-    expect(result).toEqual({ settings: SAVED, failures: [] });
+    expect(result).toEqual(SAVED);
   });
 
   it('returns the starting values when no settings are saved', async () => {
@@ -26,11 +26,11 @@ describe('loadCustomSettings', () => {
 
     const result = await loadCustomSettings({ customSettings });
 
-    expect(result).toEqual({ settings: DEFAULT_CUSTOM_SETTINGS, failures: [] });
+    expect(result).toEqual(DEFAULT_CUSTOM_SETTINGS);
     expect(customSettings.loadCount).toBe(1);
   });
 
-  it('returns the starting values and lists a failed read, which it logs', async () => {
+  it('returns the starting values and logs a failed read', async () => {
     const customSettings = new InMemoryCustomSettingsRepository(SAVED);
     const error = new Error('storage read failed');
     customSettings.failLoad = error;
@@ -38,10 +38,7 @@ describe('loadCustomSettings', () => {
 
     const result = await loadCustomSettings({ customSettings, logger });
 
-    expect(result).toEqual({
-      settings: DEFAULT_CUSTOM_SETTINGS,
-      failures: [{ operation: 'loadCustomSettings', error }],
-    });
+    expect(result).toEqual(DEFAULT_CUSTOM_SETTINGS);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });

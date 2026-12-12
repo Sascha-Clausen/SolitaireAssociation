@@ -16,12 +16,11 @@ describe('flushGame', () => {
     const result = await flushGame({ games }, save);
 
     expect(result.state).toBe(state);
-    expect(result.failures).toHaveLength(0);
     expect(games.saveCount).toBe(1);
     expect(games.saved).toEqual(save);
   });
 
-  it('reports a save failure', async () => {
+  it('still returns the state when the save fails', async () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
@@ -30,9 +29,7 @@ describe('flushGame', () => {
 
     const result = await flushGame({ games }, save);
 
-    expect(result.failures).toHaveLength(1);
-    expect(result.failures[0].operation).toBe('saveGame');
-    expect(result.failures[0].error).toBe(games.failSave);
+    expect(result.state).toBe(state);
   });
 
   it('logs a save failure', async () => {

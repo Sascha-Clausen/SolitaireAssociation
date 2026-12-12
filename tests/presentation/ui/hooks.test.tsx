@@ -1,11 +1,12 @@
+import { loadLevelSelect } from '@/application/use-cases/load-level-select';
 import { createOptionsStore } from '@/application/options/options-store';
 import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
-import type { AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
 import type { LevelRepository } from '@/application/ports/level-repository';
-import { ServicesProvider } from '@/infrastructure/services/services-provider';
+import { ServicesProvider } from '@/presentation/services-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { useGame } from '@/presentation/hooks/use-game';
 import { useLevelSelect } from '@/presentation/hooks/use-level-select';
@@ -33,16 +34,15 @@ function createLevelSelectServices(
   levels: LevelRepository,
   options: { saved?: GameSaveV2; completedLevelIds?: readonly string[] } = {},
 ): AppServices {
+  const games = new InMemoryGameRepository(options.saved ?? null);
+  const progress = new InMemoryProgressRepository({
+    completedLevelIds: options.completedLevelIds ?? [],
+  });
   return {
-    levels,
-    games: new InMemoryGameRepository(options.saved ?? null),
-    progress: new InMemoryProgressRepository({
-      completedLevelIds: options.completedLevelIds ?? [],
-    }),
-    wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
-    seedSource: () => 1,
-    customSettings: new InMemoryCustomSettingsRepository(),
-    clock: new FakeGenerationClock(),
+    devToolsEnabled: false,
+    loadLevelSelect: () => loadLevelSelect({ levels, games, progress }),
+    loadActiveSave: async () => null,
+    findNextShippedLevelId: async () => null,
     options: createOptionsStore({ repository: null }),
     playerSettings: createPlayerSettingsStore({
       repository: new InMemoryPlayerSettingsRepository(),

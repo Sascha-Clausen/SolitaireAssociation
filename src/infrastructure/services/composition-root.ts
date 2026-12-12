@@ -1,3 +1,4 @@
+import type { AppServices } from '@/application/app-services';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
@@ -21,10 +22,9 @@ import {
   createGeneratedGame,
   type CreateGeneratedGameResult,
 } from '@/application/use-cases/create-generated-game';
-import {
-  loadCustomSettings,
-  type LoadCustomSettingsResult,
-} from '@/application/use-cases/load-custom-settings';
+import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
+import { loadLevelSelect } from '@/application/use-cases/load-level-select';
+import { readSave } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
@@ -38,8 +38,13 @@ import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import { devToolsEnabled } from './dev-tools';
 
-export type AppServices = {
+/**
+ * The services plus the raw repositories they are built from. Only the composition shell and
+ * infrastructure tests see this type; presentation takes `AppServices`.
+ */
+export type CompositionRoot = AppServices & {
   readonly levels: LevelRepository;
   readonly games: GameRepository;
   readonly progress: ProgressRepository;
@@ -47,14 +52,6 @@ export type AppServices = {
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
   readonly clock: GenerationClock;
-  /** The development options (`docs/game-rules.md` §12.4), read when each request starts. */
-  readonly options: OptionsStore;
-  /** The player settings (the Sound switch). Saved in release builds too (`docs/level-format.md` §10). */
-  readonly playerSettings: PlayerSettingsStore;
-  readonly createSession: () => GameSession;
-  readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
-  readonly loadCustomSettings: () => Promise<LoadCustomSettingsResult>;
-  readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };
 
 export type CreateAppServicesOptions = {
@@ -64,8 +61,8 @@ export type CreateAppServicesOptions = {
   /** Starting options over the defaults, for tests. */
   readonly options?: Partial<AppOptions>;
   /**
-   * Reads and saves the options in storage. Defaults to `__DEV__`: a release build uses the
-   * defaults only (`docs/game-rules.md` §12.4).
+   * Reads and saves the options in storage. Defaults to `devToolsEnabled()`: a build without
+   * the development tools uses the defaults only (`docs/game-rules.md` §12.4).
    */
   readonly persistOptions?: boolean;
 };
@@ -82,7 +79,7 @@ const randomSeed: SeedSource = () => Math.floor(Math.random() * 2 ** 32);
  * The composition root. It is the only place that wires concrete repositories to the
  * application service, so the rest of the app depends on ports and use cases.
  */
-export function createAppServices(options: CreateAppServicesOptions = {}): AppServices {
+export function createAppServices(options: CreateAppServicesOptions = {}): CompositionRoot {
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
   const levels = new JsonLevelRepository();
@@ -92,7 +89,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
-  const persistOptions = options.persistOptions ?? __DEV__;
+  const persistOptions = options.persistOptions ?? devToolsEnabled();
   const appOptions = createOptionsStore({
     repository: persistOptions ? new AsyncStorageOptionsRepository(storage) : null,
     logger,
@@ -127,6 +124,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
     wordBank,
     seedSource,
     clock,
+    devToolsEnabled: devToolsEnabled(),
     options: appOptions,
     playerSettings,
     createSession: () =>
@@ -140,6 +138,13 @@ export function createAppServices(options: CreateAppServicesOptions = {}): AppSe
         getUndoMode: () => appOptions.get().undoMode,
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
+    loadActiveSave: () => readSave({ games, logger }),
+    loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
+    findNextShippedLevelId: async (levelId) => {
+      const summaries = await levels.list();
+      const index = summaries.findIndex((summary) => summary.id === levelId);
+      return index >= 0 ? (summaries[index + 1]?.id ?? null) : null;
+    },
     createGeneratedGame: async (difficulty) => {
       const { selection, current } = await requestOptions();
       return createGeneratedGame(

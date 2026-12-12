@@ -1,22 +1,15 @@
 import { customConfig, type CustomSettings } from '../../domain/generation/custom-settings';
-import { generateLevel } from '../../domain/generation/generate-level';
-import type { WordBank } from '../../domain/generation/word-bank';
 import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
-import type { PersistenceFailure, SessionLogger } from '../game-session-types';
-import { reportPersistenceFailure, readSave, saveGame } from '../persistence';
+import type { SessionLogger } from '../game-session-types';
+import { reportPersistenceFailure, saveGame } from '../persistence';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
 import type { GameRepository } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { freshGeneratedGame } from './create-generated-game';
-import {
-  bestCandidate,
-  candidateLimit,
-  solveCandidate,
-  type SelectionSettings,
-  type SolvedCandidate,
-} from './select-level';
+import { loadAvoidCategories, searchCandidates } from './search-candidates';
+import { bestCandidate, type SelectionSettings } from './select-level';
 
 export type CreateCustomGameDependencies = {
   readonly customSettings: CustomSettingsRepository;
@@ -32,7 +25,6 @@ export type CreateCustomGameDependencies = {
 
 export type CreateCustomGameResult = {
   readonly levelId: string;
-  readonly failures: readonly PersistenceFailure[];
 };
 
 /** The default for how long the Custom search may run: it keeps the best level found by then. */
@@ -76,89 +68,56 @@ function createAttemptTally() {
   };
 }
 
-/**
- * Draws seeds and solves each level they make, until `candidateLimit` levels are solved or
- * the time limit has passed since the search started, and returns the best. Yields to the
- * UI between seeds. Throws `CustomGenerationTimedOutError` only when no seed made a level in time.
- */
-async function searchForLevel(
-  dependencies: Pick<
-    CreateCustomGameDependencies,
-    'seedSource' | 'clock' | 'selection' | 'timeLimitMs'
-  >,
-  settings: CustomSettings,
-  wordBank: WordBank,
-  avoid: readonly string[],
-): Promise<SolvedCandidate> {
-  const config = customConfig(settings);
-  const started = dependencies.clock.now();
-  const timeLimit = dependencies.timeLimitMs ?? CUSTOM_TIME_LIMIT_MS;
-  const timeIsUp = () => dependencies.clock.now() - started >= timeLimit;
-  const limit = candidateLimit(dependencies.selection);
-  const tally = createAttemptTally();
-  const candidates: SolvedCandidate[] = [];
-  for (;;) {
-    const seed = dependencies.seedSource() >>> 0;
-    const generated = generateLevel(seed, 'custom', wordBank, {
-      avoid,
-      config,
-      onAttempt: (report) => tally.record(report.missed),
-    });
-    if (generated.ok) {
-      candidates.push(
-        solveCandidate(seed, generated.level, generated.solution, dependencies.selection, timeIsUp),
-      );
-    } else if (generated.reason === 'NO_COMPATIBLE_CATEGORIES') {
-      tally.record(['categories']);
-    }
-    if (candidates.length >= limit || timeIsUp()) {
-      break;
-    }
-    await dependencies.clock.yield();
-  }
-
-  if (candidates.length === 0) {
-    throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimit);
-  }
-  return bestCandidate(candidates, dependencies.selection);
-}
-
 /** Saves the settings, so a timed-out set is still on screen after a restart. */
 async function saveSettings(
   dependencies: Pick<CreateCustomGameDependencies, 'customSettings' | 'logger'>,
   settings: CustomSettings,
-): Promise<PersistenceFailure | null> {
+): Promise<void> {
   try {
     await dependencies.customSettings.save(settings);
-    return null;
   } catch (error) {
-    return reportPersistenceFailure(dependencies.logger, 'saveCustomSettings', error);
+    reportPersistenceFailure(dependencies.logger, 'saveCustomSettings', error);
   }
 }
 
 /**
  * Saves the settings, then makes Custom levels from them and saves the most interesting as the
  * active game, with the previous game's categories left out where the bank allows. A failed write
- * is listed, not fatal. A search that makes no level in time throws
+ * is logged, not fatal. A search that makes no level in time throws
  * `CustomGenerationTimedOutError` and leaves the game save alone.
  */
 export async function createCustomGame(
   dependencies: CreateCustomGameDependencies,
   settings: CustomSettings,
 ): Promise<CreateCustomGameResult> {
-  const settingsFailure = await saveSettings(dependencies, settings);
-  const { saved, failures: readFailures } = await readSave(dependencies);
-  const avoid = saved?.level.categories.map((category) => category.id) ?? [];
+  await saveSettings(dependencies, settings);
+  const avoid = await loadAvoidCategories(dependencies);
   const wordBank = await dependencies.wordBank.load();
-  const { seed, level } = await searchForLevel(dependencies, settings, wordBank, avoid);
+  const timeLimitMs = dependencies.timeLimitMs ?? CUSTOM_TIME_LIMIT_MS;
+  const tally = createAttemptTally();
+  const candidates = await searchCandidates(dependencies, {
+    mode: 'custom',
+    wordBank,
+    avoid,
+    config: customConfig(settings),
+    selection: dependencies.selection,
+    timeLimitMs,
+    onAttempt: (report) => tally.record(report.missed),
+    onFailure: (reason) => {
+      if (reason === 'NO_COMPATIBLE_CATEGORIES') {
+        tally.record(['categories']);
+      }
+    },
+  });
+  if (candidates.length === 0) {
+    throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimitMs);
+  }
+  const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
-  const saveFailure = await saveGame(
+  await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, 'custom'),
     dependencies.logger,
   );
-  const failures = [settingsFailure, ...readFailures, saveFailure].filter(
-    (failure): failure is PersistenceFailure => failure !== null,
-  );
-  return { levelId: level.id, failures };
+  return { levelId: level.id };
 }

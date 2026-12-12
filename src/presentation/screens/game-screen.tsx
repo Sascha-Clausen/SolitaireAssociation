@@ -5,13 +5,16 @@ import { colors, radii, spacing } from '../theme';
 import { strings } from '../strings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
+import { GameOverlays } from '../components/game-overlays';
 import { GameView } from '../components/game-view';
 import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { useAppOptions } from '../hooks/use-app-options';
+import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
 import { useAnnouncement } from '../hooks/use-announcement';
+import { useServices } from '../services-context';
 
 export type GameScreenProps = {
   readonly levelId: string;
@@ -33,6 +36,7 @@ export function GameScreen({
   onNewLevel,
   dragMeasure,
 }: GameScreenProps) {
+  const { devToolsEnabled } = useServices();
   const {
     phase,
     viewModel,
@@ -61,6 +65,7 @@ export function GameScreen({
     clearNewLevelError,
   } = useGame(levelId);
   const options = useAppOptions();
+  const boardStyle = useBoardStyle();
   const dragConfig = useMemo(() => dragConfigOf(options), [options]);
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
@@ -162,33 +167,27 @@ export function GameScreen({
     );
   }
 
+  // Nothing lifts while a menu, dialog or end overlay covers the board.
+  const dragBlocked =
+    menuVisible ||
+    rulesVisible ||
+    restartConfirmVisible ||
+    newLevelConfirmVisible ||
+    viewModel.isLevelCompleted ||
+    viewModel.isOutOfMoves;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
+        boardStyle={boardStyle}
         viewModel={viewModel}
-        dragResetKey={levelId}
-        dragConfig={dragConfig}
-        dragBlocked={restartConfirmVisible || newLevelConfirmVisible}
-        menuVisible={menuVisible}
-        rulesVisible={rulesVisible}
-        associationCost={options.associationCost}
+        showFps={devToolsEnabled}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
         onCompletionDone={onCompletionDone}
+        dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
-        onCloseMenu={() => setMenuVisible(false)}
-        onShowRules={handleShowRules}
-        onCloseRules={() => setRulesVisible(false)}
-        onRestart={requestRestart}
-        onReplay={handleReplay}
         onExit={onExit}
-        onLevelSelect={onExit}
-        hasNextLevel={nextLevelId !== null}
-        onNextLevel={handleNextLevel}
-        onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
-        onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
-        newLevelPending={newLevelPending}
-        newLevelError={newLevelError}
         feedback={feedback}
         celebration={celebration}
         actions={[
@@ -204,15 +203,38 @@ export function GameScreen({
         ]}
         onDraw={draw}
         onRecycle={recycle}
-        onGrantMoves={grantMoves}
-        onOutOfMovesUndo={canUndo ? undo : undefined}
         onCardPress={pressCard}
         onColumnPress={pressColumn}
         onFoundationSlotPress={pressFoundationSlot}
-        onCardDragStart={beginDrag}
-        onCardDrop={dropCard}
-        onCardDragCancel={cancelDrag}
-        dragMeasure={dragMeasure}
+        drag={{
+          onStart: beginDrag,
+          onDrop: dropCard,
+          onCancel: cancelDrag,
+          measure: dragMeasure,
+          resetKey: levelId,
+          config: dragConfig,
+        }}
+      />
+      <GameOverlays
+        viewModel={viewModel}
+        hasNextLevel={nextLevelId !== null}
+        menuVisible={menuVisible}
+        rulesVisible={rulesVisible}
+        associationCost={options.associationCost}
+        onCloseMenu={() => setMenuVisible(false)}
+        onShowRules={handleShowRules}
+        onCloseRules={() => setRulesVisible(false)}
+        onRestart={requestRestart}
+        onReplay={handleReplay}
+        onExit={onExit}
+        onLevelSelect={onExit}
+        onNextLevel={handleNextLevel}
+        onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
+        onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
+        newLevelPending={newLevelPending}
+        newLevelError={newLevelError}
+        onGrantMoves={grantMoves}
+        onOutOfMovesUndo={canUndo ? undo : undefined}
       />
       <ConfirmModal
         visible={restartConfirmVisible}

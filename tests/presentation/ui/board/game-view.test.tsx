@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -9,11 +10,33 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
+import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
+import { locateSelection } from '@/presentation/models/selection';
 import { colors } from '@/presentation/theme';
 
+// The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
+jest.mock('@/presentation/board3d/gl-renderer', () => ({
+  createGLRenderer: jest.fn(),
+}));
+jest.mock('expo-gl', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  // expo-gl's GLView is native; the tests render it as a View that keeps its props.
+  return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
+});
+
 const repository = new JsonLevelRepository();
+
+function glContext() {
+  return {
+    drawingBufferWidth: 390,
+    drawingBufferHeight: 600,
+    endFrameEXP: jest.fn(),
+  } as unknown as ExpoWebGLRenderingContext;
+}
 
 async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; state: GameState }> {
   const level = await repository.load(levelId);
@@ -61,10 +84,22 @@ describe('GameView', () => {
     },
   );
 
+  it('renders no board while the board style is not known yet', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+
+    await render(<GameView viewModel={viewModel} boardStyle={null} />);
+
+    expect(screen.queryByTestId('board3d')).toBeNull();
+    expect(screen.queryByTestId('board-scroll')).toBeNull();
+  });
+
   it('applies the gold selection style to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
     const selected = unsafeCardId('category-flowers');
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
 
     await render(<GameView viewModel={viewModel} />);
 
@@ -110,52 +145,6 @@ describe('GameView', () => {
     expect(pillStyle.right).toBeUndefined();
     expect(pillStyle.width).toBeUndefined();
     expect(pillStyle.maxWidth).toEqual(expect.any(Number));
-  });
-
-  it('shows the completion overlay with a next-level action', async () => {
-    const user = userEvent.setup();
-    const onNextLevel = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
-    const viewModel = selectGameViewModel(completed, level);
-
-    await render(<GameView viewModel={viewModel} hasNextLevel onNextLevel={onNextLevel} />);
-
-    expect(screen.getByTestId('level-completed-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('completion-next-button'));
-    expect(onNextLevel).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the out-of-moves overlay and forwards the grant action', async () => {
-    const user = userEvent.setup();
-    const onGrantMoves = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const outOfMoves: GameState = {
-      ...state,
-      status: GAME_STATUS.OUT_OF_MOVES,
-      movesRemaining: 0,
-    };
-    const viewModel = selectGameViewModel(outOfMoves, level);
-
-    await render(<GameView viewModel={viewModel} onGrantMoves={onGrantMoves} />);
-
-    expect(screen.getByTestId('out-of-moves-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('grant-moves-button'));
-    expect(onGrantMoves).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the menu and the rules reference', async () => {
-    const { level, state } = await loadLevel('level-001');
-    const viewModel = selectGameViewModel(state, level);
-    const { rerender } = await render(<GameView viewModel={viewModel} menuVisible />);
-
-    expect(screen.getByTestId('menu-modal')).toBeTruthy();
-
-    await rerender(<GameView viewModel={viewModel} rulesVisible />);
-
-    expect(screen.getByTestId('rules-modal')).toBeTruthy();
-    expect(screen.getByText('How to play')).toBeTruthy();
-    expect(screen.getByText('The goal')).toBeTruthy();
   });
 
   it('forwards taps from the header, draw pile, and tableau cards', async () => {
@@ -281,5 +270,37 @@ describe('GameView', () => {
       expect(screen.getByTestId(`waste-card-${middle}`)).toBeDisabled();
       expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
+  });
+
+  it('shows the classic board when the 3D board cannot start', async () => {
+    const { level, state } = await loadLevel('level-001');
+    const viewModel = selectGameViewModel(state, level);
+    jest.mocked(createGLRenderer).mockImplementationOnce(() => {
+      throw new Error('GL context lost');
+    });
+
+    await render(
+      <TestSafeArea>
+        <GameView viewModel={viewModel} boardStyle="3d" />
+      </TestSafeArea>,
+    );
+    await act(async () => {
+      fireEvent(screen.getByTestId('board3d'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
+      });
+    });
+    const glView = screen.getByTestId('gl-view');
+    let thrown: unknown = null;
+    await act(async () => {
+      try {
+        glView.props.onContextCreate(glContext());
+      } catch (error) {
+        thrown = error;
+      }
+    });
+    expect(thrown).toBeNull();
+
+    expect(screen.getByTestId('board-scroll')).toBeTruthy();
+    expect(screen.queryByTestId('board3d')).toBeNull();
   });
 });

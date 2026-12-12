@@ -1,16 +1,14 @@
 # UI Context
 
-**Last updated:** 2026-12-07
-
-A map of `src/app/` and `src/presentation/` for GUI work, so a change can start without re-reading the code. Behavior lives in `docs/game-rules.md` (§5.6 input, §12 screens); this file says where it is built. Layers and UI style rules are in [AGENTS.md](../AGENTS.md), drag internals in `docs/architecture.md` §5.1.
+A map of `src/app/` and `src/presentation/` for GUI work, so a change can start without re-reading the code. Behavior lives in `docs/game-rules.md` (§5.6 input, §12 screens); this file says where it is built. Layers and UI style rules are in [AGENTS.md](../AGENTS.md), drag internals in `docs/architecture.md` §4.1.
 
 ## 1. Rules for UI work
 
 - **Docs first:** a visible behavior change (screen, button, flow, text that carries a rule) goes into `docs/game-rules.md` §12 or §5.6 before tests and code. Pure styling needs no rules doc, but update this file when structure changes.
 - **TDD gate:** behavior changes run through `/tdd-cycle` with `--layer presentation`; `scripts/tdd-gate.mjs` proves red, green and refactor. Do not edit `.tdd/`.
 - **Coverage:** `src/presentation/` must stay at 80 (branches, functions, lines, statements); global 85.
-- **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. No AsyncStorage in presentation; storage goes through `useServices()` and the application session. Route files stay thin.
-- **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a phase plan.
+- **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. Presentation imports nothing from `src/infrastructure/` and no AsyncStorage; it reaches the application only through the `AppServices` methods of `useServices()` (`src/presentation/services-context.tsx`) and the application session. `src/app/_layout.tsx` builds the services with `createAppServices()` and passes them to `ServicesProvider`. Route files stay thin.
+- **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - **Doc budgets:** `tests/architecture/docs.test.ts` caps every doc's lines (this file included), checks links and § references, and bans hard-coded test counts.
 - **Expo APIs:** check the SDK 58 docs before touching an Expo, Router, Gesture Handler or Reanimated API (AGENTS.md).
 - **Native modules:** only modules bundled in Expo Go. New animation, blur or SVG libraries need a check first.
@@ -20,41 +18,41 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `Stack` (no headers, felt background), light status bar | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={__DEV__}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
-| `src/app/custom.tsx` | In a release build `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
-| `src/app/options.tsx` | In a release build `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
+| `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
+| `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; in a development build a Custom row under Hard and an Options row under Custom.
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; with development tools on, a Custom row under Hard and an Options row under Custom.
 - `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
 - `options-screen.tsx` — development only: option stepper rows in three sections, Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
-- `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView` plus two `ConfirmModal`s.
+- `game-screen.tsx` — calls `useGame(levelId)`; owns menu, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView`, `GameOverlays` and two `ConfirmModal`s, and computes `dragBlocked` once (any menu, rules, confirm, win or out-of-moves overlay open).
 - `level-select-screen.tsx` — dormant.
 
 ## 3. Component tree (game)
 
 ```text
 GameScreen (SafeAreaView top+bottom)
-└─ GameView            — wraps GameBoard in DragProvider when drag callbacks are given
-   └─ GameBoard
-      ├─ GameHeader            level name, categories, moves, menu, back
-      ├─ pile-row (fixed, right-aligned): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty)
-      ├─ ScrollView board-scroll (vertical, boardClipRef)
-      │  ├─ Foundation         horizontal ScrollView foundation-scroll
-      │  │  └─ FoundationSlotView × slots (card-sized drop zone)
-      │  │     └─ JOIN_ANIMATIONS | COMPLETE_ANIMATIONS > CategoryCardView   per option; held card while a category completes
-      │  └─ Tableau            horizontal ScrollView tableau-scroll
-      │     └─ TableauColumnView × columns (drop zone)
-      │        └─ DraggableCard? > CardEnter > CardView
-      ├─ board-area (flex 1, wraps the ScrollView above)
-      │  ├─ CategoryCelebration   centered category-complete banner
-      │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
-      ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; taps blocked during a drag (look unchanged); only a disabled item fades
-      ├─ MenuModal, RulesModal
-      ├─ LevelCompletedOverlay, OutOfMovesOverlay
-      └─ DragLayer             ghost of the carried cards
+├─ GameView            — one shell for both boards; `drag` (callbacks, measure, config) makes it draggable
+│  ├─ GameHeader            level name, categories, moves, menu, back
+│  ├─ classic only: pile-row (fixed, right-aligned): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty)
+│  ├─ board-area (flex 1)
+│  │  ├─ classic: ScrollView board-scroll (vertical, boardClipRef) in a DragProvider
+│  │  │  ├─ Foundation         horizontal ScrollView foundation-scroll
+│  │  │  │  └─ FoundationSlotView × slots (card-sized drop zone)
+│  │  │  │     └─ JOIN_ANIMATIONS | COMPLETE_ANIMATIONS > CategoryCardView   per option; held card while a category completes
+│  │  │  └─ Tableau            horizontal ScrollView tableau-scroll
+│  │  │     └─ TableauColumnView × columns (drop zone)
+│  │  │        └─ DraggableCard? > CardEnter > CardView
+│  │  ├─ 3D: Board3DView (falls back to the classic surface when it cannot start)
+│  │  ├─ CategoryCelebration   centered category-complete banner
+│  │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
+│  ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; taps blocked during a drag (look unchanged); only a disabled item fades
+│  └─ classic only: DragLayer   ghost of the carried cards
+├─ GameOverlays           MenuModal, RulesModal, LevelCompletedOverlay, OutOfMovesOverlay
+└─ ConfirmModal × 2       restart-confirm-modal, new-level-confirm-modal
 ```
 
 - Transient messages float above the board and never change its layout. A completed category shows only `CategoryCelebration` in the middle of the screen. Every other move message ("X does not belong to Y.", "That move is not allowed.", "Words join a category only in a foundation slot.", "+5 moves added.") is a hint, not an error: `FeedbackBanner` shows it as a small, neutral, translucent pill centered near the bottom edge, only as wide as its text, with no tone colors. It fades in and fades out (both instant under Reduce Motion), ignores touches, and a new hint replaces the current one. `FeedbackBanner` speaks each hint and `CategoryCelebration` speaks "Category complete: X" through `useAnnouncement`, because VoiceOver ignores live regions.
@@ -73,9 +71,10 @@ GameScreen (SafeAreaView top+bottom)
 - `selectors/rules-view-model.ts` — the How to play sections; the "Moves" text follows the Wrong association option (`docs/game-rules.md` §9).
 - `hooks/use-options.ts` — steps an option or resets all through the options store, and toggles Sound through the player-settings store; `hooks/use-app-options.ts` — the live options (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps values (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
-- `hooks/use-game.ts` — the game controller: loads through a `GameSession`, keeps `selectedCardId` (presentation state), runs actions, maps results to `feedback` (hints only; a completed category gives no hint), haptics (a successful draw or recycle gets the `select` tick, a card move `move`) and `celebration` (cleared after 1.2 s), `pulse` (a new id and slot on each correct assignment that leaves the category open; the selector turns it into the slot's `pulseKey`), `completing` (id, slot and category of a just-completed category, not under Reduce Motion or on a level win; ended by `onCompletionDone(id)`, the next operation, load, or a 1.5 s cap; the selector turns it into the slot's `completing` look), autosaves through the session, flushes on background, handles drag (`beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent), undo (`canUndo` from the session, `undo`) and New level.
+- `hooks/use-game.ts` — the game controller, a thin facade over three hooks that keeps `UseGameResult`: `use-game-session.ts` loads through a `GameSession`, owns the busy guard, `canUndo`, the next shipped level (read only for a shipped level, never for a generated game), the flush on background and `runOperation`, the one path for every session call; `use-game-interaction.ts` keeps `selectedCardId` (presentation state) and turns taps and drags into actions (`pressCard`, `beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent); `use-game-cues.ts` holds `feedback` (hints only; a completed category gives no hint), `celebration` (cleared after 1.2 s), `pulse` (a new id and slot on each correct assignment that leaves the category open; the selector turns it into the slot's `pulseKey`) and `completing` (id, slot and category of a just-completed category, not under Reduce Motion or on a level win; ended by `onCompletionDone(id)`, the next operation, load, or a 1.5 s cap; the selector turns it into the slot's `completing` look). The facade adds draw, recycle, undo and New level.
+- `game-feedback.ts` — pure, React-free policy for one result: `toFeedback`, `soundCuesOf`, `hapticsOf` (a successful draw or recycle gets the `select` tick, a card move `move`), `intentOf`.
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
-- `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` — OS Reduce Motion.
+- `hooks/use-announcement.ts` — VoiceOver announcements (live regions are Android-only). `hooks/use-reduced-motion.ts` and `hooks/use-screen-reader.ts` — OS Reduce Motion and screen reader, each read from one shared store in `accessibility-store.ts` (one native query and one OS listener however many components read it; the root layout warms both at launch).
 - `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.
 - `sound/sound-cues.ts` — the `SoundCue` names, `SOUND_FILES` (cue → file in `assets/sounds/`, or `null` to silence that cue; swapping a sound is one line), the priority table and `pickCue`. `sound/sound-player.ts` — one `expo-audio` player per file, `play(cue)`, `configureAudio()`; failures are swallowed. `hooks/use-sound.ts` — `play(cue)` that does nothing while the Sound switch is off (`docs/game-rules.md` §12.5).
 - `components/sound-pressable.tsx` — a `Pressable` that plays `tap` before `onPress`; every button that is not a card uses it. Outside a `ServicesProvider` (bare component tests) it is a plain `Pressable`.
@@ -99,7 +98,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - No visible section headings or pile names: the board shows no "Foundation", "Tableau", "Draw pile" or "Waste pile" text. Empty piles are dashed outlines; an empty foundation slot shows only a plus, the empty waste pile is blank, and the empty draw pile shows a faint ↻ only while a tap would recycle. VoiceOver keeps the pile and slot labels (`Empty foundation slot N`, `Draw, N cards left`, "Recycle waste" on an empty draw pile that can recycle, `Draw, 0 cards left` disabled with no hint when both piles are empty, "Waste empty"), so tests find these elements by test ID or accessibility label, never by visible pile text.
 - The React Compiler is on (`app.json`), so new components need no manual `memo`.
 
-## 7. iPhone layout
+## 7. Phone layout
 
 - Portrait only; `userInterfaceStyle` is automatic but the UI is always dark felt.
 - `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Generated levels use 4 to 6 columns; the dormant shipped levels use 5 to 7. This one size is used for every card and pile: tableau, waste, draw pile and foundation.
@@ -107,7 +106,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - Foundation slots are exactly one card in size, empty or filled, spread across the full screen width: the gaps between slots are equal and each outer slot sits half a gap from the screen edge (gap = (screen width − slots × card width) ÷ slots, rounded down to whole points and at least the 6-point column gap; the row is centered, so rounding leaves at most a point or two split between the edges). An active slot shows its category card with a gold progress badge (`2 / 5`) and no list of assigned words; VoiceOver reads the category and progress. The foundation and tableau scroll sideways if they ever overflow. The board scrolls vertically below the fixed pile row.
 - Pile row: above the foundation, right-aligned, with the draw pile in the right corner and the waste pile to its left. The waste shows at most its newest three cards (`WASTE_VISIBLE_CARDS` in the selector); older cards are hidden, with no counter and no spoken count. The three fan out to the left: the oldest shown sits next to the draw pile and the top card is leftmost, so from the third draw on the top card always lands in the same spot. Playing the top card brings the next hidden card back beside the draw pile. Each covered card shows a strip down its right edge (`wasteStripWidth`: 38% of the card width, at least 22 points), and its word or category name runs down that strip, turned 90° clockwise, on one line (`wasteStripFontSize`, 11 to 14 points); the covered card leaves its horizontal word out, so none of it peeks into the strip. A long word first shrinks to 80%, then ends in an ellipsis. The rotated word is hidden from VoiceOver, so card labels do not change, and while the card above it is being dragged the card shows its normal horizontal word instead. The fan is at most about two card widths wide (`wasteFanWidth` in `card-layout.ts`, tested to fit beside the draw pile), so it never scrolls.
 - Screens use `SafeAreaView` with `edges={['top', 'bottom']}`. Tests fake a 390 × 844 frame with 47/34 insets.
-- No local Simulator: layout changes need a check on the physical iPhone in Expo Go.
+- No local emulator: layout changes need a check on the physical Android phone in Expo Go.
 
 ## 8. Presentation tests
 
@@ -117,6 +116,20 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 - `tests/presentation/ui/` — RNTL 14: `await render(...)`, `screen`, `userEvent`, `within`, `waitFor`. Wrap screens in `TestSafeArea` (`@tests/support/ui/test-utils`), which also provides the gesture root.
 - Services: `makeServices(levels, save)` and `makeWrapper(services)` from `@tests/support/ui/test-services`, backed by the in-memory fakes. Hooks: `renderHook(() => useGame(id), { wrapper })`.
 - Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `useReducedMotion` to force instant motion; `expo-haptics`, `expo-audio`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
-- Drag: pass a fake `dragMeasure` to `GameView`/`GameScreen` that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
+- Drag: pass a fake `drag.measure` to `GameView` (`dragMeasure` to `GameScreen`) that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) or accessibility label and role. Give new interactive elements a `testID`, `accessibilityRole` and label.
 - Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations, accessibility and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `level-select/`. A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
+
+## 9. 3D board (`src/presentation/board3d/`)
+
+The second look of the board (`docs/game-rules.md` §12.6, ADR-0017). `GameView` takes `boardStyle` from `GameScreen`, which resolves it with `hooks/use-board-style.ts` (the Board setting, Reduce Motion and the screen reader, through the pure `resolveBoardStyle` in `board-style.ts`). With `3d`, `GameView` renders `Board3DView` in place of the pile row and the board ScrollView; header, banners and action bar come from the same shell, and `GameScreen` mounts the modals and overlays for both.
+
+- `board-layout.ts` — `layoutBoard(viewModel, width)`: every card's rect, face text and strip, plus the column, slot and draw-pile rects, in board points (the classic layout of §7, unscrolled). Pure.
+- `board-camera.ts` — `frameBoard` builds the top-down `PerspectiveCamera` that fits the board into the viewport; `screenToBoard` turns a touch into a table point. Three.js math only.
+- `hit-test.ts` — `hitTest(point, layout)` returns the card, column, slot or draw pile under a table point; `dropZonesOf(layout)` feeds the shared `findDropTarget` (§5).
+- `layout-diff.ts` — `diffLayouts(previous, next)`: cards that moved, flipped or left the board, which start flights, flips and bursts.
+- `motion.ts` — pure curves: the flight arc and spin, the landing squash, the camera shake and particle paths.
+- `board-scene.ts` and its parts — the Three.js scene. `board-scene.ts` keeps the card entries, `sync`, carry, release and the frame update; `arena.ts` is the toy-box arena, `card-kit.ts` the toon card shapes, materials, deck and place markers, `card-face.ts` the words on a face, `card-pose.ts` one card's flight, landing, flip and carry, `effects.ts` the dust puffs, confetti and camera shake. `word-mesh.ts` makes word meshes from `@/assets/fonts/droid-sans-bold.typeface.json` (Apache 2.0, NOTICE beside it). They build plain Three.js objects, so Jest tests them without GL. Each scene owns its materials and its word-mesh cache and frees them in `dispose()`, so two scenes (leaving a game and entering another, or switching Board style) share no GPU object. `isIdle()` is true when nothing moves.
+- `gl-renderer.ts` — the only GL code: a `WebGLRenderer` on the expo-gl context, `endFrameEXP` after each frame. It hides the global `WebGLRenderingContext` while three takes a WebGL 2 context, because Expo Go builds with expo-gl before 58.0.4 mark that context as WebGL 1.
+- `board-3d-view.tsx` — the `GLView`, the render loop, a tap and a pan gesture (test IDs `board3d-tap`, `board3d-pan`) wired to the same callbacks as the classic board, and the frame-rate counter, shown when the `showFps` prop is true (`GameScreen` passes `useServices().devToolsEnabled`). The loop sleeps when the scene is idle and wakes on every change (a new layout, a carry, a release, a burst, a new region, return to the foreground); it keeps ticking while the counter shows, and always stops while the app is not active. A drag ends when the app leaves the foreground, when `dragBlocked` turns true or `dragResetKey` changes, and taps are ignored while blocked. After a drop that moved the cards, they stay in hand until the scene shows the new layout, then fly straight to their places; any other drop result sends them back at once.
+- Tests: pure modules in `tests/presentation/board3d/`, the component in `tests/presentation/ui/board3d/`. A component test drives the gestures with points from `layoutBoard` and `frameBoard`.

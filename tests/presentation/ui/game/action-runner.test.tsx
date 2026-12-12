@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSession } from '@/application/game-session';
 import type { GameSessionActionResult } from '@/application/game-session-types';
@@ -270,5 +271,60 @@ describe('useGame action runner', () => {
     control.gate.hold = false;
     await drawAndSettle(result);
     expect(currentState(result).movesRemaining).toBe(initialMoves - 1);
+  });
+
+  it('resets selection and feedback before commit when switching levels', async () => {
+    const levelA: LevelDefinition = { ...createValidLevel(), id: 'level-a' };
+    const levelB: LevelDefinition = { ...createValidLevel(), id: 'level-b' };
+    const services = makeServices([levelA, levelB]);
+    const commitsForB: {
+      readonly selectedCardId: string | null;
+      readonly feedback: string | null;
+      readonly busy: boolean;
+      readonly newLevelPending: boolean;
+      readonly newLevelError: string | null;
+    }[] = [];
+
+    const { result, rerender } = await renderHook(
+      ({ levelId }: { readonly levelId: string }) => {
+        const game = useGame(levelId);
+        useLayoutEffect(() => {
+          if (levelId === levelB.id) {
+            commitsForB.push({
+              selectedCardId: game.selectedCardId,
+              feedback: game.feedback?.message ?? null,
+              busy: game.busy,
+              newLevelPending: game.newLevelPending,
+              newLevelError: game.newLevelError,
+            });
+          }
+        });
+        return game;
+      },
+      { initialProps: { levelId: levelA.id }, wrapper: makeWrapper(services) },
+    );
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+    await drawAndSettle(result);
+    await drawAndSettle(result);
+    await drawAndSettle(result);
+    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
+
+    await act(async () => {
+      result.current.pressCard(TEST_CARD_IDS.tulip);
+    });
+    expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+
+    await rerender({ levelId: levelB.id });
+    await waitFor(() => expect(result.current.level?.id).toBe(levelB.id));
+
+    expect(commitsForB.length).toBeGreaterThan(0);
+    expect(commitsForB[0]).toEqual({
+      selectedCardId: null,
+      feedback: null,
+      busy: false,
+      newLevelPending: false,
+      newLevelError: null,
+    });
   });
 });

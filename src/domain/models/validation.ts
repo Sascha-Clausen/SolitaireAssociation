@@ -5,11 +5,12 @@
  * callers can present precise feedback and tests can assert on individual rules.
  */
 
-export type ValidationIssueCode =
-  | 'CARD_ID_INVALID'
-  | 'CATEGORY_ID_INVALID'
-  | 'GAME_STATUS_INVALID'
-  | 'CARD_LOCATION_INVALID'
+/** Codes raised by the value-object parsers (card ID, category ID, status, location). */
+export type ValueObjectIssueCode =
+  'CARD_ID_INVALID' | 'CATEGORY_ID_INVALID' | 'GAME_STATUS_INVALID' | 'CARD_LOCATION_INVALID';
+
+/** Codes raised by the level definition validator (some are shared with the game state). */
+export type LevelValidationIssueCode =
   | 'LEVEL_NOT_OBJECT'
   | 'LEVEL_ID_INVALID'
   | 'LEVEL_NAME_INVALID'
@@ -44,7 +45,10 @@ export type ValidationIssueCode =
   | 'DRAW_PILE_CARD_FACE_UP'
   | 'TABLEAU_TOP_CARD_FACE_DOWN'
   | 'TABLEAU_FACE_UP_BELOW_FACE_DOWN'
-  | 'TABLEAU_CATEGORY_NOT_TOP'
+  | 'TABLEAU_CATEGORY_NOT_TOP';
+
+/** Codes raised only by the game state validator. */
+export type GameStateValidationIssueCode =
   | 'GAME_STATE_NOT_OBJECT'
   | 'STATE_LEVEL_ID_INVALID'
   | 'STATE_CATEGORIES_INVALID'
@@ -80,7 +84,10 @@ export type ValidationIssueCode =
   | 'FOUNDATION_TOO_MANY_WORDS'
   | 'FOUNDATION_CARD_FACE_DOWN'
   | 'WASTE_CARD_FACE_DOWN'
-  | 'STATUS_INCONSISTENT'
+  | 'STATUS_INCONSISTENT';
+
+/** Codes raised by the word bank validator. */
+export type WordBankValidationIssueCode =
   | 'WORD_BANK_NOT_OBJECT'
   | 'WORD_BANK_VERSION_INVALID'
   | 'WORD_BANK_CATEGORIES_INVALID'
@@ -99,6 +106,12 @@ export type ValidationIssueCode =
   | 'WORD_BANK_NEVER_TOGETHER_UNKNOWN_CATEGORY'
   | 'WORD_BANK_NEVER_TOGETHER_SAME_CATEGORY'
   | 'WORD_BANK_NO_COMPATIBLE_CATEGORY_SET';
+
+export type ValidationIssueCode =
+  | ValueObjectIssueCode
+  | LevelValidationIssueCode
+  | GameStateValidationIssueCode
+  | WordBankValidationIssueCode;
 
 export type ValidationIssue = {
   readonly code: ValidationIssueCode;

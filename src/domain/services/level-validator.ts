@@ -1,62 +1,40 @@
-import type { CategoryCard, Card, WordCard } from '../entities/card';
-import type { Category } from '../entities/category';
+import type { Card } from '../entities/card';
 import type { LevelDefinition } from '../models/level-definition';
+import { isRecord, validationIssue, type ValidationIssue } from '../models/validation';
+import type { CardId } from '../value-objects/card-id';
 import {
-  isNonEmptyString,
-  isPositiveInteger,
-  isRecord,
-  validationIssue,
-  type ValidationIssue,
-  type ValidationIssueCode,
-} from '../models/validation';
-import { parseCardId, type CardId } from '../value-objects/card-id';
-import { parseCategoryId, type CategoryId } from '../value-objects/category-id';
+  parseCategories,
+  parseCards,
+  validateCategoryCardCounts,
+} from './level-definition-parsing';
+import {
+  parseCardIds,
+  readArray,
+  readNonEmptyString,
+  readPositiveInteger,
+  validateTableauColumnInvariants,
+} from './validation-helpers';
 
 export type LevelValidationResult =
   | { readonly ok: true; readonly level: LevelDefinition }
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
-function readNonEmptyString(
-  value: unknown,
-  path: string,
-  code: ValidationIssueCode,
-  message: string,
-  issues: ValidationIssue[],
-): string | undefined {
-  if (!isNonEmptyString(value)) {
-    issues.push(validationIssue(code, path, message));
-    return undefined;
-  }
-  return value;
-}
+type LevelHeader = {
+  readonly id: string | undefined;
+  readonly name: string | undefined;
+  readonly moves: number | undefined;
+  readonly foundationSlots: number | undefined;
+  readonly rawCategories: unknown[] | undefined;
+  readonly rawCards: unknown[] | undefined;
+  readonly rawTableau: unknown[] | undefined;
+  readonly rawDrawPile: unknown[] | undefined;
+};
 
-function readPositiveInteger(
-  value: unknown,
-  path: string,
-  code: ValidationIssueCode,
-  message: string,
-  issues: ValidationIssue[],
-): number | undefined {
-  if (!isPositiveInteger(value)) {
-    issues.push(validationIssue(code, path, message));
-    return undefined;
-  }
-  return value;
-}
-
-function readArray(
-  value: unknown,
-  path: string,
-  code: ValidationIssueCode,
-  message: string,
-  issues: ValidationIssue[],
-): unknown[] | undefined {
-  if (!Array.isArray(value)) {
-    issues.push(validationIssue(code, path, message));
-    return undefined;
-  }
-  return value;
-}
+type ParsedPlacements = {
+  readonly tableau: CardId[][];
+  readonly drawPile: CardId[];
+  readonly placedAt: ReadonlyMap<string, string>;
+};
 
 /**
  * Validates an untrusted level definition and returns a typed `LevelDefinition`.
@@ -74,6 +52,52 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
     };
   }
 
+  const header = parseLevelHeader(input, issues);
+  const { categories, categoryById } = parseCategories(header.rawCategories, issues);
+  const { cards, cardById, cardIds } = parseCards(header.rawCards, categoryById, issues);
+  validateCategoryCardCounts(categories, cards, issues);
+  const { tableau, drawPile, placedAt } = parsePlacements(
+    header.rawTableau,
+    header.rawDrawPile,
+    cardById,
+    cardIds,
+    issues,
+  );
+
+  for (const card of cards) {
+    if (!placedAt.has(card.id)) {
+      issues.push(
+        validationIssue(
+          'CARD_UNPLACED',
+          `cards.${card.id}`,
+          `Card "${card.id}" is defined but never placed.`,
+        ),
+      );
+    }
+  }
+
+  validateTableauColumnInvariants(tableau, (cardId) => cardById.get(cardId), issues);
+
+  if (issues.length > 0) {
+    return { ok: false, issues };
+  }
+
+  return {
+    ok: true,
+    level: {
+      id: header.id as string,
+      name: header.name as string,
+      moves: header.moves as number,
+      foundationSlots: header.foundationSlots as number,
+      categories,
+      cards,
+      tableau,
+      drawPile,
+    },
+  };
+}
+
+function parseLevelHeader(input: Record<string, unknown>, issues: ValidationIssue[]): LevelHeader {
   const id = readNonEmptyString(
     input.id,
     'id',
@@ -132,265 +156,44 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
     issues,
   );
 
-  if (rawCategories !== undefined && rawCategories.length === 0) {
+  if (rawCategories?.length === 0) {
     issues.push(
       validationIssue('LEVEL_CATEGORIES_INVALID', 'categories', 'A level needs a category.'),
     );
   }
-  if (rawCards !== undefined && rawCards.length === 0) {
+  if (rawCards?.length === 0) {
     issues.push(validationIssue('LEVEL_CARDS_INVALID', 'cards', 'A level needs cards.'));
   }
-  if (rawTableau !== undefined && rawTableau.length === 0) {
+  if (rawTableau?.length === 0) {
     issues.push(
       validationIssue('LEVEL_TABLEAU_INVALID', 'tableau', 'A level needs a tableau column.'),
     );
   }
-  if (rawDrawPile !== undefined && rawDrawPile.length === 0) {
+  if (rawDrawPile?.length === 0) {
     issues.push(
       validationIssue('LEVEL_DRAW_PILE_EMPTY', 'drawPile', 'The draw pile must contain a card.'),
     );
   }
 
-  const categories: Category[] = [];
-  const categoryById = new Map<string, Category>();
-  const categoryIds = new Set<string>();
-  const categoryNames = new Set<string>();
+  return {
+    id,
+    name,
+    moves,
+    foundationSlots,
+    rawCategories,
+    rawCards,
+    rawTableau,
+    rawDrawPile,
+  };
+}
 
-  if (rawCategories) {
-    rawCategories.forEach((rawCategory, index) => {
-      const path = `categories[${index}]`;
-      if (!isRecord(rawCategory)) {
-        issues.push(validationIssue('CATEGORY_INVALID', path, 'Category must be an object.'));
-        return;
-      }
-
-      const parsedId = parseCategoryId(rawCategory.id, `${path}.id`);
-      let categoryId: CategoryId | undefined;
-      if (!parsedId.ok) {
-        issues.push(...parsedId.issues);
-      } else if (categoryIds.has(parsedId.value)) {
-        issues.push(
-          validationIssue(
-            'CATEGORY_ID_DUPLICATE',
-            `${path}.id`,
-            `Category ID "${parsedId.value}" is duplicated.`,
-          ),
-        );
-      } else {
-        categoryIds.add(parsedId.value);
-        categoryId = parsedId.value;
-      }
-
-      const categoryName = readNonEmptyString(
-        rawCategory.name,
-        `${path}.name`,
-        'CATEGORY_NAME_INVALID',
-        'Category name must be a non-empty string.',
-        issues,
-      );
-      if (categoryName !== undefined) {
-        const nameKey = categoryName.toLowerCase();
-        if (categoryNames.has(nameKey)) {
-          issues.push(
-            validationIssue(
-              'CATEGORY_NAME_DUPLICATE',
-              `${path}.name`,
-              `Category name "${categoryName}" is duplicated.`,
-            ),
-          );
-        } else {
-          categoryNames.add(nameKey);
-        }
-      }
-
-      const requiredCount = readPositiveInteger(
-        rawCategory.requiredCount,
-        `${path}.requiredCount`,
-        'CATEGORY_REQUIRED_COUNT_INVALID',
-        'Category requiredCount must be a positive integer.',
-        issues,
-      );
-
-      if (categoryId && categoryName !== undefined && requiredCount !== undefined) {
-        const category: Category = { id: categoryId, name: categoryName, requiredCount };
-        categories.push(category);
-        categoryById.set(categoryId, category);
-      }
-    });
-  }
-
-  const cards: Card[] = [];
-  const cardById = new Map<string, Card>();
-  const cardIds = new Set<string>();
-  const wordTexts = new Set<string>();
-
-  if (rawCards) {
-    rawCards.forEach((rawCard, index) => {
-      const path = `cards[${index}]`;
-      if (!isRecord(rawCard)) {
-        issues.push(validationIssue('CARD_INVALID', path, 'Card must be an object.'));
-        return;
-      }
-
-      const parsedId = parseCardId(rawCard.id, `${path}.id`);
-      let cardId: CardId | undefined;
-      if (!parsedId.ok) {
-        issues.push(...parsedId.issues);
-      } else if (cardIds.has(parsedId.value)) {
-        issues.push(
-          validationIssue(
-            'CARD_ID_DUPLICATE',
-            `${path}.id`,
-            `Card ID "${parsedId.value}" is duplicated.`,
-          ),
-        );
-      } else {
-        cardIds.add(parsedId.value);
-        cardId = parsedId.value;
-      }
-
-      if (rawCard.type !== 'word' && rawCard.type !== 'category') {
-        issues.push(
-          validationIssue(
-            'CARD_TYPE_INVALID',
-            `${path}.type`,
-            'Card type must be "word" or "category".',
-          ),
-        );
-      }
-
-      const parsedCategoryId = parseCategoryId(rawCard.categoryId, `${path}.categoryId`);
-      let categoryId: CategoryId | undefined;
-      if (!parsedCategoryId.ok) {
-        issues.push(...parsedCategoryId.issues);
-      } else if (!categoryById.has(parsedCategoryId.value)) {
-        issues.push(
-          validationIssue(
-            'CARD_CATEGORY_UNKNOWN',
-            `${path}.categoryId`,
-            `Card references unknown category "${parsedCategoryId.value}".`,
-          ),
-        );
-      } else {
-        categoryId = parsedCategoryId.value;
-      }
-
-      let faceUp: boolean | undefined;
-      if (typeof rawCard.faceUp !== 'boolean') {
-        issues.push(
-          validationIssue('CARD_FACE_UP_INVALID', `${path}.faceUp`, 'faceUp must be a boolean.'),
-        );
-      } else {
-        faceUp = rawCard.faceUp;
-      }
-
-      if (rawCard.type === 'word') {
-        const text = readNonEmptyString(
-          rawCard.text,
-          `${path}.text`,
-          'CARD_TEXT_INVALID',
-          'Word card text must be a non-empty string.',
-          issues,
-        );
-        if (text !== undefined) {
-          const textKey = text.toLowerCase();
-          if (wordTexts.has(textKey)) {
-            issues.push(
-              validationIssue(
-                'CARD_WORD_TEXT_DUPLICATE',
-                `${path}.text`,
-                `Word text "${text}" is duplicated.`,
-              ),
-            );
-          } else {
-            wordTexts.add(textKey);
-          }
-        }
-
-        if (cardId && categoryId && text !== undefined && faceUp !== undefined) {
-          const card: WordCard = {
-            id: cardId,
-            type: 'word',
-            categoryId,
-            text,
-            faceUp,
-          };
-          cards.push(card);
-          cardById.set(cardId, card);
-        }
-      } else if (rawCard.type === 'category') {
-        const cardName = readNonEmptyString(
-          rawCard.name,
-          `${path}.name`,
-          'CARD_NAME_INVALID',
-          'Category card name must be a non-empty string.',
-          issues,
-        );
-        if (cardName !== undefined && categoryId) {
-          const category = categoryById.get(categoryId);
-          if (category && cardName !== category.name) {
-            issues.push(
-              validationIssue(
-                'CARD_NAME_MISMATCH',
-                `${path}.name`,
-                `Category card name "${cardName}" does not match category name "${category.name}".`,
-              ),
-            );
-          }
-        }
-
-        if (cardId && categoryId && cardName !== undefined && faceUp !== undefined) {
-          const card: CategoryCard = {
-            id: cardId,
-            type: 'category',
-            categoryId,
-            name: cardName,
-            faceUp,
-          };
-          cards.push(card);
-          cardById.set(cardId, card);
-        }
-      }
-    });
-  }
-
-  for (const category of categories) {
-    const categoryCards = cards.filter(
-      (card) => card.type === 'category' && card.categoryId === category.id,
-    );
-    const wordCards = cards.filter(
-      (card) => card.type === 'word' && card.categoryId === category.id,
-    );
-
-    if (categoryCards.length === 0) {
-      issues.push(
-        validationIssue(
-          'CATEGORY_CARD_MISSING',
-          `categories.${category.id}`,
-          `Category "${category.id}" needs exactly one category card.`,
-        ),
-      );
-    } else if (categoryCards.length > 1) {
-      issues.push(
-        validationIssue(
-          'CATEGORY_CARD_DUPLICATE',
-          `categories.${category.id}`,
-          `Category "${category.id}" has more than one category card.`,
-        ),
-      );
-    }
-
-    if (wordCards.length !== category.requiredCount) {
-      issues.push(
-        validationIssue(
-          'CATEGORY_WORD_COUNT_MISMATCH',
-          `categories.${category.id}`,
-          `Category "${category.id}" needs ${category.requiredCount} words but has ${wordCards.length}.`,
-        ),
-      );
-    }
-  }
-
+function parsePlacements(
+  rawTableau: unknown[] | undefined,
+  rawDrawPile: unknown[] | undefined,
+  cardById: ReadonlyMap<string, Card>,
+  cardIds: ReadonlySet<string>,
+  issues: ValidationIssue[],
+): ParsedPlacements {
   const placedAt = new Map<string, string>();
   const tableau: CardId[][] = [];
   const drawPile: CardId[] = [];
@@ -420,132 +223,38 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
     }
   };
 
-  if (rawTableau) {
-    rawTableau.forEach((rawColumn, columnIndex) => {
-      const columnPath = `tableau[${columnIndex}]`;
-      if (!Array.isArray(rawColumn)) {
-        issues.push(
-          validationIssue(
-            'TABLEAU_COLUMN_INVALID',
-            columnPath,
-            'Each tableau column must be an array of card IDs.',
-          ),
-        );
-        return;
-      }
-
-      const column: CardId[] = [];
-      rawColumn.forEach((rawCardId, cardIndex) => {
-        const path = `${columnPath}[${cardIndex}]`;
-        const parsed = parseCardId(rawCardId, path);
-        if (!parsed.ok) {
-          issues.push(...parsed.issues);
-          return;
-        }
-
-        column.push(parsed.value);
-        recordPlacement(parsed.value, path);
-      });
-      tableau.push(column);
-    });
-  }
-
-  if (rawDrawPile) {
-    rawDrawPile.forEach((rawCardId, index) => {
-      const path = `drawPile[${index}]`;
-      const parsed = parseCardId(rawCardId, path);
-      if (!parsed.ok) {
-        issues.push(...parsed.issues);
-        return;
-      }
-
-      drawPile.push(parsed.value);
-      recordPlacement(parsed.value, path);
-
-      const card = cardById.get(parsed.value);
-      if (card && card.faceUp) {
-        issues.push(
-          validationIssue('DRAW_PILE_CARD_FACE_UP', path, 'Draw pile cards must start face-down.'),
-        );
-      }
-    });
-  }
-
-  for (const card of cards) {
-    if (!placedAt.has(card.id)) {
+  rawTableau?.forEach((rawColumn, columnIndex) => {
+    const columnPath = `tableau[${columnIndex}]`;
+    if (!Array.isArray(rawColumn)) {
       issues.push(
         validationIssue(
-          'CARD_UNPLACED',
-          `cards.${card.id}`,
-          `Card "${card.id}" is defined but never placed.`,
+          'TABLEAU_COLUMN_INVALID',
+          columnPath,
+          'Each tableau column must be an array of card IDs.',
         ),
       );
-    }
-  }
-
-  tableau.forEach((column, columnIndex) => {
-    if (column.length === 0) {
       return;
     }
 
-    const topIndex = column.length - 1;
-    const topCard = cardById.get(column[topIndex]);
-    if (topCard && !topCard.faceUp) {
-      issues.push(
-        validationIssue(
-          'TABLEAU_TOP_CARD_FACE_DOWN',
-          `tableau[${columnIndex}][${topIndex}]`,
-          'A non-empty tableau column must have a face-up top card.',
-        ),
-      );
-    }
-
-    let seenFaceUp = false;
-    column.forEach((cardId, cardIndex) => {
-      const card = cardById.get(cardId);
-      if (!card) {
-        return;
-      }
-
-      if (card.faceUp) {
-        seenFaceUp = true;
-      } else if (seenFaceUp) {
-        issues.push(
-          validationIssue(
-            'TABLEAU_FACE_UP_BELOW_FACE_DOWN',
-            `tableau[${columnIndex}][${cardIndex}]`,
-            'Face-up cards must not appear below face-down cards in a column.',
-          ),
-        );
-      }
-
-      if (card.faceUp && card.type === 'category' && cardIndex !== column.length - 1) {
-        issues.push(
-          validationIssue(
-            'TABLEAU_CATEGORY_NOT_TOP',
-            `tableau[${columnIndex}][${cardIndex}]`,
-            'A face-up category card must be the top card of its column.',
-          ),
-        );
-      }
-    });
+    tableau.push(parseCardIds(rawColumn, columnPath, issues, recordPlacement));
   });
 
-  if (issues.length > 0) {
-    return { ok: false, issues };
+  if (rawDrawPile) {
+    drawPile.push(
+      ...parseCardIds(rawDrawPile, 'drawPile', issues, (cardId, path) => {
+        recordPlacement(cardId, path);
+        if (cardById.get(cardId)?.faceUp) {
+          issues.push(
+            validationIssue(
+              'DRAW_PILE_CARD_FACE_UP',
+              path,
+              'Draw pile cards must start face-down.',
+            ),
+          );
+        }
+      }),
+    );
   }
 
-  return {
-    ok: true,
-    level: {
-      id: id as string,
-      name: name as string,
-      moves: moves as number,
-      foundationSlots: foundationSlots as number,
-      categories,
-      cards,
-      tableau,
-      drawPile,
-    },
-  };
+  return { tableau, drawPile, placedAt };
 }

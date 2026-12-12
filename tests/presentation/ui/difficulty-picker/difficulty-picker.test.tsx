@@ -7,7 +7,8 @@ import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
-import { createAppServices, type AppServices } from '@/infrastructure/services/composition-root';
+import type { AppServices } from '@/application/app-services';
+import { createAppServices } from '@/infrastructure/services/composition-root';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { freshSave } from '@tests/support/fixtures/generation';
@@ -192,7 +193,7 @@ describe('Difficulty picker', () => {
     expect(mockPush).not.toHaveBeenCalled();
 
     await act(async () => {
-      pending.resolve({ levelId: 'gen-medium-1', failures: [] });
+      pending.resolve({ levelId: 'gen-medium-1' });
     });
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(gameRoute('gen-medium-1')));
@@ -318,6 +319,7 @@ describe('Difficulty picker', () => {
 
     afterEach(() => {
       globals.__DEV__ = true;
+      delete process.env.EXPO_PUBLIC_DEV_TOOLS;
     });
 
     it('shows Custom under Hard in a development build and opens the Custom settings', async () => {
@@ -366,6 +368,16 @@ describe('Difficulty picker', () => {
       await renderReadyPicker(services);
 
       expect(screen.queryByTestId('options-button')).toBeNull();
+    });
+
+    it('shows Custom and Options in a release build when the preview switch is 1', async () => {
+      globals.__DEV__ = false;
+      process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.getByTestId('custom-button')).toBeVisible();
+      expect(screen.getByTestId('options-button')).toBeVisible();
     });
   });
 });
