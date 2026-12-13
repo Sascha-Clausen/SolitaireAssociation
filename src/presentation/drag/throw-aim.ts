@@ -72,9 +72,16 @@ function throwTarget(
 ): Destination | null {
   const cone = (coneDegrees * Math.PI) / 180;
   let best: { zone: DropZone; angle: number; distance: number } | null = null;
-  for (const zone of candidatesOf(zones, source)) {
+  const inCone = candidatesOf(zones, source).filter(
+    (zone) => angleToRect(point, velocity, zone.rect) <= cone,
+  );
+  // A foundation slot in the cone beats a column: the slot is chosen by position alone, so
+  // preferring it reveals nothing about the category.
+  const preferred = inCone.some((zone) => zone.destination.kind === 'foundation')
+    ? inCone.filter((zone) => zone.destination.kind === 'foundation')
+    : inCone;
+  for (const zone of preferred) {
     const angle = angleToRect(point, velocity, zone.rect);
-    if (angle > cone) continue;
     const distance = distanceToRect(point, zone.rect);
     if (
       best === null ||

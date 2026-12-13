@@ -107,4 +107,14 @@ describe('aimDrop', () => {
       col(0),
     );
   });
+
+  it('prefers a foundation slot over a column when both are in the cone', () => {
+    const zones = zonesOf([true, true, true]);
+    // Flick straight up from the felt below the foundation row: slot 1 is above column 1.
+    const result = aimDrop({ x: 170, y: 150 }, { x: 0, y: -2000 }, zones, col(0), opts);
+    expect(result).toEqual({ destination: slot(1), redirected: true });
+    // A flick down at the columns still reaches them.
+    const down = aimDrop({ x: 170, y: 150 }, { x: 0, y: 2000 }, zones, col(0), opts);
+    expect(down.destination).toEqual(col(1));
+  });
 });

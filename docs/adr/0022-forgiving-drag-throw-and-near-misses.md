@@ -15,6 +15,7 @@ Dragging a card should be fun and forgiving: a quick flick should send the card,
 - **A throw aims within a cone** around the flick direction, over nothing or over the source column, above **Throw speed**. Smallest angle first, then nearest.
 - **Tableau aim is legal-only.** A rejected tableau move is free, so aiming only at legal columns reveals nothing the player could not learn by trying.
 - **Foundation aim is by position.** The slot nearest the flick line takes the card whether or not it matches. Legal-only aim there would solve the association; a wrong slot is a wrong association and costs a move.
+- **A foundation slot in the cone beats a column.** The slot is picked by position alone, so preferring it reveals nothing.
 - **Near misses are forgiven** on slow drops over empty felt or a rejecting column: the nearest legal column within about one card width, or the nearest foundation slot by position. A slow release on the source column stays there.
 - One **Drag help** player setting, on by default, covers both. Off, a card lands only under the finger. The feel numbers are development options (`docs/game-rules.md` §12.4).
 - Both boards use the same pure function, `aimDrop`, so they cannot drift apart.
