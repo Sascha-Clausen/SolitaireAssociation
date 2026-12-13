@@ -5,7 +5,6 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 ## 1. Rules for UI work
 
 - **Docs first:** a visible behavior change (screen, button, flow, text that carries a rule) goes into `docs/game-rules.md` §12 or §5.6 before tests and code. Pure styling needs no rules doc, but update this file when structure changes.
-- **TDD gate:** behavior changes run through `/tdd-cycle` with `--layer presentation`; `scripts/tdd-gate.mjs` proves red, green and refactor. Do not edit `.tdd/`.
 - **Coverage:** `src/presentation/` must stay at 80 (branches, functions, lines, statements); global 85.
 - **Boundaries:** components never compute legal moves or read `GameState`; they render view models and call callbacks. Rules stay in `src/domain/`, asked through the selector. Presentation imports nothing from `src/infrastructure/` and no AsyncStorage; it reaches the application only through the `AppServices` methods of `useServices()` (`src/presentation/services-context.tsx`) and the application session. `src/app/_layout.tsx` builds the services with `createAppServices()` and passes them to `ServicesProvider`. Route files stay thin.
 - **Dormant UI:** `LevelSelectScreen`, `useLevelSelect` and the level-select view model stay, tested and unrouted. Do not delete or route them without a new ADR (`docs/adr/0003-quick-play-and-dormant-levels.md`).

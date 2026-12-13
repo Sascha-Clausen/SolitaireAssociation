@@ -24,7 +24,7 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 Plans and changes:
 
 - Jira project SOL is the task tracker. Open work is a SOL ticket, and a plan is written in its ticket, never as a file in git. A multi-package change gets one parent ticket, with a child ticket per work package.
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket. A change that fits one PR is planned with `/ship-change`.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket.
 - Name branches and commits by topic, not by number.
 - In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
@@ -123,7 +123,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
-## Testing (TDD)
+## Testing
 
 1. Write a failing test that describes the behavior; confirm it fails for the right reason.
 2. Implement the minimum to pass; confirm it passes.
@@ -132,7 +132,6 @@ Key decisions (the reasons are in `docs/adr/`):
 - Do not add tests retrospectively to hit a coverage number. `jest.config.js` enforces per-layer thresholds (domain 95, application 90, infrastructure 85, presentation 80, global 85).
 - Jest 30 + `jest-expo` 58 (maps the `@/` alias). Application tests use the in-memory fakes; infrastructure uses the AsyncStorage mock. Use `fast-check` for property tests.
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
-- `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`. For a changed behavior, `start --change <test file>` lets Red update or remove that file's existing tests; every other baseline test must stay green.
 - Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also keeps the documentation within budget.
 - Level quality: every shipped level validates and has a scripted solution test within its budget (kept while dormant, as an independent engine check); every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and a draw pile of the cards left after the tableau.
 
