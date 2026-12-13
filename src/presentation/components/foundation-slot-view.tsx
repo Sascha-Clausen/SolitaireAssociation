@@ -3,9 +3,9 @@ import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { radii } from '../theme';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import { CategoryCardView, categoryCardRadius } from './category-card-view';
-import { FoundationPulse } from './foundation-pulse';
+import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
@@ -18,6 +18,10 @@ export type FoundationSlotViewProps = {
   readonly clipRef?: ViewRef;
   /** The Word joins category style (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
+  /** The completion animation with this key has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (key: number) => void;
 };
 
 /**
@@ -33,6 +37,8 @@ export function FoundationSlotView({
   testID,
   clipRef,
   joinAnimation = 'dip',
+  completeAnimation = 'dip',
+  onCompletionDone,
 }: FoundationSlotViewProps) {
   const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
   const cardSize = { width: cardWidth, height: cardHeight };
@@ -43,7 +49,10 @@ export function FoundationSlotView({
       : undefined;
 
   if (slot.isEmpty) {
-    // The Pressable always renders so the slot keeps one stable, labelled node.
+    const completing = slot.completing ?? null;
+    const CompleteAnimationView = COMPLETE_ANIMATIONS[completeAnimation];
+    // The Pressable always renders so the slot keeps one stable, labelled node. A completing
+    // category is only a look: the slot keeps the empty slot's label, hint and press.
     return (
       <Pressable
         ref={dropRef}
@@ -56,13 +65,32 @@ export function FoundationSlotView({
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
         style={cardSize}
       >
-        <View accessible={false} style={styles.empty}>
-          <Text style={styles.emptyPlus}>+</Text>
-        </View>
+        {completing === null ? (
+          <View accessible={false} style={styles.empty}>
+            <Text style={styles.emptyPlus}>+</Text>
+          </View>
+        ) : (
+          <CompleteAnimationView
+            key={completing.key}
+            playKey={completing.key}
+            radius={categoryCardRadius(cardWidth)}
+            playOnMount
+            onDone={() => onCompletionDone?.(completing.key)}
+          >
+            <CategoryCardView
+              label={completing.categoryName}
+              width={cardWidth}
+              height={cardHeight}
+              disabled
+              wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+            />
+          </CompleteAnimationView>
+        )}
       </Pressable>
     );
   }
 
+  const JoinAnimationView = JOIN_ANIMATIONS[joinAnimation];
   return (
     <Pressable
       ref={dropRef}
@@ -73,11 +101,7 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <FoundationPulse
-        pulseKey={slot.pulseKey}
-        joinAnimation={joinAnimation}
-        radius={categoryCardRadius(cardWidth)}
-      >
+      <JoinAnimationView playKey={slot.pulseKey} radius={categoryCardRadius(cardWidth)}>
         <CategoryCardView
           label={slot.categoryName ?? ''}
           width={cardWidth}
@@ -86,7 +110,7 @@ export function FoundationSlotView({
           wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
           wordCountPopKey={slot.pulseKey}
         />
-      </FoundationPulse>
+      </JoinAnimationView>
     </Pressable>
   );
 }

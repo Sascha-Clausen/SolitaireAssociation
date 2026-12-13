@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { calculateFoundationSpacing, cardLayout } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { FoundationSlotView } from './foundation-slot-view';
 
@@ -13,6 +13,8 @@ export type FoundationProps = {
   readonly onSlotPress?: (slotIndex: number) => void;
   readonly scrollRef?: ScrollRef;
   readonly joinAnimation?: JoinAnimation;
+  readonly completeAnimation?: CompleteAnimation;
+  readonly onCompletionDone?: (key: number) => void;
 };
 
 /**
@@ -27,6 +29,8 @@ export function Foundation({
   onSlotPress,
   scrollRef,
   joinAnimation,
+  completeAnimation,
+  onCompletionDone,
 }: FoundationProps) {
   const { isDragging } = useDrag();
   const { gap, edge } = calculateFoundationSpacing(screenWidth, slots.length, cardWidth);
@@ -50,6 +54,8 @@ export function Foundation({
             onPress={onSlotPress}
             clipRef={scrollRef}
             joinAnimation={joinAnimation}
+            completeAnimation={completeAnimation}
+            onCompletionDone={onCompletionDone}
           />
         ))}
       </ScrollView>

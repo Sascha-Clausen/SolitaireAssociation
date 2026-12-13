@@ -5,14 +5,17 @@ import type { CategoryCelebrationViewModel } from '../components/category-celebr
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
-import type { ColumnPulse, SlotPulse } from '../selectors/game-view-model';
+import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
 import { strings } from '../strings';
 import { useServices } from '../services-context';
+import { useReducedMotion } from './use-reduced-motion';
 import { useSound } from './use-sound';
 
 const FEEDBACK_MS = 2500;
 const CELEBRATION_MS = 1200;
+/** The longest a completed category stays on screen if its animation never reports back. */
+const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
 const COLUMN_PULSE_MS = 600;
 
@@ -22,6 +25,16 @@ export type GameCues = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /**
+   * The category that just completed, still shown in its slot while its completion animation
+   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion or on a level win; the next
+   * operation, a reload or a 1.5 s cap ends it.
+   */
+  readonly completing: SlotCompletion | null;
+  /** The completion animation with this id has ended; a stale id is ignored. */
+  readonly onCompletionDone: (id: number) => void;
+  /** An operation starts: drops the hint and ends a held completion. */
+  readonly begin: () => void;
   /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   readonly clearFeedback: () => void;
@@ -45,8 +58,8 @@ function landedCardIds(before: GameState, after: GameState, columnIndex: number)
 }
 
 /**
- * The transient cues of a game: the hint pill, the category celebration and the foundation pulse,
- * with the sound and haptic that go with a result.
+ * The transient cues of a game: the hint pill, the category celebration, the foundation pulse and
+ * the held completed category, with the sound and haptic that go with a result.
  */
 export function useGameCues(): GameCues {
   const services = useServices();
@@ -56,6 +69,14 @@ export function useGameCues(): GameCues {
   const celebrationIdRef = useRef(0);
   const [pulse, setPulse] = useState<SlotPulse | null>(null);
   const pulseIdRef = useRef(0);
+  const [completing, setCompleting] = useState<SlotCompletion | null>(null);
+  const completingIdRef = useRef(0);
+  const reduceMotion = useReducedMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+
+  useEffect(() => {
+    reduceMotionRef.current = reduceMotion;
+  }, [reduceMotion]);
   const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
 
   useEffect(() => {
@@ -73,6 +94,14 @@ export function useGameCues(): GameCues {
     const timer = setTimeout(() => setCelebration(null), CELEBRATION_MS);
     return () => clearTimeout(timer);
   }, [celebration]);
+
+  useEffect(() => {
+    if (completing === null) {
+      return;
+    }
+    const timer = setTimeout(() => setCompleting(null), COMPLETION_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [completing]);
 
   useEffect(() => {
     if (columnPulse === null) {
@@ -98,6 +127,14 @@ export function useGameCues(): GameCues {
           result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
           strings.game.categoryCard;
         setCelebration({ id: celebrationIdRef.current, categoryName });
+        if (intent.pulseSlot !== null && !outcome.levelCompleted && !reduceMotionRef.current) {
+          completingIdRef.current += 1;
+          setCompleting({
+            id: completingIdRef.current,
+            slotIndex: intent.pulseSlot,
+            categoryId: outcome.categoryId,
+          });
+        }
       }
       setFeedback(toFeedback(result));
 
@@ -130,6 +167,13 @@ export function useGameCues(): GameCues {
     [services, playSound],
   );
 
+  const onCompletionDone = useCallback((id: number) => {
+    setCompleting((current) => (current?.id === id ? null : current));
+  }, []);
+  const begin = useCallback(() => {
+    setFeedback(null);
+    setCompleting(null);
+  }, []);
   const clearFeedback = useCallback(() => setFeedback(null), []);
   const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
   const clearCelebration = useCallback(() => setCelebration(null), []);
@@ -137,6 +181,7 @@ export function useGameCues(): GameCues {
     setFeedback(null);
     setCelebration(null);
     setPulse(null);
+    setCompleting(null);
     setColumnPulse(null);
   }, []);
 
@@ -144,6 +189,9 @@ export function useGameCues(): GameCues {
     feedback,
     celebration,
     pulse,
+    completing,
+    onCompletionDone,
+    begin,
     columnPulse,
     clearFeedback,
     showFeedback,

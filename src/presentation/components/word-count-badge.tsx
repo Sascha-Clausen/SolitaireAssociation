@@ -1,5 +1,5 @@
 import { Animated, StyleSheet, Text } from 'react-native';
-import { usePulse } from '../hooks/use-pulse';
+import { usePulse } from './foundation-motion/slot-animation';
 import type { WordCount } from '../selectors/game-view-model';
 import { strings } from '../strings';
 import { colors, radii, spacing } from '../theme';

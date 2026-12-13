@@ -57,6 +57,7 @@ export function GameScreen({
     cancelDrag,
     nextLevelId,
     celebration,
+    onCompletionDone,
     canCreateNewLevel,
     newLevelPending,
     newLevelError,
@@ -182,6 +183,8 @@ export function GameScreen({
         viewModel={viewModel}
         showFps={devToolsEnabled}
         joinAnimation={options.joinAnimation}
+        completeAnimation={options.completeAnimation}
+        onCompletionDone={onCompletionDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}

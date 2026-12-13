@@ -40,6 +40,7 @@ describe('app options', () => {
       dragSnapBackMs: 180,
       dragGhostScale: 1.05,
       joinAnimation: 'dip',
+      completeAnimation: 'dip',
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -64,6 +65,7 @@ describe('app options', () => {
         dragSnapBackMs: 600,
         dragGhostScale: 1.3,
         joinAnimation: 'glow',
+        completeAnimation: 'glow',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -78,6 +80,7 @@ describe('app options', () => {
           undoMode: 'free',
           associationCost: 'refund',
           joinAnimation: 'bounce',
+          completeAnimation: 'burst',
           unsolvedRank: 'first',
           extra: true,
         }),
@@ -132,6 +135,10 @@ describe('app options', () => {
       expect(stepAppOption(glow, 'joinAnimation', 1).joinAnimation).toBe('glow');
       expect(stepAppOption(glow, 'joinAnimation', -1).joinAnimation).toBe('dip');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'joinAnimation', -1).joinAnimation).toBe('dip');
+      const completeGlow = stepAppOption(DEFAULT_APP_OPTIONS, 'completeAnimation', 1);
+      expect(completeGlow.completeAnimation).toBe('glow');
+      expect(completeGlow.joinAnimation).toBe('dip');
+      expect(stepAppOption(completeGlow, 'completeAnimation', -1).completeAnimation).toBe('dip');
     });
 
     it('leaves the input unchanged', () => {

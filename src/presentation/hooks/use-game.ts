@@ -8,6 +8,7 @@ import { silentIntent } from '../game-feedback';
 import {
   selectGameViewModel,
   type GameViewModel,
+  type SlotCompletion,
   type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
@@ -36,6 +37,14 @@ export type UseGameResult = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /**
+   * The category that just completed, still shown in its slot while its completion animation
+   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion or on a level win; the next
+   * operation, a reload or a 1.5 s cap ends it.
+   */
+  readonly completing: SlotCompletion | null;
+  /** The completion animation with this id has ended; a stale id is ignored. */
+  readonly onCompletionDone: (id: number) => void;
   /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   readonly busy: boolean;
@@ -81,11 +90,11 @@ export function useGame(levelId: string): UseGameResult {
   const [newLevelPending, setNewLevelPending] = useState(false);
   const [newLevelError, setNewLevelError] = useState<string | null>(null);
 
-  const { reset: resetCues, clearFeedback, applyResult } = cues;
+  const { reset: resetCues, begin: beginCues, applyResult } = cues;
   const clearSelection = useCallback(() => setSelection(null), [setSelection]);
 
   const session = useGameSession(levelId, {
-    onBegin: clearFeedback,
+    onBegin: beginCues,
     onResult: applyResult,
     onSettled: clearSelection,
   });
@@ -165,13 +174,13 @@ export function useGame(levelId: string): UseGameResult {
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;
-  const { pulse, columnPulse } = cues;
+  const { pulse, completing, columnPulse } = cues;
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse, columnPulse })
+        ? selectGameViewModel(state, level, { selection, pulse, completing, columnPulse })
         : null,
-    [level, state, selection, pulse, columnPulse],
+    [level, state, selection, pulse, completing, columnPulse],
   );
 
   return {
@@ -184,6 +193,8 @@ export function useGame(levelId: string): UseGameResult {
     feedback: cues.feedback,
     celebration: cues.celebration,
     pulse,
+    completing,
+    onCompletionDone: cues.onCompletionDone,
     columnPulse,
     busy: session.busy,
     nextLevelId: session.nextLevelId,

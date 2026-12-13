@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { Board3DView } from '../board3d/board-3d-view';
 import type { BoardStyle } from '../board3d/board-style';
@@ -46,6 +46,10 @@ export type GameViewProps = {
   readonly actions?: readonly GameActionBarItem[];
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style for the foundation slots (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
+  /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (id: number) => void;
   /** Shows the 3D board's frame-rate counter (development tools). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
@@ -192,7 +196,13 @@ type ClassicSurfaceProps = Omit<
 };
 
 /** All sizing is derived from the current window and the level's column count. */
-function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: ClassicSurfaceProps) {
+function ClassicSurface({
+  withDragLayer,
+  joinAnimation = 'dip',
+  completeAnimation = 'dip',
+  onCompletionDone,
+  ...props
+}: ClassicSurfaceProps) {
   const { viewModel, onCardPress } = props;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
@@ -246,6 +256,8 @@ function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: Clas
           onSlotPress={props.onFoundationSlotPress}
           scrollRef={foundationScrollRef}
           joinAnimation={joinAnimation}
+          completeAnimation={completeAnimation}
+          onCompletionDone={onCompletionDone}
         />
         <Tableau
           columns={viewModel.tableauColumns}

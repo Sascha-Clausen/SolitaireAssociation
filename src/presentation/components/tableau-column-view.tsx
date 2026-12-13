@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { usePulse } from '../hooks/use-pulse';
+import { usePulse } from './foundation-motion/slot-animation';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
@@ -11,7 +11,7 @@ import { strings } from '../strings';
 import { radii } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
-import { DIP_MS, GLOW_MS } from './foundation-pulse';
+import { DIP_MS, GLOW_MS } from './foundation-motion/pulse';
 import { LandedCardPulse } from './landed-card-pulse';
 
 export type TableauColumnViewProps = {

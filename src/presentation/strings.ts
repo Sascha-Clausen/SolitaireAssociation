@@ -126,12 +126,14 @@ export const strings = {
       dragSnapBackMs: 'Snap-back time',
       dragGhostScale: 'Dragged card scale',
       joinAnimation: 'Word joins category',
+      completeAnimation: 'Category completes',
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
       associationCost: { charge: 'Costs 1 move', free: 'Free' },
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
+      completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
     },
     value: {
       seconds: (ms: number) => `${ms / 1000} s`,

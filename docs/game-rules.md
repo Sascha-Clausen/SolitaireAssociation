@@ -357,7 +357,7 @@ If the word's category matches the slot's category:
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
-When the category stays open, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category gets none (the card leaves the board; the celebration plays), and neither does an incorrect association, a rejected move, an activation, an undo or a restart. With Reduce Motion on, only the count changes.
+When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none. With Reduce Motion on, only the count changes.
 
 If the word's category does **not** match the slot's category:
 
@@ -380,6 +380,8 @@ Execution:
 3. Mark those cards as removed.
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
+
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on, or when the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
 
 If every category is complete, the level is complete.
 
@@ -576,6 +578,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
+| Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
