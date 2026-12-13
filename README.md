@@ -31,7 +31,7 @@ npm run typecheck      # tsc --noEmit
 npm run lint           # expo lint
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
-npx expo export --platform android  # bundle check
+npx expo export --platform all  # bundle check (Android and iOS)
 ```
 
 ## Project structure

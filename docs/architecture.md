@@ -10,15 +10,15 @@ The engine is fully playable through automated tests before UI work. The UI is a
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and TDD bottom-up. Hints, ads and music are deferred: each needs a SOL ticket with its plan before any work.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and test-first, bottom-up. Hints, ads and music are deferred: each needs a SOL ticket with its plan before any work.
 
 ## 3. Current state
 
 - Quick play is the shipped flow. The dormant parts are listed in [AGENTS.md](../AGENTS.md) ("Status") and ADR-0003.
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §10.
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android`.
-- Each pull request gets an Android preview in Expo Go, published as an EAS Update; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0016.
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform all`.
+- Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
 ### Known limitations
 
@@ -54,7 +54,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
 | VoiceOver silence on iOS after a move | Known limitation in section 3. |
 | The 3D board fits every column into the view without scrolling, so tall Hard columns shrink card text | The Board setting falls back to the classic board. |
-| A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0016). |
+| A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0020). |
 
 ## 6. Definition of Done
 

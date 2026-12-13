@@ -1,4 +1,4 @@
-# ADR-0020: A long card word splits at a hand-picked point, never inside a word by chance
+# ADR-0021: A long card word splits at a hand-picked point, never inside a word by chance
 
 - **Status:** Accepted
 - **Decided:** 2026-12-12, by Erik
