@@ -117,4 +117,32 @@ describe('aimDrop', () => {
     const down = aimDrop({ x: 170, y: 150 }, { x: 0, y: 2000 }, zones, col(0), opts);
     expect(down.destination).toEqual(col(1));
   });
+
+  it('never turns a slow drop on a rejecting column into a foundation move', () => {
+    // The column's top edge is within reach of slot 0, but a rejected column drop is free and a
+    // wrong slot costs a move: the drop stays on the column and is rejected as usual.
+    const zones = zonesOf([false, false, false]);
+    const result = aimDrop({ x: 50, y: 200 }, still, zones, col(2), opts);
+    expect(result).toEqual({ destination: col(0), redirected: false });
+  });
+
+  it('aims only at the visible part of a clipped zone', () => {
+    // The tableau scrolls sideways: column 2 is scrolled out of view, column 1 half visible.
+    const clip = { x: 0, y: 0, width: 170, height: 1000 };
+    const zones = zonesOf([false, true, true]).map((zone) =>
+      zone.destination.kind === 'tableau' ? { ...zone, clip } : zone,
+    );
+    const thrown = aimDrop({ x: 50, y: 650 }, { x: 2000, y: 0 }, zones, col(0), {
+      ...opts,
+      coneDegrees: 60,
+    });
+    expect(thrown.destination).toEqual(col(1));
+    const hidden = zonesOf([false, false, true]).map((zone) =>
+      zone.destination.kind === 'tableau' ? { ...zone, clip } : zone,
+    );
+    expect(
+      aimDrop({ x: 50, y: 650 }, { x: 2000, y: 0 }, hidden, col(0), opts).destination,
+    ).toBeNull();
+    expect(aimDrop({ x: 230, y: 300 }, still, hidden, col(0), opts).destination).toBeNull();
+  });
 });

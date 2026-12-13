@@ -22,7 +22,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 
 ### Known limitations
 
-- **Player options screen for release builds.** The player settings, **Sound** and **Board**, are saved in their own entry and kept in release builds, but their screen is the development-only Options screen (`docs/game-rules.md` §12.4). No player options screen exists yet; a store build needs one.
+- **Player options screen for release builds.** The player settings, **Sound**, **Board** and **Drag help**, are saved in their own entry and kept in release builds, but their screen is the development-only Options screen (`docs/game-rules.md` §12.4). No player options screen exists yet; a store build needs one.
 - **VoiceOver on iOS does not announce move counter changes.** Feedback hints and category celebrations announce through `useAnnouncement`; the move counter does not. Do not claim accessibility is complete until this is fixed.
 - **Easy category mixing** averages above its target, inside the band; see `docs/generation.md` §5.1.
 
