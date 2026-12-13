@@ -10,7 +10,9 @@ import {
 import { scheduleOnRN } from 'react-native-worklets';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
+import { DEFAULT_DRAG_CONFIG, type DragConfig } from '../drag/drag-config';
 import { findDropTarget, type Point } from '../drag/drop-zones';
+import { aimDrop } from '../drag/throw-aim';
 import type { DropResult } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { GameViewModel } from '../selectors/game-view-model';
@@ -33,6 +35,8 @@ export type Board3DViewProps = {
   readonly viewModel: GameViewModel;
   readonly celebration?: CategoryCelebrationViewModel | null;
   readonly dragMinDistance: number;
+  /** Throw speed, aim cone and near-miss reach; `help` off lands only under the finger. */
+  readonly dragConfig?: DragConfig;
   /** True while a menu, dialog or end overlay is open: nothing can be lifted. */
   readonly dragBlocked: boolean;
   /** A drag in progress is cancelled when this changes (a new level, a restart). */
@@ -56,6 +60,8 @@ type Drag = {
   readonly cardIds: readonly CardId[];
   /** From the touch to the grabbed card's centre, in board points. */
   readonly offset: Point;
+  /** The column or slot the cards were lifted from, or `null` (the waste). */
+  readonly source: Destination | null;
 };
 
 let sharedFont: Font | null = null;
@@ -72,6 +78,7 @@ export function Board3DView({
   viewModel,
   celebration = null,
   dragMinDistance,
+  dragConfig = DEFAULT_DRAG_CONFIG,
   dragBlocked,
   dragResetKey,
   showFps = false,
@@ -273,7 +280,14 @@ export function Board3DView({
       y: placement.rect.y + placement.rect.height / 2 - point.y,
     };
     pendingReleaseRef.current = false;
-    dragRef.current = { cardIds, offset };
+    const source = findDropTarget(
+      {
+        x: placement.rect.x + placement.rect.width / 2,
+        y: placement.rect.y + placement.rect.height / 2,
+      },
+      dropZonesOf(currentLayout),
+    );
+    dragRef.current = { cardIds, offset, source };
     onDraggingChange?.(true);
     sceneRef.current?.carry(cardIds, { x: point.x + offset.x, y: point.y + offset.y }, now());
     wake();
@@ -291,7 +305,18 @@ export function Board3DView({
     wake();
   };
 
-  const handleDragEnd = async (x: number, y: number) => {
+  /** The flick in board points per second: the screen speed, in the direction it has on the table. */
+  const boardVelocity = (x: number, y: number, vx: number, vy: number): Point => {
+    const speed = Math.hypot(vx, vy);
+    const from = boardPoint(x, y);
+    const to = boardPoint(x + vx * 0.05, y + vy * 0.05);
+    if (speed === 0 || from === null || to === null) return { x: 0, y: 0 };
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length === 0) return { x: 0, y: 0 };
+    return { x: ((to.x - from.x) / length) * speed, y: ((to.y - from.y) / length) * speed };
+  };
+
+  const handleDragEnd = async (x: number, y: number, vx: number, vy: number) => {
     const drag = dragRef.current;
     if (drag === null) return;
     dragRef.current = null;
@@ -301,10 +326,18 @@ export function Board3DView({
     const destination =
       point === null || currentLayout === null
         ? null
-        : findDropTarget(
+        : aimDrop(
             { x: point.x + drag.offset.x, y: point.y + drag.offset.y },
+            boardVelocity(x, y, vx, vy),
             dropZonesOf(currentLayout),
-          );
+            drag.source,
+            {
+              minSpeed: dragConfig.throwSpeed,
+              coneDegrees: dragConfig.throwAngle,
+              nearRadius: dragConfig.nearMiss * currentLayout.cardSize.width,
+              help: dragConfig.help,
+            },
+          ).destination;
     const shown = syncedLayoutRef.current;
     let result: DropResult | undefined;
     try {
@@ -382,7 +415,8 @@ export function Board3DView({
     },
     onDeactivate: (event) => {
       'worklet';
-      if (!event.canceled) scheduleOnRN(handleDragEnd, event.x, event.y);
+      if (!event.canceled)
+        scheduleOnRN(handleDragEnd, event.x, event.y, event.velocityX, event.velocityY);
     },
     onFinalize: (event) => {
       'worklet';

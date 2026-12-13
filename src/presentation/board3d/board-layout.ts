@@ -36,12 +36,16 @@ export type CardPlacement = {
 export type ColumnPlacement = {
   readonly columnIndex: number;
   readonly rect: Rect;
+  /** True when the dragged cards may legally move onto this column. */
+  readonly legal: boolean;
 };
 
 export type SlotPlacement = {
   readonly slotIndex: number;
   readonly rect: Rect;
   readonly assignedCount: number;
+  /** True when the dragged card may go here, a wrong category included. */
+  readonly legal: boolean;
 };
 
 export type DrawPilePlacement = {
@@ -125,7 +129,12 @@ export function layoutBoard(viewModel: GameViewModel, width: number): BoardLayou
     if (card !== null) {
       cards.push({ card, rect, hit: rect, face: 'centre', layer: 0, pile: 'foundation' });
     }
-    return { slotIndex: slot.slotIndex, rect, assignedCount: slot.assignedCount };
+    return {
+      slotIndex: slot.slotIndex,
+      rect,
+      assignedCount: slot.assignedCount,
+      legal: slot.validDestination,
+    };
   });
 
   // Tableau: columns below the foundation, cards one strip apart.
@@ -152,6 +161,7 @@ export function layoutBoard(viewModel: GameViewModel, width: number): BoardLayou
   const height = deepest + ROW_GAP;
   const columns = viewModel.tableauColumns.map((column, columnPosition) => ({
     columnIndex: column.columnIndex,
+    legal: column.validDestination,
     rect: {
       x: padding + columnPosition * (size.width + cardLayout.columnGap),
       y: tableauTop,

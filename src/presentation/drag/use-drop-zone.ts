@@ -5,6 +5,8 @@ import { useDrag, type ViewRef } from './drag-context';
 type Options = {
   readonly clipRef?: ViewRef;
   readonly extendToClipBottom?: boolean;
+  /** True while the dragged cards may legally move here; read when the card is released. */
+  readonly legal?: boolean;
 };
 
 export function useDropZone(destination: Destination, options?: Options): ViewRef {
@@ -12,6 +14,11 @@ export function useDropZone(destination: Destination, options?: Options): ViewRe
   const ref = useRef<ViewRef['current']>(null);
   const clipRef = options?.clipRef;
   const extendToClipBottom = options?.extendToClipBottom;
+  const legalRef = useRef(false);
+  const legal = options?.legal ?? false;
+  useEffect(() => {
+    legalRef.current = legal;
+  }, [legal]);
 
   // Primitive keys keep the registration stable when callers pass inline destination literals.
   const kind = destination.kind;
@@ -22,7 +29,13 @@ export function useDropZone(destination: Destination, options?: Options): ViewRe
       kind === 'tableau'
         ? { kind: 'tableau', columnIndex: index }
         : { kind: 'foundation', slotIndex: index };
-    return registerZone({ destination: stableDestination, ref, clipRef, extendToClipBottom });
+    return registerZone({
+      destination: stableDestination,
+      ref,
+      clipRef,
+      extendToClipBottom,
+      legalRef,
+    });
   }, [registerZone, kind, index, clipRef, extendToClipBottom]);
 
   return ref;

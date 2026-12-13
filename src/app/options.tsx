@@ -22,7 +22,8 @@ export default function OptionsRoute() {
 }
 
 function OptionsRouteContent() {
-  const { viewModel, step, sound, stepSound, board, stepBoard, reset } = useOptions();
+  const { viewModel, step, sound, stepSound, board, stepBoard, dragHelp, stepDragHelp, reset } =
+    useOptions();
 
   return (
     <OptionsScreen
@@ -32,6 +33,8 @@ function OptionsRouteContent() {
       onSoundStep={stepSound}
       board={board}
       onBoardStep={stepBoard}
+      dragHelp={dragHelp}
+      onDragHelpStep={stepDragHelp}
       onReset={reset}
       onBack={goBack}
     />

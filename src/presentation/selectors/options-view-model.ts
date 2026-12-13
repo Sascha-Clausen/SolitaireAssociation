@@ -46,7 +46,16 @@ export const OPTION_SECTIONS: readonly {
   { title: strings.options.sections.gameplay, keys: ['associationCost', 'undoMode', 'undoDepth'] },
   {
     title: strings.options.sections.drag,
-    keys: ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale'],
+    keys: [
+      'dragMinDistance',
+      'dragSnapBackMs',
+      'dragGhostScale',
+      'dragThrowSpeed',
+      'dragThrowAngle',
+      'dragNearMiss',
+      'dragThrowFlightMs',
+      'dragTiltDegrees',
+    ],
   },
   { title: strings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
 ];
@@ -63,6 +72,11 @@ const numericText: Record<NumericOptionKey, (v: number) => string> = {
   dragMinDistance: value.points,
   dragSnapBackMs: value.milliseconds,
   dragGhostScale: value.scale,
+  dragThrowSpeed: value.pointsPerSecond,
+  dragThrowAngle: value.degrees,
+  dragNearMiss: value.cardWidths,
+  dragThrowFlightMs: value.milliseconds,
+  dragTiltDegrees: value.degrees,
 };
 
 function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
@@ -107,6 +121,17 @@ export type PlayerSettingRow = {
   readonly canDecrement: boolean;
   readonly canIncrement: boolean;
 };
+
+/** Drag help is On or Off: − turns it Off, + turns it On. */
+export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
+  const { dragHelp } = strings.options;
+  return {
+    label: dragHelp.label,
+    valueText: settings.dragHelpEnabled ? dragHelp.on : dragHelp.off,
+    canDecrement: settings.dragHelpEnabled,
+    canIncrement: !settings.dragHelpEnabled,
+  };
+}
 
 /** Sound is On or Off: − turns it Off, + turns it On. */
 export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {

@@ -75,3 +75,14 @@ describe('dropZonesOf', () => {
     expect(findDropTarget(centre(layout.drawPile.rect), zones)).toBeNull();
   });
 });
+
+describe('dropZonesOf legality', () => {
+  it('carries the legal flag of each column and slot for the throw aim', () => {
+    const zones = dropZonesOf({
+      ...layout,
+      columns: layout.columns.map((column, index) => ({ ...column, legal: index === 1 })),
+    });
+    const legal = zones.filter((zone) => zone.destination.kind === 'tableau').map((z) => z.legal);
+    expect(legal).toEqual(layout.columns.map((_, index) => index === 1));
+  });
+});

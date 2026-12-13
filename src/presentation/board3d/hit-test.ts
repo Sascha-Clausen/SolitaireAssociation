@@ -31,13 +31,15 @@ export function hitTest(point: Point, layout: BoardLayout): BoardTarget | null {
 /** The drop targets of the board in board points, for the shared `findDropTarget`. */
 export function dropZonesOf(layout: BoardLayout): readonly DropZone[] {
   return [
-    ...layout.columns.map(({ columnIndex, rect }) => ({
+    ...layout.columns.map(({ columnIndex, rect, legal }) => ({
       destination: { kind: 'tableau' as const, columnIndex },
       rect,
+      legal,
     })),
-    ...layout.slots.map(({ slotIndex, rect }) => ({
+    ...layout.slots.map(({ slotIndex, rect, legal }) => ({
       destination: { kind: 'foundation' as const, slotIndex },
       rect,
+      legal,
     })),
   ];
 }

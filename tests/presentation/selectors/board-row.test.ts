@@ -1,5 +1,5 @@
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
-import { selectBoardRow } from '@/presentation/selectors/options-view-model';
+import { selectBoardRow, selectDragHelpRow } from '@/presentation/selectors/options-view-model';
 
 const withBoard = (boardStyle: 'auto' | '3d' | 'classic') => ({
   ...DEFAULT_PLAYER_SETTINGS,
@@ -30,5 +30,22 @@ describe('selectBoardRow', () => {
       canDecrement: true,
       canIncrement: false,
     });
+  });
+});
+
+describe('selectDragHelpRow', () => {
+  it('is On by default, with only − available', () => {
+    expect(selectDragHelpRow(DEFAULT_PLAYER_SETTINGS)).toEqual({
+      label: 'Drag help',
+      valueText: 'On',
+      canDecrement: true,
+      canIncrement: false,
+    });
+  });
+
+  it('is Off with only + available', () => {
+    expect(selectDragHelpRow({ ...DEFAULT_PLAYER_SETTINGS, dragHelpEnabled: false })).toMatchObject(
+      { valueText: 'Off', canDecrement: false, canIncrement: true },
+    );
   });
 });

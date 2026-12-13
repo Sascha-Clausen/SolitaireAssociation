@@ -62,7 +62,11 @@ export function createDispatchSpy() {
  * themselves. Setting the store applies at once, before any saved settings load.
  */
 export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(services: T): T {
-  void services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, boardStyle: 'classic' });
+  void services.playerSettings.set({
+    ...DEFAULT_PLAYER_SETTINGS,
+    boardStyle: 'classic',
+    dragHelpEnabled: true,
+  });
   return services;
 }
 

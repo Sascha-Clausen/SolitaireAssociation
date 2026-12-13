@@ -47,7 +47,7 @@ export function TableauColumnView({
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
-    { clipRef, extendToClipBottom: true },
+    { clipRef, extendToClipBottom: true, legal: column.validDestination },
   );
 
   if (column.isEmpty) {

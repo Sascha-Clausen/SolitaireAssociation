@@ -172,6 +172,12 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
+- **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
+- **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
+- **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
+- **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
+- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag. With Reduce Motion on it still aims, and it appears in place.
+- **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
 ---
@@ -577,6 +583,11 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
+| Drag | Throw speed | 900 pt/s | 200 – 3000 pt/s | 100 pt/s |
+| Drag | Throw aim cone | 30° | 5 – 60° | 5° |
+| Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
+| Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
+| Drag | Drag tilt | 10° | 0 – 25° | 1° |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 
@@ -584,8 +595,9 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
-- A last section, **Sound**, holds two choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
+- A last section, **Sound**, holds three choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
   - **Sound**: Off / On (default), so − turns it off and + turns it on. Turning it on plays the tap sound (section 12.5).
+  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default until a player options screen is designed (`docs/architecture.md` §3).
 
 ### 12.5 Sound
@@ -612,7 +624,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
 - **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
-- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
+- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release, throws and near misses work as in section 5.6, and a redirected card flies on with the board's usual flight.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
 - **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.

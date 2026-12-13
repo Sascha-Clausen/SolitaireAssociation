@@ -40,7 +40,13 @@ export function FoundationSlotView({
   completeAnimation = 'dip',
   onCompletionDone,
 }: FoundationSlotViewProps) {
-  const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
+  const dropRef = useDropZone(
+    { kind: 'foundation', slotIndex: slot.slotIndex },
+    {
+      clipRef,
+      legal: slot.validDestination,
+    },
+  );
   const cardSize = { width: cardWidth, height: cardHeight };
   const hint = slot.validDestination
     ? strings.game.destinationHint

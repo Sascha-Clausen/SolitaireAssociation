@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  interpolate,
+  Extrapolation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -18,8 +27,12 @@ function leadingOffset(drag: ActiveDrag): number {
 
 /** Full-screen overlay that renders the carried cards above the board while dragging. */
 export function DragLayer() {
-  const { activeDrag, translationX, translationY, measure, endReturn, config } = useDrag();
-  const { snapBackMs, ghostScale } = config;
+  const { activeDrag, translationX, translationY, velocityX, measure, endReturn, config } =
+    useDrag();
+  const { snapBackMs, ghostScale, tiltDegrees, throwFlightMs } = config;
+  const lift = useSharedValue(1);
+  const bounce = useSharedValue(1);
+  const spin = useSharedValue(0);
   const reducedMotion = useReducedMotion();
   const layerRef: ViewRef = useRef(null);
   const [layer, setLayer] = useState<Rect | null>(null);
@@ -37,10 +50,51 @@ export function DragLayer() {
     };
   }, [isActive, measure]);
 
+  const flight = activeDrag?.flight;
+
   useEffect(() => {
     if (!isActive) {
       translationX.set(0);
       translationY.set(0);
+      velocityX.set(0);
+      lift.set(1);
+      bounce.set(1);
+      spin.set(0);
+      return;
+    }
+    if (phase === 'dragging') {
+      lift.set(
+        reducedMotion ? ghostScale : withSpring(ghostScale, { damping: 14, stiffness: 260 }),
+      );
+      return;
+    }
+    velocityX.set(reducedMotion ? 0 : withTiming(0, { duration: 120 }));
+    if (phase === 'flying' && flight) {
+      const sign = flight.x < 0 ? -1 : 1;
+      spin.set(sign * tiltDegrees * 1.5);
+      spin.set(withTiming(0, { duration: throwFlightMs, easing: Easing.out(Easing.cubic) }));
+      translationX.set(
+        withTiming(flight.x, { duration: throwFlightMs, easing: Easing.out(Easing.cubic) }),
+      );
+      translationY.set(
+        withTiming(
+          flight.y,
+          { duration: throwFlightMs, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            'worklet';
+            if (!finished) return;
+            bounce.set(
+              withSequence(
+                withTiming(0.92, { duration: 70 }),
+                withTiming(1, { duration: 110 }, (done) => {
+                  'worklet';
+                  if (done) scheduleOnRN(endReturn);
+                }),
+              ),
+            );
+          },
+        ),
+      );
       return;
     }
     if (phase !== 'returning') return;
@@ -50,22 +104,50 @@ export function DragLayer() {
       endReturn();
       return;
     }
-    translationX.set(withTiming(0, { duration: snapBackMs }));
+    const easing = Easing.out(Easing.back(1.6));
+    translationX.set(withTiming(0, { duration: snapBackMs, easing }));
     translationY.set(
-      withTiming(0, { duration: snapBackMs }, (finished) => {
+      withTiming(0, { duration: snapBackMs, easing }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(endReturn);
       }),
     );
-  }, [isActive, phase, reducedMotion, translationX, translationY, endReturn, snapBackMs]);
+  }, [
+    isActive,
+    phase,
+    flight,
+    reducedMotion,
+    translationX,
+    translationY,
+    velocityX,
+    lift,
+    bounce,
+    spin,
+    endReturn,
+    snapBackMs,
+    ghostScale,
+    tiltDegrees,
+    throwFlightMs,
+  ]);
 
-  const ghostStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translationX.get() },
-      { translateY: translationY.get() },
-      { scale: ghostScale },
-    ],
-  }));
+  const ghostStyle = useAnimatedStyle(() => {
+    const tilt = reducedMotion
+      ? 0
+      : interpolate(
+          velocityX.get(),
+          [-2500, 2500],
+          [-tiltDegrees, tiltDegrees],
+          Extrapolation.CLAMP,
+        ) + spin.get();
+    return {
+      transform: [
+        { translateX: translationX.get() },
+        { translateY: translationY.get() },
+        { rotate: `${tilt}deg` },
+        { scale: lift.get() * bounce.get() },
+      ],
+    };
+  });
 
   const origin = activeDrag?.origin ?? null;
 

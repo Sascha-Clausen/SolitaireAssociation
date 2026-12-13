@@ -73,8 +73,15 @@ describe('drag config', () => {
       minDistance: 12,
       snapBackMs: 180,
       ghostScale: 1.05,
+      throwSpeed: 900,
+      throwAngle: 30,
+      nearMiss: 1,
+      throwFlightMs: 260,
+      tiltDegrees: 10,
+      help: true,
     });
-    expect(DEFAULT_DRAG_CONFIG).toEqual({ minDistance: 7, snapBackMs: 180, ghostScale: 1.05 });
+    expect(dragConfigOf(DEFAULT_APP_OPTIONS, false).help).toBe(false);
+    expect(DEFAULT_DRAG_CONFIG.minDistance).toBe(7);
   });
 
   it('is the default config unless the provider is given one', async () => {
@@ -82,7 +89,7 @@ describe('drag config', () => {
     const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
     expect(result.current.config).toEqual(DEFAULT_DRAG_CONFIG);
 
-    const config = { minDistance: 3, snapBackMs: 400, ghostScale: 1.2 };
+    const config = { ...DEFAULT_DRAG_CONFIG, minDistance: 3, snapBackMs: 400, ghostScale: 1.2 };
     const u = setup({});
     u.providerProps.config = config;
     const { result: configured } = await renderHook(() => useDrag(), { wrapper: u.wrapper });
@@ -536,5 +543,84 @@ describe('useDrag outside a DragProvider', () => {
 
     expect(result.current.translationX.get()).toBe(0);
     expect(() => result.current.translationY.set(5)).not.toThrow();
+  });
+});
+
+describe('DragProvider throw and near miss', () => {
+  // Source centre (125, 135). Column 0 sits to the left, column 1 to the right and is legal.
+  async function setupThrow(help = true) {
+    const t = setup();
+    t.providerProps.config = { ...DEFAULT_DRAG_CONFIG, help };
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone0 = createRef<ViewRef['current']>();
+    const zone1 = createRef<ViewRef['current']>();
+    t.rects.set(zone0, { x: 0, y: 300, width: 100, height: 300 });
+    t.rects.set(zone1, { x: 400, y: 100, width: 100, height: 300 });
+    await act(async () => {
+      result.current.registerZone({ destination: COL_0, ref: zone0, legalRef: { current: false } });
+      result.current.registerZone({ destination: COL_1, ref: zone1, legalRef: { current: true } });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    return { t, result };
+  }
+
+  it('sends a fast flick over empty felt to the legal column in its direction', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(COL_1);
+    expect(result.current.activeDrag).toMatchObject({
+      phase: 'flying',
+      flight: { x: 325, y: 115 },
+    });
+  });
+
+  it('snaps back when nothing legal lies in the flick direction', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: -2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(null);
+  });
+
+  it('forgives a slow drop just beside a legal column', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 240, y: 0 }); // centre (365, 135): 35 pt left of the legal column
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(COL_1);
+  });
+
+  it('does nothing special with Drag help off', async () => {
+    const { t, result } = await setupThrow(false);
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(null);
+  });
+
+  it('does not fly a thrown card onto a foundation slot; the slot animates itself', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const slot = createRef<ViewRef['current']>();
+    t.rects.set(slot, { x: 400, y: 100, width: 100, height: 100 });
+    await act(async () => {
+      result.current.registerZone({
+        destination: { kind: 'foundation', slotIndex: 0 },
+        ref: slot,
+        legalRef: { current: true },
+      });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith({ kind: 'foundation', slotIndex: 0 });
+    expect(result.current.activeDrag).toBeNull();
   });
 });

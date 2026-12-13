@@ -16,6 +16,8 @@ export type OptionsScreenProps = {
   readonly onSoundStep: (direction: 1 | -1) => void;
   readonly board: PlayerSettingRow;
   readonly onBoardStep: (direction: 1 | -1) => void;
+  readonly dragHelp: PlayerSettingRow;
+  readonly onDragHelpStep: (direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
 };
@@ -32,6 +34,8 @@ export function OptionsScreen({
   onSoundStep,
   board,
   onBoardStep,
+  dragHelp,
+  onDragHelpStep,
   onReset,
   onBack,
 }: OptionsScreenProps) {
@@ -104,6 +108,15 @@ export function OptionsScreen({
             disabled={false}
             onStep={onBoardStep}
             testID="option-boardStyle"
+          />
+          <StepperRow
+            label={dragHelp.label}
+            valueText={dragHelp.valueText}
+            canDecrement={dragHelp.canDecrement}
+            canIncrement={dragHelp.canIncrement}
+            disabled={false}
+            onStep={onDragHelpStep}
+            testID="option-dragHelp"
           />
         </View>
 

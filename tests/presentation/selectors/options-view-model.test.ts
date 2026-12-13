@@ -18,7 +18,19 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
-      ['Drag', ['dragMinDistance', 'dragSnapBackMs', 'dragGhostScale']],
+      [
+        'Drag',
+        [
+          'dragMinDistance',
+          'dragSnapBackMs',
+          'dragGhostScale',
+          'dragThrowSpeed',
+          'dragThrowAngle',
+          'dragNearMiss',
+          'dragThrowFlightMs',
+          'dragTiltDegrees',
+        ],
+      ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
     ]);
   });
@@ -41,6 +53,11 @@ describe('selectOptionsViewModel', () => {
       ['Drag starts after', '7 pt'],
       ['Snap-back time', '180 ms'],
       ['Dragged card scale', '105%'],
+      ['Throw speed', '900 pt/s'],
+      ['Throw aim cone', '30°'],
+      ['Near-miss reach', '1.0 card widths'],
+      ['Throw flight time', '260 ms'],
+      ['Drag tilt', '10°'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
     ]);

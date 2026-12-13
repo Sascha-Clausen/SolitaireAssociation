@@ -1,3 +1,4 @@
+import { DEFAULT_DRAG_CONFIG } from '@/presentation/drag/drag-config';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
@@ -46,7 +47,7 @@ function Probe() {
 }
 
 /** A config away from the defaults, so the layer is seen to read it. */
-const CONFIG = { minDistance: 7, snapBackMs: 400, ghostScale: 1.2 };
+const CONFIG = { ...DEFAULT_DRAG_CONFIG, minDistance: 7, snapBackMs: 400, ghostScale: 1.2 };
 
 async function setup() {
   const measure = async (ref: ViewRef) => (ref === sourceRef ? SOURCE : LAYER);
@@ -103,6 +104,7 @@ describe('DragLayer', () => {
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {
+    mockReduced = true; // the lift is instant; the spring would still be settling
     await setup();
     await start();
     await act(async () => {
@@ -112,7 +114,12 @@ describe('DragLayer', () => {
     expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
       left: SOURCE.x - LAYER.x,
       top: SOURCE.y - LAYER.y,
-      transform: [{ translateX: 15 }, { translateY: 25 }, { scale: CONFIG.ghostScale }],
+      transform: [
+        { translateX: 15 },
+        { translateY: 25 },
+        { rotate: '0deg' },
+        { scale: CONFIG.ghostScale },
+      ],
     });
   });
 

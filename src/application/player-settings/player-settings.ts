@@ -10,11 +10,14 @@ export type BoardStyleSetting = (typeof BOARD_STYLES)[number];
 export type PlayerSettings = {
   readonly soundEnabled: boolean;
   readonly boardStyle: BoardStyleSetting;
+  /** Throws and near misses on drops (`docs/game-rules.md` §5.6); off lands only under the finger. */
+  readonly dragHelpEnabled: boolean;
 };
 
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
   boardStyle: 'auto',
+  dragHelpEnabled: true,
 };
 
 const isBoardStyle = (value: unknown): value is BoardStyleSetting =>
@@ -36,5 +39,9 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
     boardStyle: isBoardStyle(record.boardStyle)
       ? record.boardStyle
       : DEFAULT_PLAYER_SETTINGS.boardStyle,
+    dragHelpEnabled:
+      typeof record.dragHelpEnabled === 'boolean'
+        ? record.dragHelpEnabled
+        : DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
   };
 }
