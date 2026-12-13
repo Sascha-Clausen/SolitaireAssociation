@@ -601,4 +601,26 @@ describe('DragProvider throw and near miss', () => {
     });
     expect(t.onDrop).toHaveBeenCalledWith(null);
   });
+
+  it('does not fly a thrown card onto a foundation slot; the slot animates itself', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const slot = createRef<ViewRef['current']>();
+    t.rects.set(slot, { x: 400, y: 100, width: 100, height: 100 });
+    await act(async () => {
+      result.current.registerZone({
+        destination: { kind: 'foundation', slotIndex: 0 },
+        ref: slot,
+        legalRef: { current: true },
+      });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith({ kind: 'foundation', slotIndex: 0 });
+    expect(result.current.activeDrag).toBeNull();
+  });
 });

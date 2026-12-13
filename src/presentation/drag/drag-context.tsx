@@ -285,7 +285,9 @@ export function DragProvider({
       const result = await onDrop(destination);
       if (result === 'moved') {
         const land = zones.find((zone) => zone.destination === destination)?.land;
-        if (redirected && land && !reducedMotionRef.current) {
+        // A foundation slot plays its own join or completion animation, so the ghost must not
+        // linger over it: only a tableau landing flies.
+        if (redirected && land && destination?.kind === 'tableau' && !reducedMotionRef.current) {
           update({
             ...drag,
             origin: source,
