@@ -97,17 +97,17 @@ export function TableauColumnView({
             />
           </CardEnter>
         );
-        const content = landed ? (
+        // Every card keeps the same wrapper, so a pulse that ends never remounts the card.
+        const content = (
           <FoundationPulse
-            pulseKey={column.pulseKey}
+            pulseKey={landed ? column.pulseKey : null}
             joinAnimation={joinAnimation}
             radius={radii.md}
             size="small"
+            playOnMount
           >
             {cardView}
           </FoundationPulse>
-        ) : (
-          cardView
         );
         return (
           <View

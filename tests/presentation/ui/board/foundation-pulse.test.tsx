@@ -1,11 +1,17 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { FoundationPulse } from '@/presentation/components/foundation-pulse';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { FoundationSlotViewModel } from '@/presentation/selectors/game-view-model';
-import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixtures/engine';
+import {
+  cardId,
+  categoryCardId,
+  createEngineFixture,
+  createLevelFromSpec,
+  wordCardId,
+} from '@tests/support/fixtures/engine';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -170,12 +176,79 @@ describe('GameScreen Word joins category option', () => {
     await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
     await user.press(screen.getByTestId('foundation-slot-0'));
 
-    expect(await screen.findByTestId('foundation-pulse-glow')).toBeOnTheScreen();
+    const slot = screen.getByTestId('foundation-slot-0');
+    expect(await within(slot).findByTestId('foundation-pulse-glow')).toBeOnTheScreen();
 
     await act(async () => {
       await services.options.set({ ...DEFAULT_APP_OPTIONS, joinAnimation: 'dip' });
     });
 
-    expect(screen.queryByTestId('foundation-pulse-glow')).toBeNull();
+    expect(within(slot).queryByTestId('foundation-pulse-glow')).toBeNull();
+  });
+});
+
+/** Runs of the 300 ms dip; the card's own landing animation uses another duration. */
+function dipRuns(timing: jest.SpyInstance) {
+  return timing.mock.calls.filter(([, config]) => config.duration === 300).length;
+}
+
+describe('GameScreen tableau pulse', () => {
+  const level = createLevelFromSpec({
+    id: 'level-waste-move',
+    name: 'Waste Move',
+    moves: 20,
+    foundationSlots: 1,
+    categories: [{ id: 'letters', name: 'Letters', words: ['Alpha', 'Bravo', 'Charlie'] }],
+    tableau: [
+      [wordCardId('letters', 'Alpha')],
+      [wordCardId('letters', 'Charlie'), categoryCardId('letters')],
+    ],
+    drawPile: [wordCardId('letters', 'Bravo')],
+  });
+  const ALPHA = cardId(wordCardId('letters', 'Alpha'));
+  const BRAVO = cardId(wordCardId('letters', 'Bravo'));
+
+  async function renderScreen() {
+    const services = makeServices([level]);
+    const Wrapper = makeWrapper(services);
+    const view = await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={level.id} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    await screen.findByText(level.name);
+    await act(async () => {});
+    return view;
+  }
+
+  it('pulses a waste card that lands on a same-category word in a column', async () => {
+    reduceMotion(false);
+    const timing = jest.spyOn(Animated, 'timing');
+    await renderScreen();
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId('draw-pile-button'));
+    timing.mockClear();
+
+    await user.press(screen.getByTestId(`waste-card-${BRAVO}`));
+    await user.press(screen.getByTestId(`tableau-card-${ALPHA}`));
+
+    expect(screen.getByTestId('tableau-column-0')).toBeOnTheScreen();
+    expect(dipRuns(timing)).toBe(1);
+  });
+
+  it('plays no pulse under Reduce Motion', async () => {
+    reduceMotion(true);
+    const timing = jest.spyOn(Animated, 'timing');
+    await renderScreen();
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId('draw-pile-button'));
+    timing.mockClear();
+
+    await user.press(screen.getByTestId(`waste-card-${BRAVO}`));
+    await user.press(screen.getByTestId(`tableau-card-${ALPHA}`));
+
+    expect(dipRuns(timing)).toBe(0);
   });
 });

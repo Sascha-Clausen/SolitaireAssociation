@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
@@ -411,7 +411,7 @@ describe('GameScreen tableau taps', () => {
 });
 
 describe('tableau column landed pulse', () => {
-  it('wraps only the landed cards in the small pulse', async () => {
+  it('pulses only the landed card when it mounts', async () => {
     const { level, state } = createEngineFixture();
     const services = makeServices([level]);
     const Wrapper = makeWrapper(services);
@@ -419,6 +419,7 @@ describe('tableau column landed pulse', () => {
     const base = viewModel.tableauColumns[1];
     const landed = base.cards[base.cards.length - 1].id;
 
+    const timing = jest.spyOn(Animated, 'timing');
     await render(
       <Wrapper>
         <TableauColumnView
@@ -429,6 +430,6 @@ describe('tableau column landed pulse', () => {
       </Wrapper>,
     );
 
-    expect(screen.getAllByTestId('foundation-pulse')).toHaveLength(1);
+    expect(timing.mock.calls.filter(([, config]) => config.duration === 300)).toHaveLength(1);
   });
 });

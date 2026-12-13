@@ -174,6 +174,27 @@ describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
     expect(result.current.columnPulse).toBeNull();
   });
 
+  it('pulses the cards of a dragged card dropped on a column', async () => {
+    const { result } = await renderGame();
+    await activateFlowers(result);
+    await tapMove(result, TULIP, 0);
+
+    await act(async () => {
+      result.current.beginDrag(RED);
+    });
+    let drop: string | undefined;
+    await act(async () => {
+      drop = await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+    });
+
+    expect(drop).toBe('moved');
+    expect(result.current.columnPulse).toEqual({
+      id: expect.any(Number),
+      columnIndex: 0,
+      cardIds: [RED],
+    });
+  });
+
   it('clears the column pulse when a word joins a category', async () => {
     const { result } = await renderGame();
     await moveRed(result);

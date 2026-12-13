@@ -11,6 +11,8 @@ export type FoundationPulseProps = {
   readonly radius: number;
   /** `small` is the quieter tableau version: a shallower dip and a thinner, fainter ring. */
   readonly size?: 'full' | 'small';
+  /** Plays when the view mounts with a key; for cards that mount because they landed. */
+  readonly playOnMount?: boolean;
   readonly children: ReactNode;
 };
 
@@ -29,9 +31,10 @@ export function FoundationPulse({
   joinAnimation,
   radius,
   size = 'full',
+  playOnMount = false,
   children,
 }: FoundationPulseProps) {
-  const progress = usePulse(pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
+  const progress = usePulse(pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS, playOnMount);
 
   if (joinAnimation === 'glow') {
     const peak = size === 'small' ? SMALL_GLOW_PEAK : 1;

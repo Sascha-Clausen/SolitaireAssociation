@@ -44,7 +44,7 @@ GameScreen (SafeAreaView top+bottom)
 │  │  │  │     └─ FoundationPulse > CategoryCardView   dip or glow when a word joins
 │  │  │  └─ Tableau            horizontal ScrollView tableau-scroll
 │  │  │     └─ TableauColumnView × columns (drop zone)
-│  │  │        └─ DraggableCard? > FoundationPulse (small, landed cards only) > CardEnter > CardView
+│  │  │        └─ DraggableCard? > FoundationPulse (small; pulses landed cards) > CardEnter > CardView
 │  │  ├─ 3D: Board3DView (falls back to the classic surface when it cannot start)
 │  │  ├─ CategoryCelebration   centered category-complete banner
 │  │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
@@ -57,7 +57,7 @@ GameScreen (SafeAreaView top+bottom)
 - Transient messages float above the board and never change its layout. A completed category shows only `CategoryCelebration` in the middle of the screen. Every other move message ("X does not belong to Y.", "That move is not allowed.", "Words join a category only in a foundation slot.", "+5 moves added.") is a hint, not an error: `FeedbackBanner` shows it as a small, neutral, translucent pill centered near the bottom edge, only as wide as its text, with no tone colors. It fades in and fades out (both instant under Reduce Motion), ignores touches, and a new hint replaces the current one. `FeedbackBanner` speaks each hint and `CategoryCelebration` speaks "Category complete: X" through `useAnnouncement`, because VoiceOver ignores live regions.
 - `CardView` picks `WordCardView`, `CategoryCardView` or `FaceDownCardView` (`card-back.tsx`); it forwards taps only.
 - Dialogs: `OverlayFrame` (transparent `Modal`, dark backdrop, centered card) + `DialogButton` (`primary` gold, `secondary`, `danger`). `ConfirmModal`, `MenuModal`, `RulesModal` and both overlays use it; reuse it for new dialogs.
-- `FoundationPulse` plays the Word joins category animation (`docs/game-rules.md` §8.2) when the slot's `pulseKey` changes, never on mount and never under Reduce Motion; the style comes from the options through `GameView`. It sits inside the slot's `Pressable`, so the drop zone is never transformed. `size="small"` is the quieter version `TableauColumnView` puts around the cards that just landed (`column.pulseCardIds`, keyed by `column.pulseKey`; `docs/game-rules.md` §6.2), inside the column so its drop zone is never transformed.
+- `FoundationPulse` plays the Word joins category animation (`docs/game-rules.md` §8.2) when the slot's `pulseKey` changes, never on mount and never under Reduce Motion; the style comes from the options through `GameView`. It sits inside the slot's `Pressable`, so the drop zone is never transformed. `size="small"` is the quieter version `TableauColumnView` puts around the cards that just landed (`column.pulseCardIds`, keyed by `column.pulseKey`; `docs/game-rules.md` §6.2), inside the column so its drop zone is never transformed. A landed card is a new view in its new column, so every column card keeps this wrapper and plays on mount (`playOnMount`); the key is set only on the landed cards.
 - `CardEnter` is the one-shot enter animation; it is instant under Reduce Motion and for cards that just landed from a drag. It reads `animate` once at mount. In `WastePile` it wraps `DraggableCard?`, so the card uncovered under a taken top card, which turns draggable, keeps its `CardEnter` and does not replay the entrance.
 
 ## 4. View models and hooks
