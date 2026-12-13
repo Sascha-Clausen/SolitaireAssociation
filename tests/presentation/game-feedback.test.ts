@@ -7,6 +7,7 @@ import { unsafeCategoryId } from '@/domain/value-objects/category-id';
 import {
   appliedCueOf,
   hapticsOf,
+  pulseColumnOf,
   pulseSlotOf,
   soundCueOf,
   soundCuesOf,
@@ -98,6 +99,25 @@ describe('action cues', () => {
     expect(pulseSlotOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBe(2);
     expect(pulseSlotOf({ type: 'ACTIVATE_CATEGORY', cardId: card, slotIndex: 2 })).toBeNull();
     expect(pulseSlotOf(draw)).toBeNull();
+  });
+});
+
+describe('pulseColumnOf', () => {
+  it('targets the destination column of a tableau placement', () => {
+    expect(
+      pulseColumnOf({
+        type: 'MOVE_TABLEAU_STACK',
+        fromColumnIndex: 0,
+        cardId: card,
+        toColumnIndex: 3,
+      }),
+    ).toBe(3);
+    expect(pulseColumnOf({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 1 })).toBe(1);
+  });
+
+  it('gives no column for any other action', () => {
+    expect(pulseColumnOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBeNull();
+    expect(pulseColumnOf(draw)).toBeNull();
   });
 });
 

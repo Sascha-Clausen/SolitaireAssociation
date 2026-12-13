@@ -266,6 +266,7 @@ function ClassicSurface({
           onCardPress={onCardPress}
           onColumnPress={props.onColumnPress}
           scrollRef={tableauScrollRef}
+          joinAnimation={joinAnimation}
         />
       </ScrollView>
     </GameChrome>

@@ -2,8 +2,8 @@ import { Animated, StyleSheet } from 'react-native';
 import { colors } from '../../theme';
 import { type SlotAnimationProps, usePulse } from './slot-animation';
 
-const DIP_MS = 300;
-const GLOW_MS = 400;
+export const DIP_MS = 300;
+export const GLOW_MS = 400;
 
 /**
  * Dip and pop (`docs/game-rules.md` §8.2): the category card dips to 75% and springs back. It

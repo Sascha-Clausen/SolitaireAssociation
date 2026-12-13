@@ -205,6 +205,8 @@ A tableau move is valid only when all of the following are true:
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
 
+On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. With Reduce Motion on, none plays. The 3D board has none; its cards land with a squash and a dust puff.
+
 ### 6.3 Category cards in the tableau
 
 A face-up category card in a column is a **cap**: words join a category only in a foundation slot.
@@ -578,6 +580,8 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 
+The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
+
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
 - A last section, **Sound**, holds two choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
@@ -611,5 +615,5 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
-- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit.
+- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.
 - The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.

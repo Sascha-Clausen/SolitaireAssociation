@@ -210,6 +210,8 @@ describe('board card animations', () => {
       isEmpty: false,
       topCardId: cardId('word-b'),
       validDestination: false,
+      pulseKey: null,
+      pulseCardIds: [],
     };
     const timing = jest.spyOn(Animated, 'timing');
 

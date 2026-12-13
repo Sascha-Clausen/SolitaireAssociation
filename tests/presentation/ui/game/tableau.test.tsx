@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
@@ -16,11 +16,15 @@ import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
 import { tableauStripHeight, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import type { TableauColumnViewModel } from '@/presentation/selectors/game-view-model';
+import {
+  selectGameViewModel,
+  type TableauColumnViewModel,
+} from '@/presentation/selectors/game-view-model';
 import { strings } from '@/presentation/strings';
 import {
   cardId,
   categoryCardId,
+  createEngineFixture,
   createLevelFromSpec,
   wordCardId,
   type LevelSpec,
@@ -33,6 +37,8 @@ const EMPTY_COLUMN: TableauColumnViewModel = {
   isEmpty: true,
   topCardId: null,
   validDestination: false,
+  pulseKey: null,
+  pulseCardIds: [],
 };
 
 describe('tableau column view', () => {
@@ -79,6 +85,8 @@ describe('tableau column view', () => {
       isEmpty: false,
       topCardId: cardId('word-b'),
       validDestination: false,
+      pulseKey: null,
+      pulseCardIds: [],
     };
     await render(
       <TableauColumnView
@@ -117,6 +125,8 @@ describe('tableau column view', () => {
     isEmpty: false,
     topCardId: cardId('up-e'),
     validDestination: false,
+    pulseKey: null,
+    pulseCardIds: [],
   };
   const STRIP_WIDTH = 60;
   const STRIP_HEIGHT = 84;
@@ -397,5 +407,51 @@ describe('GameScreen tableau taps', () => {
     const lilyColumn = await screen.findByTestId('tableau-column-1');
     expect(within(lilyColumn).getByTestId(`tableau-card-${TULIP}`)).toBeTruthy();
     expect(screen.getByText('18')).toBeTruthy();
+  });
+});
+
+describe('tableau column landed pulse', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const dipRuns = (timing: jest.SpyInstance) =>
+    timing.mock.calls.filter(([, config]) => config.duration === 300).length;
+
+  async function renderColumn(pulseKey: number | null) {
+    const { level, state } = createEngineFixture();
+    const Wrapper = makeWrapper(makeServices([level]));
+    const base = selectGameViewModel(state, level).tableauColumns[1];
+    const landed = base.cards[base.cards.length - 1].id;
+    const element = (key: number | null) => (
+      <Wrapper>
+        <TableauColumnView
+          column={{ ...base, pulseKey: key, pulseCardIds: key === null ? [] : [landed] }}
+          cardWidth={60}
+          cardHeight={84}
+        />
+      </Wrapper>
+    );
+    const timing = jest.spyOn(Animated, 'timing');
+    timing.mockClear();
+    const view = await render(element(pulseKey));
+    await act(async () => {});
+    return { ...view, element, timing };
+  }
+
+  it('dips the landed card once when the column gets a new pulse key', async () => {
+    const { rerender, element, timing } = await renderColumn(null);
+    timing.mockClear();
+
+    await rerender(element(5));
+
+    expect(dipRuns(timing)).toBe(1);
+    expect(screen.getAllByTestId('landed-pulse')).toHaveLength(1);
+  });
+
+  it('does not replay an old pulse when the board is rebuilt', async () => {
+    const { timing } = await renderColumn(5);
+
+    expect(dipRuns(timing)).toBe(0);
   });
 });

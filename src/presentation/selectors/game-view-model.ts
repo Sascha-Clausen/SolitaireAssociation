@@ -38,6 +38,10 @@ export type TableauColumnViewModel = {
   readonly topCardId: CardId | null;
   /** True when the selected card or stack can legally move onto this column. */
   readonly validDestination: boolean;
+  /** The id of the pulse of the cards that just landed here, or `null` (`docs/game-rules.md` §6). */
+  readonly pulseKey: number | null;
+  /** The cards that landed with that pulse, bottom to top; empty when there is none. */
+  readonly pulseCardIds: readonly CardId[];
 };
 
 export type WasteCardViewModel = CardViewModel & {
@@ -90,6 +94,13 @@ export type SlotPulse = {
   readonly slotIndex: number;
 };
 
+/** Cards just landed on a tableau column; a new id plays the small pulse again. */
+export type ColumnPulse = {
+  readonly id: number;
+  readonly columnIndex: number;
+  readonly cardIds: readonly CardId[];
+};
+
 export type DrawPileViewModel = {
   readonly remainingCount: number;
   readonly canDraw: boolean;
@@ -118,6 +129,7 @@ export type SelectGameViewOptions = {
   readonly selection?: Selection | null;
   readonly pulse?: SlotPulse | null;
   readonly completing?: SlotCompletion | null;
+  readonly columnPulse?: ColumnPulse | null;
 };
 
 /** Asks the domain validator whether the selection can move to the destination. */
@@ -258,6 +270,7 @@ export function selectGameViewModel(
 ): GameViewModel {
   const selection = options.selection ?? null;
   const selectedCardId = selection?.cardId ?? null;
+  const columnPulse = options.columnPulse ?? null;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
 
@@ -281,6 +294,8 @@ export function selectGameViewModel(
       isEmpty: cards.length === 0,
       topCardId: cards.length > 0 ? cards[cards.length - 1].id : null,
       validDestination: isValidDestination(state, selection, { kind: 'tableau', columnIndex }),
+      pulseKey: columnPulse?.columnIndex === columnIndex ? columnPulse.id : null,
+      pulseCardIds: columnPulse?.columnIndex === columnIndex ? columnPulse.cardIds : NO_IDS,
     };
   });
 

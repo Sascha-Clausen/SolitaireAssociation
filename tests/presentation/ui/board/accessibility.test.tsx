@@ -37,6 +37,8 @@ const COLUMN: TableauColumnViewModel = {
   isEmpty: false,
   topCardId: WORD.id,
   validDestination: false,
+  pulseKey: null,
+  pulseCardIds: [],
 };
 
 const EMPTY_SLOT: FoundationSlotViewModel = {

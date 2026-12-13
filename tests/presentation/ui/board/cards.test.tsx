@@ -4,6 +4,8 @@ import { CardBack } from '@/presentation/components/card-back';
 import { CardView } from '@/presentation/components/card-view';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
+import { fitCardLabel } from '@/presentation/layout/card-label';
+import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { colors } from '@/presentation/theme';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
@@ -192,6 +194,39 @@ describe('card views', () => {
       await render(<CardView card={category(null)} width={60} height={84} />);
 
       expect(screen.queryByTestId('card-category-fruit-word-count')).toBeNull();
+    });
+  });
+
+  describe('centred label', () => {
+    it('splits a word card label at its split point at the fitted size', async () => {
+      const fitted = fitCardLabel('Screwdriver', 51, wordCardFontSize(51));
+
+      await render(<WordCardView label="Screwdriver" width={51} height={71} testID="word-card" />);
+
+      expect(screen.queryByText('Screw-\ndriver')).not.toBeNull();
+      expect(screen.getByText('Screw-\ndriver')).toHaveStyle({ fontSize: fitted.fontSize });
+    });
+
+    it('splits a category name at its split point at the fitted size', async () => {
+      const fitted = fitCardLabel('Instruments', 51, categoryCardFontSize(51));
+
+      await render(
+        <CategoryCardView label="Instruments" width={51} height={71} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Instru-\nments')).not.toBeNull();
+      expect(screen.getByText('Instru-\nments')).toHaveStyle({ fontSize: fitted.fontSize });
+    });
+
+    it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
+      const fitted = fitCardLabel('Mathematics', 60, categoryCardFontSize(60));
+
+      await render(
+        <CategoryCardView label="Mathematics" width={60} height={84} testID="category-card" />,
+      );
+
+      expect(screen.getByText('Mathematics')).toHaveStyle({ fontSize: fitted.fontSize });
+      expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 7 });
     });
   });
 });

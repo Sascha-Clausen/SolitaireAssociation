@@ -24,7 +24,7 @@ Docs record the current state. Never add "as built" notes, dates, phase numbers 
 Plans and changes:
 
 - Jira project SOL is the task tracker. Open work is a SOL ticket, and a plan is written in its ticket, never as a file in git. A multi-package change gets one parent ticket, with a child ticket per work package.
-- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket. A change that fits one PR is planned with `/ship-change`.
+- Plan first for any change beyond a one-line fix, and wait for the user's go. The plan goes in the change's SOL ticket.
 - Name branches and commits by topic, not by number.
 - In the PR that makes a decision worth keeping, add an ADR under `docs/adr/`. `docs/adr/README.md` has the rule and the template. Add no plan files, no roadmap folders and no history rows. The PR body names the SOL ticket it delivers.
 - The PR updates the rule docs it changes, and its body lists the Android device checks. The user merges after the checks pass, so the merge is the gate; no separate gate commit.
@@ -53,6 +53,7 @@ npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
+npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
@@ -65,7 +66,7 @@ npx expo install <package>  # ALWAYS instead of npm/yarn/pnpm add (SDK-compatibl
 npx expo install --fix      # fix incompatible package versions
 npx expo install <package> "--" --dev  # dev dependency (Windows syntax)
 npx expo start              # dev server (--tunnel if the Android phone can't reach the LAN)
-npx eas-cli@latest update --branch <name> --environment preview --platform android  # manual Expo Go preview; CI publishes one per PR
+npx eas-cli@latest update --branch <name> --environment preview --platform android  # manual Expo Go preview (or ios); CI publishes Android per PR and master commit
 ```
 
 On a fresh checkout, and after adding routes, run `npx expo start` once before typechecking so Expo generates `expo-env.d.ts` and `.expo/types`.
@@ -123,7 +124,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
-## Testing (TDD)
+## Testing
 
 1. Write a failing test that describes the behavior; confirm it fails for the right reason.
 2. Implement the minimum to pass; confirm it passes.
@@ -132,7 +133,6 @@ Key decisions (the reasons are in `docs/adr/`):
 - Do not add tests retrospectively to hit a coverage number. `jest.config.js` enforces per-layer thresholds (domain 95, application 90, infrastructure 85, presentation 80, global 85).
 - Jest 30 + `jest-expo` 58 (maps the `@/` alias). Application tests use the in-memory fakes; infrastructure uses the AsyncStorage mock. Use `fast-check` for property tests.
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
-- `scripts/tdd-gate.mjs` checks each phase of a red-green-refactor cycle (`start`, `red`, `green`, `refactor`, `status`); its state lives in `.tdd/`. For a changed behavior, `start --change <test file>` lets Red update or remove that file's existing tests; every other baseline test must stay green.
 - Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also keeps the documentation within budget.
 - Level quality: every shipped level validates and has a scripted solution test within its budget (kept while dormant, as an independent engine check); every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and a draw pile of the cards left after the tableau.
 
@@ -162,7 +162,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Expo Go only includes its bundled native modules. A library with native code needs a development build (`npx expo run:ios|android` or `eas build --profile development`).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
-- Each pull request gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. `.github/workflows/preview-cleanup.yml` deletes that branch when the pull request closes (`docs/adr/0016-pull-request-previews-in-expo-go.md`).
-- Both workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
+- Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
+- The preview workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.
 - Do not add advertising, analytics, or backend SDKs in the MVP.
