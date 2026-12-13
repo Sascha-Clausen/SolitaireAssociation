@@ -7,6 +7,12 @@ export const cardLayout = {
   maxCardWidth: 104,
 } as const;
 
+/**
+ * The border of a selected card, in points. The label fit reserves it on each side, so a word
+ * does not change size when its card is selected.
+ */
+export const SELECTED_CARD_BORDER = 3;
+
 export type CardSize = {
   readonly width: number;
   readonly height: number;
@@ -38,6 +44,11 @@ export function calculateCardWidth(
 /** The word font on a card face: the card width ÷ 4.6, rounded, at least 9 points. */
 export function wordCardFontSize(cardWidth: number): number {
   return Math.max(9, Math.round(cardWidth / 4.6));
+}
+
+/** The category name on a card face: the card width ÷ 4.8, rounded, at least 9 points. */
+export function categoryCardFontSize(cardWidth: number): number {
+  return Math.max(9, Math.round(cardWidth / 4.8));
 }
 
 /** The line height of a tableau strip, as a multiple of the word font size. */

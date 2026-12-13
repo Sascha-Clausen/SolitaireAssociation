@@ -1,4 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
+import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
 import type { WordCount } from '../selectors/game-view-model';
 import { colors, radii, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
@@ -70,7 +72,8 @@ export function CategoryCardView({
   }
 
   const radius = categoryCardRadius(width);
-  const fontSize = Math.max(9, Math.round(width / 4.8));
+  const baseFontSize = categoryCardFontSize(width);
+  const fitted = fitCardLabel(label, width, baseFontSize);
 
   return (
     <Pressable
@@ -89,7 +92,7 @@ export function CategoryCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? colors.gold : colors.categoryCardMuted,
-          borderWidth: selected ? 3 : 1,
+          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -108,16 +111,18 @@ export function CategoryCardView({
       <View style={styles.content}>
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
-            <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
+            <Text
+              style={[styles.kicker, { fontSize: Math.max(6, Math.round(baseFontSize * 0.55)) }]}
+            >
               CATEGORY
             </Text>
             <Text
               numberOfLines={2}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
+              minimumFontScale={CARD_LABEL_MIN_SCALE}
+              style={[styles.label, { fontSize: fitted.fontSize }]}
             >
-              {label}
+              {fitted.text}
             </Text>
           </>
         )}

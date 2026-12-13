@@ -71,3 +71,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Accepted | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Accepted | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
+| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |

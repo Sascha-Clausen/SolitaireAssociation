@@ -57,6 +57,7 @@
     "test:failed": "jest --onlyFailures",
     "measure:generation": "node scripts/measure-generation.mjs",
     "measure:selection": "node scripts/measure-selection.mjs",
+    "report:card-labels": "node scripts/report-card-labels.mjs",
     "log-stats": "node scripts/log-stats.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

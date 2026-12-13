@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { wordCardFontSize } from '../layout/card-layout';
+import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
+import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
 import { colors, radii, shadows } from '../theme';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
@@ -57,7 +58,7 @@ export function WordCardView({
     );
   }
 
-  const fontSize = wordCardFontSize(width);
+  const fitted = fitCardLabel(label, width, wordCardFontSize(width));
 
   return (
     <Pressable
@@ -76,7 +77,7 @@ export function WordCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? colors.gold : colors.cardFaceMuted,
-          borderWidth: selected ? 3 : 1,
+          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -98,10 +99,10 @@ export function WordCardView({
             <Text
               numberOfLines={3}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
+              minimumFontScale={CARD_LABEL_MIN_SCALE}
+              style={[styles.label, { fontSize: fitted.fontSize }]}
             >
-              {label}
+              {fitted.text}
             </Text>
           </>
         )}
