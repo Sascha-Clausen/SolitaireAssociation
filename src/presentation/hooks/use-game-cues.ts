@@ -5,7 +5,7 @@ import type { CategoryCelebrationViewModel } from '../components/category-celebr
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
-import type { SlotPulse } from '../selectors/game-view-model';
+import type { ColumnPulse, SlotPulse } from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
 import { strings } from '../strings';
 import { useServices } from '../services-context';
@@ -20,6 +20,8 @@ export type GameCues = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /** Set when cards land on a tableau column; any later result clears it. */
+  readonly columnPulse: ColumnPulse | null;
   readonly clearFeedback: () => void;
   readonly showFeedback: (message: string) => void;
   readonly clearCelebration: () => void;
@@ -33,6 +35,13 @@ export type GameCues = {
   ) => void;
 };
 
+/** The cards a placement added on top of a tableau column, bottom to top. */
+function landedCardIds(before: GameState, after: GameState, columnIndex: number) {
+  const column = after.tableau[columnIndex] ?? [];
+  const added = column.length - (before.tableau[columnIndex]?.length ?? 0);
+  return added > 0 ? column.slice(-added) : [];
+}
+
 /**
  * The transient cues of a game: the hint pill, the category celebration and the foundation pulse,
  * with the sound and haptic that go with a result.
@@ -45,6 +54,7 @@ export function useGameCues(): GameCues {
   const celebrationIdRef = useRef(0);
   const [pulse, setPulse] = useState<SlotPulse | null>(null);
   const pulseIdRef = useRef(0);
+  const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
 
   useEffect(() => {
     if (feedback === null) {
@@ -88,6 +98,21 @@ export function useGameCues(): GameCues {
         setPulse(null);
       }
 
+      const landed =
+        intent.pulseColumn !== null && result.rejection === null && outcome?.kind === 'APPLIED'
+          ? landedCardIds(before, result.state, intent.pulseColumn)
+          : [];
+      if (intent.pulseColumn !== null && landed.length > 0) {
+        pulseIdRef.current += 1;
+        setColumnPulse({
+          id: pulseIdRef.current,
+          columnIndex: intent.pulseColumn,
+          cardIds: landed,
+        });
+      } else {
+        setColumnPulse(null);
+      }
+
       for (const haptic of hapticsOf(result, intent.appliedCue)) {
         haptics[haptic]();
       }
@@ -102,12 +127,14 @@ export function useGameCues(): GameCues {
     setFeedback(null);
     setCelebration(null);
     setPulse(null);
+    setColumnPulse(null);
   }, []);
 
   return {
     feedback,
     celebration,
     pulse,
+    columnPulse,
     clearFeedback,
     showFeedback,
     clearCelebration,

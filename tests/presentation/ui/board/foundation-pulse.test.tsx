@@ -88,6 +88,41 @@ describe('FoundationPulse (docs/game-rules.md §8.2)', () => {
   });
 });
 
+describe('FoundationPulse small size', () => {
+  function small(pulseKey: number | null, joinAnimation: 'dip' | 'glow') {
+    return (
+      <FoundationPulse pulseKey={pulseKey} joinAnimation={joinAnimation} radius={8} size="small">
+        <Text>Red</Text>
+      </FoundationPulse>
+    );
+  }
+
+  it('plays one dip when the key changes', async () => {
+    reduceMotion(false);
+    const { rerender, timing } = await renderSettled(small(null, 'dip'));
+
+    await rerender(small(1, 'dip'));
+
+    expect(timing).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a thinner gold ring than the full size', async () => {
+    reduceMotion(false);
+    await render(small(null, 'glow'));
+
+    expect(screen.getByTestId('foundation-pulse-glow')).toHaveStyle({ borderWidth: 1.5 });
+  });
+
+  it('does not animate under Reduce Motion', async () => {
+    reduceMotion(true);
+    const { rerender, timing } = await renderSettled(small(null, 'dip'));
+
+    await rerender(small(1, 'dip'));
+
+    expect(timing).not.toHaveBeenCalled();
+  });
+});
+
 describe('FoundationSlotView pulse', () => {
   const slot: FoundationSlotViewModel = {
     slotIndex: 0,

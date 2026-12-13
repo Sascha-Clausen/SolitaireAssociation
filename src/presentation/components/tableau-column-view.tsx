@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
@@ -9,6 +10,7 @@ import { strings } from '../strings';
 import { radii } from '../theme';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
+import { FoundationPulse } from './foundation-pulse';
 
 export type TableauColumnViewProps = {
   readonly column: TableauColumnViewModel;
@@ -19,6 +21,8 @@ export type TableauColumnViewProps = {
   readonly testID?: string;
   /** The scroll view that clips this column; drops outside it do not count. */
   readonly clipRef?: ViewRef;
+  /** The style of the small pulse on cards that land here (the Word joins category option). */
+  readonly joinAnimation?: JoinAnimation;
 };
 
 /**
@@ -33,6 +37,7 @@ export function TableauColumnView({
   onColumnPress,
   testID,
   clipRef,
+  joinAnimation = 'dip',
 }: TableauColumnViewProps) {
   const { isCarried, isLanded } = useDrag();
   const offset = stackCardOffset(cardWidth, cardHeight);
@@ -76,7 +81,8 @@ export function TableauColumnView({
         // A covered face-up card writes its word in its strip, unless the cards above are carried.
         const above = column.cards[index + 1];
         const showStrip = card.faceUp && above !== undefined && !isCarried(above.id);
-        const content = (
+        const landed = column.pulseCardIds.includes(card.id);
+        const cardView = (
           <CardEnter animate={!isLanded(card.id)}>
             <CardView
               card={card}
@@ -90,6 +96,18 @@ export function TableauColumnView({
               topStripHeight={showStrip ? stripHeight : undefined}
             />
           </CardEnter>
+        );
+        const content = landed ? (
+          <FoundationPulse
+            pulseKey={column.pulseKey}
+            joinAnimation={joinAnimation}
+            radius={radii.md}
+            size="small"
+          >
+            {cardView}
+          </FoundationPulse>
+        ) : (
+          cardView
         );
         return (
           <View

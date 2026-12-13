@@ -33,6 +33,8 @@ export function column(
     isEmpty: cards.length === 0,
     topCardId: cards.at(-1)?.id ?? null,
     validDestination: false,
+    pulseKey: null,
+    pulseCardIds: [],
   };
 }
 

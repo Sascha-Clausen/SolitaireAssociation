@@ -16,11 +16,15 @@ import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
 import { tableauStripHeight, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import type { TableauColumnViewModel } from '@/presentation/selectors/game-view-model';
+import {
+  selectGameViewModel,
+  type TableauColumnViewModel,
+} from '@/presentation/selectors/game-view-model';
 import { strings } from '@/presentation/strings';
 import {
   cardId,
   categoryCardId,
+  createEngineFixture,
   createLevelFromSpec,
   wordCardId,
   type LevelSpec,
@@ -33,6 +37,8 @@ const EMPTY_COLUMN: TableauColumnViewModel = {
   isEmpty: true,
   topCardId: null,
   validDestination: false,
+  pulseKey: null,
+  pulseCardIds: [],
 };
 
 describe('tableau column view', () => {
@@ -79,6 +85,8 @@ describe('tableau column view', () => {
       isEmpty: false,
       topCardId: cardId('word-b'),
       validDestination: false,
+      pulseKey: null,
+      pulseCardIds: [],
     };
     await render(
       <TableauColumnView
@@ -117,6 +125,8 @@ describe('tableau column view', () => {
     isEmpty: false,
     topCardId: cardId('up-e'),
     validDestination: false,
+    pulseKey: null,
+    pulseCardIds: [],
   };
   const STRIP_WIDTH = 60;
   const STRIP_HEIGHT = 84;
@@ -397,5 +407,28 @@ describe('GameScreen tableau taps', () => {
     const lilyColumn = await screen.findByTestId('tableau-column-1');
     expect(within(lilyColumn).getByTestId(`tableau-card-${TULIP}`)).toBeTruthy();
     expect(screen.getByText('18')).toBeTruthy();
+  });
+});
+
+describe('tableau column landed pulse', () => {
+  it('wraps only the landed cards in the small pulse', async () => {
+    const { level, state } = createEngineFixture();
+    const services = makeServices([level]);
+    const Wrapper = makeWrapper(services);
+    const viewModel = selectGameViewModel(state, level);
+    const base = viewModel.tableauColumns[1];
+    const landed = base.cards[base.cards.length - 1].id;
+
+    await render(
+      <Wrapper>
+        <TableauColumnView
+          column={{ ...base, pulseKey: 5, pulseCardIds: [landed] }}
+          cardWidth={60}
+          cardHeight={84}
+        />
+      </Wrapper>,
+    );
+
+    expect(screen.getAllByTestId('foundation-pulse')).toHaveLength(1);
   });
 });

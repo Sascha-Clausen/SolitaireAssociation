@@ -254,6 +254,7 @@ function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: Clas
           onCardPress={onCardPress}
           onColumnPress={props.onColumnPress}
           scrollRef={tableauScrollRef}
+          joinAnimation={joinAnimation}
         />
       </ScrollView>
     </GameChrome>

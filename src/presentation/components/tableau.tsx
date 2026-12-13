@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
@@ -13,6 +14,7 @@ export type TableauProps = {
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly scrollRef?: ScrollRef;
+  readonly joinAnimation?: JoinAnimation;
 };
 
 /**
@@ -26,6 +28,7 @@ export function Tableau({
   onCardPress,
   onColumnPress,
   scrollRef,
+  joinAnimation,
 }: TableauProps) {
   const { isDragging } = useDrag();
   return (
@@ -47,6 +50,7 @@ export function Tableau({
             onCardPress={onCardPress}
             onColumnPress={onColumnPress}
             clipRef={scrollRef}
+            joinAnimation={joinAnimation}
           />
         ))}
       </ScrollView>
