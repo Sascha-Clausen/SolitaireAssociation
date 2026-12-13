@@ -10,8 +10,9 @@ const LABEL_PADDING = 4;
 const UNLISTED_CHARACTER_EM = 0.95;
 
 /**
- * Bold letter advance widths in em, measured on the bundled Droid Sans Bold. That font runs a
- * little wider than the phone's bold font, so a label that fits here fits there.
+ * Bold letter advance widths in em, measured on the bundled Droid Sans Bold. That font runs wider
+ * than the phone's Roboto for most letters, but not for all of them; `npm run report:card-labels`
+ * checks the fitted labels against Roboto's real widths.
  */
 const LETTER_WIDTHS_EM: Readonly<Record<string, number>> = {
   A: 0.66,

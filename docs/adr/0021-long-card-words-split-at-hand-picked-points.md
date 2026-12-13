@@ -17,7 +17,7 @@ Three ways to choose a split point were weighed:
 
 ## Decision
 
-- A card label is fitted before it is drawn (`fitCardLabel`). Its width is estimated from a table of bold letter widths, taken from the bundled Droid Sans Bold, which runs a little wider than the phone's bold font, so an estimate errs towards splitting.
+- A card label is fitted before it is drawn (`fitCardLabel`). Its width is estimated from a table of bold letter widths, taken from the bundled Droid Sans Bold, which runs wider than the phone's Roboto for most letters, so an estimate mostly errs towards splitting. `npm run report:card-labels` checks the result against Roboto's real widths.
 - A word too wide at full size shrinks, down to 70%. A single word still too wide there splits once at its hand-picked point, with a hyphen ending the first line, and goes back to full size.
 - Split points are hand-picked, in `src/presentation/layout/word-splits.ts`. A test sweeps every word and category name in the bank over every 4- to 6-column card on a 360- to 480-point phone, so a new long word without a split point fails the build.
 - The 3D board does not split words; it shrinks them onto one line.
