@@ -379,7 +379,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on, or when the word also completes the level (the win overlay appears at once), the card leaves at once.
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on, or when the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
 
 If every category is complete, the level is complete.
 
