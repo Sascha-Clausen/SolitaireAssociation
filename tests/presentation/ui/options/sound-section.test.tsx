@@ -62,7 +62,11 @@ describe('Options screen: Sound section', () => {
 
   it('shows the saved value when Sound is off', async () => {
     const services = makeServices([]);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     await renderOptions(services);
 
     expect(screen.getByTestId(`${SOUND_ROW}-value`)).toHaveTextContent('Off');
@@ -80,14 +84,22 @@ describe('Options screen: Sound section', () => {
 
   it('plays the tap sound when Sound is turned back on with +', async () => {
     const services = makeServices([]);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     const { user } = await renderOptions(services);
     play.mockClear();
 
     await user.press(screen.getByTestId(`${SOUND_ROW}-increment`));
 
     expect(screen.getByTestId(`${SOUND_ROW}-value`)).toHaveTextContent('On');
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: true, boardStyle: 'auto' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: true,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     expect(play).toHaveBeenCalledWith('tap');
   });
 
@@ -104,7 +116,11 @@ describe('Options screen: Sound section', () => {
 
   it('keeps Sound off when every option is reset to its default', async () => {
     const services = makeServices([]);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9 });
     const { user } = await renderOptions(services);
 
@@ -112,7 +128,11 @@ describe('Options screen: Sound section', () => {
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
     expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     expect(screen.getByTestId(`${SOUND_ROW}-value`)).toHaveTextContent('Off');
   });
 });

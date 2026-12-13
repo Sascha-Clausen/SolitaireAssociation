@@ -150,6 +150,7 @@ function Board3D({
         viewModel={props.viewModel}
         celebration={props.celebration}
         dragMinDistance={(drag?.config ?? DEFAULT_DRAG_CONFIG).minDistance}
+        dragConfig={drag?.config ?? DEFAULT_DRAG_CONFIG}
         dragBlocked={dragBlocked}
         dragResetKey={drag?.resetKey}
         showFps={showFps}

@@ -16,6 +16,10 @@ export type DropZone = {
   readonly destination: Destination;
   readonly rect: Rect;
   readonly clip?: Rect;
+  /** True when the dragged cards may legally move here; read by `aimDrop`, not `findDropTarget`. */
+  readonly legal?: boolean;
+  /** Where the center of a card that lands here ends up, for a thrown card's flight. */
+  readonly land?: Point;
 };
 
 export const contains = (rect: Rect, point: Point): boolean =>

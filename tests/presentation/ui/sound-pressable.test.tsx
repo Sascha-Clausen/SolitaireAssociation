@@ -63,7 +63,11 @@ describe('SoundPressable', () => {
 
   it('calls onPress but plays nothing while Sound is off', async () => {
     const services = makeServices([]);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
     const Wrapper = makeWrapper(services);
     const user = userEvent.setup();
     const onPress = jest.fn();

@@ -39,6 +39,11 @@ describe('app options', () => {
       dragMinDistance: 7,
       dragSnapBackMs: 180,
       dragGhostScale: 1.05,
+      dragThrowSpeed: 900,
+      dragThrowAngle: 30,
+      dragNearMiss: 1,
+      dragThrowFlightMs: 260,
+      dragTiltDegrees: 10,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
     });
@@ -64,6 +69,11 @@ describe('app options', () => {
         dragMinDistance: 0,
         dragSnapBackMs: 600,
         dragGhostScale: 1.3,
+        dragThrowSpeed: 1500,
+        dragThrowAngle: 45,
+        dragNearMiss: 1.5,
+        dragThrowFlightMs: 300,
+        dragTiltDegrees: 5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
       };

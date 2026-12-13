@@ -9,6 +9,7 @@ import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import {
   selectBoardRow,
+  selectDragHelpRow,
   selectOptionsViewModel,
   selectSoundRow,
   type OptionsViewModel,
@@ -29,6 +30,10 @@ export type UseOptionsResult = {
   readonly board: PlayerSettingRow;
   /** Moves the board style one step through Auto, 3D and Classic; saved as a player setting. */
   readonly stepBoard: (direction: 1 | -1) => void;
+  /** The Drag help row: On or Off. */
+  readonly dragHelp: PlayerSettingRow;
+  /** Drag help up (1) turns it On, down (-1) turns it Off; saved as a player setting. */
+  readonly stepDragHelp: (direction: 1 | -1) => void;
   /** Restores every development option to its default; Sound is left alone. */
   readonly reset: () => void;
 };
@@ -57,6 +62,13 @@ export function useOptions(): UseOptionsResult {
     [playerSettings],
   );
 
+  const stepDragHelp = useCallback(
+    (direction: 1 | -1) => {
+      void playerSettings.set({ ...playerSettings.get(), dragHelpEnabled: direction === 1 });
+    },
+    [playerSettings],
+  );
+
   const stepBoard = useCallback(
     (direction: 1 | -1) => {
       const current = playerSettings.get();
@@ -74,9 +86,20 @@ export function useOptions(): UseOptionsResult {
   const viewModel = useMemo(() => selectOptionsViewModel(options), [options]);
   const sound = useMemo(() => selectSoundRow(settings), [settings]);
   const board = useMemo(() => selectBoardRow(settings), [settings]);
+  const dragHelp = useMemo(() => selectDragHelpRow(settings), [settings]);
 
   return useMemo(
-    () => ({ viewModel, step, sound, stepSound, board, stepBoard, reset }),
-    [viewModel, step, sound, stepSound, board, stepBoard, reset],
+    () => ({
+      viewModel,
+      step,
+      sound,
+      stepSound,
+      board,
+      stepBoard,
+      dragHelp,
+      stepDragHelp,
+      reset,
+    }),
+    [viewModel, step, sound, stepSound, board, stepBoard, dragHelp, stepDragHelp, reset],
   );
 }

@@ -53,12 +53,20 @@ describe('Options screen: Board row', () => {
 
     await user.press(screen.getByTestId(`${BOARD_ROW}-increment`));
     expect(screen.getByTestId(`${BOARD_ROW}-value`)).toHaveTextContent('3D');
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: true, boardStyle: '3d' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: true,
+      boardStyle: '3d',
+      dragHelpEnabled: true,
+    });
 
     await user.press(screen.getByTestId(`${BOARD_ROW}-increment`));
     expect(screen.getByTestId(`${BOARD_ROW}-value`)).toHaveTextContent('Classic');
     expect(screen.getByTestId(`${BOARD_ROW}-increment`)).toBeDisabled();
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: true, boardStyle: 'classic' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: true,
+      boardStyle: 'classic',
+      dragHelpEnabled: true,
+    });
 
     await user.press(screen.getByTestId(`${BOARD_ROW}-decrement`));
     expect(services.playerSettings.get().boardStyle).toBe('3d');
@@ -66,15 +74,27 @@ describe('Options screen: Board row', () => {
 
   it('keeps the board style when Sound changes, and when options are reset', async () => {
     const services = makeServices([]);
-    await services.playerSettings.set({ soundEnabled: true, boardStyle: 'classic' });
+    await services.playerSettings.set({
+      soundEnabled: true,
+      boardStyle: 'classic',
+      dragHelpEnabled: true,
+    });
     const { user } = await renderOptions(services);
 
     await user.press(screen.getByTestId('option-soundEnabled-decrement'));
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'classic' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: true,
+    });
 
     await user.press(screen.getByTestId('options-reset'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
     expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'classic' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: true,
+    });
   });
 });

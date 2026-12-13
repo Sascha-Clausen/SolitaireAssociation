@@ -6,7 +6,11 @@ import {
 
 describe('player settings', () => {
   it('defaults sound to on and the board to auto', () => {
-    expect(DEFAULT_PLAYER_SETTINGS).toEqual({ soundEnabled: true, boardStyle: 'auto' });
+    expect(DEFAULT_PLAYER_SETTINGS).toEqual({
+      soundEnabled: true,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+    });
   });
 
   it('lists the board styles in Options order', () => {
@@ -17,18 +21,23 @@ describe('player settings', () => {
     expect(readPlayerSettings({ soundEnabled: false })).toEqual({
       soundEnabled: false,
       boardStyle: 'auto',
+      dragHelpEnabled: true,
     });
     expect(readPlayerSettings({ soundEnabled: true })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
   it('reads a saved boardStyle value and keeps the other field', () => {
-    expect(readPlayerSettings({ soundEnabled: false, boardStyle: '3d' })).toEqual({
+    expect(
+      readPlayerSettings({ soundEnabled: false, boardStyle: '3d', dragHelpEnabled: true }),
+    ).toEqual({
       soundEnabled: false,
       boardStyle: '3d',
+      dragHelpEnabled: true,
     });
-    expect(readPlayerSettings({ boardStyle: 'classic' })).toEqual({
+    expect(readPlayerSettings({ boardStyle: 'classic', dragHelpEnabled: true })).toEqual({
       soundEnabled: true,
       boardStyle: 'classic',
+      dragHelpEnabled: true,
     });
   });
 
@@ -39,7 +48,9 @@ describe('player settings', () => {
   });
 
   it('takes the default for an unknown boardStyle', () => {
-    expect(readPlayerSettings({ boardStyle: '2d' })).toEqual(DEFAULT_PLAYER_SETTINGS);
+    expect(readPlayerSettings({ boardStyle: '2d', dragHelpEnabled: true })).toEqual(
+      DEFAULT_PLAYER_SETTINGS,
+    );
     expect(readPlayerSettings({ boardStyle: 3 })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
@@ -48,5 +59,14 @@ describe('player settings', () => {
     expect(readPlayerSettings(undefined)).toEqual(DEFAULT_PLAYER_SETTINGS);
     expect(readPlayerSettings('soundEnabled')).toEqual(DEFAULT_PLAYER_SETTINGS);
     expect(readPlayerSettings(false)).toEqual(DEFAULT_PLAYER_SETTINGS);
+  });
+});
+
+describe('Drag help setting', () => {
+  it('is on by default and read field by field', () => {
+    expect(DEFAULT_PLAYER_SETTINGS.dragHelpEnabled).toBe(true);
+    expect(readPlayerSettings({ dragHelpEnabled: false }).dragHelpEnabled).toBe(false);
+    expect(readPlayerSettings({ dragHelpEnabled: 'no' }).dragHelpEnabled).toBe(true);
+    expect(readPlayerSettings({ soundEnabled: false }).dragHelpEnabled).toBe(true);
   });
 });
