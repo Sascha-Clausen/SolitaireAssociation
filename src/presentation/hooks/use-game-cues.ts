@@ -13,6 +13,8 @@ import { useSound } from './use-sound';
 
 const FEEDBACK_MS = 2500;
 const CELEBRATION_MS = 1200;
+/** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
+const COLUMN_PULSE_MS = 600;
 
 export type GameCues = {
   readonly feedback: FeedbackViewModel | null;
@@ -20,7 +22,7 @@ export type GameCues = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
-  /** Set when cards land on a tableau column; any later result clears it. */
+  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   readonly clearFeedback: () => void;
   readonly showFeedback: (message: string) => void;
@@ -71,6 +73,14 @@ export function useGameCues(): GameCues {
     const timer = setTimeout(() => setCelebration(null), CELEBRATION_MS);
     return () => clearTimeout(timer);
   }, [celebration]);
+
+  useEffect(() => {
+    if (columnPulse === null) {
+      return;
+    }
+    const timer = setTimeout(() => setColumnPulse(null), COLUMN_PULSE_MS);
+    return () => clearTimeout(timer);
+  }, [columnPulse]);
 
   const applyResult = useCallback(
     (result: GameSessionActionResult, before: GameState, intent: OperationIntent) => {

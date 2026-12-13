@@ -195,6 +195,15 @@ describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
     });
   });
 
+  it('clears the column pulse by itself after one pulse', async () => {
+    const { result } = await renderGame();
+    await moveRed(result);
+    expect(result.current.columnPulse).not.toBeNull();
+
+    await waitFor(() => expect(result.current.columnPulse).toBeNull(), { timeout: 2000 });
+    expect(result.current.viewModel?.tableauColumns[0].pulseKey).toBeNull();
+  });
+
   it('clears the column pulse when a word joins a category', async () => {
     const { result } = await renderGame();
     await moveRed(result);

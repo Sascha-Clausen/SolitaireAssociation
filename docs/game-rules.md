@@ -205,7 +205,7 @@ A tableau move is valid only when all of the following are true:
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
 
-On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: the dip goes to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. With Reduce Motion on, none plays. The 3D board has none; its cards land with a squash and a dust puff.
+On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. With Reduce Motion on, none plays. The 3D board has none; its cards land with a squash and a dust puff.
 
 ### 6.3 Category cards in the tableau
 

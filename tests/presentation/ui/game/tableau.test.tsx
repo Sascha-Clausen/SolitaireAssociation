@@ -411,25 +411,47 @@ describe('GameScreen tableau taps', () => {
 });
 
 describe('tableau column landed pulse', () => {
-  it('pulses only the landed card when it mounts', async () => {
-    const { level, state } = createEngineFixture();
-    const services = makeServices([level]);
-    const Wrapper = makeWrapper(services);
-    const viewModel = selectGameViewModel(state, level);
-    const base = viewModel.tableauColumns[1];
-    const landed = base.cards[base.cards.length - 1].id;
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
-    const timing = jest.spyOn(Animated, 'timing');
-    await render(
+  const dipRuns = (timing: jest.SpyInstance) =>
+    timing.mock.calls.filter(([, config]) => config.duration === 300).length;
+
+  async function renderColumn(pulseKey: number | null) {
+    const { level, state } = createEngineFixture();
+    const Wrapper = makeWrapper(makeServices([level]));
+    const base = selectGameViewModel(state, level).tableauColumns[1];
+    const landed = base.cards[base.cards.length - 1].id;
+    const element = (key: number | null) => (
       <Wrapper>
         <TableauColumnView
-          column={{ ...base, pulseKey: 5, pulseCardIds: [landed] }}
+          column={{ ...base, pulseKey: key, pulseCardIds: key === null ? [] : [landed] }}
           cardWidth={60}
           cardHeight={84}
         />
-      </Wrapper>,
+      </Wrapper>
     );
+    const timing = jest.spyOn(Animated, 'timing');
+    timing.mockClear();
+    const view = await render(element(pulseKey));
+    await act(async () => {});
+    return { ...view, element, timing };
+  }
 
-    expect(timing.mock.calls.filter(([, config]) => config.duration === 300)).toHaveLength(1);
+  it('dips the landed card once when the column gets a new pulse key', async () => {
+    const { rerender, element, timing } = await renderColumn(null);
+    timing.mockClear();
+
+    await rerender(element(5));
+
+    expect(dipRuns(timing)).toBe(1);
+    expect(screen.getAllByTestId('landed-pulse')).toHaveLength(1);
+  });
+
+  it('does not replay an old pulse when the board is rebuilt', async () => {
+    const { timing } = await renderColumn(5);
+
+    expect(dipRuns(timing)).toBe(0);
   });
 });

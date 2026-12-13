@@ -36,7 +36,7 @@ export type UseGameResult = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
-  /** Set when cards land on a tableau column; any later result clears it. */
+  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
