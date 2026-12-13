@@ -95,6 +95,21 @@ describe('selectGameViewModel', () => {
     expect(plain.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, null]);
   });
 
+  it('marks only the pulsed column and its landed cards', () => {
+    const { level, state } = createEngineFixture();
+    const landed = state.tableau[2].slice(-1);
+
+    const pulsed = selectGameViewModel(state, level, {
+      columnPulse: { id: 4, columnIndex: 2, cardIds: landed },
+    });
+    const plain = selectGameViewModel(state, level);
+
+    expect(pulsed.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, 4, null]);
+    expect(pulsed.tableauColumns[2].pulseCardIds).toEqual(landed);
+    expect(pulsed.tableauColumns[0].pulseCardIds).toEqual([]);
+    expect(plain.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, null, null]);
+  });
+
   it('maps empty foundation slots', () => {
     const { level, state } = createEngineFixture();
 

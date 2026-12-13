@@ -12,8 +12,8 @@ export type FoundationPulseProps = {
   readonly children: ReactNode;
 };
 
-const DIP_MS = 300;
-const GLOW_MS = 400;
+export const DIP_MS = 300;
+export const GLOW_MS = 400;
 
 /**
  * The Word joins category animation (`docs/game-rules.md` §8.2) around a foundation slot's

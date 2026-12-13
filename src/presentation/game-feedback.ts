@@ -118,6 +118,13 @@ export function pulseSlotOf(action: GameAction): number | null {
   return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
 }
 
+/** The tableau column a card placement targets; an applied placement pulses the cards that landed. */
+export function pulseColumnOf(action: GameAction): number | null {
+  return action.type === 'MOVE_TABLEAU_STACK' || action.type === 'MOVE_WASTE_TO_TABLEAU'
+    ? action.toColumnIndex
+    : null;
+}
+
 /**
  * The haptics a result triggers, in order. A move rejection or a wrong association warns (a status
  * rejection stays silent; the overlay explains it). Only an applied player action gets its cue, and
@@ -148,11 +155,12 @@ export type OperationIntent = {
   readonly appliedCue: AppliedCue | null;
   readonly successSound: SoundCue | null;
   readonly pulseSlot: number | null;
+  readonly pulseColumn: number | null;
 };
 
 /** The intent of an operation that is not a player action (undo, restart, a move grant). */
 export function silentIntent(successSound: SoundCue | null): OperationIntent {
-  return { appliedCue: null, successSound, pulseSlot: null };
+  return { appliedCue: null, successSound, pulseSlot: null, pulseColumn: null };
 }
 
 /** The intent of dispatching one player action. */
@@ -161,5 +169,6 @@ export function intentOf(action: GameAction): OperationIntent {
     appliedCue: appliedCueOf(action),
     successSound: soundCueOf(action),
     pulseSlot: pulseSlotOf(action),
+    pulseColumn: pulseColumnOf(action),
   };
 }

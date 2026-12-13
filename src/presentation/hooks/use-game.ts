@@ -8,6 +8,7 @@ import { silentIntent } from '../game-feedback';
 import {
   selectGameViewModel,
   type GameViewModel,
+  type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
 import { strings } from '../strings';
@@ -35,6 +36,8 @@ export type UseGameResult = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
+  readonly columnPulse: ColumnPulse | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly nextLevelId: string | null;
@@ -162,13 +165,13 @@ export function useGame(levelId: string): UseGameResult {
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;
-  const { pulse } = cues;
+  const { pulse, columnPulse } = cues;
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse })
+        ? selectGameViewModel(state, level, { selection, pulse, columnPulse })
         : null,
-    [level, state, selection, pulse],
+    [level, state, selection, pulse, columnPulse],
   );
 
   return {
@@ -181,6 +184,7 @@ export function useGame(levelId: string): UseGameResult {
     feedback: cues.feedback,
     celebration: cues.celebration,
     pulse,
+    columnPulse,
     busy: session.busy,
     nextLevelId: session.nextLevelId,
     draw,
