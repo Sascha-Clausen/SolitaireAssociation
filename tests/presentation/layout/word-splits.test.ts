@@ -86,10 +86,11 @@ describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
 describe('the split list', () => {
   it('lists only words and category names that a bank has', () => {
     const labels = new Set(
-      BANKS.flatMap(([, bank]) => [
-        ...bank.categories.map((category) => category.name),
-        ...bank.categories.flatMap((category) => category.words),
-      ]),
+      BANKS.flatMap(([, bank]) =>
+        bank.categories
+          .flatMap((category) => [category.name, ...category.words])
+          .flatMap((label) => label.split(' ')),
+      ),
     );
 
     expect(SPLIT_WORDS.filter((word) => !labels.has(word))).toEqual([]);

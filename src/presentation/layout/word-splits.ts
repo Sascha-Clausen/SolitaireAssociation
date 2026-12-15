@@ -31,7 +31,6 @@ const MARKED_SPLIT_WORDS: readonly string[] = [
   'Work|shop',
   // German bank
   'Alu|minium',
-  'An|hänger',
   'Basi|likum',
   'Biblio|thek',
   'Brech|eisen',
