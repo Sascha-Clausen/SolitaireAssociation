@@ -375,6 +375,27 @@ describe('validateWordBank', () => {
     expect(result).toEqual({ ok: true, wordBank });
   });
 
+  it.each(['Käfer', 'Weiß', 'Öl', 'Über-Ei'])(
+    'accepts the German word %p only as German',
+    (word) => {
+      const categories = buildCategoriesWithWord(1, 2, word);
+      const wordBank = { ...buildWordBank(), categories };
+
+      expect(validateWordBank(wordBank, 'german')).toEqual({ ok: true, wordBank });
+      expect(validateWordBank(wordBank)).toEqual(
+        rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
+      );
+    },
+  );
+
+  it('rejects letters outside the German alphabet as German', () => {
+    const categories = buildCategoriesWithWord(1, 2, 'Café');
+
+    expect(validateWordBank({ ...buildWordBank(), categories }, 'german')).toEqual(
+      rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
+    );
+  });
+
   it.each([
     42,
     null,

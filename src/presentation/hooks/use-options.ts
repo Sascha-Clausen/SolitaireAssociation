@@ -40,15 +40,20 @@ export type UseOptionsResult = {
 
 /** The live options for the Options screen; every change goes through its store. */
 export function useOptions(): UseOptionsResult {
-  const { options: store, playerSettings } = useServices();
+  const { options: store, playerSettings, cancelGame } = useServices();
   const options = useAppOptions();
   const settings = usePlayerSettings();
 
   const step = useCallback(
     (key: AppOptionKey, direction: 1 | -1) => {
-      void store.set(stepAppOption(store.get(), key, direction));
+      const before = store.get();
+      const next = stepAppOption(before, key, direction);
+      void store.set(next);
+      if (next.wordBank !== before.wordBank) {
+        void cancelGame();
+      }
     },
-    [store],
+    [store, cancelGame],
   );
 
   const stepSound = useCallback(
@@ -80,8 +85,12 @@ export function useOptions(): UseOptionsResult {
   );
 
   const reset = useCallback(() => {
+    const changesBank = store.get().wordBank !== DEFAULT_APP_OPTIONS.wordBank;
     void store.set(DEFAULT_APP_OPTIONS);
-  }, [store]);
+    if (changesBank) {
+      void cancelGame();
+    }
+  }, [store, cancelGame]);
 
   const viewModel = useMemo(() => selectOptionsViewModel(options), [options]);
   const sound = useMemo(() => selectSoundRow(settings), [settings]);

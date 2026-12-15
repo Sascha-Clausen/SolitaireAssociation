@@ -1,7 +1,7 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
+**Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` and `word-bank-de.json` (the English and German word banks for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
 
@@ -184,7 +184,7 @@ Recommended conventions:
 - Category ID: `flowers`, `pets`, `colors`, ...
 - Category card ID: `category-<categoryId>`.
 - Word card ID: `word-<categoryId>-<slug>`.
-- Word text: plain English, one or two words, unambiguous.
+- Word text: plain words of the bank's language, one or two words, unambiguous.
 - Category name: plural noun, title case.
 
 Card IDs and category IDs are strings at runtime. The domain uses branded types (`CardId`, `CategoryId`) after validation; JSON is validated before casting.
@@ -294,7 +294,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 ## 12. Word bank
 
-**Location:** `src/infrastructure/data/word-bank.json`, loaded by `JsonWordBankRepository` and validated on load.
+**Location:** `src/infrastructure/data/word-bank.json` (English) and `src/infrastructure/data/word-bank-de.json` (German), each loaded by its own `JsonWordBankRepository` and validated on load. The **Word bank** option picks the bank for the next request (`docs/game-rules.md` §12.4). The German bank has the same category IDs and `neverTogether` pairs as the English one, with translated names and words; it is a translation, so a new category goes into both.
 
 ### 12.1 Schema
 
@@ -339,12 +339,12 @@ type WordBank = {
 
 - `categories` has at least 21 entries, the number Hard needs at its largest (83 cards with every category at 3 words), and the bank aims for about 30.
 - Category IDs are unique, non-empty and kebab-case. Category names are unique and non-empty.
-- Every category has at least 3 words, the fewest a generated category uses. Each word is non-empty plain English, one or two words.
+- Every category has at least 3 words, the fewest a generated category uses. Each word is non-empty plain text of the bank's language, one or two words.
 - Word text is unique **across the whole bank**, ignoring case. A word slug (`word-<categoryId>-<slug>`) is unique within its category.
 - Every `neverTogether` entry names two different existing categories.
 - After applying `neverTogether`, the bank still allows at least 21 categories to be picked together.
 - Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.
 - `validateWordBank(raw: unknown)` returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
-- "Plain English, one or two words" means ASCII letters only, with at most one space or hyphen, between the two parts.
+- "Plain text, one or two words" means letters only, with at most one space or hyphen between the two parts. English allows ASCII letters; German also allows `ä ö ü Ä Ö Ü ß`. `validateWordBank(raw, language)` takes `english` (the default) or `german`.
 - Category IDs and names are compared exactly. Only word text is compared ignoring case.
 - A word's slug is its text in lower case with the space replaced by a hyphen (`Ice Cream` → `ice-cream`).

@@ -4,6 +4,7 @@ import {
   UNSOLVED_RANK,
   type UnsolvedRank,
 } from '../../domain/generation/selection-config';
+import type { WordBankLanguage } from '../../domain/generation/word-bank';
 import type { AssociationCost } from '../association-cost';
 import type { UndoMode } from '../undo-mode';
 
@@ -24,6 +25,7 @@ export type AppOptions = {
   readonly candidateLimit: number;
   readonly branchLimit: number;
   readonly unsolvedRank: UnsolvedRank;
+  readonly wordBank: WordBankLanguage;
   readonly associationCost: AssociationCost;
   readonly undoMode: UndoMode;
   readonly undoDepth: number;
@@ -41,7 +43,12 @@ export type AppOptions = {
 
 export type AppOptionKey = keyof AppOptions;
 export type ChoiceOptionKey =
-  'unsolvedRank' | 'associationCost' | 'undoMode' | 'joinAnimation' | 'completeAnimation';
+  | 'unsolvedRank'
+  | 'wordBank'
+  | 'associationCost'
+  | 'undoMode'
+  | 'joinAnimation'
+  | 'completeAnimation';
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
 export type NumericOptionRange = {
@@ -57,6 +64,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   candidateLimit: CANDIDATE_LIMIT,
   branchLimit: BRANCH_LIMIT,
   unsolvedRank: UNSOLVED_RANK,
+  wordBank: 'english',
   associationCost: 'charge',
   undoMode: 'charge',
   undoDepth: 50,
@@ -92,6 +100,7 @@ export const NUMERIC_OPTION_RANGES: Readonly<Record<NumericOptionKey, NumericOpt
 /** Each choice option's values, in the order its stepper walks them. */
 export const CHOICE_OPTIONS = {
   unsolvedRank: ['first', 'last'],
+  wordBank: ['english', 'german'],
   associationCost: ['charge', 'free'],
   undoMode: ['charge', 'refund'],
   joinAnimation: ['dip', 'glow'],

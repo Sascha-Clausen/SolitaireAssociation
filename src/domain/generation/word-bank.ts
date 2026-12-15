@@ -33,8 +33,13 @@ const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** ASCII letters, one or two words joined by a single space or hyphen. */
-const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
+export type WordBankLanguage = 'english' | 'german';
+
+/** Letters, one or two words joined by a single space or hyphen: ASCII for English, plus umlauts and ß for German. */
+const PLAIN_WORD: Readonly<Record<WordBankLanguage, RegExp>> = {
+  english: /^[A-Za-z]+([ -][A-Za-z]+)?$/,
+  german: /^[A-Za-zÄÖÜäöüß]+([ -][A-Za-zÄÖÜäöüß]+)?$/,
+};
 
 /**
  * A word's slug, as used in its card ID `word-<categoryId>-<slug>`: the text in lower case with
@@ -55,7 +60,10 @@ export function isNeverTogether(
   );
 }
 
-export function validateWordBank(raw: unknown): WordBankValidationResult {
+export function validateWordBank(
+  raw: unknown,
+  language: WordBankLanguage = 'english',
+): WordBankValidationResult {
   if (!isRecord(raw)) {
     return rejected([
       validationIssue('WORD_BANK_NOT_OBJECT', 'wordBank', 'A word bank must be an object.'),
@@ -63,7 +71,7 @@ export function validateWordBank(raw: unknown): WordBankValidationResult {
   }
 
   // The rules below read typed fields, so they only run on a well-formed bank.
-  const shape = parseWordBankShape(raw);
+  const shape = parseWordBankShape(raw, language);
   if (!shape.ok) {
     return rejected(shape.issues);
   }
@@ -101,11 +109,10 @@ function rejected(issues: readonly ValidationIssue[]): WordBankValidationResult 
  * Checks the shape of the untrusted bank and, when it is well formed, builds a fresh
  * `WordBank` from the checked fields in a single pass, so unknown extra properties do not survive.
  */
-function parseWordBankShape({
-  version,
-  categories,
-  neverTogether,
-}: Record<string, unknown>): WordBankValidationResult {
+function parseWordBankShape(
+  { version, categories, neverTogether }: Record<string, unknown>,
+  language: WordBankLanguage,
+): WordBankValidationResult {
   const issues: ValidationIssue[] = [];
 
   let validVersion = 0;
@@ -124,7 +131,7 @@ function parseWordBankShape({
   const parsedCategories: WordBankCategory[] = [];
   if (Array.isArray(categories)) {
     categories.forEach((category, index) => {
-      const parsed = parseCategoryShape(category, index, issues);
+      const parsed = parseCategoryShape(category, index, issues, language);
       if (parsed !== undefined) {
         parsedCategories.push(parsed);
       }
@@ -171,6 +178,7 @@ function parseCategoryShape(
   category: unknown,
   index: number,
   issues: ValidationIssue[],
+  language: WordBankLanguage,
 ): WordBankCategory | undefined {
   const path = `categories[${index}]`;
 
@@ -221,7 +229,7 @@ function parseCategoryShape(
 
   const parsedWords: string[] = [];
   words.forEach((word, wordIndex) => {
-    if (typeof word === 'string' && PLAIN_WORD.test(word)) {
+    if (typeof word === 'string' && PLAIN_WORD[language].test(word)) {
       parsedWords.push(word);
     } else {
       valid = false;
@@ -229,7 +237,7 @@ function parseCategoryShape(
         validationIssue(
           'WORD_BANK_WORD_INVALID',
           `${path}.words[${wordIndex}]`,
-          'A word must be plain English, one or two words.',
+          `A word must be plain ${language === 'german' ? 'German' : 'English'}, one or two words.`,
         ),
       );
     }

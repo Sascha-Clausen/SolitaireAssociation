@@ -120,6 +120,7 @@ export function makeServices(
         }),
       ),
     loadActiveSave: () => readSave({ games }),
+    cancelGame: () => games.clear(),
     loadLevelSelect: () => loadLevelSelect({ levels: levelRepository, games, progress }),
     findNextShippedLevelId: async (levelId: string) => {
       const summaries = await levelRepository.list();

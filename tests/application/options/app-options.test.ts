@@ -33,6 +33,7 @@ describe('app options', () => {
       candidateLimit: 10,
       branchLimit: 10,
       unsolvedRank: 'last',
+      wordBank: 'english',
       associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
@@ -63,6 +64,7 @@ describe('app options', () => {
         candidateLimit: 3,
         branchLimit: 25,
         unsolvedRank: 'first',
+        wordBank: 'german',
         associationCost: 'free',
         undoMode: 'refund',
         undoDepth: 5,
@@ -92,12 +94,14 @@ describe('app options', () => {
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
           unsolvedRank: 'first',
+          wordBank: 'german',
           extra: true,
         }),
       ).toEqual({
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRank: 'first',
+        wordBank: 'german',
       });
     });
 

@@ -156,6 +156,48 @@ describe('Options route in a release build', () => {
   });
 });
 
+describe('Options screen: Word bank row', () => {
+  it('shows English first and cancels the game in progress when the bank changes', async () => {
+    const services = makeServices([]);
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const { user } = await renderOptions(services);
+    expect(screen.getByTestId('option-wordBank-value')).toHaveTextContent('English');
+
+    await user.press(screen.getByTestId('option-candidateLimit-increment'));
+    expect(cancelGame).not.toHaveBeenCalled();
+
+    await user.press(screen.getByTestId('option-wordBank-increment'));
+
+    expect(screen.getByTestId('option-wordBank-value')).toHaveTextContent('German');
+    expect(services.options.get().wordBank).toBe('german');
+    expect(cancelGame).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the game when a reset leaves the bank on English', async () => {
+    const services = makeServices([]);
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const { user } = await renderOptions(services);
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(cancelGame).not.toHaveBeenCalled();
+  });
+
+  it('cancels the game when a reset brings the bank back to English', async () => {
+    const services = makeServices([]);
+    await services.options.set({ ...DEFAULT_APP_OPTIONS, wordBank: 'german' });
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const { user } = await renderOptions(services);
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(services.options.get().wordBank).toBe('english');
+    expect(cancelGame).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Options route with the preview switch on', () => {
   const globals = globalThis as unknown as { __DEV__: boolean };
 

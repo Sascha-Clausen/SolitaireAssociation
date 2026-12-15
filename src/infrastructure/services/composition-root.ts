@@ -24,7 +24,7 @@ import {
 } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { loadLevelSelect } from '@/application/use-cases/load-level-select';
-import { readSave } from '@/application/persistence';
+import { readSave, reportPersistenceFailure } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
@@ -38,6 +38,7 @@ import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import germanWordBank from '../data/word-bank-de.json';
 import { devToolsEnabled } from './dev-tools';
 
 /**
@@ -85,7 +86,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const levels = new JsonLevelRepository();
   const games = new AsyncStorageGameRepository(storage, logger);
   const progress = new AsyncStorageProgressRepository(storage);
-  const wordBank = new JsonWordBankRepository();
+  const englishBank = new JsonWordBankRepository();
+  const germanBank = new JsonWordBankRepository(germanWordBank, 'german');
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
@@ -103,6 +105,15 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   });
   // Player settings are saved in every build, so they are read now in every build too.
   void playerSettings.load();
+
+  /** The bank the Word bank option names, read at each load (`docs/game-rules.md` §12.4). */
+  const wordBank: WordBankRepository = {
+    load: async () => {
+      // The saved option is read first, so a cold start never loads the wrong bank.
+      await appOptions.load();
+      return (appOptions.get().wordBank === 'german' ? germanBank : englishBank).load();
+    },
+  };
 
   /** Waits for the saved options once, then snapshots them for one generation request. */
   const requestOptions = async () => {
@@ -139,6 +150,13 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
+    cancelGame: async () => {
+      try {
+        await games.clear();
+      } catch (error) {
+        reportPersistenceFailure(logger, 'clearGame', error);
+      }
+    },
     loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
     findNextShippedLevelId: async (levelId) => {
       const summaries = await levels.list();
