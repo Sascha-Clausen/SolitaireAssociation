@@ -42,6 +42,7 @@ function createLevelSelectServices(
     devToolsEnabled: false,
     loadLevelSelect: () => loadLevelSelect({ levels, games, progress }),
     loadActiveSave: async () => null,
+    cancelGame: async () => undefined,
     findNextShippedLevelId: async () => null,
     options: createOptionsStore({ repository: null }),
     playerSettings: createPlayerSettingsStore({

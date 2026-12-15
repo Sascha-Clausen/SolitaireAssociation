@@ -577,6 +577,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Generation | Candidate levels | 10 | 1 – 30 | 1 |
 | Generation | Solver branches | 10 | 1 – 50 | 1 |
 | Generation | Unsolved levels rank | Last | First / Last | — |
+| Generation | Word bank | English | English / German | — |
 | Gameplay | Wrong association | Costs 1 move | Costs 1 move / Free | — |
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
@@ -593,6 +594,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
+- Changing the **Word bank** row (or a reset that changes it) cancels the game in progress: the saved game is cleared, and the start screen offers no Continue. Words of one bank never appear in a game of the other.
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
 - A last section, **Sound**, holds three choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.

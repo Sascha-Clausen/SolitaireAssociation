@@ -124,6 +124,7 @@ export const strings = {
       candidateLimit: 'Candidate levels',
       branchLimit: 'Solver branches',
       unsolvedRank: 'Unsolved levels rank',
+      wordBank: 'Word bank',
       associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
@@ -140,6 +141,7 @@ export const strings = {
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
+      wordBank: { english: 'English', german: 'German' },
       associationCost: { charge: 'Costs 1 move', free: 'Free' },
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },

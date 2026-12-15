@@ -149,4 +149,45 @@ describe('options saving follows the development tools switch', () => {
 
     expect(await storage.getItem(STORAGE_KEYS.options)).toBeNull();
   });
+
+  describe('word bank', () => {
+    const GERMAN_LETTERS = /^[A-Za-zÄÖÜäöüß -]+$/;
+
+    it('generates a game from the German bank once the option says so', async () => {
+      const services = createAppServices({
+        storage: new MemoryStorage(),
+        seedSource: countingSeeds(),
+      });
+      await services.options.set({ ...services.options.get(), wordBank: 'german' });
+
+      const { levelId } = await services.createGeneratedGame('easy');
+      const session = services.createSession();
+      const { level } = await session.load(levelId);
+
+      const words = level.cards.filter((card) => card.type === 'word');
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((card) => GERMAN_LETTERS.test(card.text))).toBe(true);
+      const bank = await services.wordBank.load();
+      expect(bank.categories.some((category) => category.name === 'Früchte')).toBe(true);
+    });
+
+    it('uses the English bank by default', async () => {
+      const services = createAppServices({ storage: new MemoryStorage() });
+
+      const bank = await services.wordBank.load();
+
+      expect(bank.categories[0].name).toBe('Fruits');
+    });
+
+    it('cancelGame clears the saved game', async () => {
+      const storage = new MemoryStorage();
+      const services = createAppServices({ storage, seedSource: countingSeeds() });
+      await services.createGeneratedGame('easy');
+      expect(await services.loadActiveSave()).not.toBeNull();
+
+      await services.cancelGame();
+
+      expect(await services.loadActiveSave()).toBeNull();
+    });
+  });
 });

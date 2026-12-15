@@ -41,6 +41,7 @@ export const OPTION_SECTIONS: readonly {
       'candidateLimit',
       'branchLimit',
       'unsolvedRank',
+      'wordBank',
     ],
   },
   { title: strings.options.sections.gameplay, keys: ['associationCost', 'undoMode', 'undoDepth'] },

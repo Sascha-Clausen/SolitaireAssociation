@@ -22,6 +22,8 @@ export type AppServices = {
   readonly createSession: () => GameSession;
   /** The active game save, or null when none is saved or the read failed. */
   readonly loadActiveSave: () => Promise<GameSaveV2 | null>;
+  /** Clears the saved game, so the start screen offers no Continue (`docs/game-rules.md` §12.4). */
+  readonly cancelGame: () => Promise<void>;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<CustomSettings>;
   readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;

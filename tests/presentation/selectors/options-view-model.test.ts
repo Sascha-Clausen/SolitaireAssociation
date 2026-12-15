@@ -15,6 +15,7 @@ describe('selectOptionsViewModel', () => {
           'candidateLimit',
           'branchLimit',
           'unsolvedRank',
+          'wordBank',
         ],
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
@@ -47,6 +48,7 @@ describe('selectOptionsViewModel', () => {
       ['Candidate levels', '10 levels'],
       ['Solver branches', '10 branches'],
       ['Unsolved levels rank', 'Last'],
+      ['Word bank', 'English'],
       ['Wrong association', 'Costs 1 move'],
       ['Undo', 'Charge (move stays spent)'],
       ['Undo depth', '50 moves'],
@@ -67,6 +69,7 @@ describe('selectOptionsViewModel', () => {
     const rows = selectOptionsViewModel({
       ...DEFAULT_APP_OPTIONS,
       unsolvedRank: 'first',
+      wordBank: 'german',
       associationCost: 'free',
       undoMode: 'refund',
       joinAnimation: 'glow',
@@ -80,6 +83,7 @@ describe('selectOptionsViewModel', () => {
 
     expect(text).toMatchObject({
       unsolvedRank: 'First',
+      wordBank: 'German',
       associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',

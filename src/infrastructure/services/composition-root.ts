@@ -38,6 +38,7 @@ import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import germanWordBank from '../data/word-bank-de.json';
 import { devToolsEnabled } from './dev-tools';
 
 /**
@@ -85,7 +86,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const levels = new JsonLevelRepository();
   const games = new AsyncStorageGameRepository(storage, logger);
   const progress = new AsyncStorageProgressRepository(storage);
-  const wordBank = new JsonWordBankRepository();
+  const englishBank = new JsonWordBankRepository();
+  const germanBank = new JsonWordBankRepository(germanWordBank, 'german');
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
@@ -103,6 +105,11 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   });
   // Player settings are saved in every build, so they are read now in every build too.
   void playerSettings.load();
+
+  /** The bank the Word bank option names, read at each load (`docs/game-rules.md` §12.4). */
+  const wordBank: WordBankRepository = {
+    load: () => (appOptions.get().wordBank === 'german' ? germanBank : englishBank).load(),
+  };
 
   /** Waits for the saved options once, then snapshots them for one generation request. */
   const requestOptions = async () => {
@@ -139,6 +146,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
+    cancelGame: () => games.clear(),
     loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
     findNextShippedLevelId: async (levelId) => {
       const summaries = await levels.list();

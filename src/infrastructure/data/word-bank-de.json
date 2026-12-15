@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "fruits",
+      "name": "Früchte",
+      "words": ["Apfel", "Banane", "Mango", "Birne", "Traube", "Ananas", "Papaya", "Erdbeere"]
+    },
+    {
+      "id": "vegetables",
+      "name": "Gemüse",
+      "words": [
+        "Karotte",
+        "Kartoffel",
+        "Zwiebel",
+        "Brokkoli",
+        "Spinat",
+        "Kohl",
+        "Salat",
+        "Sellerie"
+      ]
+    },
+    {
+      "id": "colors",
+      "name": "Farben",
+      "words": ["Rot", "Blau", "Grün", "Lila", "Gelb", "Rosa", "Braun", "Grau"]
+    },
+    {
+      "id": "wild-animals",
+      "name": "Wildtiere",
+      "words": ["Löwe", "Tiger", "Elefant", "Giraffe", "Zebra", "Gorilla", "Nashorn", "Gepard"]
+    },
+    {
+      "id": "birds",
+      "name": "Vögel",
+      "words": ["Adler", "Papagei", "Eule", "Pinguin", "Spatz", "Taube", "Flamingo", "Pfau"]
+    },
+    {
+      "id": "sea-animals",
+      "name": "Meerestiere",
+      "words": ["Hai", "Krake", "Delfin", "Wal", "Hummer", "Qualle", "Seestern", "Seepferd"]
+    },
+    {
+      "id": "insects",
+      "name": "Insekten",
+      "words": ["Ameise", "Biene", "Käfer", "Falter", "Wespe", "Motte", "Mücke", "Libelle"]
+    },
+    {
+      "id": "body-parts",
+      "name": "Körperteile",
+      "words": ["Ellbogen", "Knie", "Schulter", "Knöchel", "Handgelenk", "Kinn", "Stirn", "Daumen"]
+    },
+    {
+      "id": "clothing",
+      "name": "Kleidung",
+      "words": ["Hemd", "Jacke", "Pullover", "Rock", "Kleid", "Hose", "Mantel", "Bluse"]
+    },
+    {
+      "id": "footwear",
+      "name": "Schuhe",
+      "words": [
+        "Stiefel",
+        "Sandalen",
+        "Turnschuhe",
+        "Pantoffeln",
+        "Clogs",
+        "Slipper",
+        "Mokassins",
+        "Flip-Flops"
+      ]
+    },
+    {
+      "id": "jewelry",
+      "name": "Schmuck",
+      "words": [
+        "Halskette",
+        "Armband",
+        "Ohrring",
+        "Brosche",
+        "Anhänger",
+        "Tiara",
+        "Medaillon",
+        "Ring"
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Möbel",
+      "words": [
+        "Sofa",
+        "Tisch",
+        "Stuhl",
+        "Schrank",
+        "Bett",
+        "Schreibtisch",
+        "Bücherregal",
+        "Hocker"
+      ]
+    },
+    {
+      "id": "kitchen-tools",
+      "name": "Küchenhelfer",
+      "words": [
+        "Schneebesen",
+        "Schöpfkelle",
+        "Pfannenwender",
+        "Reibe",
+        "Schäler",
+        "Durchschlag",
+        "Küchenzange",
+        "Sieb"
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "Werkzeuge",
+      "words": [
+        "Hammer",
+        "Schlüssel",
+        "Schraubenzieher",
+        "Säge",
+        "Zange",
+        "Meißel",
+        "Bohrer",
+        "Brecheisen"
+      ]
+    },
+    {
+      "id": "instruments",
+      "name": "Instrumente",
+      "words": ["Klavier", "Gitarre", "Geige", "Flöte", "Trompete", "Cello", "Harfe", "Klarinette"]
+    },
+    {
+      "id": "sports",
+      "name": "Sportarten",
+      "words": ["Fußball", "Tennis", "Golf", "Hockey", "Rugby", "Baseball", "Boxen", "Volleyball"]
+    },
+    {
+      "id": "weather",
+      "name": "Wetter",
+      "words": [
+        "Regen",
+        "Schnee",
+        "Nebel",
+        "Hagel",
+        "Donner",
+        "Nieselregen",
+        "Schneesturm",
+        "Brise"
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": "Fahrzeuge",
+      "words": ["Auto", "Lastwagen", "Bus", "Transporter", "Motorrad", "Traktor", "Roller", "Taxi"]
+    },
+    {
+      "id": "space",
+      "name": "Weltraum",
+      "words": ["Komet", "Asteroid", "Planet", "Galaxie", "Gasnebel", "Meteor", "Mond", "Quasar"]
+    },
+    {
+      "id": "countries",
+      "name": "Länder",
+      "words": [
+        "Frankreich",
+        "Japan",
+        "Brasilien",
+        "Ägypten",
+        "Kanada",
+        "Peru",
+        "Norwegen",
+        "Kenia"
+      ]
+    },
+    {
+      "id": "shapes",
+      "name": "Formen",
+      "words": ["Kreis", "Quadrat", "Oval", "Rechteck", "Fünfeck", "Sechseck", "Achteck", "Raute"]
+    },
+    {
+      "id": "drinks",
+      "name": "Getränke",
+      "words": ["Kaffee", "Tee", "Saft", "Limonade", "Brause", "Kakao", "Smoothie", "Milchshake"]
+    },
+    {
+      "id": "desserts",
+      "name": "Desserts",
+      "words": [
+        "Kuchen",
+        "Pudding",
+        "Brownie",
+        "Keks",
+        "Cupcake",
+        "Sorbet",
+        "Vanillecreme",
+        "Tiramisu"
+      ]
+    },
+    {
+      "id": "cheeses",
+      "name": "Käsesorten",
+      "words": [
+        "Cheddar",
+        "Brie",
+        "Gouda",
+        "Feta",
+        "Parmesan",
+        "Mozzarella",
+        "Camembert",
+        "Ricotta"
+      ]
+    },
+    {
+      "id": "seasonings",
+      "name": "Gewürze",
+      "words": [
+        "Zimt",
+        "Muskat",
+        "Kreuzkümmel",
+        "Paprika",
+        "Basilikum",
+        "Oregano",
+        "Kurkuma",
+        "Thymian"
+      ]
+    },
+    {
+      "id": "flowers",
+      "name": "Blumen",
+      "words": [
+        "Tulpe",
+        "Margerite",
+        "Lilie",
+        "Nelke",
+        "Narzisse",
+        "Sonnenblume",
+        "Mohn",
+        "Pfingstrose"
+      ]
+    },
+    {
+      "id": "jobs",
+      "name": "Berufe",
+      "words": ["Arzt", "Lehrer", "Bauer", "Pilot", "Koch", "Pfleger", "Klempner", "Zahnarzt"]
+    },
+    {
+      "id": "buildings",
+      "name": "Gebäude",
+      "words": [
+        "Schloss",
+        "Kirche",
+        "Bibliothek",
+        "Museum",
+        "Krankenhaus",
+        "Schule",
+        "Hotel",
+        "Theater"
+      ]
+    },
+    {
+      "id": "landforms",
+      "name": "Landformen",
+      "words": ["Berg", "Tal", "Schlucht", "Insel", "Wüste", "Vulkan", "Gletscher", "Hochebene"]
+    },
+    {
+      "id": "school-supplies",
+      "name": "Schulsachen",
+      "words": [
+        "Bleistift",
+        "Radiergummi",
+        "Lineal",
+        "Hefter",
+        "Buntstift",
+        "Kleber",
+        "Heft",
+        "Filzstift"
+      ]
+    },
+    {
+      "id": "dances",
+      "name": "Tänze",
+      "words": ["Walzer", "Tango", "Samba", "Foxtrott", "Flamenco", "Polka", "Rumba", "Ballett"]
+    },
+    {
+      "id": "metals",
+      "name": "Metalle",
+      "words": ["Eisen", "Zink", "Zinn", "Aluminium", "Nickel", "Blei", "Titan", "Platin"]
+    }
+  ],
+  "neverTogether": [
+    ["fruits", "vegetables"],
+    ["fruits", "colors"],
+    ["vegetables", "seasonings"],
+    ["colors", "flowers"],
+    ["colors", "metals"],
+    ["wild-animals", "birds"],
+    ["wild-animals", "sea-animals"],
+    ["wild-animals", "insects"],
+    ["birds", "sea-animals"],
+    ["birds", "insects"],
+    ["sea-animals", "insects"],
+    ["clothing", "footwear"],
+    ["clothing", "jewelry"],
+    ["jewelry", "metals"],
+    ["kitchen-tools", "tools"],
+    ["tools", "school-supplies"],
+    ["desserts", "drinks"]
+  ]
+}
