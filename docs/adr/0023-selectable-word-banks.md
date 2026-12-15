@@ -20,7 +20,7 @@ The game ships one English word bank. A second bank, the English one translated 
 ## Consequences
 
 - A new category goes into every bank. A bank test checks that the German bank mirrors the English category IDs.
-- Every bank is swept for long words (ADR-0021): a long word in any bank needs its split point in `word-splits.ts`, and a word too wide for one split is replaced by a shorter synonym. The card-label letter table has no umlauts, so `report:card-labels` covers the English bank only; check German labels on a phone.
+- Every bank is swept for long words (ADR-0021): a long word in any bank needs its split point in `word-splits.ts`, and a word too wide for one split is replaced by a shorter synonym. The card-label letter table gives an umlaut its base letter's width, and `report:card-labels` measures both banks the same way with Roboto; still check German labels on a phone.
 - The 3D board draws words from a bundled typeface subset (`assets/fonts/`); every character of every bank must be in it, and a test checks that.
 - The option is a development option (ADR-0011); a release build uses English until a player setting is designed.
 

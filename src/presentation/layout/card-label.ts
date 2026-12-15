@@ -12,7 +12,7 @@ const UNLISTED_CHARACTER_EM = 0.95;
 /**
  * Bold letter advance widths in em, measured on the bundled Droid Sans Bold. That font runs wider
  * than the phone's Roboto for most letters, but not for all of them; `npm run report:card-labels`
- * checks the fitted labels against Roboto's real widths.
+ * checks the fitted labels against Roboto's real widths. An umlaut takes its base letter's width.
  */
 const LETTER_WIDTHS_EM: Readonly<Record<string, number>> = {
   A: 0.66,
@@ -31,12 +31,14 @@ const LETTER_WIDTHS_EM: Readonly<Record<string, number>> = {
   M: 0.92,
   N: 0.79,
   O: 0.76,
+  Ö: 0.76,
   P: 0.6,
   Q: 0.76,
   R: 0.63,
   S: 0.53,
   T: 0.55,
   U: 0.72,
+  Ü: 0.72,
   V: 0.61,
   W: 0.93,
   X: 0.63,

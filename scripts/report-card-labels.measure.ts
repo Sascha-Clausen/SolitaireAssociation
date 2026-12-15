@@ -18,7 +18,8 @@
 import { writeFileSync } from 'node:fs';
 
 import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
-import bank from '@/infrastructure/data/word-bank.json';
+import germanBank from '@/infrastructure/data/word-bank-de.json';
+import englishBank from '@/infrastructure/data/word-bank.json';
 import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '@/presentation/layout/card-label';
 import {
   calculateCardWidth,
@@ -83,11 +84,25 @@ function readOptions(): Options {
   };
 }
 
+/**
+ * The metrics table has no umlauts. Roboto draws an umlaut on its base letter's advance, so the
+ * report measures it, and kerns it, as that letter.
+ */
+const UMLAUT_BASE: Readonly<Record<string, string>> = {
+  Ä: 'A',
+  Ö: 'O',
+  Ü: 'U',
+  ä: 'a',
+  ö: 'o',
+  ü: 'u',
+};
+
 /** The width of `text` in points at `size`, with Roboto's pair kerning. */
 function robotoWidth(face: Face, text: string, size: number): number {
   let em = 0;
   let previous = '';
-  for (const character of text) {
+  for (const drawn of text) {
+    const character = UMLAUT_BASE[drawn] ?? drawn;
     em += face.advances[character] ?? 1;
     em += face.kerning[previous + character] ?? 0;
     previous = character;
@@ -198,11 +213,15 @@ function severityOf(problem: Problem): Finding['severity'] {
   return 'broken';
 }
 
+/** Every word and category name of both banks, each label once. */
 function labels(): { readonly label: string; readonly kind: Kind }[] {
-  return bank.categories.flatMap((category) => [
-    { label: category.name, kind: 'category' as const },
-    ...category.words.map((word) => ({ label: word, kind: 'word' as const })),
-  ]);
+  const all = [englishBank, germanBank].flatMap((bank) =>
+    bank.categories.flatMap((category) => [
+      { label: category.name, kind: 'category' as const },
+      ...category.words.map((word) => ({ label: word, kind: 'word' as const })),
+    ]),
+  );
+  return [...new Map(all.map((entry) => [`${entry.kind}|${entry.label}`, entry])).values()];
 }
 
 function findProblems(options: Options, fontScale: number): Finding[] {
