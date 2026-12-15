@@ -5,6 +5,7 @@ import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import { cardLayout } from '../layout/card-layout';
 import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { TableauColumnView } from './tableau-column-view';
 
 export type TableauProps = {
@@ -30,6 +31,7 @@ export function Tableau({
   scrollRef,
   joinAnimation,
 }: TableauProps) {
+  const styles = useThemedStyles(makeStyles);
   const { isDragging } = useDrag();
   return (
     <View>
@@ -58,12 +60,13 @@ export function Tableau({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: cardLayout.columnGap,
-    paddingBottom: spacing.sm,
-    minWidth: '100%',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: cardLayout.columnGap,
+      paddingBottom: spacing.sm,
+      minWidth: '100%',
+    },
+  });

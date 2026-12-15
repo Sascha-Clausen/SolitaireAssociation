@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
-import { colors, radii, shadows, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 
 export type OverlayFrameProps = {
   readonly visible: boolean;
@@ -14,6 +15,8 @@ export type OverlayFrameProps = {
  * and dismissal behavior stay consistent.
  */
 export function OverlayFrame({ visible, onClose, children, testID }: OverlayFrameProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Modal
       visible={visible}
@@ -23,7 +26,11 @@ export function OverlayFrame({ visible, onClose, children, testID }: OverlayFram
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <View testID={testID} accessibilityViewIsModal style={[styles.card, shadows.floating]}>
+        <View
+          testID={testID}
+          accessibilityViewIsModal
+          style={[styles.card, theme.shadows.floating]}
+        >
           {children}
         </View>
       </View>
@@ -31,22 +38,23 @@ export function OverlayFrame({ visible, onClose, children, testID }: OverlayFram
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    backgroundColor: colors.overlay,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: radii.lg,
-    backgroundColor: colors.feltDark,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+      backgroundColor: theme.colors.overlay,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 420,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.dialog,
+      borderWidth: 1,
+      borderColor: theme.colors.dialogBorder,
+      padding: spacing.xl,
+      gap: spacing.md,
+    },
+  });

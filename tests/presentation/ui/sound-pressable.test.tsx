@@ -67,6 +67,7 @@ describe('SoundPressable', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     const Wrapper = makeWrapper(services);
     const user = userEvent.setup();

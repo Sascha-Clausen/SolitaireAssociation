@@ -12,13 +12,17 @@ import type { DropResult } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { DrawPile } from './draw-pile';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
+import { RoundIconButton } from './round-icon-button';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import { strings } from '../strings';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
 
@@ -53,6 +57,8 @@ export type GameViewProps = {
   /** Shows the 3D board's frame-rate counter (development tools). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
+  /** Opens the Settings sheet (`docs/game-rules.md` §12.7). */
+  readonly onSettingsPress?: () => void;
   readonly onExit?: () => void;
   readonly onDraw?: () => void;
   readonly onRecycle?: () => void;
@@ -70,6 +76,7 @@ export type GameViewProps = {
  * when `drag` is provided.
  */
 export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
+  const styles = useThemedStyles(makeStyles);
   if (boardStyle === null) {
     return <View style={styles.root} />;
   }
@@ -78,7 +85,13 @@ export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
 
 type ChromeProps = Pick<
   GameViewProps,
-  'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit'
+  | 'viewModel'
+  | 'feedback'
+  | 'celebration'
+  | 'actions'
+  | 'onMenuPress'
+  | 'onSettingsPress'
+  | 'onExit'
 > & {
   readonly dragging: boolean;
   /** The classic board's draw and waste piles, between the header and the board area. */
@@ -96,12 +109,14 @@ function GameChrome({
   celebration = null,
   actions = [],
   onMenuPress,
+  onSettingsPress,
   onExit,
   dragging,
   pileRow,
   overlay,
   children,
 }: ChromeProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.root}>
       <GameHeader
@@ -115,6 +130,11 @@ function GameChrome({
       {pileRow}
       <View testID="board-area" style={styles.boardArea}>
         {children}
+        {pileRow === undefined ? (
+          <View style={styles.floatingSettings}>
+            <SettingsButton onPress={onSettingsPress} />
+          </View>
+        ) : null}
         <FeedbackBanner feedback={feedback} />
         <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration} />
       </View>
@@ -204,6 +224,7 @@ function ClassicSurface({
   onCompletionDone,
   ...props
 }: ClassicSurfaceProps) {
+  const styles = useThemedStyles(makeStyles);
   const { viewModel, onCardPress } = props;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
@@ -214,6 +235,9 @@ function ClassicSurface({
 
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>
+      <View style={styles.settingsSlot}>
+        <SettingsButton onPress={props.onSettingsPress} />
+      </View>
       <View style={styles.wasteSlot}>
         <WastePile
           wastePile={viewModel.wastePile}
@@ -274,37 +298,59 @@ function ClassicSurface({
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  boardArea: {
-    flex: 1,
-  },
-  board: {
-    flex: 1,
-  },
-  boardContent: {
-    paddingHorizontal: cardLayout.boardPadding,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-  },
-  pileRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    paddingHorizontal: cardLayout.boardPadding,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.feltDark,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  wasteSlot: {
-    flex: 1,
-    minWidth: 0,
-  },
-});
+/** The round gear at the left of the pile row that opens the Settings sheet. */
+function SettingsButton({ onPress }: { readonly onPress?: () => void }) {
+  return (
+    <RoundIconButton
+      icon={CONTROL_ICONS.settings}
+      accessibilityLabel={strings.settings.open}
+      onPress={onPress}
+      testID="game-settings-button"
+      size={48}
+    />
+  );
+}
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    boardArea: {
+      flex: 1,
+    },
+    board: {
+      flex: 1,
+    },
+    boardContent: {
+      paddingHorizontal: cardLayout.boardPadding,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      gap: spacing.md,
+    },
+    pileRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'flex-start',
+      gap: spacing.md,
+      paddingHorizontal: cardLayout.boardPadding,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.sm,
+      backgroundColor: theme.colors.headerBar,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.headerBarBorder,
+    },
+    wasteSlot: {
+      flex: 1,
+      minWidth: 0,
+    },
+    settingsSlot: {
+      alignSelf: 'center',
+    },
+    floatingSettings: {
+      position: 'absolute',
+      top: spacing.sm,
+      left: cardLayout.boardPadding,
+    },
+  });

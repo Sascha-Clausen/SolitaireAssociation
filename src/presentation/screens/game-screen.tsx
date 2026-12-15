@@ -1,12 +1,16 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radii, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { CONTROL_ICONS } from '../icons/control-icons';
 import { strings } from '../strings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { GameOverlays } from '../components/game-overlays';
 import { GameView } from '../components/game-view';
+import { SettingsModal } from '../components/settings-modal';
+import { useSettingsSheet } from '../hooks/use-settings-sheet';
 import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
@@ -37,6 +41,8 @@ export function GameScreen({
   onNewLevel,
   dragMeasure,
 }: GameScreenProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { devToolsEnabled } = useServices();
   const {
     phase,
@@ -73,6 +79,8 @@ export function GameScreen({
     [options, dragHelpEnabled],
   );
   const [menuVisible, setMenuVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
+  const settingsSheet = useSettingsSheet();
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
@@ -135,7 +143,7 @@ export function GameScreen({
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-loading">
-          <ActivityIndicator color={colors.gold} size="large" />
+          <ActivityIndicator color={theme.colors.accent} size="large" />
           <Text style={styles.stateText}>{strings.game.loading}</Text>
         </View>
       </SafeAreaView>
@@ -175,6 +183,7 @@ export function GameScreen({
   // Nothing lifts while a menu, dialog or end overlay covers the board.
   const dragBlocked =
     menuVisible ||
+    settingsVisible ||
     rulesVisible ||
     restartConfirmVisible ||
     newLevelConfirmVisible ||
@@ -192,6 +201,7 @@ export function GameScreen({
         onCompletionDone={onCompletionDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
+        onSettingsPress={() => setSettingsVisible(true)}
         onExit={onExit}
         feedback={feedback}
         celebration={celebration}
@@ -199,7 +209,7 @@ export function GameScreen({
           {
             id: 'undo',
             label: strings.game.undo,
-            icon: '↶',
+            icon: CONTROL_ICONS.undo,
             disabled: !canUndo,
             onPress: undo,
             testID: 'undo-button',
@@ -219,6 +229,14 @@ export function GameScreen({
           resetKey: levelId,
           config: dragConfig,
         }}
+      />
+      <SettingsModal
+        visible={settingsVisible}
+        onClose={() => setSettingsVisible(false)}
+        soundEnabled={settingsSheet.soundEnabled}
+        onSoundChange={settingsSheet.setSoundEnabled}
+        themes={settingsSheet.themes}
+        onThemeChoose={settingsSheet.chooseTheme}
       />
       <GameOverlays
         viewModel={viewModel}
@@ -272,59 +290,60 @@ export function GameScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xl,
-  },
-  stateText: {
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontSize: 15,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 20,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  errorActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  primaryButton: {
-    borderRadius: radii.md,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  primaryText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  secondaryButton: {
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  secondaryText: {
-    color: colors.textOnDark,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    stateBox: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.md,
+      padding: spacing.xl,
+    },
+    stateText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 20,
+      ...theme.fonts.heavy,
+      textAlign: 'center',
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+      textAlign: 'center',
+    },
+    errorActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    primaryButton: {
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+    },
+    primaryText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+    secondaryButton: {
+      borderRadius: theme.radii.md,
+      borderWidth: 1,
+      borderColor: theme.colors.panelHighlightBorder,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+    },
+    secondaryText: {
+      color: theme.colors.textOnBackground,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+  });

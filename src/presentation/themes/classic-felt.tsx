@@ -1,0 +1,104 @@
+import { StyleSheet, View } from 'react-native';
+import { colors, radii, shadows } from '../theme';
+import { SYSTEM_FONTS } from './system-fonts';
+import type { Theme } from './theme-types';
+
+function FeltBackground() {
+  return (
+    <View
+      pointerEvents="none"
+      testID="theme-background-classic-felt"
+      style={[StyleSheet.absoluteFill, styles.felt]}
+    />
+  );
+}
+
+const styles = StyleSheet.create({ felt: { backgroundColor: colors.felt } });
+
+const onFelt = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
+
+/** Classic Felt: green felt, cream word cards, yellow category cards, blue backs. */
+export const classicFeltTheme: Theme = {
+  id: 'classic-felt',
+  name: 'Classic Felt',
+  colors: {
+    screen: colors.felt,
+    cardFace: colors.cardFace,
+    cardFaceBorder: colors.cardFaceMuted,
+    cardText: colors.text,
+    categoryCard: colors.categoryCard,
+    categoryCardBorder: colors.categoryCardMuted,
+    categoryText: colors.text,
+    categoryKicker: colors.textMuted,
+    cardBack: colors.cardBack,
+    cardBackPattern: colors.cardBackPattern,
+    selection: colors.gold,
+    wordCountPill: colors.gold,
+    wordCountText: colors.text,
+    emptySlotFill: 'rgba(0, 0, 0, 0.10)',
+    emptySlotBorder: onFelt(0.35),
+    emptySlotMark: onFelt(0.7),
+    headerBar: colors.feltDark,
+    headerBarBorder: onFelt(0.12),
+    headerPill: 'transparent',
+    headerPillBorder: 'transparent',
+    headerText: colors.textOnDark,
+    headerSubtext: onFelt(0.68),
+    iconButton: onFelt(0.1),
+    iconButtonBorder: 'transparent',
+    iconButtonText: colors.textOnDark,
+    movesBadge: colors.gold,
+    movesBadgeBorder: 'transparent',
+    movesBadgeText: colors.text,
+    movesBadgeLabel: colors.textMuted,
+    movesBadgeLow: colors.danger,
+    movesBadgeLowText: colors.textOnDark,
+    movesBadgeLowLabel: onFelt(0.82),
+    countBadge: colors.feltDark,
+    countBadgeBorder: onFelt(0.25),
+    countBadgeText: colors.textOnDark,
+    actionBar: colors.feltDark,
+    actionBarBorder: onFelt(0.12),
+    actionPill: onFelt(0.14),
+    actionPillBorder: 'transparent',
+    actionPillPressed: onFelt(0.24),
+    actionPillText: colors.textOnDark,
+    textOnBackground: colors.textOnDark,
+    textOnBackgroundMuted: onFelt(0.72),
+    textOnBackgroundFaint: onFelt(0.55),
+    panel: onFelt(0.09),
+    panelBorder: onFelt(0.12),
+    panelStrong: onFelt(0.16),
+    panelHighlight: 'rgba(46, 125, 50, 0.9)',
+    panelHighlightBorder: onFelt(0.28),
+    dangerPanel: 'rgba(192, 57, 43, 0.18)',
+    successPanel: 'rgba(46, 125, 50, 0.9)',
+    divider: onFelt(0.12),
+    dialog: colors.feltDark,
+    dialogBorder: onFelt(0.16),
+    dialogText: colors.textOnDark,
+    dialogTextMuted: onFelt(0.78),
+    overlay: colors.overlay,
+    buttonPrimary: colors.gold,
+    buttonPrimaryText: colors.text,
+    buttonSecondary: onFelt(0.12),
+    buttonSecondaryBorder: onFelt(0.2),
+    buttonSecondaryText: colors.textOnDark,
+    danger: colors.danger,
+    dangerText: colors.textOnDark,
+    success: colors.success,
+    accent: colors.gold,
+    banner: 'rgba(0, 0, 0, 0.55)',
+    bannerText: colors.textOnDark,
+    celebration: 'rgba(21, 81, 51, 0.94)',
+    celebrationText: colors.textOnDark,
+    shadow: colors.black,
+  },
+  fonts: SYSTEM_FONTS,
+  fontAssets: {},
+  fallbackFonts: SYSTEM_FONTS,
+  radii: { ...radii, cardRatio: 0.12 },
+  shadows: { card: shadows.card, floating: shadows.floating, button: {} },
+  statusBar: 'light',
+  Background: FeltBackground,
+};

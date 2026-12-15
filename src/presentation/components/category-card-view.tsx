@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
 import type { WordCount } from '../selectors/game-view-model';
-import { colors, radii, shadows } from '../theme';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 import { WordCountBadge } from './word-count-badge';
@@ -29,11 +29,6 @@ export type CategoryCardViewProps = {
   readonly wordCountPopKey?: number | null;
 };
 
-/** The corner radius of a card this wide. */
-export function categoryCardRadius(width: number): number {
-  return Math.max(radii.sm, Math.round(width * 0.12));
-}
-
 /**
  * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
  * from word cards even at 7-column sizes. A face-down category card renders the shared card back,
@@ -56,6 +51,8 @@ export function CategoryCardView({
   wordCount,
   wordCountPopKey,
 }: CategoryCardViewProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
     return (
       <FaceDownCardView
@@ -71,7 +68,7 @@ export function CategoryCardView({
     );
   }
 
-  const radius = categoryCardRadius(width);
+  const radius = cardRadius(width, theme);
   const baseFontSize = categoryCardFontSize(width);
   const fitted = fitCardLabel(label, width, baseFontSize);
 
@@ -86,12 +83,12 @@ export function CategoryCardView({
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.card,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.categoryCardMuted,
+          borderColor: selected ? theme.colors.selection : theme.colors.categoryCardBorder,
           borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
@@ -108,7 +105,7 @@ export function CategoryCardView({
           cardTestID={testID}
         />
       )}
-      <View style={styles.content}>
+      <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
             <Text
@@ -138,28 +135,32 @@ export function CategoryCardView({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.categoryCard,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    gap: 2,
-  },
-  kicker: {
-    color: colors.textMuted,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.categoryCard,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+      gap: 2,
+    },
+    contentAboveCount: {
+      paddingBottom: 12,
+    },
+    kicker: {
+      color: theme.colors.categoryKicker,
+      ...theme.fonts.bold,
+      letterSpacing: 1,
+    },
+    label: {
+      color: theme.colors.categoryText,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+  });

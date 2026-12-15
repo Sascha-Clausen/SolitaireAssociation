@@ -74,3 +74,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0021](0021-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
 | [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
 | [0023](0023-selectable-word-banks.md) | Accepted | Level generation, Presentation | The word bank is a development option; changing it cancels the game in progress |
+| [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |

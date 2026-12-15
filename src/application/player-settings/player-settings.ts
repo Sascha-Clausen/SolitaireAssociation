@@ -12,13 +12,26 @@ export type PlayerSettings = {
   readonly boardStyle: BoardStyleSetting;
   /** Throws and near misses on drops (`docs/game-rules.md` §5.6); off lands only under the finger. */
   readonly dragHelpEnabled: boolean;
+  /**
+   * The chosen look of the app (`docs/game-rules.md` §12.7), by theme id, or `null` for the app's
+   * default theme. The application keeps it as an opaque id; the presentation resolves it, so an id
+   * the app no longer ships falls back to the default theme.
+   */
+  readonly themeId: string | null;
 };
+
+/** The longest theme id the settings keep; anything longer is not an id. */
+export const MAX_THEME_ID_LENGTH = 64;
 
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
   boardStyle: 'auto',
   dragHelpEnabled: true,
+  themeId: null,
 };
+
+const isThemeId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= MAX_THEME_ID_LENGTH;
 
 const isBoardStyle = (value: unknown): value is BoardStyleSetting =>
   (BOARD_STYLES as readonly unknown[]).includes(value);
@@ -43,5 +56,6 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
       typeof record.dragHelpEnabled === 'boolean'
         ? record.dragHelpEnabled
         : DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
+    themeId: isThemeId(record.themeId) ? record.themeId : DEFAULT_PLAYER_SETTINGS.themeId,
   };
 }

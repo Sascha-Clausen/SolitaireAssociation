@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
 
@@ -29,6 +30,7 @@ export function ConfirmModal({
   error = null,
   testID,
 }: ConfirmModalProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onCancel} testID={testID ?? 'confirm-modal'}>
       <Text style={styles.title}>{title}</Text>
@@ -47,20 +49,21 @@ export function ConfirmModal({
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.heading.fontSize,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  body: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 15,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  actions: {
-    gap: spacing.sm,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    title: {
+      color: theme.colors.dialogText,
+      fontSize: typography.heading.fontSize,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+    body: {
+      color: theme.colors.dialogTextMuted,
+      fontSize: 15,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+    actions: {
+      gap: spacing.sm,
+    },
+  });

@@ -1,0 +1,140 @@
+import type { ComponentType } from 'react';
+import type { TextStyle, ViewStyle } from 'react-native';
+
+/**
+ * Every color a screen or component draws, by role (`docs/ui.md` §6). A theme fills all of them;
+ * components never write a color of their own.
+ */
+export type ThemeColors = {
+  /** The plain screen color behind the background art, and the system navigation area. */
+  readonly screen: string;
+  readonly cardFace: string;
+  readonly cardFaceBorder: string;
+  readonly cardText: string;
+  readonly categoryCard: string;
+  readonly categoryCardBorder: string;
+  readonly categoryText: string;
+  readonly categoryKicker: string;
+  readonly cardBack: string;
+  readonly cardBackPattern: string;
+  /** The ring of the selected card. */
+  readonly selection: string;
+  readonly wordCountPill: string;
+  readonly wordCountText: string;
+  readonly emptySlotFill: string;
+  readonly emptySlotBorder: string;
+  readonly emptySlotMark: string;
+  /** The header strip across the top of the game screen. */
+  readonly headerBar: string;
+  readonly headerBarBorder: string;
+  /** The pill that groups the back button, the level name and the category progress. */
+  readonly headerPill: string;
+  readonly headerPillBorder: string;
+  readonly headerText: string;
+  readonly headerSubtext: string;
+  /** Round icon buttons: back, menu, settings. */
+  readonly iconButton: string;
+  readonly iconButtonBorder: string;
+  readonly iconButtonText: string;
+  readonly movesBadge: string;
+  readonly movesBadgeBorder: string;
+  readonly movesBadgeText: string;
+  readonly movesBadgeLabel: string;
+  readonly movesBadgeLow: string;
+  readonly movesBadgeLowText: string;
+  readonly movesBadgeLowLabel: string;
+  /** The "N left" pill on the draw pile. */
+  readonly countBadge: string;
+  readonly countBadgeBorder: string;
+  readonly countBadgeText: string;
+  readonly actionBar: string;
+  readonly actionBarBorder: string;
+  readonly actionPill: string;
+  readonly actionPillBorder: string;
+  readonly actionPillPressed: string;
+  readonly actionPillText: string;
+  /** Text drawn straight on the background. */
+  readonly textOnBackground: string;
+  readonly textOnBackgroundMuted: string;
+  readonly textOnBackgroundFaint: string;
+  /** Rows and boxes drawn on the background (start screen, options, custom settings). */
+  readonly panel: string;
+  readonly panelBorder: string;
+  readonly panelStrong: string;
+  readonly panelHighlight: string;
+  readonly panelHighlightBorder: string;
+  readonly dangerPanel: string;
+  readonly successPanel: string;
+  readonly divider: string;
+  readonly dialog: string;
+  readonly dialogBorder: string;
+  readonly dialogText: string;
+  readonly dialogTextMuted: string;
+  readonly overlay: string;
+  readonly buttonPrimary: string;
+  readonly buttonPrimaryText: string;
+  readonly buttonSecondary: string;
+  readonly buttonSecondaryBorder: string;
+  readonly buttonSecondaryText: string;
+  readonly danger: string;
+  readonly dangerText: string;
+  readonly success: string;
+  readonly accent: string;
+  readonly banner: string;
+  readonly bannerText: string;
+  readonly celebration: string;
+  readonly celebrationText: string;
+  readonly shadow: string;
+};
+
+/**
+ * Text weights by role. A theme with its own font sets `fontFamily` (one family per weight, as
+ * Android needs) and leaves `fontWeight` out; a system-font theme sets only `fontWeight`.
+ */
+export type ThemeFonts = {
+  readonly regular: TextStyle;
+  readonly medium: TextStyle;
+  readonly bold: TextStyle;
+  readonly heavy: TextStyle;
+};
+
+export type ThemeRadii = {
+  readonly sm: number;
+  readonly md: number;
+  readonly lg: number;
+  readonly xl: number;
+  readonly pill: number;
+  /** A card's corner radius as a share of its width. */
+  readonly cardRatio: number;
+};
+
+export type ThemeShadows = {
+  readonly card: ViewStyle;
+  readonly floating: ViewStyle;
+  readonly button: ViewStyle;
+};
+
+/**
+ * One look of the app (`docs/adr/0024-themes-own-every-visual.md`). A theme owns every visual:
+ * colors, fonts, corner radii, shadows and the art behind the screens. It never changes what the game does or where things are.
+ */
+export type Theme = {
+  readonly id: string;
+  /** The name the theme picker shows. */
+  readonly name: string;
+  readonly colors: ThemeColors;
+  readonly fonts: ThemeFonts;
+  /** Font files to load before `fonts` apply; until they load, `fallbackFonts` are used. */
+  readonly fontAssets: Readonly<Record<string, number>>;
+  readonly fallbackFonts: ThemeFonts;
+  readonly radii: ThemeRadii;
+  readonly shadows: ThemeShadows;
+  readonly statusBar: 'light' | 'dark';
+  /** Drawn behind every screen, full size; it ignores touches. */
+  readonly Background: ComponentType;
+};
+
+/** The corner radius of a card this wide in this theme. */
+export function cardRadius(width: number, theme: Theme): number {
+  return Math.max(theme.radii.sm, Math.round(width * theme.radii.cardRatio));
+}

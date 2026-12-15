@@ -57,6 +57,7 @@ describe('Options screen: Board row', () => {
       soundEnabled: true,
       boardStyle: '3d',
       dragHelpEnabled: true,
+      themeId: null,
     });
 
     await user.press(screen.getByTestId(`${BOARD_ROW}-increment`));
@@ -66,6 +67,7 @@ describe('Options screen: Board row', () => {
       soundEnabled: true,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      themeId: null,
     });
 
     await user.press(screen.getByTestId(`${BOARD_ROW}-decrement`));
@@ -78,6 +80,7 @@ describe('Options screen: Board row', () => {
       soundEnabled: true,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      themeId: null,
     });
     const { user } = await renderOptions(services);
 
@@ -86,6 +89,7 @@ describe('Options screen: Board row', () => {
       soundEnabled: false,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      themeId: null,
     });
 
     await user.press(screen.getByTestId('options-reset'));
@@ -95,6 +99,7 @@ describe('Options screen: Board row', () => {
       soundEnabled: false,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      themeId: null,
     });
   });
 });

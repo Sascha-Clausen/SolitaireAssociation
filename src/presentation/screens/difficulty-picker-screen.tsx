@@ -5,7 +5,8 @@ import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { useAnnouncement } from '../hooks/use-announcement';
-import { colors, radii, shadows, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import type { DifficultyPickerViewModel } from '../selectors/difficulty-picker-view-model';
 
@@ -41,6 +42,8 @@ export function DifficultyPickerScreen({
   onCustom,
   onOptions,
 }: DifficultyPickerScreenProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
   const disabled = loading || generating;
@@ -79,7 +82,7 @@ export function DifficultyPickerScreen({
 
         {generating ? (
           <View style={styles.busyRow} testID="picker-busy">
-            <ActivityIndicator color={colors.gold} />
+            <ActivityIndicator color={theme.colors.accent} />
             <Text style={styles.busyText}>{strings.picker.busy}</Text>
           </View>
         ) : null}
@@ -110,7 +113,7 @@ export function DifficultyPickerScreen({
             testID="continue-button"
             style={({ pressed }) => [
               styles.continueCard,
-              shadows.floating,
+              theme.shadows.floating,
               pressed ? styles.pressed : null,
               disabled ? styles.disabled : null,
             ]}
@@ -194,6 +197,7 @@ type PickerRowProps = {
 
 /** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
 function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }: PickerRowProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
       accessibilityRole="button"
@@ -216,159 +220,160 @@ function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  eyebrow: {
-    color: colors.gold,
-    fontSize: typography.caption.fontSize,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  busyText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-  },
-  errorBox: {
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(192, 57, 43, 0.18)',
-    padding: spacing.lg,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 13,
-  },
-  retryButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  retryText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  continueCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radii.lg,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  continueLabel: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  continueHint: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  continueChevron: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: '600',
-    lineHeight: 32,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  difficultyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 64,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  difficultyName: {
-    color: colors.textOnDark,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  difficultyMeta: {
-    color: 'rgba(255, 255, 255, 0.62)',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  chevron: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 26,
-    lineHeight: 28,
-  },
-  rulesButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    paddingVertical: spacing.md,
-    marginTop: spacing.sm,
-  },
-  rulesButtonText: {
-    color: colors.textOnDark,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    eyebrow: {
+      color: theme.colors.accent,
+      fontSize: typography.caption.fontSize,
+      ...theme.fonts.heavy,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+    },
+    busyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    busyText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+    },
+    errorBox: {
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+      backgroundColor: theme.colors.dangerPanel,
+      padding: spacing.lg,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+    },
+    retryButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    retryText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 14,
+      ...theme.fonts.bold,
+    },
+    continueCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      gap: spacing.md,
+    },
+    rowText: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    continueLabel: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 20,
+      ...theme.fonts.heavy,
+    },
+    continueHint: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 13,
+      ...theme.fonts.medium,
+    },
+    continueChevron: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 30,
+      ...theme.fonts.medium,
+      lineHeight: 32,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    difficultyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 64,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    difficultyName: {
+      color: theme.colors.textOnBackground,
+      fontSize: 17,
+      ...theme.fonts.bold,
+    },
+    difficultyMeta: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 12,
+      ...theme.fonts.regular,
+    },
+    chevron: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 26,
+      lineHeight: 28,
+    },
+    rulesButton: {
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      borderWidth: 1,
+      borderColor: theme.colors.panelHighlightBorder,
+      paddingVertical: spacing.md,
+      marginTop: spacing.sm,
+    },
+    rulesButtonText: {
+      color: theme.colors.textOnBackground,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+  });

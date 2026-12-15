@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import type { JoinAnimation } from '@/application/options/app-options';
-import { colors } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type LandedCardPulseProps = {
   /** The column's pulse progress, 0 → 1 (`usePulse`); shared by every card of the landed run. */
@@ -33,6 +33,7 @@ export function LandedCardPulse({
   radius,
   children,
 }: LandedCardPulseProps) {
+  const styles = useThemedStyles(makeStyles);
   if (!active) {
     return <Animated.View>{children}</Animated.View>;
   }
@@ -67,10 +68,11 @@ export function LandedCardPulse({
   );
 }
 
-const styles = StyleSheet.create({
-  glow: {
-    ...StyleSheet.absoluteFill,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    glow: {
+      ...StyleSheet.absoluteFill,
+      borderWidth: 1.5,
+      borderColor: theme.colors.selection,
+    },
+  });

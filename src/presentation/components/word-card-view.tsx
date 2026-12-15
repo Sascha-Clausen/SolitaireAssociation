@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
-import { colors, radii, shadows } from '../theme';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 
@@ -41,7 +41,9 @@ export function WordCardView({
   labelHidden = false,
   topStripHeight,
 }: WordCardViewProps) {
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const radius = cardRadius(width, theme);
 
   if (!faceUp) {
     return (
@@ -71,12 +73,12 @@ export function WordCardView({
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.card,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.cardFaceMuted,
+          borderColor: selected ? theme.colors.selection : theme.colors.cardFaceBorder,
           borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
@@ -111,22 +113,23 @@ export function WordCardView({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.cardFace,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.cardFace,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    label: {
+      color: theme.colors.cardText,
+      ...theme.fonts.medium,
+      textAlign: 'center',
+    },
+  });

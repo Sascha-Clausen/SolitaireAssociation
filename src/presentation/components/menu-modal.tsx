@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
@@ -22,6 +23,7 @@ export function MenuModal({
   onShowRules,
   onExit,
 }: MenuModalProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="menu-modal">
       <Text style={styles.title}>{strings.menu.title}</Text>
@@ -50,14 +52,15 @@ export function MenuModal({
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.heading.fontSize,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  actions: {
-    gap: spacing.sm,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    title: {
+      color: theme.colors.dialogText,
+      fontSize: typography.heading.fontSize,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+    actions: {
+      gap: spacing.sm,
+    },
+  });

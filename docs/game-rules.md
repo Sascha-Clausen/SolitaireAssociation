@@ -543,6 +543,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
+- A round **Settings** button at the left of the pile row (on the 3D board, at the top left of the board) opens the Settings sheet (section 12.7).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
@@ -631,3 +632,10 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
 - **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.
 - The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.
+
+### 12.7 Settings and themes
+
+- The **Settings** sheet (section 12.2) is for players and shows in every build. It holds the **Sound** switch (the same setting as section 12.4) and the **Theme** list, then **Done**. A game behind it takes no drag while it is open.
+- **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen, also to a game in progress, and saves it as a player setting. The game itself (cards, moves, save) does not change.
+- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
+- A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.

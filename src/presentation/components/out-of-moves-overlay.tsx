@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
@@ -20,6 +21,7 @@ export function OutOfMovesOverlay({
   onRestart,
   onLevelSelect,
 }: OutOfMovesOverlayProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} testID="out-of-moves-overlay">
       <View style={styles.header}>
@@ -57,35 +59,36 @@ export function OutOfMovesOverlay({
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.textOnDark,
-    backgroundColor: colors.danger,
-    overflow: 'hidden',
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  body: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  actions: {
-    gap: spacing.sm,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    header: {
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    icon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      textAlign: 'center',
+      textAlignVertical: 'center',
+      fontSize: 28,
+      ...theme.fonts.heavy,
+      color: theme.colors.dialogText,
+      backgroundColor: theme.colors.danger,
+      overflow: 'hidden',
+    },
+    title: {
+      color: theme.colors.dialogText,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      textAlign: 'center',
+    },
+    body: {
+      color: theme.colors.dialogTextMuted,
+      fontSize: 15,
+      textAlign: 'center',
+    },
+    actions: {
+      gap: spacing.sm,
+    },
+  });

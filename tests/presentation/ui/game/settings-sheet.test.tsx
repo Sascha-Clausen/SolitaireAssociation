@@ -1,0 +1,86 @@
+import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { createAppServices } from '@/infrastructure/services/composition-root';
+import { ServicesProvider } from '@/presentation/services-context';
+import { GameScreen } from '@/presentation/screens/game-screen';
+import { AppThemeProvider } from '@/presentation/themes';
+import { classicFeltTheme } from '@/presentation/themes/classic-felt';
+import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
+import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { withClassicBoard } from '@tests/support/ui/test-services';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
+
+jest.setTimeout(20000);
+
+async function renderGame() {
+  const user = userEvent.setup();
+  const services = withClassicBoard(createAppServices({ storage: new MemoryStorage() }));
+  await render(
+    <TestSafeArea>
+      <ServicesProvider services={services}>
+        <AppThemeProvider>
+          <GameScreen levelId="level-001" />
+        </AppThemeProvider>
+      </ServicesProvider>
+    </TestSafeArea>,
+  );
+  await screen.findByText('First Bloom');
+  return { user, services };
+}
+
+describe('Settings sheet', () => {
+  it('opens from the gear in the pile row and closes with Done', async () => {
+    const { user } = await renderGame();
+
+    const gear = within(screen.getByTestId('pile-row')).getByTestId('game-settings-button');
+    expect(gear).toHaveProp('accessibilityLabel', 'Settings');
+    await user.press(gear);
+    expect(screen.getByTestId('settings-modal')).toBeTruthy();
+
+    await user.press(screen.getByTestId('settings-close-button'));
+    expect(screen.queryByTestId('settings-modal')).toBeNull();
+  });
+
+  it('lists every theme with the one in use selected', async () => {
+    const { user } = await renderGame();
+    await user.press(screen.getByTestId('game-settings-button'));
+
+    const meadow = screen.getByTestId('settings-theme-sunny-meadow');
+    const felt = screen.getByTestId('settings-theme-classic-felt');
+    expect(meadow).toHaveProp('accessibilityLabel', 'Sunny Meadow');
+    expect(meadow).toBeSelected();
+    expect(felt).toHaveProp('accessibilityLabel', 'Classic Felt');
+    expect(felt).not.toBeSelected();
+  });
+
+  it('switches the theme at once, saves it, and leaves the game as it was', async () => {
+    const { user, services } = await renderGame();
+    const movesBefore = screen.getByTestId('moves-pill').props.accessibilityLabel;
+    expect(screen.getByTestId('moves-pill')).toHaveStyle({
+      backgroundColor: sunnyMeadowTheme.colors.movesBadge,
+    });
+
+    await user.press(screen.getByTestId('game-settings-button'));
+    await user.press(screen.getByTestId('settings-theme-classic-felt'));
+
+    expect(services.playerSettings.get().themeId).toBe('classic-felt');
+    expect(screen.getByTestId('settings-theme-classic-felt')).toBeSelected();
+    expect(screen.getByTestId('moves-pill')).toHaveStyle({
+      backgroundColor: classicFeltTheme.colors.movesBadge,
+    });
+    expect(screen.getByTestId('moves-pill')).toHaveProp('accessibilityLabel', movesBefore);
+  });
+
+  it('turns Sound off and on', async () => {
+    const { user, services } = await renderGame();
+    await user.press(screen.getByTestId('game-settings-button'));
+
+    const soundSwitch = screen.getByTestId('settings-sound-switch');
+    expect(soundSwitch).toBeChecked();
+    await user.press(soundSwitch);
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
+    expect(screen.getByTestId('settings-sound-switch')).not.toBeChecked();
+
+    await user.press(screen.getByTestId('settings-sound-switch'));
+    expect(services.playerSettings.get().soundEnabled).toBe(true);
+  });
+});

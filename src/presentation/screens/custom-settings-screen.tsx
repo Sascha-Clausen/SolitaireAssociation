@@ -7,7 +7,8 @@ import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import { useAnnouncement } from '../hooks/use-announcement';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
-import { colors, radii, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 
 export type CustomSettingsScreenProps = {
@@ -37,6 +38,8 @@ export function CustomSettingsScreen({
   generating,
   error,
 }: CustomSettingsScreenProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   // Only a game in progress asks first; this is the one piece of state the screen keeps.
   const [confirmVisible, setConfirmVisible] = useState(false);
   const locked = loading || generating;
@@ -81,7 +84,7 @@ export function CustomSettingsScreen({
 
         {generating ? (
           <View style={styles.busyRow} testID="custom-busy">
-            <ActivityIndicator color={colors.gold} />
+            <ActivityIndicator color={theme.colors.accent} />
             <Text style={styles.busyText}>{strings.custom.busy}</Text>
           </View>
         ) : null}
@@ -137,89 +140,90 @@ export function CustomSettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: colors.gold,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  busyText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-  },
-  errorBox: {
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(192, 57, 43, 0.18)',
-    padding: spacing.lg,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 13,
-  },
-  generateButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.lg,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-  },
-  generateText: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    backText: {
+      color: theme.colors.accent,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    busyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    busyText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+    },
+    errorBox: {
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+      backgroundColor: theme.colors.dangerPanel,
+      padding: spacing.lg,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+    },
+    generateButton: {
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+    },
+    generateText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 17,
+      ...theme.fonts.heavy,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+  });

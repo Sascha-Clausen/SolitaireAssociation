@@ -3,7 +3,8 @@ import { Animated, StyleSheet, Text } from 'react-native';
 import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { strings } from '../strings';
-import { colors, radii, shadows, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type CategoryCelebrationViewModel = {
   readonly id: number;
@@ -19,6 +20,7 @@ export type CategoryCelebrationProps = {
  * 1.2 s; this component only runs the visual pulse.
  */
 export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
+  const styles = useThemedStyles(makeStyles);
   const reduceMotion = useReducedMotion();
   useAnnouncement(
     celebration === null
@@ -63,32 +65,33 @@ export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    top: '38%',
-    left: spacing.xl,
-    right: spacing.xl,
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radii.lg,
-    borderWidth: 2,
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(21, 81, 51, 0.94)',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    ...shadows.floating,
-  },
-  kicker: {
-    color: colors.gold,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-  },
-  name: {
-    color: colors.textOnDark,
-    fontSize: 24,
-    fontWeight: '800',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      position: 'absolute',
+      top: '38%',
+      left: spacing.xl,
+      right: spacing.xl,
+      alignItems: 'center',
+      gap: spacing.xs,
+      borderRadius: theme.radii.lg,
+      borderWidth: 2,
+      borderColor: theme.colors.accent,
+      backgroundColor: theme.colors.celebration,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+      ...theme.shadows.floating,
+    },
+    kicker: {
+      color: theme.colors.accent,
+      fontSize: 12,
+      ...theme.fonts.heavy,
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+    },
+    name: {
+      color: theme.colors.celebrationText,
+      fontSize: 24,
+      ...theme.fonts.heavy,
+    },
+  });
