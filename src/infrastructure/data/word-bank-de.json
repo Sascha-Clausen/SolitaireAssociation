@@ -38,7 +38,7 @@
     {
       "id": "sea-animals",
       "name": "Meerestiere",
-      "words": ["Hai", "Krake", "Delfin", "Wal", "Hummer", "Qualle", "Seestern", "Seepferd"]
+      "words": ["Hai", "Krake", "Delfin", "Wal", "Hummer", "Qualle", "Seestern", "Rochen"]
     },
     {
       "id": "insects",
@@ -77,7 +77,7 @@
         "Armband",
         "Ohrring",
         "Brosche",
-        "Anhänger",
+        "Amulett",
         "Tiara",
         "Medaillon",
         "Ring"
@@ -114,16 +114,7 @@
     {
       "id": "tools",
       "name": "Werkzeuge",
-      "words": [
-        "Hammer",
-        "Schlüssel",
-        "Schraubenzieher",
-        "Säge",
-        "Zange",
-        "Meißel",
-        "Bohrer",
-        "Brecheisen"
-      ]
+      "words": ["Hammer", "Feile", "Hobel", "Säge", "Zange", "Meißel", "Bohrer", "Brecheisen"]
     },
     {
       "id": "instruments",
@@ -133,7 +124,7 @@
     {
       "id": "sports",
       "name": "Sportarten",
-      "words": ["Fußball", "Tennis", "Golf", "Hockey", "Rugby", "Baseball", "Boxen", "Volleyball"]
+      "words": ["Handball", "Tennis", "Golf", "Hockey", "Rugby", "Baseball", "Boxen", "Volleyball"]
     },
     {
       "id": "weather",
@@ -141,7 +132,7 @@
       "words": [
         "Regen",
         "Schnee",
-        "Nebel",
+        "Dunst",
         "Hagel",
         "Donner",
         "Nieselregen",
@@ -156,7 +147,7 @@
     },
     {
       "id": "space",
-      "name": "Weltraum",
+      "name": "Himmelskörper",
       "words": ["Komet", "Asteroid", "Planet", "Galaxie", "Gasnebel", "Meteor", "Mond", "Quasar"]
     },
     {
@@ -235,7 +226,7 @@
         "Nelke",
         "Narzisse",
         "Sonnenblume",
-        "Mohn",
+        "Veilchen",
         "Pfingstrose"
       ]
     },

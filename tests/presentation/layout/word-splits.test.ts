@@ -8,7 +8,7 @@ import {
 } from '@/presentation/layout/card-layout';
 import { cardLabelWidth, fitCardLabel, textWidth } from '@/presentation/layout/card-label';
 import type { FittedCardLabel } from '@/presentation/layout/card-label';
-import { splitPointOf } from '@/presentation/layout/word-splits';
+import { SPLIT_WORDS, splitPointOf } from '@/presentation/layout/word-splits';
 
 /** The phone widths the sweep covers, in points. */
 const MIN_WINDOW_WIDTH = 360;
@@ -80,5 +80,18 @@ describe('categoryCardFontSize', () => {
 describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
   it('fits every bank word and category name on every 4- to 6-column card from 360 to 480 points', () => {
     expect(labelsOverflowingACard(wordBank)).toEqual([]);
+  });
+});
+
+describe('the split list', () => {
+  it('lists only words and category names that a bank has', () => {
+    const labels = new Set(
+      BANKS.flatMap(([, bank]) => [
+        ...bank.categories.map((category) => category.name),
+        ...bank.categories.flatMap((category) => category.words),
+      ]),
+    );
+
+    expect(SPLIT_WORDS.filter((word) => !labels.has(word))).toEqual([]);
   });
 });

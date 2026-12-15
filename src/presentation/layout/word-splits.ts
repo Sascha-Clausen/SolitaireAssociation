@@ -39,7 +39,6 @@ const MARKED_SPLIT_WORDS: readonly string[] = [
   'Durch|schlag',
   'Fahr|zeuge',
   'Frank|reich',
-  'Ge|tränke',
   'Glet|scher',
   'Hals|kette',
   'Hand|gelenk',
@@ -58,7 +57,6 @@ const MARKED_SPLIT_WORDS: readonly string[] = [
   'Medail|lon',
   'Meeres|tiere',
   'Milch|shake',
-  'Moka|ssins',
   'Niesel|regen',
   'Pan|toffeln',
   'Pfannen|wender',
@@ -66,7 +64,6 @@ const MARKED_SPLIT_WORDS: readonly string[] = [
   'Radier|gummi',
   'Schnee|besen',
   'Schnee|sturm',
-  'Schraub|enzieher',
   'Schreib|tisch',
   'Schul|sachen',
   'Schöpf|kelle',
@@ -77,15 +74,17 @@ const MARKED_SPLIT_WORDS: readonly string[] = [
   'Turn|schuhe',
   'Vanille|creme',
   'Werk|zeuge',
+  'Himmels|körper',
+  'Mokas|sins',
   'Nor|wegen',
   'Marge|rite',
-  'Pfle|ger',
   'Küchen|helfer',
-  'Fal|ter',
-  'Schlüs|sel',
-  'See|pferd',
-  'Welt|raum',
 ];
+
+/** Every listed word, without its marker. */
+export const SPLIT_WORDS: readonly string[] = MARKED_SPLIT_WORDS.map((marked) =>
+  marked.replace('|', ''),
+);
 
 /** A listed word without its marker, with the index where it splits. */
 function splitEntry(marked: string): readonly [string, number] {

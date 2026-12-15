@@ -111,7 +111,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completed-level progress is stored separately from the game save and is dormant: generated levels write none.
 - Custom settings have their own versioned entry, apart from the game save and progress (`docs/level-format.md` §10).
-- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §10).
+- Development options (time limits, selection knobs, word bank, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §10).
 - Player settings (the Sound switch, the Board style and Drag help) have their own versioned entry, kept in release builds too, and Options Reset leaves them alone (`docs/level-format.md` §10).
 - Save envelopes are versioned. Never edit a level file to repair a save.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves are discarded quietly.
@@ -147,11 +147,11 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, generation clock, composition root |
 | `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
 | `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, accessibility, motion |
-| `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank.json` | the 500-seed sweep per difficulty; generator config, word bank |
+| `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
 - Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `level-select/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
-- `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers the shipped bank. Generator changes: run `test:domain`, then `test:generation`.
+- `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers both shipped banks. Generator changes: run `test:domain`, then `test:generation`.
 - `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.
 - Architecture and docs tests scan files with `node:fs`, so `jest --findRelatedTests` will not find them; run `test:domain` / `test:application` or `npx jest tests/architecture`.
 - Add new test folders to this table when they are introduced.

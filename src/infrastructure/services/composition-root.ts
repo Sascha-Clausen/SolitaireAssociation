@@ -24,7 +24,7 @@ import {
 } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { loadLevelSelect } from '@/application/use-cases/load-level-select';
-import { readSave } from '@/application/persistence';
+import { readSave, reportPersistenceFailure } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
@@ -108,7 +108,11 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
 
   /** The bank the Word bank option names, read at each load (`docs/game-rules.md` §12.4). */
   const wordBank: WordBankRepository = {
-    load: () => (appOptions.get().wordBank === 'german' ? germanBank : englishBank).load(),
+    load: async () => {
+      // The saved option is read first, so a cold start never loads the wrong bank.
+      await appOptions.load();
+      return (appOptions.get().wordBank === 'german' ? germanBank : englishBank).load();
+    },
   };
 
   /** Waits for the saved options once, then snapshots them for one generation request. */
@@ -146,7 +150,13 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
-    cancelGame: () => games.clear(),
+    cancelGame: async () => {
+      try {
+        await games.clear();
+      } catch (error) {
+        reportPersistenceFailure(logger, 'clearGame', error);
+      }
+    },
     loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
     findNextShippedLevelId: async (levelId) => {
       const summaries = await levels.list();

@@ -1,7 +1,7 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` (word bank for generated levels)
+**Location:** `src/infrastructure/data/levels/*.json` (shipped levels), `src/infrastructure/data/word-bank.json` and `word-bank-de.json` (the English and German word banks for generated levels)
 
 Levels are data, not code. There are two kinds, and both use the same `LevelDefinition` schema and the same validator:
 

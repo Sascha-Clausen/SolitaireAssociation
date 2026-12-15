@@ -6,6 +6,7 @@ import {
   STORAGE_KEYS,
 } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import englishBank from '@/infrastructure/data/word-bank.json';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 /** Distinct seeds, so every draw makes a new candidate. */
@@ -151,8 +152,6 @@ describe('options saving follows the development tools switch', () => {
   });
 
   describe('word bank', () => {
-    const GERMAN_LETTERS = /^[A-Za-zÄÖÜäöüß -]+$/;
-
     it('generates a game from the German bank once the option says so', async () => {
       const services = createAppServices({
         storage: new MemoryStorage(),
@@ -164,11 +163,14 @@ describe('options saving follows the development tools switch', () => {
       const session = services.createSession();
       const { level } = await session.load(levelId);
 
+      const german = new Set(
+        (await services.wordBank.load()).categories.flatMap((category) => category.words),
+      );
+      const english = new Set(englishBank.categories.flatMap((category) => category.words));
       const words = level.cards.filter((card) => card.type === 'word');
       expect(words.length).toBeGreaterThan(0);
-      expect(words.every((card) => GERMAN_LETTERS.test(card.text))).toBe(true);
-      const bank = await services.wordBank.load();
-      expect(bank.categories.some((category) => category.name === 'Früchte')).toBe(true);
+      expect(words.every((card) => german.has(card.text))).toBe(true);
+      expect(words.some((card) => !english.has(card.text))).toBe(true);
     });
 
     it('uses the English bank by default', async () => {
@@ -177,6 +179,17 @@ describe('options saving follows the development tools switch', () => {
       const bank = await services.wordBank.load();
 
       expect(bank.categories[0].name).toBe('Fruits');
+    });
+
+    it('cancelGame logs a failing clear instead of throwing', async () => {
+      const storage = new MemoryStorage();
+      jest.spyOn(storage, 'removeItem').mockRejectedValue(new Error('disk'));
+      const logger = { warn: jest.fn() };
+      const services = createAppServices({ storage, logger });
+
+      await expect(services.cancelGame()).resolves.toBeUndefined();
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('cancelGame clears the saved game', async () => {

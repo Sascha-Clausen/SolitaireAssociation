@@ -173,6 +173,17 @@ describe('Options screen: Word bank row', () => {
     expect(cancelGame).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the game when a reset leaves the bank on English', async () => {
+    const services = makeServices([]);
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const { user } = await renderOptions(services);
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(cancelGame).not.toHaveBeenCalled();
+  });
+
   it('cancels the game when a reset brings the bank back to English', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, wordBank: 'german' });
