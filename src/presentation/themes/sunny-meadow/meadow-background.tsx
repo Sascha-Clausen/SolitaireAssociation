@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
@@ -38,9 +39,13 @@ function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
 /**
  * The Sunny Meadow backdrop: a blue sky with clouds, a far tree line, rolling grass and a few
  * flowers and leaves along the bottom. Drawn as vectors, so it needs no image file and stays
- * sharp on every screen; `slice` keeps it filling the screen at any aspect ratio.
+ * sharp on every screen; `slice` keeps it filling the screen at any aspect ratio. Each screen
+ * draws its own copy, so the gradient ids are unique to the copy (on the web, ids are page-wide).
  */
 export function MeadowBackground() {
+  const uid = useId().replace(/[^A-Za-z0-9_-]/g, '');
+  const sky = `meadow-sky-${uid}`;
+  const grass = `meadow-grass-${uid}`;
   return (
     <View
       pointerEvents="none"
@@ -49,18 +54,18 @@ export function MeadowBackground() {
     >
       <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
         <Defs>
-          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#2F8EE6" />
             <Stop offset="0.6" stopColor="#7CC3F7" />
             <Stop offset="1" stopColor="#CDEBFF" />
           </LinearGradient>
-          <LinearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id={grass} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#7CCB52" />
             <Stop offset="0.45" stopColor="#56B044" />
             <Stop offset="1" stopColor="#3A9137" />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="390" height="844" fill="url(#sky)" />
+        <Rect x="0" y="0" width="390" height="844" fill={`url(#${sky})`} />
         <Cloud x={40} y={150} s={0.9} />
         <Cloud x={330} y={96} s={0.7} />
         <Cloud x={250} y={250} s={0.55} />
@@ -70,7 +75,7 @@ export function MeadowBackground() {
         />
         <Path
           d="M0 318 C60 300 120 312 195 306 C270 300 330 312 390 302 L390 844 L0 844 Z"
-          fill="url(#grass)"
+          fill={`url(#${grass})`}
         />
         <Path
           d="M0 640 C90 610 180 630 260 618 C320 608 360 615 390 610 L390 844 L0 844 Z"
