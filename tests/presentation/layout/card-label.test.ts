@@ -1,4 +1,4 @@
-import { fitCardLabel, textWidth } from '@/presentation/layout/card-label';
+import { fitCardLabel, SYSTEM_BOLD_WIDTHS, textWidth } from '@/presentation/layout/card-label';
 
 // A 51-point card leaves 37 points for a centred label: 51 less 4 points of padding and the
 // 3-point selected border on each side.
@@ -49,6 +49,17 @@ describe('fitCardLabel', () => {
 
     expect(fit.text).toBe('Abcdefghijklmnopqrstuvwxyz');
     expect(fit.fontSize).toBeCloseTo(MIN_FONT_SIZE);
+  });
+
+  it('measures the label in the font the given letter widths describe', () => {
+    // 'Lion' fits at full size in the system font; in a font twice as wide it is 41.6 points.
+    const doubled = Object.fromEntries(
+      Object.entries(SYSTEM_BOLD_WIDTHS).map(([letter, width]) => [letter, width * 2]),
+    );
+    const fit = fitCardLabel('Lion', CARD_WIDTH, FONT, doubled);
+
+    expect(fit.fontSize).toBeLessThan(FONT);
+    expect(textWidth(fit.text, fit.fontSize, doubled)).toBeCloseTo(LABEL_WIDTH);
   });
 });
 

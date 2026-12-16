@@ -2,9 +2,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { radii } from '../theme';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
-import { CategoryCardView, categoryCardRadius } from './category-card-view';
+import { CategoryCardView } from './category-card-view';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { strings } from '../strings';
 
@@ -40,6 +40,8 @@ export function FoundationSlotView({
   completeAnimation = 'dip',
   onCompletionDone,
 }: FoundationSlotViewProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const dropRef = useDropZone(
     { kind: 'foundation', slotIndex: slot.slotIndex },
     {
@@ -79,7 +81,7 @@ export function FoundationSlotView({
           <CompleteAnimationView
             key={completing.key}
             playKey={completing.key}
-            radius={categoryCardRadius(cardWidth)}
+            radius={cardRadius(cardWidth, theme)}
             playOnMount
             onDone={() => onCompletionDone?.(completing.key)}
           >
@@ -107,7 +109,7 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <JoinAnimationView playKey={slot.pulseKey} radius={categoryCardRadius(cardWidth)}>
+      <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
         <CategoryCardView
           label={slot.categoryName ?? ''}
           width={cardWidth}
@@ -121,21 +123,22 @@ export function FoundationSlotView({
   );
 }
 
-const styles = StyleSheet.create({
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyPlus: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 20,
-    fontWeight: '700',
-    lineHeight: 22,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    empty: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.emptySlotBorder,
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.emptySlotFill,
+    },
+    emptyPlus: {
+      color: theme.colors.emptySlotMark,
+      fontSize: 28,
+      ...theme.fonts.bold,
+      lineHeight: 32,
+    },
+  });

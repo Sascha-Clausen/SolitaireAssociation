@@ -7,7 +7,9 @@ import {
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 import { cardLabelWidth, fitCardLabel, textWidth } from '@/presentation/layout/card-label';
-import type { FittedCardLabel } from '@/presentation/layout/card-label';
+import type { FittedCardLabel, LetterWidths } from '@/presentation/layout/card-label';
+import { THEMES, type CardLabelWidths } from '@/presentation/themes';
+import { SYSTEM_CARD_LABEL_WIDTHS } from '@/presentation/themes/system-fonts';
 import { SPLIT_WORDS, splitPointOf } from '@/presentation/layout/word-splits';
 
 /** The phone widths the sweep covers, in points. */
@@ -35,12 +37,17 @@ function pieces(text: string): string[] {
 }
 
 /** Whether a piece of the drawn `fit` is wider than a centred label `labelWidth` points wide. */
-function overflows(fit: FittedCardLabel, labelWidth: number): boolean {
-  return pieces(fit.text).some((piece) => textWidth(piece, fit.fontSize) > labelWidth + 1e-9);
+function overflows(fit: FittedCardLabel, labelWidth: number, widths: LetterWidths): boolean {
+  return pieces(fit.text).some(
+    (piece) => textWidth(piece, fit.fontSize, widths) > labelWidth + 1e-9,
+  );
 }
 
-/** The bank's words and category names that overflow their card at some phone width and columns. */
-function labelsOverflowingACard(wordBank: Bank): string[] {
+/**
+ * The bank's words and category names that overflow their card at some phone width and columns,
+ * in the card fonts `widths` measures.
+ */
+function labelsOverflowingACard(wordBank: Bank, widths: CardLabelWidths): string[] {
   const words = wordBank.categories.flatMap((category) => category.words);
   const categoryNames = wordBank.categories.map((category) => category.name);
   const overflowing = new Set<string>();
@@ -51,12 +58,12 @@ function labelsOverflowingACard(wordBank: Bank): string[] {
       const wordFontSize = wordCardFontSize(cardWidth);
       const categoryFontSize = categoryCardFontSize(cardWidth);
       for (const word of words) {
-        const fit = fitCardLabel(word, cardWidth, wordFontSize);
-        if (overflows(fit, labelWidth)) overflowing.add(word);
+        const fit = fitCardLabel(word, cardWidth, wordFontSize, widths.word);
+        if (overflows(fit, labelWidth, widths.word)) overflowing.add(word);
       }
       for (const name of categoryNames) {
-        const fit = fitCardLabel(name, cardWidth, categoryFontSize);
-        if (overflows(fit, labelWidth)) overflowing.add(name);
+        const fit = fitCardLabel(name, cardWidth, categoryFontSize, widths.category);
+        if (overflows(fit, labelWidth, widths.category)) overflowing.add(name);
       }
     }
   }
@@ -77,10 +84,19 @@ describe('categoryCardFontSize', () => {
   });
 });
 
+/** The card fonts a label can be drawn in: each theme's, and the system fonts they fall back to. */
+const CARD_FONTS: readonly (readonly [string, CardLabelWidths])[] = [
+  ['system', SYSTEM_CARD_LABEL_WIDTHS],
+  ...THEMES.map((theme) => [theme.name, theme.cardLabelWidths] as const),
+];
+
 describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
-  it('fits every bank word and category name on every 4- to 6-column card from 360 to 480 points', () => {
-    expect(labelsOverflowingACard(wordBank)).toEqual([]);
-  });
+  it.each(CARD_FONTS)(
+    'fits every bank word and category name on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
+    (_font, widths) => {
+      expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
+    },
+  );
 });
 
 describe('the split list', () => {

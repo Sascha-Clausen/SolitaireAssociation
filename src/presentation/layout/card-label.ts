@@ -9,12 +9,16 @@ const LABEL_PADDING = 4;
 /** The em width of a character missing from the table: the widest letter. */
 const UNLISTED_CHARACTER_EM = 0.95;
 
+/** Letter advance widths in em of the font a card label is drawn in. */
+export type LetterWidths = Readonly<Record<string, number>>;
+
 /**
- * Bold letter advance widths in em, measured on the bundled Droid Sans Bold. That font runs wider
- * than the phone's Roboto for most letters, but not for all of them; `npm run report:card-labels`
- * checks the fitted labels against Roboto's real widths. An umlaut takes its base letter's width.
+ * Bold letter advance widths in em, measured on the bundled Droid Sans Bold: the widths of the
+ * phone's own font. That font runs wider than the phone's Roboto for most letters, but not for all
+ * of them; `npm run report:card-labels` checks the fitted labels against Roboto's real widths. An
+ * umlaut takes its base letter's width. A theme with its own card font brings its own table.
  */
-const LETTER_WIDTHS_EM: Readonly<Record<string, number>> = {
+export const SYSTEM_BOLD_WIDTHS: LetterWidths = {
   A: 0.66,
   Ä: 0.66,
   B: 0.65,
@@ -89,17 +93,21 @@ export function cardLabelWidth(cardWidth: number): number {
 }
 
 /** The width of `text` in em, the unit of the letter table. */
-function emWidth(text: string): number {
+function emWidth(text: string, widths: LetterWidths): number {
   let width = 0;
   for (const character of text) {
-    width += LETTER_WIDTHS_EM[character] ?? UNLISTED_CHARACTER_EM;
+    width += widths[character] ?? UNLISTED_CHARACTER_EM;
   }
   return width;
 }
 
-/** The width of `text` in points at `fontSize`. */
-export function textWidth(text: string, fontSize: number): number {
-  return emWidth(text) * fontSize;
+/** The width of `text` in points at `fontSize`, in the font `widths` measures. */
+export function textWidth(
+  text: string,
+  fontSize: number,
+  widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
+): number {
+  return emWidth(text, widths) * fontSize;
 }
 
 /**
@@ -107,12 +115,12 @@ export function textWidth(text: string, fontSize: number): number {
  * hyphen (the hyphen stays on that part), because a label breaks only at a space, at a newline or
  * after a hyphen.
  */
-function widestPieceEm(text: string): number {
+function widestPieceEm(text: string, widths: LetterWidths): number {
   const pieces = text.split(/[ \n]/).flatMap((word) => {
     const parts = word.split('-');
     return parts.map((part, index) => (index < parts.length - 1 ? `${part}-` : part));
   });
-  return Math.max(...pieces.map((piece) => emWidth(piece)));
+  return Math.max(...pieces.map((piece) => emWidth(piece, widths)));
 }
 
 /**
@@ -120,12 +128,17 @@ function widestPieceEm(text: string): number {
  * point: the word splits once, with a hyphen ending the first line. A word with a hyphen already
  * breaks there, so it is left alone.
  */
-function breakWideWords(label: string, labelWidth: number, smallestSize: number): string {
+function breakWideWords(
+  label: string,
+  labelWidth: number,
+  smallestSize: number,
+  widths: LetterWidths,
+): string {
   return label
     .split(' ')
     .map((word) => {
       const point = splitPointOf(word);
-      const tooWide = !word.includes('-') && textWidth(word, smallestSize) > labelWidth;
+      const tooWide = !word.includes('-') && textWidth(word, smallestSize, widths) > labelWidth;
       if (!tooWide || point === undefined) return word;
       return `${word.slice(0, point)}-\n${word.slice(point)}`;
     })
@@ -137,13 +150,18 @@ function breakWideWords(label: string, labelWidth: number, smallestSize: number)
  * `fontSize` splits once, as `breakWideWords` describes. The label keeps `fontSize` when its
  * widest piece fits the label width, and otherwise shrinks to the largest size that fits, but
  * never below `CARD_LABEL_MIN_SCALE` of `fontSize`. The text is returned as drawn, including any
- * newline from a split.
+ * newline from a split. `widths` measures the font the label is drawn in.
  */
-export function fitCardLabel(label: string, cardWidth: number, fontSize: number): FittedCardLabel {
+export function fitCardLabel(
+  label: string,
+  cardWidth: number,
+  fontSize: number,
+  widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
+): FittedCardLabel {
   const labelWidth = cardLabelWidth(cardWidth);
   const smallestSize = fontSize * CARD_LABEL_MIN_SCALE;
-  const text = breakWideWords(label, labelWidth, smallestSize);
-  const fittingSize = labelWidth / widestPieceEm(text);
+  const text = breakWideWords(label, labelWidth, smallestSize, widths);
+  const fittingSize = labelWidth / widestPieceEm(text, widths);
   const size = Math.max(smallestSize, Math.min(fontSize, fittingSize));
   return { text, fontSize: size };
 }

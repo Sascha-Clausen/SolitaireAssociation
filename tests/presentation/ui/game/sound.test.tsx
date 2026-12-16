@@ -413,6 +413,7 @@ describe('useGame sound', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
 
     await act(async () => result.current.draw());
@@ -428,6 +429,7 @@ describe('useGame sound', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
 
     await act(async () => result.current.beginDrag(cardId(FLOWERS)));

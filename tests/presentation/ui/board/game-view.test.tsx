@@ -15,7 +15,9 @@ import { GameView } from '@/presentation/components/game-view';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { locateSelection } from '@/presentation/models/selection';
-import { colors } from '@/presentation/theme';
+import { DEFAULT_THEME } from '@/presentation/themes';
+
+const { colors } = DEFAULT_THEME;
 
 // The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
 jest.mock('@/presentation/board3d/gl-renderer', () => ({
@@ -94,7 +96,7 @@ describe('GameView', () => {
     expect(screen.queryByTestId('board-scroll')).toBeNull();
   });
 
-  it('applies the gold selection style to the selected card', async () => {
+  it('applies the selection style to the selected card', async () => {
     const { level, state } = await loadLevel('level-001');
     const selected = unsafeCardId('category-flowers');
     const viewModel = selectGameViewModel(state, level, {
@@ -104,7 +106,7 @@ describe('GameView', () => {
     await render(<GameView viewModel={viewModel} />);
 
     expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
     });
   });

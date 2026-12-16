@@ -4,7 +4,7 @@ import type { WasteCardViewModel, WastePileViewModel } from '../selectors/game-v
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
 import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
-import { colors, radii } from '../theme';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
@@ -30,6 +30,8 @@ export function WastePile({
   onCardPress,
   testID,
 }: WastePileProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isCarried } = useDrag();
   const stripWidth = wasteStripWidth(cardWidth);
   return (
@@ -43,7 +45,7 @@ export function WastePile({
             {
               width: cardWidth,
               height: cardHeight,
-              borderRadius: radii.md,
+              borderRadius: theme.radii.md,
             },
           ]}
         />
@@ -121,7 +123,9 @@ type WasteStripProps = {
  * through. VoiceOver ignores it: the card itself already carries the label.
  */
 function WasteStrip({ cardId, label, kind, cardWidth, cardHeight, stripWidth }: WasteStripProps) {
-  const inset = Math.max(radii.sm, Math.round(cardWidth * 0.12));
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const inset = cardRadius(cardWidth, theme);
   const length = cardHeight - inset * 2;
   const thickness = stripWidth - 2;
   return (
@@ -138,7 +142,7 @@ function WasteStrip({ cardId, label, kind, cardWidth, cardHeight, stripWidth }: 
           height: thickness,
           left: cardWidth - stripWidth / 2 - length / 2,
           top: cardHeight / 2 - thickness / 2,
-          backgroundColor: kind === 'category' ? colors.categoryCard : colors.cardFace,
+          backgroundColor: kind === 'category' ? theme.colors.categoryCard : theme.colors.cardFace,
           transform: [{ rotate: '90deg' }],
         },
       ]}
@@ -156,32 +160,33 @@ function WasteStrip({ cardId, label, kind, cardWidth, cardHeight, stripWidth }: 
   );
 }
 
-const styles = StyleSheet.create({
-  strip: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stripLabel: {
-    color: colors.text,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  container: {
-    flexShrink: 1,
-  },
-  empty: {
-    alignSelf: 'flex-end',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  row: {
-    flexDirection: 'row-reverse',
-    flexGrow: 1,
-    alignItems: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    strip: {
+      position: 'absolute',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stripLabel: {
+      color: theme.colors.cardText,
+      ...theme.fonts.medium,
+      textAlign: 'center',
+    },
+    container: {
+      flexShrink: 1,
+    },
+    empty: {
+      alignSelf: 'flex-end',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.emptySlotBorder,
+      backgroundColor: theme.colors.emptySlotFill,
+    },
+    row: {
+      flexDirection: 'row-reverse',
+      flexGrow: 1,
+      alignItems: 'center',
+    },
+  });

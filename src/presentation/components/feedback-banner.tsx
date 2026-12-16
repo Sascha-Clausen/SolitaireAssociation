@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useAnnouncement } from '../hooks/use-announcement';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { colors, radii, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type FeedbackViewModel = {
   readonly message: string;
@@ -17,6 +18,7 @@ export type FeedbackBannerProps = {
  * It ignores touches, so it never blocks a card underneath.
  */
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
+  const styles = useThemedStyles(makeStyles);
   const reduceMotion = useReducedMotion();
   useAnnouncement(feedback?.message ?? null);
   const [opacity] = useState(() => new Animated.Value(0));
@@ -79,26 +81,27 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: spacing.lg,
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  pill: {
-    maxWidth: 360,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-  },
-  text: {
-    color: colors.textOnDark,
-    fontSize: 13,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: spacing.lg,
+      alignItems: 'center',
+      paddingHorizontal: spacing.xl,
+    },
+    pill: {
+      maxWidth: 360,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.banner,
+    },
+    text: {
+      color: theme.colors.bannerText,
+      fontSize: 13,
+      ...theme.fonts.regular,
+      textAlign: 'center',
+    },
+  });

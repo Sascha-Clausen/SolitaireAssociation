@@ -1,7 +1,8 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SoundPressable } from '../components/sound-pressable';
-import { colors, radii, shadows, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import type { LevelSelectViewModel } from '../selectors/level-select-view-model';
 
@@ -28,6 +29,8 @@ export function LevelSelectScreen({
   onHowToPlay,
   onRetry,
 }: LevelSelectScreenProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const showInitialLoading = loading && viewModel === null;
   const continueItem = viewModel?.continueItem ?? null;
 
@@ -53,7 +56,7 @@ export function LevelSelectScreen({
 
         {showInitialLoading ? (
           <View style={styles.stateBox} testID="level-select-loading">
-            <ActivityIndicator color={colors.gold} />
+            <ActivityIndicator color={theme.colors.accent} />
             <Text style={styles.stateText}>{strings.levelSelect.loading}</Text>
           </View>
         ) : null}
@@ -81,7 +84,7 @@ export function LevelSelectScreen({
             testID="continue-button"
             style={({ pressed }) => [
               styles.continueCard,
-              shadows.floating,
+              theme.shadows.floating,
               pressed ? styles.pressed : null,
             ]}
           >
@@ -154,192 +157,198 @@ export function LevelSelectScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  eyebrow: {
-    color: colors.gold,
-    fontSize: typography.caption.fontSize,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  progressPill: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.xs,
-    borderRadius: radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-  },
-  progressText: {
-    color: colors.textOnDark,
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-  },
-  stateBox: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xxl,
-  },
-  stateText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-  },
-  errorBox: {
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(192, 57, 43, 0.18)',
-    padding: spacing.lg,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 13,
-  },
-  retryButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  retryText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  continueCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radii.lg,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  continueText: {
-    flex: 1,
-    gap: 1,
-  },
-  continueLabel: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  continueHint: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  continueChevron: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: '600',
-    lineHeight: 32,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  levelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  levelText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  levelName: {
-    color: colors.textOnDark,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  levelMeta: {
-    color: 'rgba(255, 255, 255, 0.62)',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  badge: {
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  badgeComplete: {
-    backgroundColor: 'rgba(46, 125, 50, 0.9)',
-  },
-  badgePending: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  badgeTextComplete: {
-    color: colors.textOnDark,
-  },
-  badgeTextPending: {
-    color: 'rgba(255, 255, 255, 0.65)',
-  },
-  chevron: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 26,
-    lineHeight: 28,
-  },
-  rulesButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    paddingVertical: spacing.md,
-    marginTop: spacing.sm,
-  },
-  rulesButtonText: {
-    color: colors.textOnDark,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    eyebrow: {
+      color: theme.colors.accentOnBackground,
+      fontSize: typography.caption.fontSize,
+      ...theme.fonts.heavy,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    progressPill: {
+      alignSelf: 'flex-start',
+      marginTop: spacing.xs,
+      borderRadius: theme.radii.pill,
+      backgroundColor: theme.colors.panel,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 4,
+    },
+    progressText: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.caption.fontSize,
+      ...theme.fonts.bold,
+    },
+    stateBox: {
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.xxl,
+    },
+    stateText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+      ...theme.backgroundTextShadow,
+    },
+    errorBox: {
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+      backgroundColor: theme.colors.dangerPanel,
+      padding: spacing.lg,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+    },
+    retryButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    retryText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 14,
+      ...theme.fonts.bold,
+    },
+    continueCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      gap: spacing.md,
+    },
+    continueText: {
+      flex: 1,
+      gap: 1,
+    },
+    continueLabel: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 20,
+      ...theme.fonts.heavy,
+    },
+    continueHint: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 13,
+      ...theme.fonts.medium,
+    },
+    continueChevron: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 30,
+      ...theme.fonts.medium,
+      lineHeight: 32,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    levelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    levelText: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    levelName: {
+      color: theme.colors.textOnBackground,
+      fontSize: 17,
+      ...theme.fonts.bold,
+    },
+    levelMeta: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 12,
+      ...theme.fonts.regular,
+    },
+    badge: {
+      borderRadius: theme.radii.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 3,
+    },
+    badgeComplete: {
+      backgroundColor: theme.colors.successPanel,
+    },
+    badgePending: {
+      backgroundColor: theme.colors.panel,
+    },
+    badgeText: {
+      fontSize: 10,
+      ...theme.fonts.bold,
+    },
+    badgeTextComplete: {
+      color: theme.colors.textOnBackground,
+    },
+    badgeTextPending: {
+      color: theme.colors.textOnBackgroundFaint,
+    },
+    chevron: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 26,
+      lineHeight: 28,
+    },
+    rulesButton: {
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      borderWidth: 1,
+      borderColor: theme.colors.panelHighlightBorder,
+      paddingVertical: spacing.md,
+      marginTop: spacing.sm,
+      backgroundColor: theme.colors.backgroundButton,
+    },
+    rulesButtonText: {
+      color: theme.colors.textOnBackground,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+  });

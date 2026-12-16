@@ -6,7 +6,12 @@ import {
 import { AsyncStoragePlayerSettingsRepository } from '@/infrastructure/repositories/async-storage-player-settings-repository';
 import { PLAYER_SETTINGS_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 
-const SAVED: PlayerSettings = { soundEnabled: false, boardStyle: '3d', dragHelpEnabled: true };
+const SAVED: PlayerSettings = {
+  soundEnabled: false,
+  boardStyle: '3d',
+  dragHelpEnabled: true,
+  themeId: null,
+};
 
 describe('AsyncStoragePlayerSettingsRepository', () => {
   const repository = new AsyncStoragePlayerSettingsRepository();

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import { CardBack } from './card-back';
 
@@ -28,6 +29,8 @@ export function DrawPile({
   onRecycle,
   testID,
 }: DrawPileProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const showBack = remainingCount > 0;
   const recycles = !showBack && canRecycle;
   const enabled = showBack ? canDraw : canRecycle;
@@ -71,7 +74,10 @@ export function DrawPile({
           </>
         ) : (
           <View
-            style={[styles.empty, { width: cardWidth, height: cardHeight, borderRadius: radii.md }]}
+            style={[
+              styles.empty,
+              { width: cardWidth, height: cardHeight, borderRadius: theme.radii.md },
+            ]}
           >
             {recycles ? (
               <Text
@@ -93,51 +99,52 @@ export function DrawPile({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-  },
-  stack: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shadowCard: {
-    position: 'absolute',
-    backgroundColor: colors.cardBack,
-    borderRadius: radii.md,
-    opacity: 0.5,
-  },
-  offsetCard: {
-    transform: [{ translateX: -2 }, { translateY: -2 }],
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  countBadge: {
-    position: 'absolute',
-    bottom: -6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.feltDark,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-  },
-  countText: {
-    color: colors.textOnDark,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  recycleIcon: {
-    color: 'rgba(255, 255, 255, 0.4)',
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      alignItems: 'center',
+    },
+    stack: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    shadowCard: {
+      position: 'absolute',
+      backgroundColor: theme.colors.cardBack,
+      borderRadius: theme.radii.md,
+      opacity: 0.5,
+    },
+    offsetCard: {
+      transform: [{ translateX: -2 }, { translateY: -2 }],
+    },
+    empty: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.emptySlotBorder,
+      backgroundColor: theme.colors.emptySlotFill,
+    },
+    countBadge: {
+      position: 'absolute',
+      bottom: -6,
+      borderRadius: theme.radii.pill,
+      backgroundColor: theme.colors.countBadge,
+      borderWidth: 1,
+      borderColor: theme.colors.countBadgeBorder,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 1,
+    },
+    countText: {
+      color: theme.colors.countBadgeText,
+      fontSize: 9,
+      ...theme.fonts.bold,
+    },
+    recycleIcon: {
+      color: theme.colors.emptySlotMark,
+      ...theme.fonts.bold,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+  });

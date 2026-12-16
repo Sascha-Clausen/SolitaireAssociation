@@ -205,6 +205,16 @@ export const strings = {
     retry: 'Try again',
     missingLevel: 'No level was selected.',
   },
+  settings: {
+    title: 'Settings',
+    open: 'Settings',
+    sound: 'Sound',
+    soundOn: 'On',
+    soundOff: 'Off',
+    theme: 'Theme',
+    themeHint: 'Changes how the game looks',
+    close: 'Done',
+  },
   menu: {
     title: 'Menu',
     resume: 'Resume',

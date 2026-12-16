@@ -1,11 +1,12 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { CONTROL_ICONS } from '@/presentation/icons/control-icons';
 import { GameActionBar, type GameActionBarItem } from '@/presentation/components/game-action-bar';
 
 function undoItem(overrides: Partial<GameActionBarItem> = {}): GameActionBarItem {
   return {
     id: 'undo',
     label: 'Undo',
-    icon: '↶',
+    icon: CONTROL_ICONS.undo,
     onPress: jest.fn(),
     testID: 'undo-button',
     accessibilityHint: 'Takes back your last card move',

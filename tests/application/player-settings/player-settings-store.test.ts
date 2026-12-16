@@ -13,6 +13,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     expect(createPlayerSettingsStore({ repository }).get()).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
@@ -22,6 +23,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     const store = createPlayerSettingsStore({ repository });
     const listener = jest.fn();
@@ -29,7 +31,12 @@ describe('player settings store', () => {
 
     await Promise.all([store.load(), store.load()]);
 
-    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true });
+    expect(store.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    });
     expect(listener).toHaveBeenCalledTimes(1);
     expect(repository.loadCount).toBe(1);
   });
@@ -60,7 +67,12 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository });
     const listener = jest.fn();
     const unsubscribe = store.subscribe(listener);
-    const next: PlayerSettings = { soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true };
+    const next: PlayerSettings = {
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    };
 
     const saving = store.set(next);
     expect(store.get()).toEqual(next);
@@ -69,7 +81,12 @@ describe('player settings store', () => {
     expect(repository.saved).toEqual(next);
 
     unsubscribe();
-    await store.set({ soundEnabled: true, boardStyle: 'auto', dragHelpEnabled: true });
+    await store.set({
+      soundEnabled: true,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -80,9 +97,14 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository, logger: log });
 
     await expect(
-      store.set({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true }),
+      store.set({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true, themeId: null }),
     ).resolves.toBeUndefined();
-    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true });
+    expect(store.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    });
     expect(log.warn).toHaveBeenCalledWith(
       expect.stringContaining('savePlayerSettings'),
       expect.any(Error),
@@ -99,10 +121,20 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository });
     const load = store.load();
 
-    await store.set({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true });
-    resolveLoad({ soundEnabled: true, boardStyle: 'auto', dragHelpEnabled: true });
+    await store.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    });
+    resolveLoad({ soundEnabled: true, boardStyle: 'auto', dragHelpEnabled: true, themeId: null });
     await load;
 
-    expect(store.get()).toEqual({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true });
+    expect(store.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      themeId: null,
+    });
   });
 });

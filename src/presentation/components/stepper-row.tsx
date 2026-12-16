@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
-import { colors, radii, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 import { SoundPressable } from './sound-pressable';
 
@@ -28,6 +29,7 @@ export function StepperRow({
   onStep,
   testID,
 }: StepperRowProps) {
+  const styles = useThemedStyles(makeStyles);
   const adjust = (event: AccessibilityActionEvent) => {
     const { actionName } = event.nativeEvent;
     if (actionName === 'increment') {
@@ -91,55 +93,56 @@ export function StepperRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 64,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  label: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  value: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  stepper: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  stepButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  stepText: {
-    color: colors.textOnDark,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 64,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    rowText: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    label: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    value: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+      ...theme.fonts.regular,
+    },
+    stepper: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+    },
+    stepButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.panelStrong,
+    },
+    stepText: {
+      color: theme.colors.textOnBackground,
+      fontSize: 22,
+      ...theme.fonts.bold,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+  });

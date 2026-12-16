@@ -7,7 +7,9 @@ import { WordCardView } from '@/presentation/components/word-card-view';
 import { fitCardLabel } from '@/presentation/layout/card-label';
 import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
-import { colors } from '@/presentation/theme';
+import { DEFAULT_THEME } from '@/presentation/themes';
+
+const { colors } = DEFAULT_THEME;
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 
 /**
@@ -31,12 +33,12 @@ describe('card views', () => {
     });
   });
 
-  it('renders a word card and applies the gold selection style', async () => {
+  it('renders a word card and applies the selection style', async () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="word-card" />);
 
     expect(screen.getByText('Tulip')).toBeTruthy();
     expect(screen.getByTestId('word-card')).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
       backgroundColor: colors.cardFace,
     });
@@ -46,7 +48,7 @@ describe('card views', () => {
     await render(<WordCardView label="Rose" width={60} height={84} testID="word-card" />);
 
     expect(screen.getByTestId('word-card')).toHaveStyle({
-      borderColor: colors.cardFaceMuted,
+      borderColor: colors.cardFaceBorder,
       borderWidth: 1,
     });
   });
@@ -160,12 +162,12 @@ describe('card views', () => {
       wordCount,
     });
 
-    it('shows current / total in a gold pill on a face-up category card', async () => {
+    it('shows current / total in the theme pill on a face-up category card', async () => {
       await render(<CardView card={category({ current: 2, total: 5 })} width={60} height={84} />);
 
       expect(screen.getByText('2 / 5')).toBeTruthy();
       expect(screen.getByTestId('card-category-fruit-word-count')).toHaveStyle({
-        backgroundColor: colors.gold,
+        backgroundColor: colors.wordCountPill,
       });
     });
 
@@ -199,7 +201,12 @@ describe('card views', () => {
 
   describe('centred label', () => {
     it('splits a word card label at its split point at the fitted size', async () => {
-      const fitted = fitCardLabel('Screwdriver', 51, wordCardFontSize(51));
+      const fitted = fitCardLabel(
+        'Screwdriver',
+        51,
+        wordCardFontSize(51),
+        DEFAULT_THEME.cardLabelWidths.word,
+      );
 
       await render(<WordCardView label="Screwdriver" width={51} height={71} testID="word-card" />);
 
@@ -208,7 +215,12 @@ describe('card views', () => {
     });
 
     it('splits a category name at its split point at the fitted size', async () => {
-      const fitted = fitCardLabel('Instruments', 51, categoryCardFontSize(51));
+      const fitted = fitCardLabel(
+        'Instruments',
+        51,
+        categoryCardFontSize(51),
+        DEFAULT_THEME.cardLabelWidths.category,
+      );
 
       await render(
         <CategoryCardView label="Instruments" width={51} height={71} testID="category-card" />,
@@ -219,7 +231,12 @@ describe('card views', () => {
     });
 
     it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
-      const fitted = fitCardLabel('Mathematics', 60, categoryCardFontSize(60));
+      const fitted = fitCardLabel(
+        'Mathematics',
+        60,
+        categoryCardFontSize(60),
+        DEFAULT_THEME.cardLabelWidths.category,
+      );
 
       await render(
         <CategoryCardView label="Mathematics" width={60} height={84} testID="category-card" />,

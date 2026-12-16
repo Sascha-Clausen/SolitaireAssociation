@@ -8,7 +8,7 @@ import { useDropZone } from '../drag/use-drop-zone';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { strings } from '../strings';
-import { radii } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
 import { DIP_MS, GLOW_MS } from './foundation-motion/pulse';
@@ -41,6 +41,8 @@ export function TableauColumnView({
   clipRef,
   joinAnimation = 'dip',
 }: TableauColumnViewProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isCarried, isLanded } = useDrag();
   const offset = stackCardOffset(cardWidth, cardHeight);
   const stripHeight = tableauStripHeight(cardWidth);
@@ -62,7 +64,7 @@ export function TableauColumnView({
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={[
           styles.empty,
-          { width: cardWidth, height: Math.round(cardHeight * 0.8), borderRadius: radii.md },
+          { width: cardWidth, height: Math.round(cardHeight * 0.8), borderRadius: theme.radii.md },
         ]}
       >
         <Text style={styles.emptyText}>+</Text>
@@ -109,7 +111,7 @@ export function TableauColumnView({
             runOffset={
               (landedIndex - (column.pulseCardIds.length - 1) / 2) * stackCardStep(cardWidth)
             }
-            radius={radii.md}
+            radius={theme.radii.md}
           >
             {cardView}
           </LandedCardPulse>
@@ -141,18 +143,19 @@ export function TableauColumnView({
   );
 }
 
-const styles = StyleSheet.create({
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyText: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 22,
-    fontWeight: '700',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    empty: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.emptySlotBorder,
+      backgroundColor: theme.colors.emptySlotFill,
+    },
+    emptyText: {
+      color: theme.colors.emptySlotMark,
+      fontSize: 22,
+      ...theme.fonts.bold,
+    },
+  });

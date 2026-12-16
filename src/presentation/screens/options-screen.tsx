@@ -6,7 +6,8 @@ import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import type { OptionsViewModel, PlayerSettingRow } from '../selectors/options-view-model';
-import { colors, radii, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
 
 export type OptionsScreenProps = {
@@ -39,6 +40,7 @@ export function OptionsScreen({
   onReset,
   onBack,
 }: OptionsScreenProps) {
+  const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
 
   const confirmReset = () => {
@@ -144,67 +146,73 @@ export function OptionsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  sectionTitle: {
-    color: colors.gold,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: colors.gold,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  resetButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-  },
-  resetText: {
-    color: colors.gold,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    sectionTitle: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 13,
+      ...theme.fonts.heavy,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    backText: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
+    },
+    resetButton: {
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.accent,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: theme.colors.backgroundButton,
+    },
+    resetText: {
+      color: theme.colors.accent,
+      fontSize: 17,
+      ...theme.fonts.heavy,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+  });

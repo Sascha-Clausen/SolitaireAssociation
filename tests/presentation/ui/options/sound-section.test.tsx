@@ -66,6 +66,7 @@ describe('Options screen: Sound section', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     await renderOptions(services);
 
@@ -88,6 +89,7 @@ describe('Options screen: Sound section', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     const { user } = await renderOptions(services);
     play.mockClear();
@@ -99,6 +101,7 @@ describe('Options screen: Sound section', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     expect(play).toHaveBeenCalledWith('tap');
   });
@@ -120,6 +123,7 @@ describe('Options screen: Sound section', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9 });
     const { user } = await renderOptions(services);
@@ -132,6 +136,7 @@ describe('Options screen: Sound section', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     expect(screen.getByTestId(`${SOUND_ROW}-value`)).toHaveTextContent('Off');
   });

@@ -1,6 +1,7 @@
 import {
   BOARD_STYLES,
   DEFAULT_PLAYER_SETTINGS,
+  MAX_THEME_ID_LENGTH,
   readPlayerSettings,
 } from '@/application/player-settings/player-settings';
 
@@ -10,6 +11,7 @@ describe('player settings', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
   });
 
@@ -22,22 +24,32 @@ describe('player settings', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      themeId: null,
     });
     expect(readPlayerSettings({ soundEnabled: true })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
   it('reads a saved boardStyle value and keeps the other field', () => {
     expect(
-      readPlayerSettings({ soundEnabled: false, boardStyle: '3d', dragHelpEnabled: true }),
+      readPlayerSettings({
+        soundEnabled: false,
+        boardStyle: '3d',
+        dragHelpEnabled: true,
+        themeId: null,
+      }),
     ).toEqual({
       soundEnabled: false,
       boardStyle: '3d',
       dragHelpEnabled: true,
+      themeId: null,
     });
-    expect(readPlayerSettings({ boardStyle: 'classic', dragHelpEnabled: true })).toEqual({
+    expect(
+      readPlayerSettings({ boardStyle: 'classic', dragHelpEnabled: true, themeId: null }),
+    ).toEqual({
       soundEnabled: true,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      themeId: null,
     });
   });
 
@@ -48,7 +60,7 @@ describe('player settings', () => {
   });
 
   it('takes the default for an unknown boardStyle', () => {
-    expect(readPlayerSettings({ boardStyle: '2d', dragHelpEnabled: true })).toEqual(
+    expect(readPlayerSettings({ boardStyle: '2d', dragHelpEnabled: true, themeId: null })).toEqual(
       DEFAULT_PLAYER_SETTINGS,
     );
     expect(readPlayerSettings({ boardStyle: 3 })).toEqual(DEFAULT_PLAYER_SETTINGS);
@@ -65,8 +77,24 @@ describe('player settings', () => {
 describe('Drag help setting', () => {
   it('is on by default and read field by field', () => {
     expect(DEFAULT_PLAYER_SETTINGS.dragHelpEnabled).toBe(true);
-    expect(readPlayerSettings({ dragHelpEnabled: false }).dragHelpEnabled).toBe(false);
+    expect(readPlayerSettings({ dragHelpEnabled: false, themeId: null }).dragHelpEnabled).toBe(
+      false,
+    );
     expect(readPlayerSettings({ dragHelpEnabled: 'no' }).dragHelpEnabled).toBe(true);
     expect(readPlayerSettings({ soundEnabled: false }).dragHelpEnabled).toBe(true);
+  });
+});
+
+describe('player settings theme', () => {
+  it('keeps a saved theme id as it is, without knowing the themes', () => {
+    expect(readPlayerSettings({ themeId: 'classic-felt' }).themeId).toBe('classic-felt');
+    expect(readPlayerSettings({ themeId: 'retired-theme' }).themeId).toBe('retired-theme');
+  });
+
+  it('reads a missing, empty, too long or non-text theme id as the default theme', () => {
+    expect(readPlayerSettings({}).themeId).toBeNull();
+    expect(readPlayerSettings({ themeId: '' }).themeId).toBeNull();
+    expect(readPlayerSettings({ themeId: 'x'.repeat(MAX_THEME_ID_LENGTH + 1) }).themeId).toBeNull();
+    expect(readPlayerSettings({ themeId: 7 }).themeId).toBeNull();
   });
 });

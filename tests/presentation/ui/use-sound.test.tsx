@@ -34,6 +34,7 @@ describe('useSound', () => {
         soundEnabled: false,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        themeId: null,
       });
     });
     result.current('win');
@@ -45,6 +46,7 @@ describe('useSound', () => {
         soundEnabled: true,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        themeId: null,
       });
     });
     result.current('win');

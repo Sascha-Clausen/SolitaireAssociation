@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '@/presentation/theme';
+import { spacing } from '@/presentation/theme';
+import { useThemedStyles, type Theme } from '@/presentation/themes';
 import { strings } from '@/presentation/strings';
 import { GameScreen } from '@/presentation/screens/game-screen';
 
 export default function GameRoute() {
+  const styles = useThemedStyles(makeStyles);
   const params = useLocalSearchParams<{ levelId?: string | string[] }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
 
@@ -43,20 +45,21 @@ export default function GameRoute() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  message: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+    },
+    stateBox: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    message: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      textAlign: 'center',
+      ...theme.backgroundTextShadow,
+    },
+  });

@@ -1,0 +1,108 @@
+import { classicFeltTheme } from '@/presentation/themes/classic-felt';
+import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
+import { cardRadius, DEFAULT_THEME, resolveTheme, THEMES } from '@/presentation/themes';
+
+describe('theme registry', () => {
+  it('ships Sunny Meadow first, as the default, and Classic Felt second', () => {
+    expect(THEMES.map((theme) => theme.id)).toEqual(['sunny-meadow', 'classic-felt']);
+    expect(DEFAULT_THEME).toBe(sunnyMeadowTheme);
+  });
+
+  it('resolves a known id to its theme', () => {
+    expect(resolveTheme('classic-felt')).toBe(classicFeltTheme);
+    expect(resolveTheme('sunny-meadow')).toBe(sunnyMeadowTheme);
+  });
+
+  it('falls back to the default theme for no id or an id the app does not ship', () => {
+    expect(resolveTheme(null)).toBe(DEFAULT_THEME);
+    expect(resolveTheme(undefined)).toBe(DEFAULT_THEME);
+    expect(resolveTheme('retired-theme')).toBe(DEFAULT_THEME);
+  });
+
+  it('gives every theme a unique id and a name', () => {
+    expect(new Set(THEMES.map((theme) => theme.id)).size).toBe(THEMES.length);
+    for (const theme of THEMES) expect(theme.name.length).toBeGreaterThan(0);
+  });
+});
+
+describe.each(THEMES.map((theme) => [theme.name, theme] as const))('%s theme', (_name, theme) => {
+  it('fills every color role with a color', () => {
+    expect(Object.keys(theme.colors).sort()).toEqual(Object.keys(DEFAULT_THEME.colors).sort());
+    for (const [role, color] of Object.entries(theme.colors)) {
+      expect({ role, ok: typeof color === 'string' && color.length > 0 }).toEqual({
+        role,
+        ok: true,
+      });
+    }
+  });
+
+  it('fills every font role, with system-font fallbacks that need no file', () => {
+    for (const role of ['regular', 'medium', 'bold', 'heavy'] as const) {
+      expect(theme.fonts[role]).toBeDefined();
+      expect(theme.fallbackFonts[role].fontFamily).toBeUndefined();
+    }
+  });
+
+  it('loads every font family its fonts name', () => {
+    for (const style of Object.values(theme.fonts)) {
+      if (style.fontFamily) expect(theme.fontAssets[style.fontFamily]).toBeDefined();
+    }
+  });
+
+  it('rounds card corners in proportion to the card, never below its small radius', () => {
+    expect(cardRadius(100, theme)).toBe(Math.round(100 * theme.radii.cardRatio));
+    expect(cardRadius(10, theme)).toBe(theme.radii.sm);
+  });
+});
+
+/** The red, green, blue and alpha of a `#RRGGBB` or `rgba(r, g, b, a)` color. */
+function parseColor(color: string): readonly [number, number, number, number] {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
+  throw new Error(`Unreadable color ${color}`);
+}
+
+/** `color` laid over the opaque `below`. */
+function over(color: string, below: string): readonly [number, number, number] {
+  const [r, g, b, a] = parseColor(color);
+  const [br, bg, bb] = parseColor(below);
+  return [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)];
+}
+
+/** WCAG relative luminance. */
+function luminance([r, g, b]: readonly [number, number, number]): number {
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function contrast(a: readonly [number, number, number], b: readonly [number, number, number]) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe('Sunny Meadow text on the meadow art', () => {
+  // The lightest colors of the meadow art: the pale sky at the horizon and the light grass.
+  const LIGHTEST_ART = ['#CDEBFF', '#7CCB52'];
+  const { colors, backgroundTextShadow } = sunnyMeadowTheme;
+
+  it.each(LIGHTEST_ART)('has a halo that sets its text apart at 4.5:1 over %s', (art) => {
+    const halo = over(String(backgroundTextShadow.textShadowColor), art);
+    for (const text of [colors.textOnBackground, colors.accentOnBackground]) {
+      expect(contrast(over(text, art), halo)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(LIGHTEST_ART)(
+    'fills its outlined buttons so their text reads at 4.5:1 over %s',
+    (art) => {
+      const fill = over(colors.backgroundButton, art);
+      expect(contrast(over(colors.textOnBackground, art), fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(over(colors.accent, art), fill)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});
