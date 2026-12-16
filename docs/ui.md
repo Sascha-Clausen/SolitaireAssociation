@@ -16,7 +16,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 
 | Route file | Renders | Navigation |
 |---|---|---|
-| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` > the theme's background art, the theme's status bar and a `Stack` (no headers, transparent screens and navigation theme, so the art shows through) | — |
+| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` (draws nothing, with the splash screen up, until the saved theme is read) > the theme's status bar and a `Stack` (no headers; its `screenLayout` puts each screen on its own `ThemedScreen`, an opaque copy of the theme's background art, so a screen sliding in never shows the one below) | — |
 | `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
 | `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |

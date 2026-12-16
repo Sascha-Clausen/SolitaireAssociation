@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { render, screen, waitFor, within } from '@testing-library/react-native';
 import { isLoaded, loadAsync } from 'expo-font';
 import { Text } from 'react-native';
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
@@ -7,6 +7,7 @@ import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 import {
   DEFAULT_THEME,
   ThemeBackground,
+  ThemedScreen,
   ThemeProvider,
   useTheme,
   useThemedStyles,
@@ -129,5 +130,19 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     );
     expect(screen.getByTestId(`theme-background-${id}`)).toHaveProp('pointerEvents', 'none');
+  });
+
+  it('puts a screen on an opaque copy of the background, so the screen below never shows through', async () => {
+    await render(
+      <ThemeProvider theme={sunnyMeadowTheme}>
+        <ThemedScreen>
+          <Probe />
+        </ThemedScreen>
+      </ThemeProvider>,
+    );
+    const frame = screen.getByTestId('themed-screen');
+    expect(frame).toHaveStyle({ backgroundColor: sunnyMeadowTheme.colors.screen });
+    expect(within(frame).getByTestId('theme-background-sunny-meadow')).toBeTruthy();
+    expect(within(frame).getByTestId('probe')).toBeTruthy();
   });
 });
