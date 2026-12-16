@@ -168,20 +168,23 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.textOnBackground,
       fontSize: typography.title.fontSize,
       ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
     },
     subtitle: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 15,
+      ...theme.backgroundTextShadow,
     },
     list: {
       gap: spacing.sm,
     },
     sectionTitle: {
-      color: theme.colors.accent,
+      color: theme.colors.accentOnBackground,
       fontSize: 13,
       ...theme.fonts.heavy,
       letterSpacing: 0.8,
       textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
     },
     backButton: {
       alignSelf: 'flex-start',
@@ -189,9 +192,10 @@ const makeStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     backText: {
-      color: theme.colors.accent,
+      color: theme.colors.accentOnBackground,
       fontSize: 16,
       ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
     },
     resetButton: {
       minHeight: 52,
@@ -201,6 +205,7 @@ const makeStyles = (theme: Theme) =>
       borderWidth: 1,
       borderColor: theme.colors.accent,
       paddingHorizontal: spacing.lg,
+      backgroundColor: theme.colors.backgroundButton,
     },
     resetText: {
       color: theme.colors.accent,

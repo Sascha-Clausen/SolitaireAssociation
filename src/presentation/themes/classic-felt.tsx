@@ -88,6 +88,8 @@ export const classicFeltTheme: Theme = {
     dangerText: colors.textOnDark,
     success: colors.success,
     accent: colors.gold,
+    accentOnBackground: colors.gold,
+    backgroundButton: 'transparent',
     banner: 'rgba(0, 0, 0, 0.55)',
     bannerText: colors.textOnDark,
     celebration: 'rgba(21, 81, 51, 0.94)',
@@ -100,6 +102,7 @@ export const classicFeltTheme: Theme = {
   cardLabelWidths: SYSTEM_CARD_LABEL_WIDTHS,
   radii: { ...radii, cardRatio: 0.12 },
   shadows: { card: shadows.card, floating: shadows.floating, button: {} },
+  backgroundTextShadow: {},
   statusBar: 'light',
   Background: FeltBackground,
 };

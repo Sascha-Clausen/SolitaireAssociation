@@ -81,6 +81,10 @@ export type ThemeColors = {
   readonly dangerText: string;
   readonly success: string;
   readonly accent: string;
+  /** The accent for text drawn straight on the background art (eyebrows, section titles, Back). */
+  readonly accentOnBackground: string;
+  /** The fill of an outlined button drawn straight on the background art. */
+  readonly backgroundButton: string;
   readonly banner: string;
   readonly bannerText: string;
   readonly celebration: string;
@@ -141,6 +145,11 @@ export type Theme = {
   readonly cardLabelWidths: CardLabelWidths;
   readonly radii: ThemeRadii;
   readonly shadows: ThemeShadows;
+  /**
+   * Added to text drawn straight on the background art, so it stays readable on every part of the
+   * art; empty for a plain background.
+   */
+  readonly backgroundTextShadow: TextStyle;
   readonly statusBar: 'light' | 'dark';
   /** Drawn behind every screen, full size; it ignores touches. */
   readonly Background: ComponentType;

@@ -60,5 +60,6 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.textOnBackground,
       fontSize: 16,
       textAlign: 'center',
+      ...theme.backgroundTextShadow,
     },
   });

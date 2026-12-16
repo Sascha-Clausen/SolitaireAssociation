@@ -176,20 +176,23 @@ const makeStyles = (theme: Theme) =>
       gap: spacing.xs,
     },
     eyebrow: {
-      color: theme.colors.accent,
+      color: theme.colors.accentOnBackground,
       fontSize: typography.caption.fontSize,
       ...theme.fonts.heavy,
       letterSpacing: 2,
       textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
     },
     title: {
       color: theme.colors.textOnBackground,
       fontSize: typography.title.fontSize,
       ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
     },
     subtitle: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 15,
+      ...theme.backgroundTextShadow,
     },
     progressPill: {
       alignSelf: 'flex-start',
@@ -212,6 +215,7 @@ const makeStyles = (theme: Theme) =>
     stateText: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 14,
+      ...theme.backgroundTextShadow,
     },
     errorBox: {
       gap: spacing.sm,
@@ -337,6 +341,7 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelHighlightBorder,
       paddingVertical: spacing.md,
       marginTop: spacing.sm,
+      backgroundColor: theme.colors.backgroundButton,
     },
     rulesButtonText: {
       color: theme.colors.textOnBackground,

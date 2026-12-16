@@ -54,3 +54,55 @@ describe.each(THEMES.map((theme) => [theme.name, theme] as const))('%s theme', (
     expect(cardRadius(10, theme)).toBe(theme.radii.sm);
   });
 });
+
+/** The red, green, blue and alpha of a `#RRGGBB` or `rgba(r, g, b, a)` color. */
+function parseColor(color: string): readonly [number, number, number, number] {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
+  throw new Error(`Unreadable color ${color}`);
+}
+
+/** `color` laid over the opaque `below`. */
+function over(color: string, below: string): readonly [number, number, number] {
+  const [r, g, b, a] = parseColor(color);
+  const [br, bg, bb] = parseColor(below);
+  return [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)];
+}
+
+/** WCAG relative luminance. */
+function luminance([r, g, b]: readonly [number, number, number]): number {
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function contrast(a: readonly [number, number, number], b: readonly [number, number, number]) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe('Sunny Meadow text on the meadow art', () => {
+  // The lightest colors of the meadow art: the pale sky at the horizon and the light grass.
+  const LIGHTEST_ART = ['#CDEBFF', '#7CCB52'];
+  const { colors, backgroundTextShadow } = sunnyMeadowTheme;
+
+  it.each(LIGHTEST_ART)('has a halo that sets its text apart at 4.5:1 over %s', (art) => {
+    const halo = over(String(backgroundTextShadow.textShadowColor), art);
+    for (const text of [colors.textOnBackground, colors.accentOnBackground]) {
+      expect(contrast(over(text, art), halo)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(LIGHTEST_ART)(
+    'fills its outlined buttons so their text reads at 4.5:1 over %s',
+    (art) => {
+      const fill = over(colors.backgroundButton, art);
+      expect(contrast(over(colors.textOnBackground, art), fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(over(colors.accent, art), fill)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});

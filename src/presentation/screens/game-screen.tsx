@@ -306,17 +306,20 @@ const makeStyles = (theme: Theme) =>
     stateText: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 15,
+      ...theme.backgroundTextShadow,
     },
     errorTitle: {
       color: theme.colors.textOnBackground,
       fontSize: 20,
       ...theme.fonts.heavy,
       textAlign: 'center',
+      ...theme.backgroundTextShadow,
     },
     errorBody: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 14,
       textAlign: 'center',
+      ...theme.backgroundTextShadow,
     },
     errorActions: {
       flexDirection: 'row',
@@ -340,6 +343,7 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelHighlightBorder,
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
+      backgroundColor: theme.colors.backgroundButton,
     },
     secondaryText: {
       color: theme.colors.textOnBackground,

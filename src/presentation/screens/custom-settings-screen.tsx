@@ -162,10 +162,12 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.textOnBackground,
       fontSize: typography.title.fontSize,
       ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
     },
     subtitle: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 15,
+      ...theme.backgroundTextShadow,
     },
     list: {
       gap: spacing.sm,
@@ -176,9 +178,10 @@ const makeStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     backText: {
-      color: theme.colors.accent,
+      color: theme.colors.accentOnBackground,
       fontSize: 16,
       ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
     },
     busyRow: {
       flexDirection: 'row',
@@ -189,6 +192,7 @@ const makeStyles = (theme: Theme) =>
     busyText: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 14,
+      ...theme.backgroundTextShadow,
     },
     errorBox: {
       gap: spacing.sm,
