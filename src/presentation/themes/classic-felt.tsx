@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, shadows } from '../theme';
-import { SYSTEM_FONTS } from './system-fonts';
+import { SYSTEM_CARD_LABEL_WIDTHS, SYSTEM_FONTS } from './system-fonts';
 import type { Theme } from './theme-types';
 
 function FeltBackground() {
@@ -97,6 +97,7 @@ export const classicFeltTheme: Theme = {
   fonts: SYSTEM_FONTS,
   fontAssets: {},
   fallbackFonts: SYSTEM_FONTS,
+  cardLabelWidths: SYSTEM_CARD_LABEL_WIDTHS,
   radii: { ...radii, cardRatio: 0.12 },
   shadows: { card: shadows.card, floating: shadows.floating, button: {} },
   statusBar: 'light',

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isLoaded, loadAsync } from 'expo-font';
 import { DEFAULT_THEME } from './registry';
+import { SYSTEM_CARD_LABEL_WIDTHS } from './system-fonts';
 import type { Theme } from './theme-types';
 
 const ThemeContext = createContext<Theme>(DEFAULT_THEME);
@@ -31,7 +32,10 @@ export function ThemeProvider({ theme, children }: { theme: Theme; children: Rea
   }, [theme]);
 
   const value = useMemo<Theme>(
-    () => (ready ? theme : { ...theme, fonts: theme.fallbackFonts }),
+    () =>
+      ready
+        ? theme
+        : { ...theme, fonts: theme.fallbackFonts, cardLabelWidths: SYSTEM_CARD_LABEL_WIDTHS },
     [theme, ready],
   );
 

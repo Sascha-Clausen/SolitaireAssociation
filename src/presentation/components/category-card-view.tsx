@@ -70,7 +70,7 @@ export function CategoryCardView({
 
   const radius = cardRadius(width, theme);
   const baseFontSize = categoryCardFontSize(width);
-  const fitted = fitCardLabel(label, width, baseFontSize);
+  const fitted = fitCardLabel(label, width, baseFontSize, theme.cardLabelWidths.category);
 
   return (
     <Pressable

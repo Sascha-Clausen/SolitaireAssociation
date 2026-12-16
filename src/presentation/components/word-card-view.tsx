@@ -60,7 +60,7 @@ export function WordCardView({
     );
   }
 
-  const fitted = fitCardLabel(label, width, wordCardFontSize(width));
+  const fitted = fitCardLabel(label, width, wordCardFontSize(width), theme.cardLabelWidths.word);
 
   return (
     <Pressable

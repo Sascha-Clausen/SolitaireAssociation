@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
+import type { LetterWidths } from '../layout/card-label';
 
 /**
  * Every color a screen or component draws, by role (`docs/ui.md` §6). A theme fills all of them;
@@ -98,6 +99,15 @@ export type ThemeFonts = {
   readonly heavy: TextStyle;
 };
 
+/**
+ * The letter widths of the fonts the card labels are drawn in: `fonts.medium` on word cards and
+ * `fonts.bold` on category cards. A label is fitted to its card with them (`docs/ui.md` §7).
+ */
+export type CardLabelWidths = {
+  readonly word: LetterWidths;
+  readonly category: LetterWidths;
+};
+
 export type ThemeRadii = {
   readonly sm: number;
   readonly md: number;
@@ -127,6 +137,8 @@ export type Theme = {
   /** Font files to load before `fonts` apply; until they load, `fallbackFonts` are used. */
   readonly fontAssets: Readonly<Record<string, number>>;
   readonly fallbackFonts: ThemeFonts;
+  /** Measures `fonts`; while `fallbackFonts` apply, labels use `SYSTEM_CARD_LABEL_WIDTHS`. */
+  readonly cardLabelWidths: CardLabelWidths;
   readonly radii: ThemeRadii;
   readonly shadows: ThemeShadows;
   readonly statusBar: 'light' | 'dark';

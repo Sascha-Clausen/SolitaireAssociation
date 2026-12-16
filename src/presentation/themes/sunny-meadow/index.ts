@@ -5,6 +5,7 @@ import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
 import { SYSTEM_FONTS } from '../system-fonts';
 import type { Theme } from '../theme-types';
 import { MeadowBackground } from './meadow-background';
+import { NUNITO_BOLD_WIDTHS, NUNITO_EXTRA_BOLD_WIDTHS } from './nunito-widths';
 
 const navy = '#123B6B';
 const blue = '#1F5FA8';
@@ -110,6 +111,7 @@ export const sunnyMeadowTheme: Theme = {
     Nunito_900Black,
   },
   fallbackFonts: SYSTEM_FONTS,
+  cardLabelWidths: { word: NUNITO_BOLD_WIDTHS, category: NUNITO_EXTRA_BOLD_WIDTHS },
   radii: { sm: 6, md: 12, lg: 18, xl: 24, pill: 999, cardRatio: 0.14 },
   shadows: {
     card: {

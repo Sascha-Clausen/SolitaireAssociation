@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { isLoaded, loadAsync } from 'expo-font';
 import { Text } from 'react-native';
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
+import { SYSTEM_CARD_LABEL_WIDTHS } from '@/presentation/themes/system-fonts';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 import {
   DEFAULT_THEME,
@@ -25,8 +26,11 @@ beforeEach(() => {
   mockedLoadAsync.mockReset().mockResolvedValue(undefined);
 });
 
+let probedTheme: Theme | undefined;
+
 function Probe() {
   const theme = useTheme();
+  probedTheme = theme;
   return (
     <Text testID="probe" style={theme.fonts.bold}>
       {theme.id}
@@ -74,6 +78,22 @@ describe('ThemeProvider', () => {
     finish();
     await waitFor(() =>
       expect(screen.getByTestId('probe')).toHaveStyle({ fontFamily: 'Nunito_800ExtraBold' }),
+    );
+  });
+
+  it('fits card labels with the widths of the fonts that are drawn', async () => {
+    let finish: () => void = () => undefined;
+    mockedLoadAsync.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    await render(
+      <ThemeProvider theme={sunnyMeadowTheme}>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(probedTheme?.cardLabelWidths).toBe(SYSTEM_CARD_LABEL_WIDTHS);
+
+    finish();
+    await waitFor(() =>
+      expect(probedTheme?.cardLabelWidths).toBe(sunnyMeadowTheme.cardLabelWidths),
     );
   });
 
