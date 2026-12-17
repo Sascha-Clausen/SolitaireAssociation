@@ -232,7 +232,7 @@ describe('live regions and touch targets', () => {
     expect(screen.getByTestId('feedback-banner')).toHaveProp('accessibilityLiveRegion', 'polite');
   });
 
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  // Live regions are Android-only; only explicit announcements are spoken.
   it('speaks each hint through the screen reader', async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, 'announceForAccessibility')

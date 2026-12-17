@@ -95,7 +95,7 @@ describe('Options screen', () => {
     expect(services.options.get().associationCost).toBe('free');
   });
 
-  it('lets VoiceOver adjust a row', async () => {
+  it('lets a screen reader adjust a row', async () => {
     const { services } = await renderOptions();
 
     await fireEvent(screen.getByTestId('option-dragSnapBackMs'), 'accessibilityAction', {

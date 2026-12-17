@@ -11,7 +11,7 @@ import { strings } from '@/presentation/strings';
 
 const CARD_WIDTH = 45;
 const CARD_HEIGHT = 63;
-/** The strip is hidden from VoiceOver, so queries must include hidden elements. */
+/** The strip is hidden from screen readers, so queries must include hidden elements. */
 const hidden = { includeHiddenElements: true } as const;
 
 function wasteCard(
@@ -113,7 +113,7 @@ describe('WastePile strips', () => {
     expect(marginWrapper('top').marginRight).toBe(-(CARD_WIDTH - strip));
   });
 
-  it('hides the rotated word from VoiceOver and keeps the card labels', async () => {
+  it('hides the rotated word from screen readers and keeps the card labels', async () => {
     await renderWaste();
 
     const strip = screen.getByTestId('waste-strip-oldest', hidden);

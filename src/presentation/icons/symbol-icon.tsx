@@ -22,7 +22,7 @@ export type SymbolIconProps = {
   readonly testID?: string;
 };
 
-/** One icon, hidden from VoiceOver: the control or card around it carries the label. */
+/** One icon, hidden from screen readers: the control or card around it carries the label. */
 export function SymbolIcon({
   android,
   ios,

@@ -366,7 +366,7 @@ describe('New level from the game menu', () => {
 });
 
 describe('New level and the screen', () => {
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  // Live regions are Android-only; only explicit announcements are spoken.
   it('announces dealing and a failed generation to the screen reader', async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, 'announceForAccessibility')

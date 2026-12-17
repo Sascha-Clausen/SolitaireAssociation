@@ -268,7 +268,7 @@ describe('game board components', () => {
     expect(onRecycle).not.toHaveBeenCalled();
   });
 
-  it('shows an empty waste pile with no visible text but keeps its VoiceOver label', async () => {
+  it('shows an empty waste pile with no visible text but keeps its screen reader label', async () => {
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
 

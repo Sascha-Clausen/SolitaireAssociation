@@ -128,7 +128,7 @@ Example: `Flowers`, category `flowers`.
 
 Face-down cards can never be selected or moved.
 
-Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, and VoiceOver announces it only as a face-down card, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
+Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, and a screen reader announces it only as a face-down card, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
 
 ### 5.2 Tableau stack access
 
@@ -551,7 +551,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
 - Opening the next or new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
-- VoiceOver is told about the busy state and generation failures through announcements, because live regions are Android-only.
+- A screen reader is told about the busy state and generation failures through announcements.
 
 ### 12.3 Custom settings (development only)
 
@@ -563,7 +563,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
-- Generate is the retry. VoiceOver: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.
+- Generate is the retry. Screen reader: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.
 
 ### 12.4 Options (development only)
 

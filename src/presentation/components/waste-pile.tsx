@@ -120,7 +120,7 @@ type WasteStripProps = {
  * The word of a covered waste card, written down its visible right-hand strip and turned 90
  * degrees clockwise. The band is laid out horizontally, centred on the strip, then rotated about
  * its centre. It is painted in the card's face colour so the covered horizontal word does not show
- * through. VoiceOver ignores it: the card itself already carries the label.
+ * through. A screen reader ignores it: the card itself already carries the label.
  */
 function WasteStrip({ cardId, label, kind, cardWidth, cardHeight, stripWidth }: WasteStripProps) {
   const theme = useTheme();

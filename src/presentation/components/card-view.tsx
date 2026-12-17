@@ -23,7 +23,7 @@ export type CardViewProps = {
 
 const hiddenStyle = { opacity: 0 } as const;
 
-/** The VoiceOver label. A face-down card never reveals its word. */
+/** The screen reader label. A face-down card never reveals its word. */
 function cardLabel(card: CardViewModel): string {
   if (!card.faceUp) {
     return strings.game.faceDownCard;

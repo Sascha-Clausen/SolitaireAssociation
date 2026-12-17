@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { screenReaderStore } from '@/presentation/accessibility-store';
 
-/** Tracks whether a screen reader (TalkBack or VoiceOver) is on: `null` until the platform has answered. */
+/** Tracks whether a screen reader (TalkBack) is on: `null` until the platform has answered. */
 export function useScreenReaderAnswer(): boolean | null {
   return useSyncExternalStore(
     screenReaderStore.subscribe,

@@ -17,7 +17,7 @@ export type StepperRowProps = {
 
 /**
  * One setting: its label and value, and a − and + stepper. The row is one adjustable control for
- * VoiceOver, so swiping up or down steps it; the buttons serve touch. Shared by the Custom and
+ * a screen reader, so swiping up or down steps it; the buttons serve touch. Shared by the Custom and
  * Options screens.
  */
 export function StepperRow({

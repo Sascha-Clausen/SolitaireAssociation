@@ -272,7 +272,7 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  // Live regions are Android-only; only explicit announcements are spoken.
   it('announces generating and a failed generation to the screen reader', async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, 'announceForAccessibility')

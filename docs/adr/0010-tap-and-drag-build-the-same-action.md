@@ -13,7 +13,7 @@ Players can tap or drag. A drag must not get rules, costs or feedback of its own
 
 - A drop builds the same `GameAction` as tapping the lifted card and then the target, and runs the same path: the same cost, rejection, banner, haptics, animation, celebration and autosave.
 - A drop with no target, or on the source column, snaps the card back at zero cost. A drag that the system cancels snaps back silently.
-- Taps remain the accessible path. VoiceOver reads the destinations as hints from the selector.
+- Taps remain the accessible path. A screen reader reads the destinations as hints from the selector.
 - The selected card (`selectedCardId`) is presentation state in the `useGame` controller. It is not part of `GameState`, and it never enters the save or the reducer.
 - Legal destinations are not drawn on the board. The selector asks the domain validator only to feed those hints.
 

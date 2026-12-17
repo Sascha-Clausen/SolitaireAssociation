@@ -59,7 +59,7 @@ describe('CategoryCelebration', () => {
     expect(screen.queryByTestId('category-celebration')).toBeNull();
   });
 
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
+  // Live regions are Android-only; only explicit announcements are spoken.
   it('speaks the completed category through the screen reader', async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, 'announceForAccessibility')
