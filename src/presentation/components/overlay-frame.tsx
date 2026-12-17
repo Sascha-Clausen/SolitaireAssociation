@@ -26,11 +26,7 @@ export function OverlayFrame({ visible, onClose, children, testID }: OverlayFram
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <View
-          testID={testID}
-          accessibilityViewIsModal
-          style={[styles.card, theme.shadows.floating]}
-        >
+        <View testID={testID} style={[styles.card, theme.shadows.floating]}>
           {children}
         </View>
       </View>

@@ -43,7 +43,6 @@ describe('Options screen: Board row', () => {
   it('shows the Board row in the Sound section, Auto by default', async () => {
     await renderOptions();
 
-    expect(screen.getByTestId(BOARD_ROW)).toHaveProp('accessibilityLabel', 'Board');
     expect(screen.getByTestId(`${BOARD_ROW}-value`)).toHaveTextContent('Auto');
     expect(screen.getByTestId(`${BOARD_ROW}-decrement`)).toBeDisabled();
   });

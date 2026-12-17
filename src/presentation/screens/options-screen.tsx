@@ -56,7 +56,6 @@ export function OptionsScreen({
         showsVerticalScrollIndicator={false}
       >
         <SoundPressable
-          accessibilityRole="button"
           onPress={onBack}
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
@@ -71,9 +70,7 @@ export function OptionsScreen({
 
         {viewModel.sections.map((section) => (
           <View key={section.title} style={styles.list}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>
-              {section.title}
-            </Text>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
             {section.rows.map((row) => (
               <StepperRow
                 key={row.key}
@@ -90,9 +87,7 @@ export function OptionsScreen({
         ))}
 
         <View style={styles.list}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>
-            {strings.options.sections.sound}
-          </Text>
+          <Text style={styles.sectionTitle}>{strings.options.sections.sound}</Text>
           <StepperRow
             label={sound.label}
             valueText={sound.valueText}
@@ -123,7 +118,6 @@ export function OptionsScreen({
         </View>
 
         <SoundPressable
-          accessibilityRole="button"
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}

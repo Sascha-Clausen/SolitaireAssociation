@@ -262,10 +262,6 @@ describe('GameScreen foundation taps', () => {
     const level = await renderGameScreen(CATEGORY_STACK_SPEC);
 
     await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
-    expect(screen.getByTestId('foundation-slot-0')).toHaveProp(
-      'accessibilityHint',
-      strings.game.destinationHint,
-    );
     await user.press(screen.getByTestId('foundation-slot-0'));
 
     const slot = screen.getByTestId('foundation-slot-0');
@@ -274,7 +270,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 1)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 
@@ -294,7 +292,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${ROSE}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 2))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 2)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 
@@ -311,7 +311,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 1)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 });

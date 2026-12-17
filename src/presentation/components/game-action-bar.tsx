@@ -13,8 +13,6 @@ export type GameActionBarItem = {
   readonly disabled?: boolean;
   readonly onPress: () => void;
   readonly testID: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
 };
 
 export type GameActionBarProps = {
@@ -43,10 +41,6 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
           <SoundPressable
             key={item.id}
             testID={item.testID}
-            accessibilityRole="button"
-            accessibilityLabel={item.accessibilityLabel ?? item.label}
-            accessibilityHint={item.accessibilityHint}
-            accessibilityState={{ disabled: inert }}
             disabled={inert}
             onPress={item.onPress}
             style={({ pressed }) => [

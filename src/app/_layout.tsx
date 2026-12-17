@@ -7,7 +7,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/presentation/services-context';
-import { warmAccessibilityFlags } from '@/presentation/accessibility-store';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
 import { AppThemeProvider, ThemedScreen, useTheme } from '@/presentation/themes';
 
@@ -20,7 +19,6 @@ export default function RootLayout() {
   useEffect(() => {
     configureAudio();
     soundPlayer.preload();
-    return warmAccessibilityFlags();
   }, []);
 
   return (

@@ -33,7 +33,6 @@ export function GameHeader({
       <View testID="game-title-pill" style={styles.titlePill}>
         <RoundIconButton
           icon={CONTROL_ICONS.back}
-          accessibilityLabel={strings.game.back}
           onPress={onBackPress}
           testID="game-back-button"
         />
@@ -47,13 +46,7 @@ export function GameHeader({
         </View>
       </View>
 
-      <View
-        testID="moves-pill"
-        accessible
-        accessibilityLabel={strings.game.movesRemaining(movesRemaining)}
-        accessibilityLiveRegion="polite"
-        style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}
-      >
+      <View testID="moves-pill" style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}>
         <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
           {movesRemaining}
         </Text>
@@ -62,12 +55,7 @@ export function GameHeader({
         </Text>
       </View>
 
-      <RoundIconButton
-        icon={CONTROL_ICONS.menu}
-        accessibilityLabel={strings.game.menu}
-        onPress={onMenuPress}
-        testID="game-menu-button"
-      />
+      <RoundIconButton icon={CONTROL_ICONS.menu} onPress={onMenuPress} testID="game-menu-button" />
     </View>
   );
 }

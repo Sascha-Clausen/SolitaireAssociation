@@ -130,13 +130,13 @@ describe('game board components', () => {
     );
 
     const slot = screen.getByTestId('foundation-slot-0');
-    const category = within(slot).getByLabelText('Flowers');
+    const category = screen.getByTestId('foundation-category-0');
     expect(StyleSheet.flatten(category.props.style)).toEqual(
       expect.objectContaining({ width: 60, height: 84 }),
     );
   });
 
-  it('shows an active slot progress and label without listing its assigned words', async () => {
+  it('shows an active slot progress without listing its assigned words', async () => {
     const viewModel = await activeFlowersViewModel();
 
     await render(
@@ -151,7 +151,6 @@ describe('game board components', () => {
     const slot = screen.getByTestId('foundation-slot-0');
     expect(within(slot).getByText('1 / 4')).toBeTruthy();
     expect(within(slot).queryByText('Rose')).toBeNull();
-    expect(screen.getByLabelText('Flowers 1 / 4')).toBeTruthy();
   });
 
   it('renders empty foundation slots with an invite affordance', async () => {
@@ -169,9 +168,9 @@ describe('game board components', () => {
 
     expect(screen.getAllByText('+')).toHaveLength(3);
     expect(screen.queryByText('Empty')).toBeNull();
-    expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
-    expect(screen.getByLabelText('Empty foundation slot 2')).toBeTruthy();
-    expect(screen.getByLabelText('Empty foundation slot 3')).toBeTruthy();
+    for (const slotIndex of [0, 1, 2]) {
+      expect(screen.getByTestId(`foundation-slot-${slotIndex}`)).toBeTruthy();
+    }
   });
 
   it('spreads the foundation slots across the screen width inside the padded board', async () => {
@@ -268,7 +267,7 @@ describe('game board components', () => {
     expect(onRecycle).not.toHaveBeenCalled();
   });
 
-  it('shows an empty waste pile with no visible text but keeps its VoiceOver label', async () => {
+  it('shows an empty waste pile with no visible text', async () => {
     const { level, state } = await loadLevel('level-001');
     const viewModel = selectGameViewModel(state, level);
 
@@ -278,7 +277,6 @@ describe('game board components', () => {
 
     expect(screen.queryByText('Waste empty')).toBeNull();
     expect(screen.queryByText('Waste pile')).toBeNull();
-    expect(screen.getByLabelText('Waste empty')).toBeTruthy();
   });
 
   it('makes only the top waste card pressable', async () => {

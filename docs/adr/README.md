@@ -75,3 +75,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
 | [0023](0023-selectable-word-banks.md) | Accepted | Level generation, Presentation | The word bank is a development option; changing it cancels the game in progress |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
+| [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |

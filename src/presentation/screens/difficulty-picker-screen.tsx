@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
-import { useAnnouncement } from '../hooks/use-announcement';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
@@ -48,10 +47,6 @@ export function DifficultyPickerScreen({
   const { continueItem, options } = viewModel;
   const disabled = loading || generating;
 
-  useAnnouncement(
-    generating ? strings.picker.busy : error ? `${strings.picker.errorTitle}. ${error}` : null,
-  );
-
   const chooseDifficulty = (difficulty: Difficulty) => {
     if (continueItem) {
       setPendingDifficulty(difficulty);
@@ -92,7 +87,6 @@ export function DifficultyPickerScreen({
             <Text style={styles.errorTitle}>{strings.picker.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
             <SoundPressable
-              accessibilityRole="button"
               disabled={disabled}
               onPress={onRetry}
               testID="picker-retry"
@@ -105,9 +99,6 @@ export function DifficultyPickerScreen({
 
         {continueItem ? (
           <SoundPressable
-            accessibilityRole="button"
-            accessibilityLabel={strings.picker.continue(continueItem.name)}
-            accessibilityHint={strings.picker.continueHint}
             disabled={disabled}
             onPress={() => onContinue(continueItem.levelId)}
             testID="continue-button"
@@ -131,7 +122,6 @@ export function DifficultyPickerScreen({
             <PickerRow
               key={option.difficulty}
               testID={`difficulty-${option.difficulty}`}
-              accessibilityLabel={`${option.name}, ${strings.picker.columns(option.columnCount)}`}
               name={option.name}
               meta={strings.picker.columns(option.columnCount)}
               disabled={disabled}
@@ -142,7 +132,6 @@ export function DifficultyPickerScreen({
           {showCustom ? (
             <PickerRow
               testID="custom-button"
-              accessibilityLabel={strings.picker.customLabel}
               name={strings.picker.customName}
               meta={strings.picker.customMeta}
               disabled={disabled}
@@ -153,7 +142,6 @@ export function DifficultyPickerScreen({
           {showCustom ? (
             <PickerRow
               testID="options-button"
-              accessibilityLabel={strings.picker.optionsLabel}
               name={strings.picker.optionsName}
               meta={strings.picker.optionsMeta}
               disabled={disabled}
@@ -163,7 +151,6 @@ export function DifficultyPickerScreen({
         </View>
 
         <SoundPressable
-          accessibilityRole="button"
           onPress={onHowToPlay}
           testID="how-to-play-button"
           style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}
@@ -188,7 +175,6 @@ export function DifficultyPickerScreen({
 
 type PickerRowProps = {
   readonly testID: string;
-  readonly accessibilityLabel: string;
   readonly name: string;
   readonly meta: string;
   readonly disabled: boolean;
@@ -196,12 +182,10 @@ type PickerRowProps = {
 };
 
 /** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
-function PickerRow({ testID, accessibilityLabel, name, meta, disabled, onPress }: PickerRowProps) {
+function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
       testID={testID}

@@ -29,7 +29,7 @@ describe('SoundPressable', () => {
     const onPress = jest.fn(() => order.push('onPress'));
     await render(
       <Wrapper>
-        <SoundPressable testID="sound-button" accessibilityRole="button" onPress={onPress}>
+        <SoundPressable testID="sound-button" onPress={onPress}>
           <Text>Go</Text>
         </SoundPressable>
       </Wrapper>,
@@ -49,7 +49,7 @@ describe('SoundPressable', () => {
     const onPress = jest.fn();
     await render(
       <Wrapper>
-        <SoundPressable testID="sound-button" accessibilityRole="button" disabled onPress={onPress}>
+        <SoundPressable testID="sound-button" disabled onPress={onPress}>
           <Text>Go</Text>
         </SoundPressable>
       </Wrapper>,
@@ -74,7 +74,7 @@ describe('SoundPressable', () => {
     const onPress = jest.fn();
     await render(
       <Wrapper>
-        <SoundPressable testID="sound-button" accessibilityRole="button" onPress={onPress}>
+        <SoundPressable testID="sound-button" onPress={onPress}>
           <Text>Go</Text>
         </SoundPressable>
       </Wrapper>,
@@ -86,7 +86,7 @@ describe('SoundPressable', () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  it('accepts the usual Pressable props, including a style function and accessibility labels', async () => {
+  it('accepts the usual Pressable props and a style function', async () => {
     const services = makeServices([]);
     const Wrapper = makeWrapper(services);
     const user = userEvent.setup();
@@ -95,8 +95,7 @@ describe('SoundPressable', () => {
       <Wrapper>
         <SoundPressable
           testID="sound-button"
-          accessibilityRole="button"
-          accessibilityLabel="Restart level"
+
           style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1 }]}
           onPress={onPress}
         >
@@ -105,7 +104,7 @@ describe('SoundPressable', () => {
       </Wrapper>,
     );
 
-    const button = screen.getByRole('button', { name: 'Restart level' });
+    const button = screen.getByTestId('sound-button');
     expect(button).toBeTruthy();
 
     await user.press(button);

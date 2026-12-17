@@ -1,6 +1,7 @@
 import { DEFAULT_DRAG_CONFIG } from '@/presentation/drag/drag-config';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { act, render, screen, within } from '@testing-library/react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragLayer } from '@/presentation/drag/drag-layer';
@@ -9,11 +10,6 @@ import type { Rect } from '@/presentation/drag/drop-zones';
 import { stackCardOffset, tableauStripHeight } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
-
-let mockReduced = false;
-jest.mock('@/presentation/hooks/use-reduced-motion', () => ({
-  useReducedMotion: () => mockReduced,
-}));
 
 const A = 'card-a' as CardId;
 const B = 'card-b' as CardId;
@@ -69,8 +65,8 @@ const start = async () => {
 };
 
 describe('DragLayer', () => {
-  beforeEach(() => {
-    mockReduced = false;
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('renders the layer without a ghost when no drag is active', async () => {
@@ -104,23 +100,31 @@ describe('DragLayer', () => {
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {
-    mockReduced = true; // the lift is instant; the spring would still be settling
+    jest.useFakeTimers();
     await setup();
     await start();
     await act(async () => {
       drag.translationX.set(15);
       drag.translationY.set(25);
     });
-    expect(screen.getByTestId('drag-ghost')).toHaveAnimatedStyle({
-      left: SOURCE.x - LAYER.x,
-      top: SOURCE.y - LAYER.y,
-      transform: [
-        { translateX: 15 },
-        { translateY: 25 },
-        { rotate: '0deg' },
-        { scale: CONFIG.ghostScale },
-      ],
-    });
+    // Let the lift spring settle, frame by frame.
+    for (let frame = 0; frame < 300; frame += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(16);
+      });
+    }
+    const style = (getAnimatedStyle as unknown as (element: unknown) => Record<string, unknown>)(
+      screen.getByTestId('drag-ghost'),
+    );
+    expect(style).toEqual(
+      expect.objectContaining({ left: SOURCE.x - LAYER.x, top: SOURCE.y - LAYER.y }),
+    );
+    expect(style.transform).toEqual([
+      { translateX: 15 },
+      { translateY: 25 },
+      { rotate: '0deg' },
+      { scale: expect.closeTo(CONFIG.ghostScale, 2) },
+    ]);
   });
 
   it('lifts the ghost so a grabbed card in the middle of a run stays under the finger', async () => {
@@ -145,23 +149,6 @@ describe('DragLayer', () => {
       left: SOURCE.x - LAYER.x,
       top: SOURCE.y - 2 * tableauStripHeight(W) - LAYER.y,
     });
-  });
-
-  it('snaps back with Reduce Motion: resets translation and ends the return at once', async () => {
-    mockReduced = true;
-    await setup();
-    await start();
-    await act(async () => {
-      drag.translationX.set(40);
-      drag.translationY.set(30);
-    });
-    await act(async () => {
-      await drag.finishDrag({ x: 40, y: 30 });
-    });
-    expect(drag.translationX.get()).toBe(0);
-    expect(drag.translationY.get()).toBe(0);
-    expect(drag.activeDrag).toBeNull();
-    expect(screen.queryByTestId('drag-ghost')).toBeNull();
   });
 
   it('snaps back animated over snapBackMs, then ends the return', async () => {

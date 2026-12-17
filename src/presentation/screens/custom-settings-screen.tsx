@@ -5,7 +5,6 @@ import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import { useAnnouncement } from '../hooks/use-announcement';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
@@ -44,10 +43,6 @@ export function CustomSettingsScreen({
   const [confirmVisible, setConfirmVisible] = useState(false);
   const locked = loading || generating;
 
-  useAnnouncement(
-    generating ? strings.custom.busy : error ? `${strings.custom.errorTitle}. ${error}` : null,
-  );
-
   const requestGenerate = () => {
     if (viewModel.inProgressName !== null) {
       setConfirmVisible(true);
@@ -69,7 +64,6 @@ export function CustomSettingsScreen({
         showsVerticalScrollIndicator={false}
       >
         <SoundPressable
-          accessibilityRole="button"
           onPress={onBack}
           testID="custom-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
@@ -112,7 +106,6 @@ export function CustomSettingsScreen({
         </View>
 
         <SoundPressable
-          accessibilityRole="button"
           disabled={locked}
           onPress={requestGenerate}
           testID="custom-generate"

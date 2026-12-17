@@ -21,7 +21,6 @@ The game is a personal, offline phone game built with Expo and tested in Expo Go
 
 - Check a new library against Expo Go before adding it.
 - Layout and sound changes need a check on the Android phone, listed in the PR body.
-- VoiceOver does not announce move feedback on iOS (an open item in `docs/architecture.md` §3). Do not claim accessibility is complete until it is fixed.
 
 ## Rules
 

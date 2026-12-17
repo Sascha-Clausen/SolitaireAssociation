@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
-import { useReducedMotion } from '../../hooks/use-reduced-motion';
 
 /** The props every foundation slot animation takes (`docs/ui.md` §3). */
 export type SlotAnimationProps = {
@@ -24,16 +23,14 @@ export type PulseOptions = {
 /**
  * A 0 → 1 progress value that runs once each time `pulseKey` changes to a new non-null value.
  * By default it never runs on mount, so a remounted view does not replay an old pulse;
- * `playOnMount` also runs it for the key it mounts with. It never runs under Reduce Motion. A new
- * key during a run restarts it from the start. `onDone` is called when a run finishes, or at once
- * when Reduce Motion skips it.
+ * `playOnMount` also runs it for the key it mounts with. A new
+ * key during a run restarts it from the start. `onDone` is called when a run finishes.
  */
 export function usePulse(
   pulseKey: number | null,
   duration: number,
   { playOnMount = false, onDone }: PulseOptions = {},
 ): Animated.Value {
-  const reduceMotion = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(1));
   const lastKey = useRef<number | null | undefined>(playOnMount ? undefined : pulseKey);
   const onDoneRef = useRef(onDone);
@@ -49,10 +46,6 @@ export function usePulse(
     if (pulseKey === null) {
       return;
     }
-    if (reduceMotion) {
-      onDoneRef.current?.();
-      return;
-    }
     progress.stopAnimation();
     progress.setValue(0);
     Animated.timing(progress, { toValue: 1, duration, useNativeDriver: true }).start(
@@ -62,7 +55,7 @@ export function usePulse(
         }
       },
     );
-  }, [pulseKey, reduceMotion, progress, duration]);
+  }, [pulseKey, progress, duration]);
 
   return progress;
 }

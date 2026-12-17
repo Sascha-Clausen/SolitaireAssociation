@@ -18,7 +18,6 @@ import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
-import { useAnnouncement } from '../hooks/use-announcement';
 import { useServices } from '../services-context';
 
 export type GameScreenProps = {
@@ -84,8 +83,6 @@ export function GameScreen({
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
-
-  useAnnouncement(newLevelPending ? strings.newLevel.busy : newLevelError);
 
   /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
   const requestRestart = () => {
@@ -157,16 +154,10 @@ export function GameScreen({
           <Text style={styles.errorTitle}>{strings.game.errorTitle}</Text>
           <Text style={styles.errorBody}>{error?.message ?? strings.game.missingLevel}</Text>
           <View style={styles.errorActions}>
-            <SoundPressable
-              accessibilityRole="button"
-              onPress={reload}
-              testID="game-retry"
-              style={styles.primaryButton}
-            >
+            <SoundPressable onPress={reload} testID="game-retry" style={styles.primaryButton}>
               <Text style={styles.primaryText}>{strings.game.retry}</Text>
             </SoundPressable>
             <SoundPressable
-              accessibilityRole="button"
               onPress={onExit}
               disabled={!onExit}
               testID="game-error-exit"
@@ -213,7 +204,6 @@ export function GameScreen({
             disabled: !canUndo,
             onPress: undo,
             testID: 'undo-button',
-            accessibilityHint: strings.game.undoHint,
           },
         ]}
         onDraw={draw}

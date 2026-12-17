@@ -66,7 +66,6 @@ export function LevelSelectScreen({
             <Text style={styles.errorTitle}>{strings.levelSelect.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
             <SoundPressable
-              accessibilityRole="button"
               onPress={onRetry}
               testID="level-select-retry"
               style={styles.retryButton}
@@ -78,8 +77,6 @@ export function LevelSelectScreen({
 
         {continueItem ? (
           <SoundPressable
-            accessibilityRole="button"
-            accessibilityLabel={strings.levelSelect.continueHint(continueItem.name)}
             onPress={() => onContinue(continueItem.id)}
             testID="continue-button"
             style={({ pressed }) => [
@@ -103,10 +100,6 @@ export function LevelSelectScreen({
             {viewModel.items.map((level) => (
               <SoundPressable
                 key={level.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${level.name}, ${
-                  level.completed ? strings.levelSelect.completed : strings.levelSelect.notStarted
-                }`}
                 onPress={() => onOpenLevel(level.id)}
                 testID={`level-item-${level.id}`}
                 style={({ pressed }) => [styles.levelRow, pressed ? styles.pressed : null]}
@@ -145,7 +138,6 @@ export function LevelSelectScreen({
         ) : null}
 
         <SoundPressable
-          accessibilityRole="button"
           onPress={onHowToPlay}
           testID="how-to-play-button"
           style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}

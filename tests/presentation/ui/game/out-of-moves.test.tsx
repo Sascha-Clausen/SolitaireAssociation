@@ -1,4 +1,5 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -55,7 +56,7 @@ async function runOutOfMoves(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function isSelected(testID: string): boolean {
-  return screen.getByTestId(testID).props.accessibilityState?.selected === true;
+  return (StyleSheet.flatten(screen.getByTestId(testID).props.style)?.borderWidth ?? 0) > 1;
 }
 
 describe('GameScreen out of moves', () => {

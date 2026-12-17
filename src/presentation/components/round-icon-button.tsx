@@ -10,26 +10,17 @@ export type RoundIconButtonProps = {
     readonly ios: string;
     readonly text: string;
   };
-  readonly accessibilityLabel: string;
   readonly onPress?: () => void;
   readonly testID: string;
   readonly size?: number;
 };
 
 /** A round button with one icon (back, menu, settings), styled by the theme. */
-export function RoundIconButton({
-  icon,
-  accessibilityLabel,
-  onPress,
-  testID,
-  size = 44,
-}: RoundIconButtonProps) {
+export function RoundIconButton({ icon, onPress, testID, size = 44 }: RoundIconButtonProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       disabled={!onPress}
       testID={testID}

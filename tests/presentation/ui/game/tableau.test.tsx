@@ -172,12 +172,6 @@ describe('tableau column view', () => {
       ).toHaveLength(1);
     }
     expect(within(screen.getByTestId('tableau-card-up-c')).queryByText('CATEGORY')).toBeNull();
-    expect(screen.getByTestId('tableau-card-up-c').props.accessibilityLabel).toBe(
-      strings.game.categoryCardLabel('Label up-c'),
-    );
-    expect(screen.getByTestId('tableau-card-up-d').props.accessibilityLabel).toBe(
-      strings.game.wordCardLabel('Label up-d'),
-    );
   });
 
   it('draws no strip on the top card or on face-down cards', async () => {

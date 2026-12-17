@@ -22,7 +22,6 @@ import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
 import { RoundIconButton } from './round-icon-button';
 import { CONTROL_ICONS } from '../icons/control-icons';
-import { strings } from '../strings';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
 
@@ -303,7 +302,6 @@ function SettingsButton({ onPress }: { readonly onPress?: () => void }) {
   return (
     <RoundIconButton
       icon={CONTROL_ICONS.settings}
-      accessibilityLabel={strings.settings.open}
       onPress={onPress}
       testID="game-settings-button"
       size={48}

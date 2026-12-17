@@ -18,7 +18,6 @@ import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { stackCardStep } from '../layout/card-layout';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
 import { aimDrop } from './throw-aim';
@@ -163,11 +162,6 @@ export function DragProvider({
   const translationX = useSharedValue(0);
   const translationY = useSharedValue(0);
   const velocityX = useSharedValue(0);
-  const reducedMotion = useReducedMotion();
-  const reducedMotionRef = useRef(reducedMotion);
-  useEffect(() => {
-    reducedMotionRef.current = reducedMotion;
-  }, [reducedMotion]);
 
   const update = useCallback((next: ActiveDrag | null) => {
     activeRef.current = next;
@@ -287,7 +281,7 @@ export function DragProvider({
         const land = zones.find((zone) => zone.destination === destination)?.land;
         // A foundation slot plays its own join or completion animation, so the ghost must not
         // linger over it: only a tableau landing flies.
-        if (redirected && land && destination?.kind === 'tableau' && !reducedMotionRef.current) {
+        if (redirected && land && destination?.kind === 'tableau') {
           update({
             ...drag,
             origin: source,

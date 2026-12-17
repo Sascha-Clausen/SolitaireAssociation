@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
@@ -366,31 +366,6 @@ describe('New level from the game menu', () => {
 });
 
 describe('New level and the screen', () => {
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
-  it('announces dealing and a failed generation to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    // The React Native Jest setup shares one mock across tests.
-    announce.mockClear();
-    const saved = completedSave(7, 'easy');
-    const { services, generate } = setup(saved);
-    const pending = deferred<CreateGeneratedGameResult>();
-    generate.mockImplementationOnce(() => pending.promise);
-    const { user } = await renderScreen(services, saved.level.id);
-    expect(announce).not.toHaveBeenCalled();
-
-    await press(user, 'completion-new-level-button');
-
-    expect(announce.mock.calls).toEqual([[DEALING]]);
-
-    await act(async () => {
-      pending.reject(generationError());
-    });
-
-    expect(announce.mock.calls).toEqual([[DEALING], [FAILURE]]);
-  });
-
   it('does not report a level that arrives after the screen unmounted', async () => {
     const saved = completedSave(7, 'easy');
     const { services, games, generate, create } = setup(saved);

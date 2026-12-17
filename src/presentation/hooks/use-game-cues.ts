@@ -9,7 +9,6 @@ import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-v
 import { pickCue } from '../sound/sound-cues';
 import { strings } from '../strings';
 import { useServices } from '../services-context';
-import { useReducedMotion } from './use-reduced-motion';
 import { useSound } from './use-sound';
 
 const FEEDBACK_MS = 2500;
@@ -27,7 +26,7 @@ export type GameCues = {
   readonly pulse: SlotPulse | null;
   /**
    * The category that just completed, still shown in its slot while its completion animation
-   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion or on a level win; the next
+   * plays (`docs/game-rules.md` §8.3). Never set on a level win; the next
    * operation, a reload or a 1.5 s cap ends it.
    */
   readonly completing: SlotCompletion | null;
@@ -71,12 +70,6 @@ export function useGameCues(): GameCues {
   const pulseIdRef = useRef(0);
   const [completing, setCompleting] = useState<SlotCompletion | null>(null);
   const completingIdRef = useRef(0);
-  const reduceMotion = useReducedMotion();
-  const reduceMotionRef = useRef(reduceMotion);
-
-  useEffect(() => {
-    reduceMotionRef.current = reduceMotion;
-  }, [reduceMotion]);
   const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
 
   useEffect(() => {
@@ -127,7 +120,7 @@ export function useGameCues(): GameCues {
           result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
           strings.game.categoryCard;
         setCelebration({ id: celebrationIdRef.current, categoryName });
-        if (intent.pulseSlot !== null && !outcome.levelCompleted && !reduceMotionRef.current) {
+        if (intent.pulseSlot !== null && !outcome.levelCompleted) {
           completingIdRef.current += 1;
           setCompleting({
             id: completingIdRef.current,

@@ -16,8 +16,6 @@ export type CategoryCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
@@ -43,8 +41,6 @@ export function CategoryCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
   topStripHeight,
@@ -61,8 +57,6 @@ export function CategoryCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
       />
     );
@@ -75,10 +69,6 @@ export function CategoryCardView({
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[

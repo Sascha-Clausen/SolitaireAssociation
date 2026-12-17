@@ -115,13 +115,15 @@ async function dragCard(id: string, translationX: number, translationY: number) 
 describe('GameScreen drag', () => {
   it('dragging a card onto a foundation slot applies the move and spends one move', async () => {
     await renderDragGame(level);
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves))).toBeTruthy();
+    expect(within(screen.getByTestId('moves-pill')).getByText(String(level.moves))).toBeTruthy();
 
     // Source centre is (25, 335); +100 x, -300 y lands in foundation slot 1.
     await dragCard(TEST_CARD_IDS.categoryPets, 100, -300);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 1)),
+      ).toBeTruthy(),
     );
   });
 
@@ -133,7 +135,9 @@ describe('GameScreen drag', () => {
     await dragCard(TEST_CARD_IDS.categoryFlowers, 100, 65);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(stackLevel.moves - 1)),
+      ).toBeTruthy(),
     );
     // Both stack cards left column 0 together: one move, one drop, order kept.
     const column1 = screen.getByTestId('tableau-column-1');
@@ -157,7 +161,9 @@ describe('GameScreen drag', () => {
     await dragCard(TEST_CARD_IDS.tulip, 100, 65);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(stackLevel.moves - 1)),
+      ).toBeTruthy(),
     );
     const column1 = screen.getByTestId('tableau-column-1');
     expect(within(column1).getByTestId(`tableau-card-${TEST_CARD_IDS.tulip}`)).toBeTruthy();
@@ -177,7 +183,9 @@ describe('GameScreen drag', () => {
     await dragCard(TEST_CARD_IDS.categoryFlowers, 20, -285);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(stackLevel.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(stackLevel.moves - 1)),
+      ).toBeTruthy(),
     );
     const slot = screen.getByTestId('foundation-slot-0');
     expect(within(slot).getByText('Flowers')).toBeTruthy();
@@ -198,7 +206,9 @@ describe('GameScreen drag', () => {
     await dragCard(TEST_CARD_IDS.rose, 100, 65);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(runLevel.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(runLevel.moves - 1)),
+      ).toBeTruthy(),
     );
     const column1 = screen.getByTestId('tableau-column-1');
     for (const id of [TEST_CARD_IDS.tulip, TEST_CARD_IDS.categoryFlowers, TEST_CARD_IDS.rose]) {
@@ -214,7 +224,9 @@ describe('GameScreen drag', () => {
     await dragCard(TEST_CARD_IDS.tulip, 20, -285);
 
     await waitFor(() =>
-      expect(screen.getByLabelText(strings.game.movesRemaining(runLevel.moves - 1))).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('moves-pill')).getByText(String(runLevel.moves - 1)),
+      ).toBeTruthy(),
     );
     const column0 = screen.getByTestId('tableau-column-0');
     for (const id of [TEST_CARD_IDS.tulip, TEST_CARD_IDS.categoryFlowers, TEST_CARD_IDS.rose]) {
@@ -260,7 +272,7 @@ describe('GameScreen drag', () => {
 
       await dragCard(TEST_CARD_IDS.categoryPets, 100, -300);
 
-      expect(screen.getByLabelText(strings.game.movesRemaining(level.moves))).toBeTruthy();
+      expect(within(screen.getByTestId('moves-pill')).getByText(String(level.moves))).toBeTruthy();
     },
   );
 });
