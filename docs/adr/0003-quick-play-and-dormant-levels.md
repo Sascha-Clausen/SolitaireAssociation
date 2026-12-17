@@ -1,6 +1,6 @@
 # ADR-0003: Quick play generates every level; shipped levels stay dormant
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0026
 - **Decided:** with level generation (device check 2026-12-04)
 - **Origin:** level generation; `git log -- docs/generation.md`
 - **Bounded context:** Level generation
@@ -23,4 +23,4 @@ The first version offered three handcrafted levels, a level select and completio
 
 ## Rules
 
-- `docs/level-format.md` §8 and §11; `docs/game-rules.md` §1 and §12.1.
+- `docs/level-format.md` §8 and §9; `docs/game-rules.md` §1 and §12.1.

@@ -1,6 +1,6 @@
 import { DIFFICULTIES, type Difficulty } from './difficulty-config';
 
-/** Every generated level ID starts with this; shipped level IDs never do. */
+/** Every level ID starts with this. */
 export const GENERATED_LEVEL_ID_PREFIX = 'gen-';
 
 /** Seeds are unsigned 32-bit integers; this is the largest. */
@@ -16,13 +16,9 @@ const GENERATED_LEVEL_ID_PATTERN = new RegExp(
   `^${GENERATED_LEVEL_ID_PREFIX}([a-z]+)-(0|[1-9][0-9]*)$`,
 );
 
-/** The ID of a generated level, `gen-<mode>-<seed>` (see `docs/level-format.md` §11). */
+/** The ID of a generated level, `gen-<mode>-<seed>` (see `docs/level-format.md` §9). */
 export function generatedLevelId(mode: GeneratedMode, seed: number): string {
   return `${GENERATED_LEVEL_ID_PREFIX}${mode}-${seed}`;
-}
-
-export function isGeneratedLevelId(id: string): boolean {
-  return id.startsWith(GENERATED_LEVEL_ID_PREFIX);
 }
 
 /** Reads back an ID in the exact form `generatedLevelId` writes; `null` for any other string. */

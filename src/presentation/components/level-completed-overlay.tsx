@@ -8,10 +8,8 @@ import { OverlayFrame } from './overlay-frame';
 export type LevelCompletedOverlayProps = {
   readonly visible: boolean;
   readonly levelName: string;
-  readonly hasNextLevel: boolean;
-  readonly onNextLevel?: () => void;
   readonly onReplay?: () => void;
-  readonly onLevelSelect?: () => void;
+  readonly onHome?: () => void;
   /** Only given for a generated game; without it there is no New level button. */
   readonly onNewLevel?: () => void;
   /** While a new level is being dealt, every button is disabled. */
@@ -22,10 +20,8 @@ export type LevelCompletedOverlayProps = {
 export function LevelCompletedOverlay({
   visible,
   levelName,
-  hasNextLevel,
-  onNextLevel,
   onReplay,
-  onLevelSelect,
+  onHome,
   onNewLevel,
   newLevelPending = false,
   newLevelError = null,
@@ -48,23 +44,15 @@ export function LevelCompletedOverlay({
             testID="completion-new-level-button"
           />
         ) : null}
-        {hasNextLevel ? (
-          <DialogButton
-            label={strings.overlays.nextLevel}
-            tone="primary"
-            onPress={onNextLevel}
-            testID="completion-next-button"
-          />
-        ) : null}
         <DialogButton
           label={strings.overlays.replay}
-          tone={hasNextLevel || onNewLevel ? 'secondary' : 'primary'}
+          tone={onNewLevel ? 'secondary' : 'primary'}
           onPress={newLevelPending ? undefined : onReplay}
           testID="completion-replay-button"
         />
         <DialogButton
-          label={strings.overlays.levelSelect}
-          onPress={newLevelPending ? undefined : onLevelSelect}
+          label={strings.overlays.home}
+          onPress={newLevelPending ? undefined : onHome}
           testID="completion-levels-button"
         />
       </View>

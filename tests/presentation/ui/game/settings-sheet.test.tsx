@@ -7,18 +7,21 @@ import { classicFeltTheme } from '@/presentation/themes/classic-felt';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { withClassicBoard } from '@tests/support/ui/test-services';
+import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
 
 async function renderGame() {
   const user = userEvent.setup();
-  const services = withClassicBoard(createAppServices({ storage: new MemoryStorage() }));
+  const storage = new MemoryStorage();
+  const { id } = await seedBloomGame(storage);
+  const services = withClassicBoard(createAppServices({ storage }));
   await render(
     <TestSafeArea>
       <ServicesProvider services={services}>
         <AppThemeProvider>
-          <GameScreen levelId="level-001" />
+          <GameScreen levelId={id} />
         </AppThemeProvider>
       </ServicesProvider>
     </TestSafeArea>,

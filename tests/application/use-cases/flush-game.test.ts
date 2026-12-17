@@ -1,6 +1,7 @@
 import { flushGame } from '@/application/use-cases/flush-game';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import {
   InMemoryGameRepository,
   RecordingLogger,
@@ -11,7 +12,7 @@ describe('flushGame', () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
 
     const result = await flushGame({ games }, save);
 
@@ -24,7 +25,7 @@ describe('flushGame', () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
     games.failSave = new Error('disk full');
 
     const result = await flushGame({ games }, save);
@@ -37,7 +38,7 @@ describe('flushGame', () => {
     const games = new InMemoryGameRepository();
     const logger = new RecordingLogger();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
     games.failSave = new Error('disk full');
 
     await flushGame({ games, logger }, save);

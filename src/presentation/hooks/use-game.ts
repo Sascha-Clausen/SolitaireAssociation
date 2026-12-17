@@ -49,7 +49,6 @@ export type UseGameResult = {
   readonly columnPulse: ColumnPulse | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
-  readonly nextLevelId: string | null;
   readonly draw: () => void;
   readonly recycle: () => void;
   readonly grantMoves: () => void;
@@ -197,7 +196,6 @@ export function useGame(levelId: string): UseGameResult {
     onCompletionDone: cues.onCompletionDone,
     columnPulse,
     busy: session.busy,
-    nextLevelId: session.nextLevelId,
     draw,
     recycle,
     grantMoves,

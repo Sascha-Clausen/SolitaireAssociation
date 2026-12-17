@@ -7,7 +7,6 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
-import { loadLevelSelect } from '@/application/use-cases/load-level-select';
 import { readSave } from '@/application/persistence';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import type { AppServices } from '@/application/app-services';
@@ -20,11 +19,10 @@ import {
   FakeGenerationClock,
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
-  InMemoryLevelRepository,
   InMemoryPlayerSettingsRepository,
-  InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 /** Records every dispatched action; optionally holds dispatches until released. */
@@ -73,15 +71,20 @@ export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(
 /** The services plus the in-memory repositories behind them, for tests that seed or inspect storage. */
 export type TestServices = ReturnType<typeof makeServices>;
 
+/**
+ * Every game starts from a save, so the first of `levels` is seeded as a fresh Custom game unless
+ * `saved` is given. No levels and no save means no game, as on a first launch.
+ */
 export function makeServices(
   levels: readonly LevelDefinition[],
   saved: GameSaveV2 | null = null,
   wrapSession: (session: GameSession) => GameSession = (session) => session,
   undoMode?: UndoMode,
 ) {
-  const levelRepository = new InMemoryLevelRepository(levels);
-  const games = new InMemoryGameRepository(saved);
-  const progress = new InMemoryProgressRepository();
+  const [firstLevel] = levels;
+  const games = new InMemoryGameRepository(
+    saved ?? (firstLevel === undefined ? null : savedGame(firstLevel)),
+  );
   const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
   const seedSource = () => 1;
   const customSettings = new InMemoryCustomSettingsRepository();
@@ -98,9 +101,7 @@ export function makeServices(
 
   const services = {
     devToolsEnabled: false,
-    levels: levelRepository,
     games,
-    progress,
     wordBank,
     seedSource,
     customSettings,
@@ -110,9 +111,7 @@ export function makeServices(
     createSession: () =>
       wrapSession(
         createGameSession({
-          levels: levelRepository,
           games,
-          progress,
           wordBank,
           getAssociationCost: () => options.get().associationCost,
           getUndoMode: () => options.get().undoMode,
@@ -121,12 +120,6 @@ export function makeServices(
       ),
     loadActiveSave: () => readSave({ games }),
     cancelGame: () => games.clear(),
-    loadLevelSelect: () => loadLevelSelect({ levels: levelRepository, games, progress }),
-    findNextShippedLevelId: async (levelId: string) => {
-      const summaries = await levelRepository.list();
-      const index = summaries.findIndex((summary) => summary.id === levelId);
-      return index >= 0 ? (summaries[index + 1]?.id ?? null) : null;
-    },
     createGeneratedGame: (difficulty: Difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),

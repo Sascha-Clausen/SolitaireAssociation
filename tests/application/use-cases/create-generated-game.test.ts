@@ -92,14 +92,6 @@ describe('createGeneratedGame', () => {
         state: { ...generated.state, status: GAME_STATUS.LEVEL_COMPLETED },
       },
     },
-    {
-      previousGame: 'a shipped level',
-      previous: {
-        level: { ...generated.level, id: 'level-001' },
-        generation: null,
-        state: { ...generated.state, levelId: 'level-001' },
-      },
-    },
   ])(
     'leaves out the categories of the saved level, from the first seed: $previousGame',
     async ({ previous }) => {

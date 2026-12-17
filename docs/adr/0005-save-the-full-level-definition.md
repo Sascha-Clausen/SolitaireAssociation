@@ -25,4 +25,4 @@ A generated level cannot be rebuilt from a file, and the generator is still bein
 
 ## Rules
 
-- `docs/level-format.md` §9 and §10.
+- `docs/level-format.md` §7 and §8.

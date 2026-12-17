@@ -7,7 +7,6 @@ import { RulesModal } from './rules-modal';
 
 export type GameOverlaysProps = {
   readonly viewModel: GameViewModel;
-  readonly hasNextLevel?: boolean;
   readonly menuVisible?: boolean;
   readonly rulesVisible?: boolean;
   /** The Wrong association option, for the rules text. */
@@ -19,9 +18,8 @@ export type GameOverlaysProps = {
   readonly onShowRules?: () => void;
   readonly onExit?: () => void;
   readonly onCloseRules?: () => void;
-  readonly onNextLevel?: () => void;
   readonly onReplay?: () => void;
-  readonly onLevelSelect?: () => void;
+  readonly onHome?: () => void;
   /** New level from the win overlay. Only given for a generated game. */
   readonly onNewLevel?: () => void;
   readonly newLevelPending?: boolean;
@@ -34,7 +32,6 @@ export type GameOverlaysProps = {
 /** The menu, rules and end-of-level overlays, mounted by `GameScreen` over either board. */
 export function GameOverlays({
   viewModel,
-  hasNextLevel = false,
   menuVisible = false,
   rulesVisible = false,
   associationCost = 'charge',
@@ -44,9 +41,8 @@ export function GameOverlays({
   onShowRules,
   onExit,
   onCloseRules,
-  onNextLevel,
   onReplay,
-  onLevelSelect,
+  onHome,
   onNewLevel,
   newLevelPending,
   newLevelError,
@@ -71,10 +67,8 @@ export function GameOverlays({
       <LevelCompletedOverlay
         visible={viewModel.isLevelCompleted}
         levelName={viewModel.levelName}
-        hasNextLevel={hasNextLevel}
-        onNextLevel={onNextLevel}
         onReplay={onReplay}
-        onLevelSelect={onLevelSelect}
+        onHome={onHome}
         onNewLevel={onNewLevel}
         newLevelPending={newLevelPending}
         newLevelError={newLevelError}
@@ -84,7 +78,7 @@ export function GameOverlays({
         onUndo={onOutOfMovesUndo}
         onGrantMoves={onGrantMoves}
         onRestart={onRestart}
-        onLevelSelect={onLevelSelect}
+        onHome={onHome}
       />
     </>
   );

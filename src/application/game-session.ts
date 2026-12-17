@@ -9,8 +9,6 @@ import type {
   SessionLogger,
 } from './game-session-types';
 import type { ActiveGame, GameRepository } from './ports/game-repository';
-import type { LevelRepository } from './ports/level-repository';
-import type { ProgressRepository } from './ports/progress-repository';
 import type { WordBankRepository } from './ports/word-bank-repository';
 import { applyGameAction } from './use-cases/apply-game-action';
 import { flushGame } from './use-cases/flush-game';
@@ -22,9 +20,7 @@ import { isUndoable, MAX_UNDO_DEPTH, pushUndo, type UndoHistory } from './undo-h
 import { canUndo, type UndoMode } from './undo-mode';
 
 export type GameSessionDependencies = {
-  readonly levels: LevelRepository;
   readonly games: GameRepository;
-  readonly progress: ProgressRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
   /** The Wrong association option (`docs/game-rules.md` §9), read at each action. Defaults to `charge`. */

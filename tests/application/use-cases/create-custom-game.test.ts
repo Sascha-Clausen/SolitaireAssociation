@@ -19,12 +19,9 @@ import { initializeGameState } from '@/domain/services/game-initializer';
 import { freshSave, HUB_WORD_BANK } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import {
-  EMPTY_TEST_PROGRESS,
   FakeGenerationClock,
   InMemoryCustomSettingsRepository,
   InMemoryGameRepository,
-  InMemoryLevelRepository,
-  InMemoryProgressRepository,
   InMemoryWordBankRepository,
   RecordingLogger,
 } from '@tests/support/fakes/in-memory-repositories';
@@ -354,9 +351,7 @@ describe('createCustomGame', () => {
     const { dependencies, games, wordBank } = setUp({ seedSource: () => seed });
     const { levelId } = await createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS);
     const session = createGameSession({
-      levels: new InMemoryLevelRepository(),
       games,
-      progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
       wordBank,
     });
 

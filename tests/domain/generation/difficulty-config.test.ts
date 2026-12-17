@@ -11,7 +11,7 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTIES).toEqual(['easy', 'medium', 'hard']);
   });
 
-  it('matches the knob table in docs/level-format.md section 11.2', () => {
+  it('matches the knob table in docs/level-format.md section 9.2', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
       columns: 4,

@@ -1,11 +1,7 @@
 import fc from 'fast-check';
 
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
-import {
-  generatedLevelId,
-  isGeneratedLevelId,
-  parseGeneratedLevelId,
-} from '@/domain/generation/generated-level-id';
+import { generatedLevelId, parseGeneratedLevelId } from '@/domain/generation/generated-level-id';
 
 describe('generatedLevelId', () => {
   it('builds gen-<mode>-<seed> with the seed in decimal', () => {
@@ -16,16 +12,6 @@ describe('generatedLevelId', () => {
 
   it('builds the custom mode’s ID the same way', () => {
     expect(generatedLevelId('custom', 7)).toBe('gen-custom-7');
-  });
-});
-
-describe('isGeneratedLevelId', () => {
-  it.each(['gen-easy-1', 'gen-hard-2847193'])('recognises %s', (id) => {
-    expect(isGeneratedLevelId(id)).toBe(true);
-  });
-
-  it.each(['level-001', 'generated-1', 'GEN-easy-1', ''])('rejects %s', (id) => {
-    expect(isGeneratedLevelId(id)).toBe(false);
   });
 });
 

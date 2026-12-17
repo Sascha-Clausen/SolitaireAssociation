@@ -8,7 +8,6 @@ import {
   GENERATED_MODES,
   generatedLevelId,
   type GeneratedMode,
-  isGeneratedLevelId,
   MAX_SEED,
 } from '@/domain/generation/generated-level-id';
 import { isNonNegativeInteger, isPositiveInteger, isRecord } from '@/domain/models/validation';
@@ -18,12 +17,8 @@ import type { KeyValueStorage } from '../storage/key-value-storage';
 import { createEnvelopeRepository } from './envelope-repository';
 import { GAME_SAVE_VERSION, STORAGE_KEYS } from './save-envelope';
 
-/** `undefined` means the stored metadata is unusable; `null` is a shipped level's metadata. */
-function parseGeneration(value: unknown): GenerationMetadata | null | undefined {
-  if (value === null) {
-    return null;
-  }
-
+/** `undefined` means the stored metadata is unusable. */
+function parseGeneration(value: unknown): GenerationMetadata | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -41,12 +36,8 @@ function parseGeneration(value: unknown): GenerationMetadata | null | undefined 
   return { seed, difficulty: difficulty as GeneratedMode, generatorVersion };
 }
 
-/** A generated level's ID is made from its metadata; a shipped level has none. */
-function matchesLevelId(levelId: string, generation: GenerationMetadata | null): boolean {
-  if (generation === null) {
-    return !isGeneratedLevelId(levelId);
-  }
-
+/** A generated level's ID is made from its metadata. */
+function matchesLevelId(levelId: string, generation: GenerationMetadata): boolean {
   return levelId === generatedLevelId(generation.difficulty, generation.seed);
 }
 

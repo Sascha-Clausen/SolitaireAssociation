@@ -24,4 +24,4 @@ The Sound switch is the player's choice. A release build ignores the development
 
 ## Rules
 
-- `docs/game-rules.md` §12.4 and §12.5; `docs/level-format.md` §10.
+- `docs/game-rules.md` §12.4 and §12.5; `docs/level-format.md` §8.

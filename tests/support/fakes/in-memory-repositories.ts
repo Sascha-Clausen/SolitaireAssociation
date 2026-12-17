@@ -1,6 +1,4 @@
 import type { GameRepository, GameSaveV2 } from '@/application/ports/game-repository';
-import type { LevelRepository, LevelSummary } from '@/application/ports/level-repository';
-import type { PlayerProgress, ProgressRepository } from '@/application/ports/progress-repository';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { SessionLogger } from '@/application/game-session-types';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
@@ -9,38 +7,6 @@ import type { PlayerSettingsRepository } from '@/application/ports/player-settin
 import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { WordBank } from '@/domain/generation/word-bank';
-import type { LevelDefinition } from '@/domain/models/level-definition';
-
-export const EMPTY_TEST_PROGRESS: PlayerProgress = { completedLevelIds: [] };
-
-export class InMemoryLevelRepository implements LevelRepository {
-  private readonly levels = new Map<string, LevelDefinition>();
-
-  constructor(levels: readonly LevelDefinition[] = []) {
-    for (const level of levels) {
-      this.levels.set(level.id, level);
-    }
-  }
-
-  add(level: LevelDefinition): void {
-    this.levels.set(level.id, level);
-  }
-
-  async list(): Promise<readonly LevelSummary[]> {
-    return Array.from(this.levels.values())
-      .map((level) => ({
-        id: level.id,
-        name: level.name,
-        categoryCount: level.categories.length,
-        moves: level.moves,
-      }))
-      .sort((left, right) => left.id.localeCompare(right.id));
-  }
-
-  async load(levelId: string): Promise<LevelDefinition | null> {
-    return this.levels.get(levelId) ?? null;
-  }
-}
 
 export class InMemoryGameRepository implements GameRepository {
   saved: GameSaveV2 | null = null;
@@ -77,34 +43,6 @@ export class InMemoryGameRepository implements GameRepository {
       throw this.failClear;
     }
     this.saved = null;
-  }
-}
-
-export class InMemoryProgressRepository implements ProgressRepository {
-  progress: PlayerProgress;
-  loadCount = 0;
-  saveCount = 0;
-  failLoad: Error | null = null;
-  failSave: Error | null = null;
-
-  constructor(initial: PlayerProgress = EMPTY_TEST_PROGRESS) {
-    this.progress = { completedLevelIds: [...initial.completedLevelIds] };
-  }
-
-  async load(): Promise<PlayerProgress> {
-    this.loadCount += 1;
-    if (this.failLoad) {
-      throw this.failLoad;
-    }
-    return this.progress;
-  }
-
-  async save(progress: PlayerProgress): Promise<void> {
-    this.saveCount += 1;
-    if (this.failSave) {
-      throw this.failSave;
-    }
-    this.progress = progress;
   }
 }
 

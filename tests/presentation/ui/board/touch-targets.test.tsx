@@ -1,17 +1,13 @@
 import { render, screen } from '@testing-library/react-native';
-import type { LevelSelectData } from '@/application/use-cases/load-level-select';
 import { Foundation } from '@/presentation/components/foundation';
 import { GameHeader } from '@/presentation/components/game-header';
 import { Tableau } from '@/presentation/components/tableau';
-import { LevelSelectScreen } from '@/presentation/screens/level-select-screen';
 import type {
   CardViewModel,
   FoundationSlotViewModel,
   TableauColumnViewModel,
 } from '@/presentation/selectors/game-view-model';
-import { selectLevelSelectViewModel } from '@/presentation/selectors/level-select-view-model';
 import { cardId } from '@tests/support/fixtures/engine';
-import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const noop = () => undefined;
 
@@ -63,45 +59,6 @@ describe('touch targets', () => {
 
     expect(screen.getByTestId('game-back-button')).toHaveStyle({ width: 44, height: 44 });
     expect(screen.getByTestId('game-menu-button')).toHaveStyle({ width: 44, height: 44 });
-  });
-
-  it('gives level-select buttons a 44 pt touch target', async () => {
-    const levelSelectData: LevelSelectData = {
-      levels: [
-        { id: 'level-001', name: 'First Bloom', categoryCount: 3, moves: 80, completed: false },
-      ],
-      completedLevelIds: [],
-      totalCount: 1,
-      completedCount: 0,
-      continueLevelId: null,
-      continueLevelName: null,
-    };
-    const props = {
-      loading: false,
-      onOpenLevel: noop,
-      onContinue: noop,
-      onHowToPlay: noop,
-      onRetry: noop,
-    };
-
-    const errorView = await render(
-      <TestSafeArea>
-        <LevelSelectScreen viewModel={null} error="boom" {...props} />
-      </TestSafeArea>,
-    );
-    expect(screen.getByTestId('level-select-retry')).toHaveStyle({ minHeight: 44 });
-    await errorView.unmount();
-
-    await render(
-      <TestSafeArea>
-        <LevelSelectScreen
-          viewModel={selectLevelSelectViewModel(levelSelectData)}
-          error={null}
-          {...props}
-        />
-      </TestSafeArea>,
-    );
-    expect(screen.getByTestId('how-to-play-button')).toHaveStyle({ minHeight: 44 });
   });
 });
 

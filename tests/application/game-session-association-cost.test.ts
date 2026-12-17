@@ -10,12 +10,10 @@ import {
   createEngineFixture,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import {
-  EMPTY_TEST_PROGRESS,
   InMemoryGameRepository,
-  InMemoryLevelRepository,
-  InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
 
@@ -38,9 +36,7 @@ async function loadedSession(settings: Settings | null, moves?: number) {
   const fixture = createEngineFixture();
   const level = moves === undefined ? fixture.level : { ...fixture.level, moves };
   const session = createGameSession({
-    levels: new InMemoryLevelRepository([level]),
-    games: new InMemoryGameRepository(),
-    progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
+    games: new InMemoryGameRepository(savedGame(level)),
     wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     ...(settings === null
       ? {}

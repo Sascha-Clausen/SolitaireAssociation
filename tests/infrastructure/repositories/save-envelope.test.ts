@@ -18,8 +18,9 @@ describe('save envelope', () => {
     expect(decodeSaveEnvelope(encoded, GAME_SAVE_VERSION)).toEqual(payload);
   });
 
-  it('uses separate keys for the game and progress documents', () => {
-    expect(STORAGE_KEYS.game).not.toBe(STORAGE_KEYS.progress);
+  it('uses a separate key for each document', () => {
+    const keys = Object.values(STORAGE_KEYS);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('returns null for missing data', () => {

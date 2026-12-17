@@ -1,18 +1,10 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
-import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { selectDifficultyPickerViewModel } from '@/presentation/selectors/difficulty-picker-view-model';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { createValidLevel } from '@tests/support/fixtures/levels';
 
 function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
   return { ...save, state: { ...save.state, status } };
-}
-
-function shippedSave(): GameSaveV2 {
-  const level = createValidLevel();
-
-  return { level, generation: null, state: initializeGameState(level) };
 }
 
 describe('selectDifficultyPickerViewModel', () => {
@@ -47,7 +39,6 @@ describe('selectDifficultyPickerViewModel', () => {
       saved: 'a completed generated game',
       save: () => withStatus(freshSave(7, 'easy'), GAME_STATUS.LEVEL_COMPLETED),
     },
-    { saved: 'a shipped level in progress', save: shippedSave },
   ])('offers no Continue for $saved', ({ save }) => {
     expect(selectDifficultyPickerViewModel(save()).continueItem).toBeNull();
   });

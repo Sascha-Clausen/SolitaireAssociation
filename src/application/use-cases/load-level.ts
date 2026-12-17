@@ -1,47 +1,17 @@
 import { generateLevel } from '../../domain/generation/generate-level';
-import {
-  isGeneratedLevelId,
-  parseGeneratedLevelId,
-} from '../../domain/generation/generated-level-id';
-import type { LevelDefinition } from '../../domain/models/level-definition';
-import { initializeGameState } from '../../domain/services/game-initializer';
-import { validateGameState } from '../../domain/services/game-state-validator';
+import { parseGeneratedLevelId } from '../../domain/generation/generated-level-id';
 import { LevelGenerationFailedError, LevelNotFoundError } from '../errors';
 import type { GameSessionLoadResult, SessionLogger } from '../game-session-types';
 import { readSave } from '../persistence';
-import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
-import type { LevelRepository } from '../ports/level-repository';
+import type { GameRepository } from '../ports/game-repository';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { freshGeneratedGame } from './create-generated-game';
 
 export type LoadLevelDependencies = {
-  readonly levels: LevelRepository;
   readonly games: GameRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
 };
-
-function startShippedLevel(
-  level: LevelDefinition,
-  saved: GameSaveV2 | null,
-  logger: SessionLogger | undefined,
-): GameSessionLoadResult {
-  if (saved !== null) {
-    const validation = validateGameState(saved.state, level);
-    if (validation.ok) {
-      return { level, generation: null, state: validation.state, restored: true };
-    }
-
-    logger?.warn('Discarded an invalid saved game and started the level fresh.', validation.issues);
-  }
-
-  return {
-    level,
-    generation: null,
-    state: initializeGameState(level),
-    restored: false,
-  };
-}
 
 /**
  * Makes a level again from the seed and difficulty in its ID: one seed, nothing avoided, as
@@ -71,34 +41,21 @@ async function rebuildGeneratedLevel(
 }
 
 /**
- * Loads a level and restores its save when the save is valid for that level.
+ * Loads a generated level: restored from the definition in its save, or else rebuilt from its ID
+ * and started fresh. A storage read failure counts as a missing save and is logged.
  *
- * A generated level has no file and never reaches the level repository: it is restored from the
- * definition in its save, or else rebuilt from its ID and started fresh. A shipped level comes from
- * the level repository, and a missing, corrupted, or level-mismatched save falls back to a fresh
- * game. A storage read failure counts as a missing save and is logged.
- *
- * Throws `LevelNotFoundError` for an unknown or malformed ID, and `LevelGenerationFailedError` when
- * a rebuild makes no level.
+ * Throws `LevelNotFoundError` for a malformed ID, or a custom ID with no save, and
+ * `LevelGenerationFailedError` when a rebuild makes no level.
  */
 export async function loadLevel(
   dependencies: LoadLevelDependencies,
   levelId: string,
 ): Promise<GameSessionLoadResult> {
-  if (isGeneratedLevelId(levelId)) {
-    const saved = await readSave(dependencies);
-    if (saved?.level.id === levelId) {
-      const { level, generation, state } = saved;
-      return { level, generation, state, restored: true };
-    }
-
-    return rebuildGeneratedLevel(dependencies.wordBank, levelId);
+  const saved = await readSave(dependencies);
+  if (saved?.level.id === levelId) {
+    const { level, generation, state } = saved;
+    return { level, generation, state, restored: true };
   }
 
-  const level = await dependencies.levels.load(levelId);
-  if (level === null) {
-    throw new LevelNotFoundError(levelId);
-  }
-
-  return startShippedLevel(level, await readSave(dependencies), dependencies.logger);
+  return rebuildGeneratedLevel(dependencies.wordBank, levelId);
 }

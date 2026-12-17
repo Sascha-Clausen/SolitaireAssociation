@@ -8,15 +8,12 @@ import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custo
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
-import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import type { AppServices } from '@/application/app-services';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -106,8 +103,8 @@ function customSave(): GameSaveV2 {
 }
 
 /** Services whose `createGeneratedGame` is a mock around the real one. New seeds are always 1. */
-function setup(saved: GameSaveV2 | null, levels: readonly LevelDefinition[] = []) {
-  const services = makeServices(levels, saved);
+function setup(saved: GameSaveV2 | null) {
+  const services = makeServices([], saved);
   const create = services.createGeneratedGame;
   const generate = jest.fn(create);
 
@@ -152,14 +149,6 @@ function expectLabel(testID: string, label: string) {
 async function openMenuNewLevel(user: User) {
   await press(user, 'game-menu-button');
   await press(user, 'menu-new-level-button');
-}
-
-async function loadShippedLevel(levelId: string): Promise<LevelDefinition> {
-  const level = await new JsonLevelRepository().load(levelId);
-  if (level === null) {
-    throw new Error(`Shipped level "${levelId}" is missing.`);
-  }
-  return level;
 }
 
 describe('New level from the win overlay', () => {
@@ -418,17 +407,6 @@ describe('New level and the screen', () => {
     expectLabel('out-of-moves-levels-button', 'Home');
   });
 
-  it('offers no New level in the menu of a shipped level', async () => {
-    const level = await loadShippedLevel('level-001');
-    const { services } = setup(null, [level]);
-    const { user } = await renderScreen(services, level.id);
-
-    await press(user, 'game-menu-button');
-
-    expect(screen.getByTestId('menu-restart-button')).toBeVisible();
-    expect(screen.queryByTestId('menu-new-level-button')).toBeNull();
-  });
-
   it('offers no New level in the menu of a Custom game', async () => {
     const saved = customSave();
     const { services } = setup(saved);
@@ -438,17 +416,6 @@ describe('New level and the screen', () => {
 
     expect(screen.getByTestId('menu-restart-button')).toBeVisible();
     expect(screen.queryByTestId('menu-new-level-button')).toBeNull();
-  });
-
-  it('keeps Next level on the win overlay of a shipped level', async () => {
-    const level1 = await loadShippedLevel('level-001');
-    const level2 = await loadShippedLevel('level-002');
-    const state = buildShippedLevelSolution(level1).finalState;
-    const { services } = setup({ level: level1, generation: null, state }, [level1, level2]);
-    await renderScreen(services, level1.id);
-
-    expect(await screen.findByTestId('completion-next-button')).toBeVisible();
-    expect(screen.queryByTestId('completion-new-level-button')).toBeNull();
   });
 });
 

@@ -26,4 +26,4 @@ Erik wants a 3D board with camera moves, explosions and action, not a typical ca
 
 ## Rules
 
-- `docs/game-rules.md` §5.6, §12.4 and §12.6; `docs/level-format.md` §10; `docs/ui.md` §9.
+- `docs/game-rules.md` §5.6, §12.4 and §12.6; `docs/level-format.md` §8; `docs/ui.md` §9.

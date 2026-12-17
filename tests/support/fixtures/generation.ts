@@ -1,8 +1,14 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
+import { generatedLevelId } from '@/domain/generation/generated-level-id';
+import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
+import type { GameAction } from '@/domain/models/game-action';
+import type { GameState } from '@/domain/models/game-state';
+import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
+import { replaySolution } from '@/domain/generation/replay-solution';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 /** The level this seed and difficulty make from `TEST_WORD_BANK` with nothing avoided. */
@@ -24,6 +30,44 @@ export function freshSave(seed: number, difficulty: Difficulty): GameSaveV2 {
     generation: { seed, difficulty, generatorVersion: GENERATOR_VERSION },
     state: initializeGameState(level),
   };
+}
+
+/**
+ * A save of a game in `level`, the way every game now starts: a fixture level played as a Custom
+ * game. A fresh state unless `state` is given. The level keeps its own ID; use `asGeneratedLevel`
+ * first when the save goes through the real repository, which checks the ID against the metadata.
+ */
+export function savedGame(level: LevelDefinition, state?: GameState): GameSaveV2 {
+  return {
+    level,
+    generation: { seed: 1, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+    state: state ?? initializeGameState(level),
+  };
+}
+
+/** `level` under the ID a Custom game with this seed gets, so a real save of it validates. */
+export function asGeneratedLevel(level: LevelDefinition, seed = 1): LevelDefinition {
+  return { ...level, id: generatedLevelId('custom', seed) };
+}
+
+export type SolvedLevel = {
+  readonly actions: readonly GameAction[];
+  readonly finalState: GameState;
+};
+
+/** A winning line for a small fixture level, found by the solver and replayed through the engine. */
+export function solveFixtureLevel(level: LevelDefinition): SolvedLevel {
+  const { solution } = solveLevel(level, { seed: 1 });
+  if (solution === null) {
+    throw new Error(`The solver found no solution for "${level.id}".`);
+  }
+
+  const replay = replaySolution(level, solution);
+  if (!replay.ok) {
+    throw new Error(`The solver's solution for "${level.id}" does not replay: ${replay.reason}.`);
+  }
+
+  return { actions: solution, finalState: replay.state };
 }
 
 /**

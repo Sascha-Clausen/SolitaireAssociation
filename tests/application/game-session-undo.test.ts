@@ -10,12 +10,10 @@ import {
   createEngineFixture,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import {
-  EMPTY_TEST_PROGRESS,
   InMemoryGameRepository,
-  InMemoryLevelRepository,
-  InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
 
@@ -35,11 +33,9 @@ type UndoOptions = { readonly mode: UndoMode; readonly depth?: number };
 async function loadedSession(undoMode?: UndoMode | UndoOptions, moves?: number) {
   const fixture = createEngineFixture();
   const level = moves === undefined ? fixture.level : { ...fixture.level, moves };
-  const games = new InMemoryGameRepository();
+  const games = new InMemoryGameRepository(savedGame(level));
   const session = createGameSession({
-    levels: new InMemoryLevelRepository([level]),
     games,
-    progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
     wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     ...(undoMode === undefined ? {} : undoOptionsOf(undoMode)),
   });
@@ -163,9 +159,7 @@ describe('GameSession undo', () => {
 
   it('throws when undoing before loading', async () => {
     const session = createGameSession({
-      levels: new InMemoryLevelRepository([]),
       games: new InMemoryGameRepository(),
-      progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
       wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     });
 
@@ -177,9 +171,7 @@ describe('GameSession undo', () => {
     const fixture = createEngineFixture();
     let mode: UndoMode = 'charge';
     const session = createGameSession({
-      levels: new InMemoryLevelRepository([fixture.level]),
-      games: new InMemoryGameRepository(),
-      progress: new InMemoryProgressRepository(EMPTY_TEST_PROGRESS),
+      games: new InMemoryGameRepository(savedGame(fixture.level)),
       wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
       getUndoMode: () => mode,
     });

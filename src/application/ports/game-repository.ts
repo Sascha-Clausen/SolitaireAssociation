@@ -15,8 +15,7 @@ export type GenerationMetadata = {
  */
 export type GameSaveV2 = {
   readonly level: LevelDefinition;
-  /** `null` for a shipped level. */
-  readonly generation: GenerationMetadata | null;
+  readonly generation: GenerationMetadata;
   readonly state: GameState;
 };
 
