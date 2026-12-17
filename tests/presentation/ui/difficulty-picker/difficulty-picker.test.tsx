@@ -293,12 +293,21 @@ describe('Difficulty picker', () => {
       const user = await renderReadyPicker(services);
 
       const custom = screen.getByTestId('custom-button');
-      expect(within(custom).getByText('Custom')).toBeVisible();
+      expect(within(custom).getByText('Custom game options')).toBeVisible();
       expect(within(custom).getByText('Development only')).toBeVisible();
       await user.press(custom);
 
       expect(mockPush).toHaveBeenCalledWith('/custom');
       expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('draws the development rows paler than the Settings row', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.getByTestId('picker-settings-button')).not.toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('custom-button')).toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('options-button')).toHaveStyle({ opacity: 0.6 });
     });
 
     it('shows no Custom row in a release build', async () => {

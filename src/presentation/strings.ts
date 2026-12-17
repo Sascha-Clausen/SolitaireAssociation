@@ -38,7 +38,7 @@ export const strings = {
     replaceBody: (name: string) => `Your ${name} game in progress will be lost.`,
     replaceConfirm: 'Start new game',
     replaceCancel: 'Cancel',
-    customName: 'Custom',
+    customName: 'Custom game options',
     customMeta: 'Development only',
     settingsName: 'Settings',
     settingsMeta: 'Sound, drag help, board, word bank, theme',

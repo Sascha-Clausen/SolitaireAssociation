@@ -143,6 +143,7 @@ export function DifficultyPickerScreen({
           {showCustom ? (
             <PickerRow
               testID="custom-button"
+              faint
               name={strings.picker.customName}
               meta={strings.picker.customMeta}
               disabled={disabled}
@@ -153,6 +154,7 @@ export function DifficultyPickerScreen({
           {showCustom ? (
             <PickerRow
               testID="options-button"
+              faint
               name={strings.picker.optionsName}
               meta={strings.picker.optionsMeta}
               disabled={disabled}
@@ -190,10 +192,12 @@ type PickerRowProps = {
   readonly meta: string;
   readonly disabled: boolean;
   readonly onPress: () => void;
+  /** A development row: paler, so it weighs less than the player's rows. */
+  readonly faint?: boolean;
 };
 
 /** One choosable row of the picker: a difficulty, Settings, Custom or Developer options. */
-function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
+function PickerRow({ testID, name, meta, disabled, onPress, faint = false }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
@@ -202,6 +206,7 @@ function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
       testID={testID}
       style={({ pressed }) => [
         styles.difficultyRow,
+        faint ? styles.faintRow : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
@@ -338,6 +343,11 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelBorder,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
+    },
+    faintRow: {
+      minHeight: 52,
+      backgroundColor: 'transparent',
+      opacity: 0.6,
     },
     difficultyName: {
       color: theme.colors.textOnBackground,

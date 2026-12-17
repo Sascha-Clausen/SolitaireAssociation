@@ -17,14 +17,14 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` (draws nothing, with the splash screen up, until the saved theme is read) > the theme's status bar and a `Stack` (no headers; its `screenLayout` puts each screen on its own `ThemedScreen`, an opaque copy of the theme's background art, so a screen sliding in never shows the one below) | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal` + `SettingsModal`, from `useSettingsSheet()` and `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Developer options row: `router.push('/options')`; Settings row: opens the sheet; reloads the save on refocus |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal` + `SettingsModal`, from `useSettingsSheet()` and `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom game options row: `router.push('/custom')`; Developer options row: `router.push('/options')`; Settings row: opens the sheet; reloads the save on refocus |
 | `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; a Settings row under Hard (every build); with development tools on, a Custom row under Settings and a Developer options row under Custom.
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; a Settings row under Hard (every build); with development tools on, a paler Custom game options row under Settings and a paler Developer options row under it.
 - `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Developer options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
 - `options-screen.tsx` — development only: option stepper rows in four sections (development options only; no player setting), Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
 - `game-screen.tsx` — calls `useGame(levelId)` and `useSettingsSheet()`; owns menu, rules, restart-confirm (the sheet's own state is in `useSettingsSheet`) and new-level-confirm visibility; shows loading/error states; renders `GameView`, `GameOverlays` and two `ConfirmModal`s, and computes `dragBlocked` once (any menu, settings, rules, confirm, win or out-of-moves overlay open).
