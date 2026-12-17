@@ -61,7 +61,10 @@ describe('WastePile strips', () => {
   it('writes the word of each covered card down its strip, turned 90 degrees clockwise', async () => {
     await renderWaste();
 
-    expect(screen.getByTestId('waste-strip-oldest')).toBeTruthy();
+    const strip = screen.getByTestId('waste-strip-oldest');
+    expect(within(strip).getByText('Screwdriver')).toBeTruthy();
+    expect(StyleSheet.flatten(strip.props.style).transform).toEqual([{ rotate: '90deg' }]);
+    expect(within(screen.getByTestId('waste-strip-middle')).getByText('Flowers')).toBeTruthy();
   });
 
   it('hides the horizontal word of each covered card, so only the rotated word shows', async () => {
