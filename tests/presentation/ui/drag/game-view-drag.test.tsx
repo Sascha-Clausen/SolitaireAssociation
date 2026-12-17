@@ -15,11 +15,6 @@ import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { TEST_CARD_IDS, TEST_CATEGORY_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
-let mockReduced = false;
-jest.mock('@/presentation/hooks/use-reduced-motion', () => ({
-  useReducedMotion: () => mockReduced,
-}));
-
 const level = createValidLevel();
 const { tulip, categoryPets, cat, categoryFlowers } = TEST_CARD_IDS;
 
@@ -118,10 +113,6 @@ const dragCard = async (id: CardId, dx: number, dy: number, release = true) => {
 const scrollIds = ['foundation-scroll', 'tableau-scroll'] as const;
 
 describe('GameView drag wiring', () => {
-  beforeEach(() => {
-    mockReduced = false;
-  });
-
   describe('which cards are draggable', () => {
     it('wraps face-up draggable tableau cards only', async () => {
       await setup();
@@ -228,7 +219,6 @@ describe('GameView drag wiring', () => {
     });
 
     it('re-enables scrolling and restores the card after a rejected drop snaps back', async () => {
-      mockReduced = true;
       await setup();
 
       await dragCard(tulip, 20, 20);

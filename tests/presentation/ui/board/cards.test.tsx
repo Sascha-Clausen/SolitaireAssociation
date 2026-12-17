@@ -144,7 +144,6 @@ describe('card views', () => {
 
     expect(screen.queryByText('Flowers')).toBeNull();
     expect(screen.queryByText('CATEGORY')).toBeNull();
-    expect(screen.getByLabelText('Face-down card')).toBeOnTheScreen();
     expect(screen.getByTestId('card-category-flowers')).not.toHaveStyle({
       backgroundColor: colors.categoryCard,
     });

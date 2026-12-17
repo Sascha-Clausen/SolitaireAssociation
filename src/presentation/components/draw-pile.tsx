@@ -34,23 +34,10 @@ export function DrawPile({
   const showBack = remainingCount > 0;
   const recycles = !showBack && canRecycle;
   const enabled = showBack ? canDraw : canRecycle;
-  const accessibilityLabel = recycles
-    ? strings.game.recycleWaste
-    : strings.game.drawLabel(remainingCount);
-  let accessibilityHint: string | undefined;
-  if (recycles) {
-    accessibilityHint = strings.game.recycleHint;
-  } else if (showBack) {
-    accessibilityHint = strings.game.drawHint;
-  }
 
   return (
     <View testID={testID ?? 'draw-pile'} style={styles.container}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        accessibilityState={{ disabled: !enabled }}
         disabled={!enabled}
         onPress={showBack ? onDraw : onRecycle}
         testID="draw-pile-button"
@@ -81,8 +68,6 @@ export function DrawPile({
           >
             {recycles ? (
               <Text
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
                 testID="draw-pile-recycle-icon"
                 style={[styles.recycleIcon, { fontSize: Math.round(cardWidth * 0.45) }]}
               >

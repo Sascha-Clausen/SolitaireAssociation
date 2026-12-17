@@ -128,7 +128,7 @@ Example: `Flowers`, category `flowers`.
 
 Face-down cards can never be selected or moved.
 
-Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, and a screen reader announces it only as a face-down card, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
+Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
 
 ### 5.2 Tableau stack access
 
@@ -176,7 +176,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
 - **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
 - **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
-- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag. With Reduce Motion on it still aims, and it appears in place.
+- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
 - **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
@@ -211,7 +211,7 @@ A tableau move is valid only when all of the following are true:
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
 
-On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. With Reduce Motion on, none plays. The 3D board has none; its cards land with a squash and a dust puff.
+On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
 ### 6.3 Category cards in the tableau
 
@@ -363,7 +363,7 @@ If the word's category matches the slot's category:
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
-When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none. With Reduce Motion on, only the count changes.
+When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none.
 
 If the word's category does **not** match the slot's category:
 
@@ -387,7 +387,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. With Reduce Motion on, or when the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. When the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
 
 If every category is complete, the level is complete.
 
@@ -551,7 +551,6 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
 - Opening the next or new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
-- A screen reader is told about the busy state and generation failures through announcements.
 
 ### 12.3 Custom settings (development only)
 
@@ -563,7 +562,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
-- Generate is the retry. Screen reader: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.
+- Generate is the retry.
 
 ### 12.4 Options (development only)
 
@@ -623,7 +622,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 ### 12.6 3D board
 
 - The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
-- **Board** (section 12.4): **Auto** shows the classic board while the phone's Reduce Motion or a screen reader is on, the 3D board once both are known to be off, and an empty board area until then; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
+- **Board** (section 12.4): **Auto** shows the 3D board; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
 - **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
 - **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
@@ -631,7 +630,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
 - **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.
-- The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.
+- With the development tools on (section 12), it shows a frame-rate counter in its corner.
 
 ### 12.7 Settings and themes
 

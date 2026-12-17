@@ -14,8 +14,6 @@ export type WordCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
@@ -35,8 +33,6 @@ export function WordCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
   topStripHeight,
@@ -53,8 +49,6 @@ export function WordCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
       />
     );
@@ -65,10 +59,6 @@ export function WordCardView({
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[

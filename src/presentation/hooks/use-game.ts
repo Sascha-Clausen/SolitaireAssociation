@@ -39,7 +39,7 @@ export type UseGameResult = {
   readonly pulse: SlotPulse | null;
   /**
    * The category that just completed, still shown in its slot while its completion animation
-   * plays (`docs/game-rules.md` §8.3). Never set under Reduce Motion or on a level win; the next
+   * plays (`docs/game-rules.md` §8.3). Never set on a level win; the next
    * operation, a reload or a 1.5 s cap ends it.
    */
   readonly completing: SlotCompletion | null;

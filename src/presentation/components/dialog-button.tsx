@@ -26,8 +26,6 @@ export function DialogButton({ label, onPress, tone = 'secondary', testID }: Dia
   return (
     <SoundPressable
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [

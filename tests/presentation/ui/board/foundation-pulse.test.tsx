@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from '@/presentation/components/foundation-motion';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
@@ -19,11 +19,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function reduceMotion(enabled: boolean) {
-  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(enabled);
-  jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
-}
-
 function pulse(pulseKey: number | null, joinAnimation: 'dip' | 'glow' = 'dip') {
   const Join = JOIN_ANIMATIONS[joinAnimation];
   return (
@@ -33,7 +28,7 @@ function pulse(pulseKey: number | null, joinAnimation: 'dip' | 'glow' = 'dip') {
   );
 }
 
-/** Renders, lets useReducedMotion settle, and returns a cleared Animated.timing spy. */
+/** Renders, and returns a cleared Animated.timing spy. */
 async function renderSettled(element: React.ReactElement) {
   const timing = jest.spyOn(Animated, 'timing');
   const view = await render(element);
@@ -44,7 +39,6 @@ async function renderSettled(element: React.ReactElement) {
 
 describe('Pulse (docs/game-rules.md §8.2)', () => {
   it('does not animate on mount, even with a pulse key', async () => {
-    reduceMotion(false);
     const timing = jest.spyOn(Animated, 'timing');
 
     await render(pulse(3));
@@ -55,7 +49,6 @@ describe('Pulse (docs/game-rules.md §8.2)', () => {
   });
 
   it('dips once when the key changes, without a glow ring', async () => {
-    reduceMotion(false);
     const { rerender, timing } = await renderSettled(pulse(null));
 
     await rerender(pulse(1));
@@ -66,7 +59,6 @@ describe('Pulse (docs/game-rules.md §8.2)', () => {
   });
 
   it('flashes a gold ring once when the key changes in glow style', async () => {
-    reduceMotion(false);
     const { rerender, timing } = await renderSettled(pulse(null, 'glow'));
 
     await rerender(pulse(1, 'glow'));
@@ -76,20 +68,10 @@ describe('Pulse (docs/game-rules.md §8.2)', () => {
   });
 
   it('does not replay for the same key or when the key clears', async () => {
-    reduceMotion(false);
     const { rerender, timing } = await renderSettled(pulse(1));
 
     await rerender(pulse(1));
     await rerender(pulse(null));
-
-    expect(timing).not.toHaveBeenCalled();
-  });
-
-  it('does not animate under Reduce Motion', async () => {
-    reduceMotion(true);
-    const { rerender, timing } = await renderSettled(pulse(null));
-
-    await rerender(pulse(1));
 
     expect(timing).not.toHaveBeenCalled();
   });
@@ -121,7 +103,6 @@ describe('COMPLETE_ANIMATIONS (docs/game-rules.md §8.3)', () => {
   it.each(['dip', 'glow'] as const)(
     'plays once on mount in %s style and calls onDone once when it ends',
     async (style) => {
-      reduceMotion(false);
       const timing = finishingTiming();
       const onDone = jest.fn();
 
@@ -152,7 +133,6 @@ describe('FoundationSlotView pulse', () => {
   };
 
   it('animates the card and pops the word-count pill when its pulse key changes', async () => {
-    reduceMotion(false);
     const { rerender, timing } = await renderSettled(
       <FoundationSlotView slot={slot} cardWidth={60} cardHeight={84} />,
     );
@@ -181,7 +161,6 @@ describe('FoundationSlotView completing category (docs/game-rules.md §8.3)', ()
   };
 
   it('shows the card at full count, plays on mount, reports done and stays an empty slot', async () => {
-    reduceMotion(false);
     const timing = jest.spyOn(Animated, 'timing').mockImplementation(
       () =>
         ({
@@ -209,7 +188,6 @@ describe('FoundationSlotView completing category (docs/game-rules.md §8.3)', ()
     const slotView = screen.getByTestId('foundation-slot-0');
     expect(within(slotView).getByText('Flowers')).toBeOnTheScreen();
     expect(within(slotView).getByText('2 / 2')).toBeOnTheScreen();
-    expect(slotView.props.accessibilityLabel).toBe('Empty foundation slot 1');
     expect(timing).toHaveBeenCalled();
     expect(onCompletionDone).toHaveBeenCalledWith(4);
 
@@ -262,7 +240,6 @@ describe('GameScreen completing category', () => {
   }
 
   it('keeps the completed category in its slot while the animation runs', async () => {
-    reduceMotion(false);
     holdTiming();
 
     const slotView = await completeFlowers();
@@ -271,7 +248,6 @@ describe('GameScreen completing category', () => {
   });
 
   it('plays the Category completes style, not the Word joins category style', async () => {
-    reduceMotion(false);
     holdTiming();
 
     const slotView = await completeFlowers({ joinAnimation: 'dip', completeAnimation: 'glow' });
@@ -280,7 +256,6 @@ describe('GameScreen completing category', () => {
   });
 
   it('plays a dip on completion when only Word joins category is set to glow', async () => {
-    reduceMotion(false);
     holdTiming();
 
     const slotView = await completeFlowers({ joinAnimation: 'glow', completeAnimation: 'dip' });
@@ -291,7 +266,6 @@ describe('GameScreen completing category', () => {
 
 describe('GameScreen Word joins category option', () => {
   it('uses the style the option sets', async () => {
-    reduceMotion(false);
     const { level } = createEngineFixture();
     const services = makeServices([level]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, joinAnimation: 'glow' });
@@ -356,7 +330,6 @@ describe('GameScreen tableau pulse', () => {
   }
 
   it('pulses a waste card that lands on a same-category word in a column', async () => {
-    reduceMotion(false);
     const timing = jest.spyOn(Animated, 'timing');
     await renderScreen();
     const user = userEvent.setup();
@@ -368,19 +341,5 @@ describe('GameScreen tableau pulse', () => {
 
     expect(screen.getByTestId('tableau-column-0')).toBeOnTheScreen();
     expect(dipRuns(timing)).toBe(1);
-  });
-
-  it('plays no pulse under Reduce Motion', async () => {
-    reduceMotion(true);
-    const timing = jest.spyOn(Animated, 'timing');
-    await renderScreen();
-    const user = userEvent.setup();
-    await user.press(screen.getByTestId('draw-pile-button'));
-    timing.mockClear();
-
-    await user.press(screen.getByTestId(`waste-card-${BRAVO}`));
-    await user.press(screen.getByTestId(`tableau-card-${ALPHA}`));
-
-    expect(dipRuns(timing)).toBe(0);
   });
 });

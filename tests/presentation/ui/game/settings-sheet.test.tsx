@@ -32,7 +32,7 @@ describe('Settings sheet', () => {
     const { user } = await renderGame();
 
     const gear = within(screen.getByTestId('pile-row')).getByTestId('game-settings-button');
-    expect(gear).toHaveProp('accessibilityLabel', 'Settings');
+    expect(gear).toBeOnTheScreen();
     await user.press(gear);
     expect(screen.getByTestId('settings-modal')).toBeTruthy();
 
@@ -46,15 +46,13 @@ describe('Settings sheet', () => {
 
     const meadow = screen.getByTestId('settings-theme-sunny-meadow');
     const felt = screen.getByTestId('settings-theme-classic-felt');
-    expect(meadow).toHaveProp('accessibilityLabel', 'Sunny Meadow');
-    expect(meadow).toBeSelected();
-    expect(felt).toHaveProp('accessibilityLabel', 'Classic Felt');
-    expect(felt).not.toBeSelected();
+    expect(within(meadow).getByText('✓ Sunny Meadow')).toBeOnTheScreen();
+    expect(within(felt).getByText('Classic Felt')).toBeOnTheScreen();
   });
 
   it('switches the theme at once, saves it, and leaves the game as it was', async () => {
     const { user, services } = await renderGame();
-    const movesBefore = screen.getByTestId('moves-pill').props.accessibilityLabel;
+    const movesBefore = within(screen.getByTestId('moves-pill')).getByText(/^\d+$/).props.children;
     expect(screen.getByTestId('moves-pill')).toHaveStyle({
       backgroundColor: sunnyMeadowTheme.colors.movesBadge,
     });
@@ -63,11 +61,15 @@ describe('Settings sheet', () => {
     await user.press(screen.getByTestId('settings-theme-classic-felt'));
 
     expect(services.playerSettings.get().themeId).toBe('classic-felt');
-    expect(screen.getByTestId('settings-theme-classic-felt')).toBeSelected();
+    expect(
+      within(screen.getByTestId('settings-theme-classic-felt')).getByText('✓ Classic Felt'),
+    ).toBeOnTheScreen();
     expect(screen.getByTestId('moves-pill')).toHaveStyle({
       backgroundColor: classicFeltTheme.colors.movesBadge,
     });
-    expect(screen.getByTestId('moves-pill')).toHaveProp('accessibilityLabel', movesBefore);
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(movesBefore)),
+    ).toBeOnTheScreen();
   });
 
   it('turns Sound off and on', async () => {
@@ -75,10 +77,10 @@ describe('Settings sheet', () => {
     await user.press(screen.getByTestId('game-settings-button'));
 
     const soundSwitch = screen.getByTestId('settings-sound-switch');
-    expect(soundSwitch).toBeChecked();
+    expect(within(soundSwitch).getByText('On')).toBeOnTheScreen();
     await user.press(soundSwitch);
     expect(services.playerSettings.get().soundEnabled).toBe(false);
-    expect(screen.getByTestId('settings-sound-switch')).not.toBeChecked();
+    expect(within(screen.getByTestId('settings-sound-switch')).getByText('Off')).toBeOnTheScreen();
 
     await user.press(screen.getByTestId('settings-sound-switch'));
     expect(services.playerSettings.get().soundEnabled).toBe(true);

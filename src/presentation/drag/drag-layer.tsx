@@ -12,7 +12,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
@@ -33,7 +32,6 @@ export function DragLayer() {
   const lift = useSharedValue(1);
   const bounce = useSharedValue(1);
   const spin = useSharedValue(0);
-  const reducedMotion = useReducedMotion();
   const layerRef: ViewRef = useRef(null);
   const [layer, setLayer] = useState<Rect | null>(null);
   const isActive = activeDrag !== null;
@@ -63,12 +61,10 @@ export function DragLayer() {
       return;
     }
     if (phase === 'dragging') {
-      lift.set(
-        reducedMotion ? ghostScale : withSpring(ghostScale, { damping: 14, stiffness: 260 }),
-      );
+      lift.set(withSpring(ghostScale, { damping: 14, stiffness: 260 }));
       return;
     }
-    velocityX.set(reducedMotion ? 0 : withTiming(0, { duration: 120 }));
+    velocityX.set(withTiming(0, { duration: 120 }));
     if (phase === 'flying' && flight) {
       const sign = flight.x < 0 ? -1 : 1;
       spin.set(sign * tiltDegrees * 1.5);
@@ -98,12 +94,6 @@ export function DragLayer() {
       return;
     }
     if (phase !== 'returning') return;
-    if (reducedMotion) {
-      translationX.set(0);
-      translationY.set(0);
-      endReturn();
-      return;
-    }
     const easing = Easing.out(Easing.back(1.6));
     translationX.set(withTiming(0, { duration: snapBackMs, easing }));
     translationY.set(
@@ -116,7 +106,6 @@ export function DragLayer() {
     isActive,
     phase,
     flight,
-    reducedMotion,
     translationX,
     translationY,
     velocityX,
@@ -131,14 +120,13 @@ export function DragLayer() {
   ]);
 
   const ghostStyle = useAnimatedStyle(() => {
-    const tilt = reducedMotion
-      ? 0
-      : interpolate(
-          velocityX.get(),
-          [-2500, 2500],
-          [-tiltDegrees, tiltDegrees],
-          Extrapolation.CLAMP,
-        ) + spin.get();
+    const tilt =
+      interpolate(
+        velocityX.get(),
+        [-2500, 2500],
+        [-tiltDegrees, tiltDegrees],
+        Extrapolation.CLAMP,
+      ) + spin.get();
     return {
       transform: [
         { translateX: translationX.get() },

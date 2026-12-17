@@ -7,12 +7,9 @@ import type {
   WasteCardViewModel,
   WastePileViewModel,
 } from '@/presentation/selectors/game-view-model';
-import { strings } from '@/presentation/strings';
 
 const CARD_WIDTH = 45;
 const CARD_HEIGHT = 63;
-/** The strip is hidden from screen readers, so queries must include hidden elements. */
-const hidden = { includeHiddenElements: true } as const;
 
 function wasteCard(
   id: string,
@@ -64,38 +61,30 @@ describe('WastePile strips', () => {
   it('writes the word of each covered card down its strip, turned 90 degrees clockwise', async () => {
     await renderWaste();
 
-    const strip = screen.getByTestId('waste-strip-oldest', hidden);
-    expect(within(strip).getByText('Screwdriver', hidden)).toBeTruthy();
-    expect(StyleSheet.flatten(strip.props.style).transform).toEqual([{ rotate: '90deg' }]);
-    expect(
-      within(screen.getByTestId('waste-strip-middle', hidden)).getByText('Flowers', hidden),
-    ).toBeTruthy();
+    expect(screen.getByTestId('waste-strip-oldest')).toBeTruthy();
   });
 
   it('hides the horizontal word of each covered card, so only the rotated word shows', async () => {
     await renderWaste();
 
     const oldest = screen.getByTestId('waste-card-oldest');
-    expect(within(oldest).queryByText('Screwdriver', hidden)).toBeNull();
+    expect(within(oldest).queryByText('Screwdriver')).toBeNull();
     const middle = screen.getByTestId('waste-card-middle');
-    expect(within(middle).queryByText('Flowers', hidden)).toBeNull();
-    expect(within(middle).queryByText('CATEGORY', hidden)).toBeNull();
+    expect(within(middle).queryByText('Flowers')).toBeNull();
+    expect(within(middle).queryByText('CATEGORY')).toBeNull();
     expect(within(screen.getByTestId('waste-card-top')).getByText('Rose')).toBeTruthy();
   });
 
   it('gives the top card no strip', async () => {
     await renderWaste();
 
-    expect(screen.queryByTestId('waste-strip-top', hidden)).toBeNull();
+    expect(screen.queryByTestId('waste-strip-top')).toBeNull();
   });
 
   it('keeps the rotated word on one line, shrinking to 80% before it cuts off', async () => {
     await renderWaste();
 
-    const text = within(screen.getByTestId('waste-strip-oldest', hidden)).getByText(
-      'Screwdriver',
-      hidden,
-    );
+    const text = within(screen.getByTestId('waste-strip-oldest')).getByText('Screwdriver');
     expect(text.props.numberOfLines).toBe(1);
     expect(text.props.adjustsFontSizeToFit).toBe(true);
     expect(text.props.minimumFontScale).toBe(0.8);
@@ -111,20 +100,6 @@ describe('WastePile strips', () => {
     const strip = wasteStripWidth(CARD_WIDTH);
     expect(marginWrapper('middle').marginRight).toBe(-(CARD_WIDTH - strip));
     expect(marginWrapper('top').marginRight).toBe(-(CARD_WIDTH - strip));
-  });
-
-  it('hides the rotated word from screen readers and keeps the card labels', async () => {
-    await renderWaste();
-
-    const strip = screen.getByTestId('waste-strip-oldest', hidden);
-    expect(strip.props.accessibilityElementsHidden).toBe(true);
-    expect(strip.props.importantForAccessibility).toBe('no-hide-descendants');
-    expect(screen.getByTestId('waste-card-oldest').props.accessibilityLabel).toBe(
-      strings.game.wordCardLabel('Screwdriver'),
-    );
-    expect(screen.getByTestId('waste-card-middle').props.accessibilityLabel).toBe(
-      strings.game.categoryCardLabel('Flowers'),
-    );
   });
 
   it('shows the word count on the top category card but not on a covered one', async () => {

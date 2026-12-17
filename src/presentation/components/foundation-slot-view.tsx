@@ -6,7 +6,6 @@ import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import { CategoryCardView } from './category-card-view';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
-import { strings } from '../strings';
 
 export type FoundationSlotViewProps = {
   readonly slot: FoundationSlotViewModel;
@@ -50,31 +49,22 @@ export function FoundationSlotView({
     },
   );
   const cardSize = { width: cardWidth, height: cardHeight };
-  const hint = slot.validDestination
-    ? strings.game.destinationHint
-    : slot.isEmpty
-      ? strings.game.activateCategoryHint
-      : undefined;
 
   if (slot.isEmpty) {
     const completing = slot.completing ?? null;
     const CompleteAnimationView = COMPLETE_ANIMATIONS[completeAnimation];
-    // The Pressable always renders so the slot keeps one stable, labelled node. A completing
-    // category is only a look: the slot keeps the empty slot's label, hint and press.
+    // The Pressable always renders so the slot keeps one stable, node. A completing
+    // category is only a look: the slot keeps the empty slot's press.
     return (
       <Pressable
         ref={dropRef}
         testID={testID ?? `foundation-slot-${slot.slotIndex}`}
-        accessibilityRole="button"
-        accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
-        accessibilityHint={hint}
-        accessibilityState={{ disabled: !onPress }}
         disabled={!onPress}
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
         style={cardSize}
       >
         {completing === null ? (
-          <View accessible={false} style={styles.empty}>
+          <View style={styles.empty}>
             <Text style={styles.emptyPlus}>+</Text>
           </View>
         ) : (
@@ -103,14 +93,12 @@ export function FoundationSlotView({
     <Pressable
       ref={dropRef}
       testID={testID ?? `foundation-slot-${slot.slotIndex}`}
-      accessibilityRole="button"
-      accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}
-      accessibilityHint={hint}
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
       <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
         <CategoryCardView
+          testID={`foundation-category-${slot.slotIndex}`}
           label={slot.categoryName ?? ''}
           width={cardWidth}
           height={cardHeight}

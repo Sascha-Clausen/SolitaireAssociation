@@ -14,7 +14,7 @@ export type WordCountBadgeProps = {
 
 /**
  * The gold `current / total` pill at the bottom of a category card, in a foundation slot or on
- * the board. A screen reader reads the count through the card's own label.
+ * the board.
  */
 export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBadgeProps) {
   const styles = useThemedStyles(makeStyles);

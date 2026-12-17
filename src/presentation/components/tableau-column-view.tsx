@@ -7,7 +7,6 @@ import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
-import { strings } from '../strings';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
@@ -57,9 +56,6 @@ export function TableauColumnView({
       <Pressable
         ref={dropRef}
         testID={testID ?? `tableau-column-${column.columnIndex}`}
-        accessibilityLabel={`Empty tableau column ${column.columnIndex + 1}`}
-        accessibilityRole={onColumnPress ? 'button' : undefined}
-        accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
         disabled={!onColumnPress}
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={[
@@ -95,7 +91,6 @@ export function TableauColumnView({
               disabled={!card.faceUp}
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
-              accessibilityHint={column.validDestination ? strings.game.destinationHint : undefined}
               hidden={isCarried(card.id)}
               topStripHeight={showStrip ? stripHeight : undefined}
             />

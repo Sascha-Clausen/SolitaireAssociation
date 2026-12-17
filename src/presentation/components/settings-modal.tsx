@@ -34,9 +34,6 @@ export function SettingsModal({
         <Text style={styles.label}>{strings.settings.sound}</Text>
         <SoundPressable
           testID="settings-sound-switch"
-          accessibilityRole="switch"
-          accessibilityLabel={strings.settings.sound}
-          accessibilityState={{ checked: soundEnabled }}
           onPress={() => onSoundChange(!soundEnabled)}
           style={[styles.switch, soundEnabled ? styles.switchOn : null]}
         >
@@ -47,15 +44,11 @@ export function SettingsModal({
       </View>
 
       <Text style={styles.label}>{strings.settings.theme}</Text>
-      <View accessibilityRole="radiogroup" style={styles.themes}>
+      <View style={styles.themes}>
         {themes.map((choice) => (
           <SoundPressable
             key={choice.id}
             testID={`settings-theme-${choice.id}`}
-            accessibilityRole="radio"
-            accessibilityLabel={choice.name}
-            accessibilityHint={strings.settings.themeHint}
-            accessibilityState={{ selected: choice.selected, checked: choice.selected }}
             onPress={() => onThemeChoose(choice.id)}
             style={[styles.themeChoice, choice.selected ? styles.themeChoiceSelected : null]}
           >

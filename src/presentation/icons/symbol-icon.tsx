@@ -22,7 +22,7 @@ export type SymbolIconProps = {
   readonly testID?: string;
 };
 
-/** One icon, hidden from screen readers: the control or card around it carries the label. */
+/** One icon: a symbol on iOS, a Material symbol on Android, or a text glyph elsewhere. */
 export function SymbolIcon({
   android,
   ios,
@@ -35,8 +35,6 @@ export function SymbolIcon({
   return (
     <View
       testID={testID}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
       style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}
     >
       <SymbolView

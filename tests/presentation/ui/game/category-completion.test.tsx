@@ -1,5 +1,4 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import {
@@ -21,11 +20,6 @@ const ROSE = cardId(wordCardId('flowers', 'Rose'));
 afterEach(() => {
   jest.restoreAllMocks();
 });
-
-function reduceMotion(enabled: boolean) {
-  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(enabled);
-  jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
-}
 
 async function renderGame(level: LevelDefinition = createEngineFixture().level) {
   const services = makeServices([level]);
@@ -59,7 +53,6 @@ function completingSlot(result: Result) {
 
 describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   it('holds the completed category in its slot until its animation is done', async () => {
-    reduceMotion(false);
     const { level } = createEngineFixture();
     const { result } = await renderGame(level);
     await readyToComplete(result);
@@ -89,7 +82,6 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   });
 
   it('holds a category completed by a drop', async () => {
-    reduceMotion(false);
     const { result } = await renderGame();
     await readyToComplete(result);
 
@@ -104,7 +96,6 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   });
 
   it('holds once when a word stack completes the category', async () => {
-    reduceMotion(false);
     const { level } = createFixture({
       categories: [
         { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
@@ -132,7 +123,6 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   });
 
   it('does not hold when the word also completes the level', async () => {
-    reduceMotion(false);
     const { level } = createFixture({
       categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
       tableau: [[categoryCardId('flowers')], [wordCardId('flowers', 'Tulip')]],
@@ -148,19 +138,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     expect(result.current.completing).toBeNull();
   });
 
-  it('does not hold under Reduce Motion', async () => {
-    reduceMotion(true);
-    const { result } = await renderGame();
-    await readyToComplete(result);
-
-    await tapMove(result, ROSE, 0);
-
-    expect(result.current.celebration).not.toBeNull();
-    expect(result.current.completing).toBeNull();
-  });
-
   it('ends the hold on the next action, so a new category in the slot shows at once', async () => {
-    reduceMotion(false);
     const { result } = await renderGame();
     await readyToComplete(result);
     await tapMove(result, ROSE, 0);
@@ -173,7 +151,6 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   });
 
   it.each(['undo', 'restart', 'reload'] as const)('ends the hold on %s', async (action) => {
-    reduceMotion(false);
     const { result } = await renderGame();
     await readyToComplete(result);
     await tapMove(result, ROSE, 0);
@@ -188,7 +165,6 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
   });
 
   it('ends the hold after 1.5 seconds at the latest', async () => {
-    reduceMotion(false);
     const { result } = await renderGame();
     await readyToComplete(result);
     jest.useFakeTimers();

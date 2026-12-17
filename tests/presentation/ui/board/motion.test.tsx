@@ -1,10 +1,9 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Animated, Text } from 'react-native';
 import { CardEnter } from '@/presentation/components/card-enter';
 import { FeedbackBanner } from '@/presentation/components/feedback-banner';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { WastePile } from '@/presentation/components/waste-pile';
-import { useReducedMotion } from '@/presentation/hooks/use-reduced-motion';
 import type {
   TableauColumnViewModel,
   WastePileViewModel,
@@ -87,28 +86,7 @@ describe('FeedbackBanner', () => {
     expect(timing).not.toHaveBeenCalled();
   });
 
-  it('starts no timing animation and shows at full opacity under Reduce Motion', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    jest
-      .spyOn(AccessibilityInfo, 'addEventListener')
-      .mockReturnValue({ remove: jest.fn() } as never);
-    const timing = jest.spyOn(Animated, 'timing');
-    const { rerender } = await render(<FeedbackBanner feedback={null} />);
-    // Let useReducedMotion read the OS setting before the message arrives.
-    await act(async () => {});
-    timing.mockClear();
-
-    await rerender(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
-
-    expect(timing).not.toHaveBeenCalled();
-    expect(screen.getByTestId('feedback-banner')).toHaveStyle({ opacity: 1 });
-  });
-
   it('keeps the old message on screen while it fades out, then removes the banner', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    jest
-      .spyOn(AccessibilityInfo, 'addEventListener')
-      .mockReturnValue({ remove: jest.fn() } as never);
     let finish: ((result: { finished: boolean }) => void) | undefined;
     const timing = jest.spyOn(Animated, 'timing').mockImplementation(
       () =>
@@ -121,8 +99,7 @@ describe('FeedbackBanner', () => {
         }) as never,
     );
     const { rerender } = await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
-    // Let useReducedMotion read the OS setting, then drop the fade-in call.
-    await act(async () => {});
+    // Drop the fade-in call.
     timing.mockClear();
 
     await rerender(<FeedbackBanner feedback={null} />);
@@ -133,53 +110,6 @@ describe('FeedbackBanner', () => {
     await act(async () => finish?.({ finished: true }));
 
     expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
-  });
-
-  it('removes the banner at once with no timing animation under Reduce Motion', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    jest
-      .spyOn(AccessibilityInfo, 'addEventListener')
-      .mockReturnValue({ remove: jest.fn() } as never);
-    const timing = jest.spyOn(Animated, 'timing');
-    const { rerender } = await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
-    // Let useReducedMotion read the OS setting before the message clears.
-    await act(async () => {});
-    timing.mockClear();
-
-    await rerender(<FeedbackBanner feedback={null} />);
-
-    expect(timing).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
-  });
-});
-
-describe('useReducedMotion', () => {
-  it('reads the OS reduce-motion setting', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    jest
-      .spyOn(AccessibilityInfo, 'addEventListener')
-      .mockReturnValue({ remove: jest.fn() } as never);
-
-    const { result } = await renderHook(() => useReducedMotion());
-
-    await waitFor(() => expect(result.current).toBe(true));
-  });
-
-  it('reacts to reduce-motion changes', async () => {
-    let listener: ((enabled: boolean) => void) | undefined;
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
-      _event: string,
-      handler: (enabled: boolean) => void,
-    ) => {
-      listener = handler;
-      return { remove: jest.fn() };
-    }) as never);
-
-    const { result } = await renderHook(() => useReducedMotion());
-    await act(async () => listener?.(true));
-
-    expect(result.current).toBe(true);
   });
 });
 

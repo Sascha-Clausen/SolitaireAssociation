@@ -1,4 +1,5 @@
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import {
   categoryCardId,
@@ -44,7 +45,10 @@ async function renderGame() {
   return user;
 }
 
-const undoButton = () => screen.getByRole('button', { name: 'Undo' });
+const undoButton = () => screen.getByTestId('undo-button');
+
+const isSelected = (testID: string) =>
+  (StyleSheet.flatten(screen.getByTestId(testID).props.style)?.borderWidth ?? 0) > 1;
 
 describe('GameScreen undo', () => {
   it('shows a disabled Undo button in the bar under the board after loading', async () => {
@@ -54,7 +58,6 @@ describe('GameScreen undo', () => {
       undoButton(),
     );
     expect(undoButton()).toBeDisabled();
-    expect(undoButton().props.accessibilityHint).toBe('Takes back your last card move');
   });
 
   it('takes back a draw, keeps the move spent and says so', async () => {
@@ -83,7 +86,7 @@ describe('GameScreen undo', () => {
     await user.press(undoButton());
 
     expect(await screen.findByTestId(`tableau-card-${FLOWERS}`)).toBeTruthy();
-    expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
+    expect(within(screen.getByTestId('foundation-slot-0')).getByText('+')).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();
   });
 
@@ -92,10 +95,10 @@ describe('GameScreen undo', () => {
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(undoButton()).toBeEnabled());
     await user.press(screen.getByTestId(`tableau-card-${DOG}`));
-    expect(screen.getByTestId(`tableau-card-${DOG}`)).toBeSelected();
+    expect(isSelected(`tableau-card-${DOG}`)).toBe(true);
 
     await user.press(undoButton());
 
-    await waitFor(() => expect(screen.getByTestId(`tableau-card-${DOG}`)).not.toBeSelected());
+    await waitFor(() => expect(isSelected(`tableau-card-${DOG}`)).toBe(false));
   });
 });

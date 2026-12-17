@@ -95,20 +95,6 @@ describe('Options screen', () => {
     expect(services.options.get().associationCost).toBe('free');
   });
 
-  it('lets a screen reader adjust a row', async () => {
-    const { services } = await renderOptions();
-
-    await fireEvent(screen.getByTestId('option-dragSnapBackMs'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'decrement' },
-    });
-
-    expect(screen.getByTestId('option-dragSnapBackMs')).toHaveProp(
-      'accessibilityRole',
-      'adjustable',
-    );
-    expect(services.options.get().dragSnapBackMs).toBe(160);
-  });
-
   it('resets every option to its default after confirming', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9, dragMinDistance: 20 });

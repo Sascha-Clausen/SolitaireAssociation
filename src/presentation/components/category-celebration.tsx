@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
-import { useAnnouncement } from '../hooks/use-announcement';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { strings } from '../strings';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
@@ -21,21 +19,10 @@ export type CategoryCelebrationProps = {
  */
 export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
   const styles = useThemedStyles(makeStyles);
-  const reduceMotion = useReducedMotion();
-  useAnnouncement(
-    celebration === null
-      ? null
-      : strings.feedback.categoryCompletedAnnouncement(celebration.categoryName),
-  );
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (celebration === null) {
-      return;
-    }
-
-    if (reduceMotion) {
-      progress.setValue(1);
       return;
     }
 
@@ -45,7 +32,7 @@ export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
       Animated.delay(600),
       Animated.timing(progress, { toValue: 0, duration: 260, useNativeDriver: true }),
     ]).start();
-  }, [celebration, progress, reduceMotion]);
+  }, [celebration, progress]);
 
   if (celebration === null) {
     return null;

@@ -1,5 +1,4 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
@@ -93,7 +92,7 @@ describe('Difficulty picker', () => {
   it('shows each difficulty with its column count', async () => {
     await renderReadyPicker(setup().services);
 
-    expect(screen.getByRole('button', { name: 'Easy, 4 columns' })).toBeVisible();
+    expect(within(screen.getByTestId('difficulty-easy')).getByText('4 columns')).toBeVisible();
     expect(within(screen.getByTestId('difficulty-hard')).getByText('6 columns')).toBeVisible();
   });
 
@@ -272,39 +271,6 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  // Live regions are Android-only; only explicit announcements are spoken.
-  it('announces generating and a failed generation to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    // The React Native Jest setup shares one mock across tests.
-    announce.mockClear();
-    const { services, generate } = setup();
-    let fail: (cause: Error) => void = () => undefined;
-    generate.mockImplementationOnce(
-      () =>
-        new Promise<CreateGeneratedGameResult>((_, reject) => {
-          fail = reject;
-        }),
-    );
-    const user = await renderReadyPicker(services);
-    expect(announce).not.toHaveBeenCalled();
-
-    await user.press(screen.getByTestId('difficulty-hard'));
-
-    expect(announce.mock.calls).toEqual([['Dealing a new level…']]);
-
-    await act(async () => {
-      fail(new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'));
-    });
-
-    expect(announce.mock.calls).toEqual([
-      ['Dealing a new level…'],
-      ['The level could not be loaded. Could not generate the Hard level.'],
-    ]);
-    announce.mockRestore();
-  });
-
   it('opens the rules, which explain new levels', async () => {
     const { services } = setup();
     const user = await renderReadyPicker(services);
@@ -349,9 +315,8 @@ describe('Difficulty picker', () => {
       const user = await renderReadyPicker(services);
 
       const ids = screen
-        .getAllByRole('button')
-        .map((button) => button.props.testID)
-        .filter((id) => ['custom-button', 'options-button'].includes(id));
+        .getAllByTestId(/^(custom-button|options-button)$/)
+        .map((button) => button.props.testID);
       expect(ids).toEqual(['custom-button', 'options-button']);
       const options = screen.getByTestId('options-button');
       expect(within(options).getByText('Options')).toBeVisible();

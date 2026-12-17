@@ -119,7 +119,7 @@ Key decisions (the reasons are in `docs/adr/`):
 ## UI and navigation
 
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
-- Only the selected card is ringed. Legal destinations are not drawn; they are announced through screen reader hints (`destinationHint`), so the selection model and `validDestination` stay in the selector.
+- Only the selected card is ringed. Legal destinations are not drawn; `validDestination` stays in the selector, so the selection model stays out of the components.
 - Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default) and Classic Felt; the player picks one in the Settings sheet (`docs/game-rules.md` §12.7, ADR-0024).
 - The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
@@ -146,7 +146,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:application` | `tests/application/`, `tests/gameplay/`, `tests/architecture/` | `src/application/` | session, use cases, ports, persistence |
 | `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, generation clock, composition root |
 | `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
-| `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, accessibility, motion |
+| `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, motion |
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
