@@ -209,6 +209,15 @@ describe('AsyncStorageGameRepository', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
+    it('stays quiet for a save of a shipped level from an earlier build', async () => {
+      const { level, state } = createEngineFixture();
+      await writeRawSave({ level, generation: null, state });
+
+      await expect(logged.load()).resolves.toBeNull();
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it('stays quiet for a valid save', async () => {
       await logged.save(createGeneratedSave());
 

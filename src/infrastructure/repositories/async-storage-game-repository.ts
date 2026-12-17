@@ -78,7 +78,8 @@ function parseGameSave(data: unknown): SaveParse {
  * Missing, malformed, and version-mismatched saves read as `null`, as does a save whose level
  * definition, generation metadata, or state fails validation. The application then treats the
  * player as having no save. Only the last case is logged: an old version is expected after an
- * update, but a current save that fails validation points to a bug.
+ * update, and so is a shipped level's save with no generation metadata, but a current save that
+ * fails validation points to a bug.
  */
 export class AsyncStorageGameRepository implements GameRepository {
   private readonly envelope;
@@ -89,6 +90,12 @@ export class AsyncStorageGameRepository implements GameRepository {
       key: STORAGE_KEYS.game,
       version: GAME_SAVE_VERSION,
       decode: (data) => {
+        // A shipped level's save from an older build has no generation metadata. It is expected
+        // after an update, like a version-1 save, so it is discarded without a warning.
+        if (isRecord(data) && data.generation === null) {
+          return null;
+        }
+
         const parsed = parseGameSave(data);
         if (!parsed.ok) {
           logger?.warn('Discarded an invalid saved game.', parsed.problem);
