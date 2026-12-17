@@ -413,6 +413,7 @@ describe('useGame sound', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
 
@@ -429,6 +430,7 @@ describe('useGame sound', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
 

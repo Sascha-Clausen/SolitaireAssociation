@@ -34,6 +34,7 @@ describe('useSound', () => {
         soundEnabled: false,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        wordBank: 'english',
         themeId: null,
       });
     });
@@ -46,6 +47,7 @@ describe('useSound', () => {
         soundEnabled: true,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        wordBank: 'english',
         themeId: null,
       });
     });

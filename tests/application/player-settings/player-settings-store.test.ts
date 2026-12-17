@@ -13,6 +13,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(createPlayerSettingsStore({ repository }).get()).toEqual(DEFAULT_PLAYER_SETTINGS);
@@ -23,6 +24,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     const store = createPlayerSettingsStore({ repository });
@@ -35,6 +37,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(listener).toHaveBeenCalledTimes(1);
@@ -71,6 +74,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     };
 
@@ -85,6 +89,7 @@ describe('player settings store', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(listener).toHaveBeenCalledTimes(1);
@@ -97,12 +102,19 @@ describe('player settings store', () => {
     const store = createPlayerSettingsStore({ repository, logger: log });
 
     await expect(
-      store.set({ soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true, themeId: null }),
+      store.set({
+        soundEnabled: false,
+        boardStyle: 'auto',
+        dragHelpEnabled: true,
+        wordBank: 'english',
+        themeId: null,
+      }),
     ).resolves.toBeUndefined();
     expect(store.get()).toEqual({
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(log.warn).toHaveBeenCalledWith(
@@ -125,15 +137,23 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
-    resolveLoad({ soundEnabled: true, boardStyle: 'auto', dragHelpEnabled: true, themeId: null });
+    resolveLoad({
+      soundEnabled: true,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      wordBank: 'english',
+      themeId: null,
+    });
     await load;
 
     expect(store.get()).toEqual({
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });

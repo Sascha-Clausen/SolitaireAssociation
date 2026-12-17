@@ -106,12 +106,12 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   // Player settings are saved in every build, so they are read now in every build too.
   void playerSettings.load();
 
-  /** The bank the Word bank option names, read at each load (`docs/game-rules.md` §12.4). */
+  /** The bank the Word bank player setting names, read at each load (`docs/game-rules.md` §12.7). */
   const wordBank: WordBankRepository = {
     load: async () => {
-      // The saved option is read first, so a cold start never loads the wrong bank.
-      await appOptions.load();
-      return (appOptions.get().wordBank === 'german' ? germanBank : englishBank).load();
+      // The saved setting is read first, so a cold start never loads the wrong bank.
+      await playerSettings.load();
+      return (playerSettings.get().wordBank === 'german' ? germanBank : englishBank).load();
     },
   };
 

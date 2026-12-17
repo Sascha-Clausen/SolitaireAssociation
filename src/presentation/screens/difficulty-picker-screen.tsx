@@ -3,6 +3,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { ConfirmModal } from '../components/confirm-modal';
+import { RoundIconButton } from '../components/round-icon-button';
+import { CONTROL_ICONS } from '../icons/control-icons';
 import { SoundPressable } from '../components/sound-pressable';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
@@ -22,6 +24,8 @@ export type DifficultyPickerScreenProps = {
   readonly showCustom: boolean;
   readonly onCustom: () => void;
   readonly onOptions: () => void;
+  /** Opens the Settings sheet (`docs/game-rules.md` §12.7); shown in every build. */
+  readonly onSettings: () => void;
 };
 
 /**
@@ -40,6 +44,7 @@ export function DifficultyPickerScreen({
   showCustom,
   onCustom,
   onOptions,
+  onSettings,
 }: DifficultyPickerScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -69,10 +74,17 @@ export function DifficultyPickerScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>{strings.appName}</Text>
-          <Text style={styles.title}>{strings.picker.title}</Text>
-          <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
+        <View style={styles.heroRow}>
+          <View style={styles.hero}>
+            <Text style={styles.eyebrow}>{strings.appName}</Text>
+            <Text style={styles.title}>{strings.picker.title}</Text>
+            <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
+          </View>
+          <RoundIconButton
+            icon={CONTROL_ICONS.settings}
+            onPress={onSettings}
+            testID="picker-settings-button"
+          />
         </View>
 
         {generating ? (
@@ -219,7 +231,13 @@ const makeStyles = (theme: Theme) =>
       paddingBottom: spacing.xxl,
       gap: spacing.lg,
     },
+    heroRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.md,
+    },
     hero: {
+      flex: 1,
       gap: spacing.xs,
     },
     eyebrow: {

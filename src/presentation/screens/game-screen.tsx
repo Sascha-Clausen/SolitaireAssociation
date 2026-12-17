@@ -78,8 +78,8 @@ export function GameScreen({
     [options, dragHelpEnabled],
   );
   const [menuVisible, setMenuVisible] = useState(false);
-  const [settingsVisible, setSettingsVisible] = useState(false);
   const settingsSheet = useSettingsSheet();
+  const settingsVisible = settingsSheet.visible;
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
@@ -192,7 +192,7 @@ export function GameScreen({
         onCompletionDone={onCompletionDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
-        onSettingsPress={() => setSettingsVisible(true)}
+        onSettingsPress={settingsSheet.open}
         onExit={onExit}
         feedback={feedback}
         celebration={celebration}
@@ -222,9 +222,16 @@ export function GameScreen({
       />
       <SettingsModal
         visible={settingsVisible}
-        onClose={() => setSettingsVisible(false)}
-        soundEnabled={settingsSheet.soundEnabled}
+        onClose={settingsSheet.close}
+        sound={settingsSheet.sound}
         onSoundChange={settingsSheet.setSoundEnabled}
+        dragHelp={settingsSheet.dragHelp}
+        onDragHelpChange={settingsSheet.setDragHelpEnabled}
+        board={settingsSheet.board}
+        onBoardStep={settingsSheet.stepBoard}
+        wordBank={settingsSheet.wordBank}
+        onWordBankStep={settingsSheet.stepWordBank}
+        wordBankNoticeVisible={settingsSheet.wordBankNoticeVisible}
         themes={settingsSheet.themes}
         onThemeChoose={settingsSheet.chooseTheme}
       />

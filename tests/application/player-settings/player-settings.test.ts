@@ -11,6 +11,7 @@ describe('player settings', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });
@@ -24,6 +25,7 @@ describe('player settings', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(readPlayerSettings({ soundEnabled: true })).toEqual(DEFAULT_PLAYER_SETTINGS);
@@ -35,20 +37,28 @@ describe('player settings', () => {
         soundEnabled: false,
         boardStyle: '3d',
         dragHelpEnabled: true,
+        wordBank: 'english',
         themeId: null,
       }),
     ).toEqual({
       soundEnabled: false,
       boardStyle: '3d',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     expect(
-      readPlayerSettings({ boardStyle: 'classic', dragHelpEnabled: true, themeId: null }),
+      readPlayerSettings({
+        boardStyle: 'classic',
+        dragHelpEnabled: true,
+        wordBank: 'english',
+        themeId: null,
+      }),
     ).toEqual({
       soundEnabled: true,
       boardStyle: 'classic',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });
@@ -60,9 +70,14 @@ describe('player settings', () => {
   });
 
   it('takes the default for an unknown boardStyle', () => {
-    expect(readPlayerSettings({ boardStyle: '2d', dragHelpEnabled: true, themeId: null })).toEqual(
-      DEFAULT_PLAYER_SETTINGS,
-    );
+    expect(
+      readPlayerSettings({
+        boardStyle: '2d',
+        dragHelpEnabled: true,
+        wordBank: 'english',
+        themeId: null,
+      }),
+    ).toEqual(DEFAULT_PLAYER_SETTINGS);
     expect(readPlayerSettings({ boardStyle: 3 })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
@@ -96,5 +111,11 @@ describe('player settings theme', () => {
     expect(readPlayerSettings({ themeId: '' }).themeId).toBeNull();
     expect(readPlayerSettings({ themeId: 'x'.repeat(MAX_THEME_ID_LENGTH + 1) }).themeId).toBeNull();
     expect(readPlayerSettings({ themeId: 7 }).themeId).toBeNull();
+  });
+
+  it('keeps a valid wordBank and defaults an invalid one', () => {
+    expect(readPlayerSettings({ wordBank: 'german' }).wordBank).toBe('german');
+    expect(readPlayerSettings({ wordBank: 'french' }).wordBank).toBe('english');
+    expect(readPlayerSettings({ wordBank: 3 }).wordBank).toBe('english');
   });
 });
