@@ -81,9 +81,9 @@ export function SettingsModal({
           testID="settings-word-bank"
         />
         {wordBankNoticeVisible ? (
-          <Text style={styles.notice} testID="settings-word-bank-notice">
-            {strings.settings.wordBankNotice}
-          </Text>
+          <View style={styles.noticeBox} testID="settings-word-bank-notice">
+            <Text style={styles.notice}>{strings.settings.wordBankNotice}</Text>
+          </View>
         ) : null}
 
         <Text style={styles.label}>{strings.settings.theme}</Text>
@@ -121,10 +121,19 @@ const makeStyles = (theme: Theme) =>
     scrollContent: {
       gap: spacing.md,
     },
+    noticeBox: {
+      borderRadius: theme.radii.md,
+      borderWidth: 2,
+      borderColor: theme.colors.buttonPrimary,
+      backgroundColor: theme.colors.buttonSecondary,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
     notice: {
-      color: theme.colors.dialogText,
-      fontSize: 13,
-      ...theme.fonts.medium,
+      color: theme.colors.buttonSecondaryText,
+      fontSize: 14,
+      textAlign: 'center',
+      ...theme.fonts.bold,
     },
     title: {
       color: theme.colors.dialogText,

@@ -526,12 +526,13 @@ The game-state validator must enforce these invariants after initialization and 
 
 User-facing text lives in `src/presentation/strings.ts`.
 
-Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+Development tools are the Custom settings (section 12.3), the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 
-- Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**. A round **Settings** gear at the top right opens the Settings sheet (section 12.7), in every build.
-- With development tools on (the start of section 12), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). Without them there is no Custom row.
+- Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
+- A **Settings** row under Hard, captioned "Sound, drag help, board, word bank, theme", opens the Settings sheet (section 12.7), in every build.
+- With development tools on (the start of section 12), a **Custom** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under Custom opens the Developer options (section 12.4); both are captioned "Development only". Without them neither row shows.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
@@ -564,10 +565,10 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
 - Generate is the retry.
 
-### 12.4 Options (development only)
+### 12.4 Developer options (development only)
 
-- Reached only from the **Options** row under Custom, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**, Ranges, steps and defaults:
+- Reached only from the **Developer options** row under Custom, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -629,11 +630,11 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.7 Settings and themes
 
-- The **Settings** sheet (section 12.2) is for players and shows in every build, from the gear on the start screen (section 12.1) and the gear in the game. It scrolls when it does not fit, and holds, in order, then **Done**. A game behind it takes no drag while it is open. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** sheet (section 12.2) is for players and shows in every build, from the Settings row on the start screen (section 12.1) and the gear in the game. It scrolls when it does not fit. It holds these rows in order, then **Done**: A game behind it takes no drag while it is open. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
-  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and the sheet says "Changes will be applied on next new game." until it closes. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0026).
+  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the sheet closes. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0026).
   - **Theme**: the list below.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen, also to a game in progress, and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.

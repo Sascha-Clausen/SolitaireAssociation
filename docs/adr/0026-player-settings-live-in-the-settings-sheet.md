@@ -11,7 +11,7 @@ A store build has no Options screen, so the player could not pick Board, Drag he
 
 ## Decision
 
-- Every player setting lives in the **Settings sheet**: Sound, Drag help, Board, Word bank and Theme. It shows in every build, from the gear on the start screen and the gear in the game. Each change applies at once and is saved in the player-settings entry.
+- Every player setting lives in the **Settings sheet**: Sound, Drag help, Board, Word bank and Theme. It shows in every build, from a Settings row on the start screen and the gear in the game. The development-only screen is captioned **Developer options**, so the two are never confused. Each change applies at once and is saved in the player-settings entry.
 - **Word bank** (English or German, English by default) is a player setting, a field of that entry. The word bank repository reads it at each load.
 - A word bank change applies to the **next** new game (difficulty, Custom, New level). The game in progress keeps its words, because its save holds the full level definition (ADR-0005). The sheet says so after a change. Changing the bank never clears a save.
 - The Options screen (development tools only) holds development options only. Its Reset restores them and touches no player setting.

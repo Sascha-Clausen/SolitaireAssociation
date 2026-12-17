@@ -125,7 +125,7 @@ export type PlayerSettingRow = {
 
 /** Drag help is On or Off: − turns it Off, + turns it On. */
 export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
-  const { dragHelp } = strings.options;
+  const { dragHelp } = strings.settings;
   return {
     label: dragHelp.label,
     valueText: settings.dragHelpEnabled ? dragHelp.on : dragHelp.off,
@@ -136,7 +136,7 @@ export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
 
 /** Sound is On or Off: − turns it Off, + turns it On. */
 export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
-  const { sound } = strings.options;
+  const { sound } = strings.settings;
   return {
     label: sound.label,
     valueText: settings.soundEnabled ? sound.on : sound.off,
@@ -147,7 +147,7 @@ export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
 
 /** The Board row of the Settings sheet (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
 export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
-  const { board } = strings.options;
+  const { board } = strings.settings;
   const index = BOARD_STYLES.indexOf(settings.boardStyle);
   return {
     label: board.label,
@@ -159,7 +159,7 @@ export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
 
 /** The Word bank row of the Settings sheet (`docs/game-rules.md` §12.7): English or German. */
 export function selectWordBankRow(settings: PlayerSettings): PlayerSettingRow {
-  const { wordBank } = strings.options;
+  const { wordBank } = strings.settings;
   const index = WORD_BANK_LANGUAGES.indexOf(settings.wordBank);
   return {
     label: wordBank.label,

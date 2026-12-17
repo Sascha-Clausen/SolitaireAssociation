@@ -3,8 +3,6 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { ConfirmModal } from '../components/confirm-modal';
-import { RoundIconButton } from '../components/round-icon-button';
-import { CONTROL_ICONS } from '../icons/control-icons';
 import { SoundPressable } from '../components/sound-pressable';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
@@ -20,11 +18,11 @@ export type DifficultyPickerScreenProps = {
   readonly onContinue: (levelId: string) => void;
   readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
-  /** Shows the development-only Custom row under Hard and the Options row under Custom. */
+  /** Shows the development-only Custom row and the Developer options row under Settings. */
   readonly showCustom: boolean;
   readonly onCustom: () => void;
   readonly onOptions: () => void;
-  /** Opens the Settings sheet (`docs/game-rules.md` §12.7); shown in every build. */
+  /** Opens the Settings sheet (`docs/game-rules.md` §12.7) from the Settings row; every build. */
   readonly onSettings: () => void;
 };
 
@@ -74,17 +72,10 @@ export function DifficultyPickerScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.heroRow}>
-          <View style={styles.hero}>
-            <Text style={styles.eyebrow}>{strings.appName}</Text>
-            <Text style={styles.title}>{strings.picker.title}</Text>
-            <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
-          </View>
-          <RoundIconButton
-            icon={CONTROL_ICONS.settings}
-            onPress={onSettings}
-            testID="picker-settings-button"
-          />
+        <View style={styles.hero}>
+          <Text style={styles.eyebrow}>{strings.appName}</Text>
+          <Text style={styles.title}>{strings.picker.title}</Text>
+          <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
         </View>
 
         {generating ? (
@@ -141,6 +132,14 @@ export function DifficultyPickerScreen({
             />
           ))}
 
+          <PickerRow
+            testID="picker-settings-button"
+            name={strings.picker.settingsName}
+            meta={strings.picker.settingsMeta}
+            disabled={false}
+            onPress={onSettings}
+          />
+
           {showCustom ? (
             <PickerRow
               testID="custom-button"
@@ -193,7 +192,7 @@ type PickerRowProps = {
   readonly onPress: () => void;
 };
 
-/** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
+/** One choosable row of the picker: a difficulty, Settings, Custom or Developer options. */
 function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -231,13 +230,7 @@ const makeStyles = (theme: Theme) =>
       paddingBottom: spacing.xxl,
       gap: spacing.lg,
     },
-    heroRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: spacing.md,
-    },
     hero: {
-      flex: 1,
       gap: spacing.xs,
     },
     eyebrow: {

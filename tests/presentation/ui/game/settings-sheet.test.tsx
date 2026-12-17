@@ -106,6 +106,7 @@ describe('Settings sheet', () => {
 
     expect(services.playerSettings.get().wordBank).toBe('german');
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+    expect(screen.getByText('Changes will be applied on next new game.')).toBeVisible();
     expect(cancelGame).not.toHaveBeenCalled();
     expect(screen.getByText('First Bloom')).toBeOnTheScreen();
   });

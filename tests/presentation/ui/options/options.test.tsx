@@ -48,7 +48,7 @@ describe('Options screen', () => {
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);
 
-    expect(screen.getByText('Options')).toBeVisible();
+    expect(screen.getByText('Developer options')).toBeVisible();
     expect(screen.getByText('Generation')).toBeVisible();
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
@@ -103,7 +103,7 @@ describe('Options screen', () => {
 
     await user.press(screen.getByTestId('options-reset'));
     const dialog = await screen.findByTestId('reset-options-modal');
-    expect(within(dialog).getByText('Reset all options?')).toBeVisible();
+    expect(within(dialog).getByText('Reset developer options?')).toBeVisible();
     await user.press(screen.getByTestId('confirm-modal-cancel'));
     expect(services.options.get().undoDepth).toBe(9);
 
