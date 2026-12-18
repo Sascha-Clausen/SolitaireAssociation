@@ -75,6 +75,7 @@ function ThemedStack() {
           <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
           <Stack.Screen name="custom" />
           <Stack.Screen name="options" />
+          <Stack.Screen name="settings" />
           <Stack.Screen
             name="game/[levelId]"
             options={({ route }) => ({ animation: gameAnimation(route.params) })}

@@ -85,7 +85,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root (`createAppServices`) and the system generation clock. No React imports here.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings, and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -119,7 +119,7 @@ Key decisions (the reasons are in `docs/adr/`):
 
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; `validDestination` stays in the selector, so the selection model stays out of the components.
-- Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default) and Classic Felt; the player picks one in the Settings sheet (`docs/game-rules.md` §12.7, ADR-0024).
+- Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default) and Classic Felt; the player picks one on the Settings screen (`docs/game-rules.md` §12.7, ADR-0024).
 - The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
@@ -149,7 +149,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
 | `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
 - Every game starts from a save. `makeServices(levels, saved)` (`tests/support/ui/test-services.tsx`) seeds the first fixture level as a fresh Custom game's save; `savedGame`, `seedGame` and `solveFixtureLevel` are in `tests/support/fixtures/`. Fixture levels (`createEngineFixture`, `createBloomFixture`, `createValidLevel`) are plain TypeScript, not files.
 - `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers both shipped banks. Generator changes: run `test:domain`, then `test:generation`.
 - `tests/support/` (fixtures, fakes, setup, UI test helpers) is shared helpers, not suites. Import them through `@tests/…`, for example `@tests/support/fixtures/levels`. Changing them can affect every layer: run `test:fast`, then `npm test`.

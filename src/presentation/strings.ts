@@ -157,7 +157,7 @@ export const strings = {
   },
   settings: {
     title: 'Settings',
-    open: 'Settings',
+    back: 'Back',
     sound: {
       label: 'Sound',
       on: 'On',
@@ -178,7 +178,6 @@ export const strings = {
     },
     theme: 'Theme',
     wordBankNotice: 'Changes will be applied on next new game.',
-    close: 'Done',
   },
   menu: {
     title: 'Menu',

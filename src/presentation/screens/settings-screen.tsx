@@ -1,17 +1,15 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { ThemeChoice } from '../hooks/use-settings-sheet';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { SoundPressable } from '../components/sound-pressable';
+import { StepperRow } from '../components/stepper-row';
+import type { ThemeChoice } from '../hooks/use-settings-screen';
 import type { PlayerSettingRow } from '../selectors/options-view-model';
 import { strings } from '../strings';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { DialogButton } from './dialog-button';
-import { OverlayFrame } from './overlay-frame';
-import { SoundPressable } from './sound-pressable';
-import { StepperRow } from './stepper-row';
 
-export type SettingsModalProps = {
-  readonly visible: boolean;
-  readonly onClose: () => void;
+export type SettingsScreenProps = {
+  readonly onBack: () => void;
   readonly sound: PlayerSettingRow;
   readonly onSoundChange: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
@@ -25,10 +23,12 @@ export type SettingsModalProps = {
   readonly onThemeChoose: (themeId: string) => void;
 };
 
-/** The player's Settings sheet: every player setting (`docs/game-rules.md` §12.7). */
-export function SettingsModal({
-  visible,
-  onClose,
+/**
+ * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
+ * the Developer options (Back header, title, scrolling rows).
+ */
+export function SettingsScreen({
+  onBack,
   sound,
   onSoundChange,
   dragHelp,
@@ -40,17 +40,25 @@ export function SettingsModal({
   wordBankNoticeVisible,
   themes,
   onThemeChoose,
-}: SettingsModalProps) {
+}: SettingsScreenProps) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <OverlayFrame visible={visible} onClose={onClose} testID="settings-modal">
-      <Text style={styles.title}>{strings.settings.title}</Text>
-
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <SoundPressable
+          onPress={onBack}
+          testID="settings-back"
+          style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
+        >
+          <Text style={styles.backText}>{strings.settings.back}</Text>
+        </SoundPressable>
+
+        <Text style={styles.title}>{strings.settings.title}</Text>
+
         <SwitchRow
           row={sound}
           testID="settings-sound-switch"
@@ -102,24 +110,38 @@ export function SettingsModal({
           ))}
         </View>
       </ScrollView>
-
-      <DialogButton
-        label={strings.settings.close}
-        tone="primary"
-        onPress={onClose}
-        testID="settings-close-button"
-      />
-    </OverlayFrame>
+    </SafeAreaView>
   );
 }
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
     scroll: {
-      flexGrow: 0,
+      flex: 1,
     },
     scrollContent: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
       gap: spacing.md,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    backText: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
+    },
+    pressed: {
+      opacity: 0.82,
     },
     noticeBox: {
       borderRadius: theme.radii.md,
@@ -136,20 +158,36 @@ const makeStyles = (theme: Theme) =>
       ...theme.fonts.bold,
     },
     title: {
-      color: theme.colors.dialogText,
-      fontSize: typography.heading.fontSize,
-      textAlign: 'center',
-      ...theme.fonts.bold,
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: spacing.sm,
+      minHeight: 64,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
     },
-    label: {
-      color: theme.colors.dialogText,
+    rowLabel: {
+      flex: 1,
+      minWidth: 0,
+      color: theme.colors.textOnBackground,
       fontSize: 16,
       ...theme.fonts.bold,
+    },
+    label: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
     },
     switch: {
       minWidth: 72,
@@ -203,14 +241,14 @@ type SwitchRowProps = {
   readonly onPress: () => void;
 };
 
-/** An On/Off setting: its label and a pill that flips it. */
+/** An On/Off setting on a panel like `StepperRow`'s: its label and a pill that flips it. */
 function SwitchRow({ row, testID, onPress }: SwitchRowProps) {
   const styles = useThemedStyles(makeStyles);
   // The switch is on while it can still be turned off.
   const on = row.canDecrement;
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{row.label}</Text>
+      <Text style={styles.rowLabel}>{row.label}</Text>
       <SoundPressable
         testID={testID}
         onPress={onPress}
