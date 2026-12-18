@@ -13,9 +13,12 @@ describe('backgroundDepth', () => {
     expect(backgroundDepth('')).toBe(0);
   });
 
-  it.each(['/custom', '/options', '/game/gen-easy-12'])('puts %s at depth 1', (pathname) => {
-    expect(backgroundDepth(pathname)).toBe(1);
-  });
+  it.each(['/custom', '/options', '/settings', '/game/gen-easy-12'])(
+    'puts %s at depth 1',
+    (pathname) => {
+      expect(backgroundDepth(pathname)).toBe(1);
+    },
+  );
 
   it('keeps Generate and Next level at depth 1, so the background stays still', () => {
     expect(backgroundDepth('/custom')).toBe(backgroundDepth('/game/gen-hard-7'));

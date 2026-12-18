@@ -22,7 +22,7 @@ export type DifficultyPickerScreenProps = {
   readonly showCustom: boolean;
   readonly onCustom: () => void;
   readonly onOptions: () => void;
-  /** Opens the Settings sheet (`docs/game-rules.md` §12.7) from the Settings row; every build. */
+  /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings row; every build. */
   readonly onSettings: () => void;
 };
 

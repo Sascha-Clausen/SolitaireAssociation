@@ -115,7 +115,7 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
   };
 }
 
-/** A player-setting row of the Settings sheet (Sound, Board, ...): outside the development options. */
+/** A player-setting row of the Settings screen (Sound, Board, ...): outside the development options. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -145,7 +145,7 @@ export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
   };
 }
 
-/** The Board row of the Settings sheet (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
+/** The Board row of the Settings screen (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
 export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
   const { board } = strings.settings;
   const index = BOARD_STYLES.indexOf(settings.boardStyle);
@@ -157,7 +157,7 @@ export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
   };
 }
 
-/** The Word bank row of the Settings sheet (`docs/game-rules.md` §12.7): English or German. */
+/** The Word bank row of the Settings screen (`docs/game-rules.md` §12.7): English or German. */
 export function selectWordBankRow(settings: PlayerSettings): PlayerSettingRow {
   const { wordBank } = strings.settings;
   const index = WORD_BANK_LANGUAGES.indexOf(settings.wordBank);

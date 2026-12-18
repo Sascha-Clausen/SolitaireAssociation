@@ -1,6 +1,6 @@
 # ADR-0029: The Settings sheet opens only from the start screen
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0030 (Settings is a route, not a sheet)
 - **Decided:** 2026-12-18, by Erik
 - **Origin:** this PR, from a project request to remove the Settings button from the game screen
 - **Bounded context:** Presentation

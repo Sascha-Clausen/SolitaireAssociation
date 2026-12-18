@@ -530,7 +530,7 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- A **Settings** row under Hard, captioned "Sound, drag help, board, word bank, theme", opens the Settings sheet (section 12.7), in every build.
+- A **Settings** row under Hard, captioned "Sound, drag help, board, word bank, theme", opens the Settings screen (section 12.7), in every build.
 - With development tools on (the start of section 12), a **Custom game options** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under it opens the Developer options (section 12.4). Both are captioned "Development only" and drawn paler than the Settings row, so they weigh less. Without development tools neither row shows.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
@@ -543,7 +543,7 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
-- The game screen has no Settings button. The Settings sheet opens only from the start screen (section 12.7, ADR-0029).
+- The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
@@ -595,7 +595,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
-- The player settings (Sound, Drag help, Board, Word bank, Theme) are not development options: they live in the Settings sheet (section 12.7).
+- The player settings (Sound, Drag help, Board, Word bank, Theme) are not development options: they live on the Settings screen (section 12.7).
 
 ### 12.5 Sound
 
@@ -629,11 +629,11 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.7 Settings and themes
 
-- The **Settings** sheet is for players and shows in every build, only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It scrolls when it does not fit. It holds these rows in order, then **Done**: Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Developer options (section 12.4): a **Back** header, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
-  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the sheet closes. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the player leaves the screen. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
@@ -641,6 +641,6 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.8 Screen transitions
 
-- Opening a screen from another (start screen to a game, to Custom game options or to Developer options) slides the new screen in from the right; Back, the hardware back button and the back gesture slide it out to the right again. The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
+- Opening a screen from another (start screen to a game, to Settings, to Custom game options or to Developer options) slides the new screen in from the right; Back, the hardware back button and the back gesture slide it out to the right again. The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
 - The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Generate (Custom to game), **Next level** and **New level** replace one screen with another at depth 1, so the background stays still; the start screen always shows the same stretch of background.
 - Classic Felt has a flat background, so only the screens move. The pan has no Developer option and no Reduce Motion handling (ADR-0025).

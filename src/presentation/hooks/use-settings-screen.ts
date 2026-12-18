@@ -19,11 +19,7 @@ export type ThemeChoice = {
   readonly selected: boolean;
 };
 
-export type UseSettingsSheetResult = {
-  readonly visible: boolean;
-  readonly open: () => void;
-  /** Closes the sheet and forgets the word bank notice. */
-  readonly close: () => void;
+export type UseSettingsScreenResult = {
   readonly sound: PlayerSettingRow;
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
@@ -34,7 +30,7 @@ export type UseSettingsSheetResult = {
   readonly wordBank: PlayerSettingRow;
   /** Moves the word bank one step; the next new game uses it, the game in progress does not. */
   readonly stepWordBank: (direction: 1 | -1) => void;
-  /** True once the word bank changed while the sheet was open. */
+  /** True once the word bank changed while the screen was open; leaving the screen forgets it. */
   readonly wordBankNoticeVisible: boolean;
   /** Every shipped theme, in picker order; the one in use is selected. */
   readonly themes: readonly ThemeChoice[];
@@ -48,21 +44,14 @@ function stepped<T>(list: readonly T[], current: T, direction: 1 | -1): T {
 }
 
 /**
- * The player's Settings sheet (`docs/game-rules.md` §12.7): every player setting. Each change
+ * The player's Settings screen (`docs/game-rules.md` §12.7): every player setting. Each change
  * applies at once and is saved through the player settings store.
  */
-export function useSettingsSheet(): UseSettingsSheetResult {
+export function useSettingsScreen(): UseSettingsScreenResult {
   const { playerSettings } = useServices();
   const settings = usePlayerSettings();
   const current = resolveTheme(settings.themeId);
-  const [visible, setVisible] = useState(false);
   const [wordBankNoticeVisible, setWordBankNoticeVisible] = useState(false);
-
-  const open = useCallback(() => setVisible(true), []);
-  const close = useCallback(() => {
-    setVisible(false);
-    setWordBankNoticeVisible(false);
-  }, []);
 
   const setSoundEnabled = useCallback(
     (enabled: boolean) => {
@@ -110,9 +99,6 @@ export function useSettingsSheet(): UseSettingsSheetResult {
   );
 
   return {
-    visible,
-    open,
-    close,
     sound: selectSoundRow(settings),
     setSoundEnabled,
     dragHelp: selectDragHelpRow(settings),

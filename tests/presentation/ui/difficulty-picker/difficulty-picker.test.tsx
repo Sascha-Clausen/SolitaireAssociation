@@ -336,7 +336,7 @@ describe('Difficulty picker', () => {
       expect(generate).not.toHaveBeenCalled();
     });
 
-    it('shows a Settings row in a release build that opens the Settings sheet', async () => {
+    it('shows a Settings row in a release build that opens the Settings screen', async () => {
       globals.__DEV__ = false;
       const { services, generate } = setup();
       const user = await renderReadyPicker(services);
@@ -346,9 +346,8 @@ describe('Difficulty picker', () => {
       expect(within(settings).getByText('Sound, drag help, board, word bank, theme')).toBeVisible();
       await user.press(settings);
 
-      expect(screen.getByTestId('settings-modal')).toBeOnTheScreen();
-      expect(screen.getByTestId('settings-word-bank')).toBeOnTheScreen();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledWith('/settings');
+      expect(screen.queryByTestId('settings-modal')).toBeNull();
       expect(generate).not.toHaveBeenCalled();
     });
 

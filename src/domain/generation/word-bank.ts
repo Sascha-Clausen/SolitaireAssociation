@@ -33,7 +33,7 @@ const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** The word banks the app ships, in the order the Settings sheet lists them. */
+/** The word banks the app ships, in the order the Settings screen lists them. */
 export const WORD_BANK_LANGUAGES = ['english', 'german'] as const;
 
 export type WordBankLanguage = (typeof WORD_BANK_LANGUAGES)[number];
