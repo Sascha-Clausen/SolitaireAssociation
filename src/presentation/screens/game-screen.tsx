@@ -23,7 +23,6 @@ import { useServices } from '../services-context';
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
-  readonly onNextLevel?: (nextLevelId: string) => void;
   /** Called with the ID of a new level that has been generated and saved. */
   readonly onNewLevel?: (levelId: string) => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
@@ -33,13 +32,7 @@ export type GameScreenProps = {
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
  * the level through the application session, and hands a pure view model to `GameView`.
  */
-export function GameScreen({
-  levelId,
-  onExit,
-  onNextLevel,
-  onNewLevel,
-  dragMeasure,
-}: GameScreenProps) {
+export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { devToolsEnabled } = useServices();
@@ -61,7 +54,6 @@ export function GameScreen({
     beginDrag,
     dropCard,
     cancelDrag,
-    nextLevelId,
     celebration,
     onCompletionDone,
     canCreateNewLevel,
@@ -100,12 +92,6 @@ export function GameScreen({
   /** Replay after completion has nothing left to lose, so it restarts immediately. */
   const handleReplay = () => {
     void restart();
-  };
-
-  const handleNextLevel = () => {
-    if (nextLevelId !== null) {
-      onNextLevel?.(nextLevelId);
-    }
   };
 
   /** A new level from the menu discards the game in progress, so it confirms first. */
@@ -237,7 +223,6 @@ export function GameScreen({
       />
       <GameOverlays
         viewModel={viewModel}
-        hasNextLevel={nextLevelId !== null}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}
@@ -247,8 +232,7 @@ export function GameScreen({
         onRestart={requestRestart}
         onReplay={handleReplay}
         onExit={onExit}
-        onLevelSelect={onExit}
-        onNextLevel={handleNextLevel}
+        onHome={onExit}
         onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
         onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
         newLevelPending={newLevelPending}

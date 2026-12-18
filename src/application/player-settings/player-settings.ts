@@ -6,7 +6,7 @@ export const BOARD_STYLES = ['auto', '3d', 'classic'] as const;
 export type BoardStyleSetting = (typeof BOARD_STYLES)[number];
 
 /**
- * Player settings (`docs/level-format.md` §10): choices the player makes in the app, kept in
+ * Player settings (`docs/level-format.md` §8): choices the player makes in the app, kept in
  * their own entry. They apply in release builds too.
  */
 export type PlayerSettings = {

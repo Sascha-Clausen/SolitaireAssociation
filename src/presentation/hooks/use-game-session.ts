@@ -16,7 +16,7 @@ type LoadedGame = {
   readonly levelId: string;
   readonly level: LevelDefinition;
   readonly state: GameState;
-  /** `null` for a shipped or Custom level. */
+  /** `null` for a Custom level. */
   readonly difficulty: Difficulty | null;
 };
 
@@ -48,7 +48,6 @@ export type GameSessionHandle = {
   readonly error: Error | null;
   readonly busy: boolean;
   readonly canUndo: boolean;
-  readonly nextLevelId: string | null;
   readonly reload: () => void;
   /** Sets or releases the busy guard outside `runOperation` (New level holds it). */
   readonly setBusy: (next: boolean) => void;
@@ -60,8 +59,8 @@ export type GameSessionHandle = {
 };
 
 /** The preset a generated game was made at. A Custom game has none, so it offers no New level. */
-function presetOf(generation: GenerationMetadata | null): Difficulty | null {
-  return generation === null || generation.difficulty === 'custom' ? null : generation.difficulty;
+function presetOf(generation: GenerationMetadata): Difficulty | null {
+  return generation.difficulty === 'custom' ? null : generation.difficulty;
 }
 
 export function toError(cause: unknown): Error {
@@ -69,8 +68,8 @@ export function toError(cause: unknown): Error {
 }
 
 /**
- * Owns the `GameSession` of one level: loading, the busy guard, undo availability, the next
- * shipped level, the autosave flush when the app leaves the foreground, and `runOperation`, the
+ * Owns the `GameSession` of one level: loading, the busy guard, undo availability, the
+ * autosave flush when the app leaves the foreground, and `runOperation`, the
  * single path for every session call.
  */
 export function useGameSession(levelId: string, callbacks: SessionCallbacks): GameSessionHandle {
@@ -83,7 +82,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   const [reloadToken, setReloadToken] = useState(0);
   const [busy, setBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
-  const [nextLevelId, setNextLevelId] = useState<string | null>(null);
   const { undoMode } = useAppOptions();
   const loadedLevel = loaded?.level ?? null;
 
@@ -122,7 +120,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   useResetOnChange(sessionKey, () => {
     setBusy(false);
     setCanUndo(false);
-    setNextLevelId(null);
     setError(null);
   });
 
@@ -133,21 +130,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     // Release any reference to a previous busy session; `isBusy()` already treats a new
     // session as idle because `busySessionRef` tracks the session that claimed it.
     busySessionRef.current = null;
-
-    // Only a shipped level has a next one; a generated game never reads the level index. A
-    // failing index only hides the next-level button; it never fails the game.
-    const findNextLevelId = async () => {
-      try {
-        const nextId = await services.findNextShippedLevelId(levelId);
-        if (!cancelled) {
-          setNextLevelId(nextId);
-        }
-      } catch {
-        if (!cancelled) {
-          setNextLevelId(null);
-        }
-      }
-    };
 
     session
       .load(levelId)
@@ -163,7 +145,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
         });
         setCanUndo(session.canUndo());
         setError(null);
-        return result.generation === null ? findNextLevelId() : undefined;
       })
       .catch((cause: unknown) => {
         if (cancelled) {
@@ -216,7 +197,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   const reload = useCallback(() => {
     setLoaded(null);
     setError(null);
-    setNextLevelId(null);
     setReloadToken((token) => token + 1);
   }, []);
 
@@ -279,7 +259,6 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     error,
     busy,
     canUndo,
-    nextLevelId,
     reload,
     setBusy: setBusyBoth,
     runOperation,

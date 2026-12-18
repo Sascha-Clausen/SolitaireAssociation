@@ -1,5 +1,5 @@
 /**
- * The generator's knobs per difficulty. `docs/level-format.md` section 11.2 mirrors this table:
+ * The generator's knobs per difficulty. `docs/level-format.md` section 9.2 mirrors this table:
  * change both together.
  */
 

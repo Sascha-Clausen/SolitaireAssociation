@@ -1,6 +1,6 @@
 # ADR-0023: The word bank is a development option; changing it cancels the game
 
-- **Status:** Amended by ADR-0026 (the word bank is a player setting and a change keeps the game in progress)
+- **Status:** Amended by ADR-0027 (the word bank is a player setting and a change keeps the game in progress)
 - **Decided:** 2026-12-15, by Erik (SOL-40)
 - **Origin:** PR #79 (SOL-40)
 - **Bounded context:** Level generation, Presentation
@@ -26,4 +26,4 @@ The game ships one English word bank. A second bank, the English one translated 
 
 ## Rules
 
-`docs/level-format.md` §12, `docs/game-rules.md` §12.4, `docs/generation.md` §1.
+`docs/level-format.md` §10, `docs/game-rules.md` §12.4, `docs/generation.md` §1.

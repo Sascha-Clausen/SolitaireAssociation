@@ -1,6 +1,6 @@
 # ADR-0012: Player settings are separate from development options; sound is presentation-only
 
-- **Status:** Amended by ADR-0026 (every player setting lives in the Settings sheet)
+- **Status:** Amended by ADR-0027 (every player setting lives in the Settings sheet)
 - **Decided:** 2026-12-10, by Erik (the sound plan decisions)
 - **Origin:** PR #45
 - **Bounded context:** Presentation (sound), Persistence (player settings)
@@ -24,4 +24,4 @@ The Sound switch is the player's choice. A release build ignores the development
 
 ## Rules
 
-- `docs/game-rules.md` §12.4 and §12.5; `docs/level-format.md` §10.
+- `docs/game-rules.md` §12.4 and §12.5; `docs/level-format.md` §8.

@@ -115,7 +115,7 @@ function buildCategoriesWithWord(
   );
 }
 
-/** A word bank that satisfies every rule in docs/level-format.md §12.3. */
+/** A word bank that satisfies every rule in docs/level-format.md §10.3. */
 function buildWordBank(overrides: Partial<WordBank> = {}): WordBank {
   return {
     version: 1,

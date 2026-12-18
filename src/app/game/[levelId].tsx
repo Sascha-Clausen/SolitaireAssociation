@@ -11,7 +11,7 @@ export default function GameRoute() {
   const params = useLocalSearchParams<{ levelId?: string | string[] }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
 
-  const exitToLevels = () => {
+  const exitToHome = () => {
     if (router.canGoBack()) {
       router.back();
       return;
@@ -29,20 +29,13 @@ export default function GameRoute() {
     );
   }
 
-  // `replace` keeps one game screen on the stack, so Back from the next or new level returns to
-  // the home picker rather than to the level before it.
+  // `replace` keeps one game screen on the stack, so Back from a new level returns to the home
+  // picker rather than to the level before it.
   const openLevel = (otherLevelId: string) => {
     router.replace({ pathname: '/game/[levelId]', params: { levelId: otherLevelId } });
   };
 
-  return (
-    <GameScreen
-      levelId={levelId}
-      onExit={exitToLevels}
-      onNextLevel={openLevel}
-      onNewLevel={openLevel}
-    />
-  );
+  return <GameScreen levelId={levelId} onExit={exitToHome} onNewLevel={openLevel} />;
 }
 
 const makeStyles = (theme: Theme) =>

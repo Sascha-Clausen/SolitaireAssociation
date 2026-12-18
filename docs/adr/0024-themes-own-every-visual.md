@@ -27,4 +27,4 @@ Erik wants to ship several designs and let players switch between them. The firs
 
 ## Rules
 
-- `docs/game-rules.md` §12.7, `docs/level-format.md` §10, `docs/ui.md` §6.
+- `docs/game-rules.md` §12.7, `docs/level-format.md` §8, `docs/ui.md` §6.

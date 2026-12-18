@@ -62,8 +62,7 @@ Presentation ──> Application ──> Domain
 - Every player action goes through `GameSession`, which autosaves after each applied action.
 - Levels are generated from a seed. Each one is accepted only after its own solution replays
   through the engine within the move budget.
-- The three handcrafted levels, the level select and completion progress are dormant: kept, wired
-  and tested, but not shown.
+- Every level is generated: there are no shipped levels, level select or completion progress.
 
 ## How to play
 

@@ -2,16 +2,15 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
-import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
+import { createBloomFixture } from '@tests/support/fixtures/engine';
+import { solveFixtureLevel } from '@tests/support/fixtures/generation';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -85,22 +84,14 @@ async function replayAction(action: GameAction): Promise<void> {
       await dragTo(action.cardId, columnRect(action.toColumnIndex));
       return;
     case 'MOVE_WASTE_TO_TABLEAU': {
-      throw new Error('The shipped solution does not move waste cards to the tableau.');
+      throw new Error('The fixture solution does not move waste cards to the tableau.');
     }
   }
 }
 
-async function loadShippedLevel(levelId: string): Promise<LevelDefinition> {
-  const level = await new JsonLevelRepository().load(levelId);
-  if (level === null) {
-    throw new Error(`Shipped level "${levelId}" is missing.`);
-  }
-  return level;
-}
-
 describe('full game through drags', () => {
-  it('level 1 completes using drags for every card move', async () => {
-    const level = await loadShippedLevel('level-001');
+  it('a level completes using drags for every card move', async () => {
+    const { level } = createBloomFixture();
     const Wrapper = makeWrapper(makeServices([level]));
     await render(
       <TestSafeArea>
@@ -111,7 +102,7 @@ describe('full game through drags', () => {
     );
     await waitFor(() => expect(screen.getByTestId('draw-pile-button')).toBeOnTheScreen());
 
-    const { actions } = buildShippedLevelSolution(level);
+    const { actions } = solveFixtureLevel(level);
     let state = initializeGameState(level);
     for (const action of actions) {
       await replayAction(action);

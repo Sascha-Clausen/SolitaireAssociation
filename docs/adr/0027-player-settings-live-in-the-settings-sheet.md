@@ -1,4 +1,4 @@
-# ADR-0026: Player settings live in the Settings sheet; the word bank is one of them
+# ADR-0027: Player settings live in the Settings sheet; the word bank is one of them
 
 - **Status:** Accepted
 - **Decided:** 2026-12-17, by Erik (SOL-45)
@@ -24,4 +24,4 @@ A store build has no Options screen, so the player could not pick Board, Drag he
 
 ## Rules
 
-`docs/game-rules.md` §12.1, §12.4 and §12.7; `docs/level-format.md` §10 and §12.
+`docs/game-rules.md` §12.1, §12.4 and §12.7; `docs/level-format.md` §8 and §10.

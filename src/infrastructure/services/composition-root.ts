@@ -4,8 +4,6 @@ import type { SessionLogger } from '@/application/game-session-types';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
-import type { LevelRepository } from '@/application/ports/level-repository';
-import type { ProgressRepository } from '@/application/ports/progress-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { AppOptions } from '@/application/options/app-options';
@@ -23,7 +21,6 @@ import {
   type CreateGeneratedGameResult,
 } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
-import { loadLevelSelect } from '@/application/use-cases/load-level-select';
 import { readSave, reportPersistenceFailure } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
@@ -33,8 +30,6 @@ import { AsyncStorageCustomSettingsRepository } from '../repositories/async-stor
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
 import { AsyncStoragePlayerSettingsRepository } from '../repositories/async-storage-player-settings-repository';
 import { AsyncStorageOptionsRepository } from '../repositories/async-storage-options-repository';
-import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
-import { JsonLevelRepository } from '../repositories/json-level-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
@@ -46,9 +41,7 @@ import { devToolsEnabled } from './dev-tools';
  * infrastructure tests see this type; presentation takes `AppServices`.
  */
 export type CompositionRoot = AppServices & {
-  readonly levels: LevelRepository;
   readonly games: GameRepository;
-  readonly progress: ProgressRepository;
   readonly customSettings: CustomSettingsRepository;
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
@@ -83,9 +76,7 @@ const randomSeed: SeedSource = () => Math.floor(Math.random() * 2 ** 32);
 export function createAppServices(options: CreateAppServicesOptions = {}): CompositionRoot {
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
-  const levels = new JsonLevelRepository();
   const games = new AsyncStorageGameRepository(storage, logger);
-  const progress = new AsyncStorageProgressRepository(storage);
   const englishBank = new JsonWordBankRepository();
   const germanBank = new JsonWordBankRepository(germanWordBank, 'german');
   const seedSource = options.seedSource ?? randomSeed;
@@ -128,9 +119,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   };
 
   return {
-    levels,
     games,
-    progress,
     customSettings,
     wordBank,
     seedSource,
@@ -140,9 +129,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
     playerSettings,
     createSession: () =>
       createGameSession({
-        levels,
         games,
-        progress,
         wordBank,
         logger,
         getAssociationCost: () => appOptions.get().associationCost,
@@ -156,12 +143,6 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
       } catch (error) {
         reportPersistenceFailure(logger, 'clearGame', error);
       }
-    },
-    loadLevelSelect: () => loadLevelSelect({ levels, games, progress, logger }),
-    findNextShippedLevelId: async (levelId) => {
-      const summaries = await levels.list();
-      const index = summaries.findIndex((summary) => summary.id === levelId);
-      return index >= 0 ? (summaries[index + 1]?.id ?? null) : null;
     },
     createGeneratedGame: async (difficulty) => {
       const { selection, current } = await requestOptions();

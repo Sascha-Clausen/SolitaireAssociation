@@ -8,7 +8,6 @@ import {
   GENERATED_MODES,
   generatedLevelId,
   type GeneratedMode,
-  isGeneratedLevelId,
   MAX_SEED,
 } from '@/domain/generation/generated-level-id';
 import { isNonNegativeInteger, isPositiveInteger, isRecord } from '@/domain/models/validation';
@@ -18,12 +17,8 @@ import type { KeyValueStorage } from '../storage/key-value-storage';
 import { createEnvelopeRepository } from './envelope-repository';
 import { GAME_SAVE_VERSION, STORAGE_KEYS } from './save-envelope';
 
-/** `undefined` means the stored metadata is unusable; `null` is a shipped level's metadata. */
-function parseGeneration(value: unknown): GenerationMetadata | null | undefined {
-  if (value === null) {
-    return null;
-  }
-
+/** `undefined` means the stored metadata is unusable. */
+function parseGeneration(value: unknown): GenerationMetadata | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -41,12 +36,8 @@ function parseGeneration(value: unknown): GenerationMetadata | null | undefined 
   return { seed, difficulty: difficulty as GeneratedMode, generatorVersion };
 }
 
-/** A generated level's ID is made from its metadata; a shipped level has none. */
-function matchesLevelId(levelId: string, generation: GenerationMetadata | null): boolean {
-  if (generation === null) {
-    return !isGeneratedLevelId(levelId);
-  }
-
+/** A generated level's ID is made from its metadata. */
+function matchesLevelId(levelId: string, generation: GenerationMetadata): boolean {
   return levelId === generatedLevelId(generation.difficulty, generation.seed);
 }
 
@@ -87,7 +78,8 @@ function parseGameSave(data: unknown): SaveParse {
  * Missing, malformed, and version-mismatched saves read as `null`, as does a save whose level
  * definition, generation metadata, or state fails validation. The application then treats the
  * player as having no save. Only the last case is logged: an old version is expected after an
- * update, but a current save that fails validation points to a bug.
+ * update, and so is a shipped level's save with no generation metadata, but a current save that
+ * fails validation points to a bug.
  */
 export class AsyncStorageGameRepository implements GameRepository {
   private readonly envelope;
@@ -98,6 +90,12 @@ export class AsyncStorageGameRepository implements GameRepository {
       key: STORAGE_KEYS.game,
       version: GAME_SAVE_VERSION,
       decode: (data) => {
+        // A shipped level's save from an older build has no generation metadata. It is expected
+        // after an update, like a version-1 save, so it is discarded without a warning.
+        if (isRecord(data) && data.generation === null) {
+          return null;
+        }
+
         const parsed = parseGameSave(data);
         if (!parsed.ok) {
           logger?.warn('Discarded an invalid saved game.', parsed.problem);

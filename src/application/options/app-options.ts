@@ -112,7 +112,7 @@ function isValidField(key: AppOptionKey, value: unknown): boolean {
 
 /**
  * Reads stored options field by field: a missing or invalid field takes its default, the others
- * are kept, and unknown fields are dropped (`docs/level-format.md` §10).
+ * are kept, and unknown fields are dropped (`docs/level-format.md` §8).
  */
 export function readAppOptions(raw: unknown): AppOptions {
   const record =

@@ -2,9 +2,9 @@
 
 **Status:** Current implementation reference
 
-How the app builds a level on the device. The schema of the result is in `docs/level-format.md` §11; this document covers the algorithm, the difficulty knobs and the acceptance checks.
+How the app builds a level on the device. The schema of the result is in `docs/level-format.md` §9; this document covers the algorithm, the difficulty knobs and the acceptance checks.
 
-Generated levels are the only levels the player sees. The three shipped levels, level select and progress are dormant (`docs/adr/0003-quick-play-and-dormant-levels.md`).
+Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 
 ---
 
@@ -12,13 +12,13 @@ Generated levels are the only levels the player sees. The three shipped levels, 
 
 - `generateLevel(seed, mode, wordBank, options?)` is pure. `mode` is a difficulty or `custom`; `custom` needs `options.config`, from `customConfig` (section 2.1). It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank option names when the level is built, `docs/level-format.md` §12), plus the config for `custom`, always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
-- The ID is `gen-<mode>-<seed>`. With an unchanged generator and word bank and no `avoid`, a difficulty's ID alone rebuilds the level; with `avoid` it may not, and a custom ID never does: its settings are not in it (`docs/level-format.md` §11.4).
+- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank player setting names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
+- The ID is `gen-<mode>-<seed>`. With an unchanged generator and word bank and no `avoid`, a difficulty's ID alone rebuilds the level; with `avoid` it may not, and a custom ID never does: its settings are not in it (`docs/level-format.md` §9.4).
 - A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
 
 ## 2. Config
 
-`DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts` is the single source of the knobs. The table in `docs/level-format.md` §11.2 must match it; a config test compares the two.
+`DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts` is the single source of the knobs. The table in `docs/level-format.md` §9.2 must match it; a config test compares the two.
 
 - `tableauLayout(config)` returns the face-down count of each column: `firstColumnFaceDown` for the first, then one more per column to the right. Every preset uses 2, so its columns hold `[2, 3, …, columns + 1]`.
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
@@ -126,7 +126,7 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 
 `GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID without a matching save, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
-The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
+The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
 
 ### 4.1 Solver
 
@@ -179,6 +179,6 @@ Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs
 
 - Never call `Math.random` in the domain and never weaken the replay check.
 - A new layout, difficulty or word rule is planned in its SOL ticket and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
-- Bump `GENERATOR_VERSION` when the output for a seed changes, and update the table in `docs/level-format.md` §11.2 in the same commit.
+- Bump `GENERATOR_VERSION` when the output for a seed changes, and update the table in `docs/level-format.md` §9.2 in the same commit.
 - A change to the solver, the ranking or `selection-config.ts` is measured with `npm run measure:selection` before it merges, and the numbers go in the PR body.
 - Keep measured numbers out of this file (section 5).

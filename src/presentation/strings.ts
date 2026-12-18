@@ -8,23 +8,6 @@ const countOf = (count: number, singular: string, plural: string) =>
  */
 export const strings = {
   appName: 'Solitaire Associations',
-  levelSelect: {
-    title: 'Choose a Level',
-    subtitle: 'Complete every category to win.',
-    completedCount: (completed: number, total: number) => `${completed} of ${total} complete`,
-    continue: 'Continue',
-    continueHint: (name: string) => `Resume ${name}`,
-    play: 'Play',
-    replay: 'Replay',
-    completed: 'Completed',
-    notStarted: 'Not started',
-    moves: (moves: number) => `${moves} moves`,
-    categories: (count: number) => `${count} ${count === 1 ? 'category' : 'categories'}`,
-    howToPlay: 'How to play',
-    loading: 'Loading levels…',
-    errorTitle: 'Levels could not be loaded',
-    retry: 'Try again',
-  },
   picker: {
     title: 'New Game',
     subtitle: 'Pick a difficulty. Every level is new.',
@@ -251,9 +234,8 @@ export const strings = {
   overlays: {
     completedTitle: 'Level complete!',
     completedBody: (name: string) => `You finished ${name}.`,
-    nextLevel: 'Next level',
     replay: 'Play again',
-    levelSelect: 'Home',
+    home: 'Home',
     outOfMovesTitle: 'Out of moves',
     outOfMovesBody: 'You have used every move. Add five more to keep playing.',
     grantMoves: 'Get +5 moves',

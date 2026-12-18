@@ -1,13 +1,8 @@
 import { strings } from '@/presentation/strings';
 
 describe('strings', () => {
-  it('formats level-select text', () => {
-    expect(strings.levelSelect.completedCount(1, 3)).toBe('1 of 3 complete');
-    expect(strings.levelSelect.continueHint('First Bloom')).toBe('Resume First Bloom');
-    expect(strings.levelSelect.categories(1)).toBe('1 category');
-    expect(strings.levelSelect.categories(3)).toBe('3 categories');
+  it('formats picker text', () => {
     expect(strings.picker.columns(4)).toBe('4 columns');
-    expect(strings.levelSelect.moves(80)).toBe('80 moves');
   });
 
   it('formats game text', () => {
