@@ -19,15 +19,18 @@ import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockReplace = jest.fn();
+const mockSetParams = jest.fn();
 let mockLevelId = '';
+let mockReplacedMark: string | undefined;
 
 jest.mock('expo-router', () => ({
   router: {
     replace: (href: unknown) => mockReplace(href),
+    setParams: (params: unknown) => mockSetParams(params),
     back: () => undefined,
     canGoBack: () => false,
   },
-  useLocalSearchParams: () => ({ levelId: mockLevelId }),
+  useLocalSearchParams: () => ({ levelId: mockLevelId, replaced: mockReplacedMark }),
 }));
 
 jest.setTimeout(20000);
@@ -39,6 +42,8 @@ let appStateHandlers: ((status: AppStateStatus) => void)[];
 
 beforeEach(() => {
   mockReplace.mockClear();
+  mockSetParams.mockClear();
+  mockReplacedMark = undefined;
   appStateHandlers = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _event: string,
@@ -440,9 +445,41 @@ describe('Game route', () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: '/game/[levelId]',
-        params: { levelId: 'gen-easy-1' },
+        params: { levelId: 'gen-easy-1', replaced: '1' },
       }),
     );
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the replaced mark once a game that replaced another has appeared, so Back slides', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    mockReplacedMark = '1';
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    expect(mockSetParams).toHaveBeenCalledWith({ replaced: undefined });
+    expect(mockSetParams).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the route alone for a game that did not replace another', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

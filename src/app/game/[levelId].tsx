@@ -1,15 +1,26 @@
+import { useEffect } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
+import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
 import { strings } from '@/presentation/strings';
 import { GameScreen } from '@/presentation/screens/game-screen';
 
 export default function GameRoute() {
   const styles = useThemedStyles(makeStyles);
-  const params = useLocalSearchParams<{ levelId?: string | string[] }>();
+  const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
+  const replaced = params.replaced;
+
+  // A game that replaced another keeps the default animation while it appears (`_layout.tsx`).
+  // Once it is there the mark goes, so Back from it slides like any other.
+  useEffect(() => {
+    if (replaced) {
+      router.setParams({ [REPLACED_PARAM]: undefined });
+    }
+  }, [replaced]);
 
   const exitToHome = () => {
     if (router.canGoBack()) {
@@ -32,7 +43,10 @@ export default function GameRoute() {
   // `replace` keeps one game screen on the stack, so Back from a new level returns to the home
   // picker rather than to the level before it.
   const openLevel = (otherLevelId: string) => {
-    router.replace({ pathname: '/game/[levelId]', params: { levelId: otherLevelId } });
+    router.replace({
+      pathname: '/game/[levelId]',
+      params: { levelId: otherLevelId, [REPLACED_PARAM]: '1' },
+    });
   };
 
   return <GameScreen levelId={levelId} onExit={exitToHome} onNewLevel={openLevel} />;

@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { DarkTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+  usePathname,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +13,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
-import { AppThemeProvider, ThemedScreen, useTheme } from '@/presentation/themes';
+import { backgroundDepth, gameAnimation } from '@/presentation/navigation/screen-transition';
+import { AppThemeProvider, PanningBackground, useTheme } from '@/presentation/themes';
 
 // The splash stays up until the player's theme is known (`ThemedStack` hides it).
 void SplashScreen.preventAutoHideAsync();
@@ -34,16 +40,19 @@ export default function RootLayout() {
   );
 }
 
-/** Each screen paints the theme's background itself (`ThemedScreen`), so none is see-through. */
+/** Transparent, so the shared background behind the stack shows through every screen. */
+const NAVIGATION_THEME = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent' },
+};
+
+/**
+ * The theme's background is drawn once, behind a transparent stack, and pans as screens slide
+ * (`docs/adr/0028-one-meadow-pans-behind-the-screens.md`). No screen paints a background of its own.
+ */
 function ThemedStack() {
   const theme = useTheme();
-  const navigationTheme = useMemo(
-    () => ({
-      ...DarkTheme,
-      colors: { ...DarkTheme.colors, background: theme.colors.screen, card: theme.colors.screen },
-    }),
-    [theme],
-  );
+  const depth = backgroundDepth(usePathname());
 
   // This mounts only once the saved theme has been read, so the first frame is the right look.
   useEffect(() => {
@@ -53,18 +62,22 @@ function ThemedStack() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.screen }}>
       <StatusBar style={theme.statusBar} />
-      <NavigationThemeProvider value={navigationTheme}>
+      <PanningBackground depth={depth} />
+      <NavigationThemeProvider value={NAVIGATION_THEME}>
         <Stack
-          screenLayout={({ children }) => <ThemedScreen>{children}</ThemedScreen>}
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: theme.colors.screen },
+            animation: 'slide_from_right',
+            contentStyle: { backgroundColor: 'transparent' },
           }}
         >
           <Stack.Screen name="index" />
           <Stack.Screen name="custom" />
           <Stack.Screen name="options" />
-          <Stack.Screen name="game/[levelId]" />
+          <Stack.Screen
+            name="game/[levelId]"
+            options={({ route }) => ({ animation: gameAnimation(route.params) })}
+          />
         </Stack>
       </NavigationThemeProvider>
     </View>
