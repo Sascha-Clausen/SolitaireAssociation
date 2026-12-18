@@ -77,5 +77,6 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
 | [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
-| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Accepted | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
+| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
 | [0028](0028-one-meadow-pans-behind-the-screens.md) | Accepted | Presentation | One background pans behind transparent screens; its position follows the stack depth |
+| [0029](0029-settings-open-only-from-the-start-screen.md) | Accepted | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |

@@ -9,8 +9,6 @@ import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { GameOverlays } from '../components/game-overlays';
 import { GameView } from '../components/game-view';
-import { SettingsModal } from '../components/settings-modal';
-import { useSettingsSheet } from '../hooks/use-settings-sheet';
 import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
@@ -70,8 +68,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     [options, dragHelpEnabled],
   );
   const [menuVisible, setMenuVisible] = useState(false);
-  const settingsSheet = useSettingsSheet();
-  const settingsVisible = settingsSheet.visible;
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
@@ -160,7 +156,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   // Nothing lifts while a menu, dialog or end overlay covers the board.
   const dragBlocked =
     menuVisible ||
-    settingsVisible ||
     rulesVisible ||
     restartConfirmVisible ||
     newLevelConfirmVisible ||
@@ -178,7 +173,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         onCompletionDone={onCompletionDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
-        onSettingsPress={settingsSheet.open}
         onExit={onExit}
         feedback={feedback}
         celebration={celebration}
@@ -205,21 +199,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
           resetKey: levelId,
           config: dragConfig,
         }}
-      />
-      <SettingsModal
-        visible={settingsVisible}
-        onClose={settingsSheet.close}
-        sound={settingsSheet.sound}
-        onSoundChange={settingsSheet.setSoundEnabled}
-        dragHelp={settingsSheet.dragHelp}
-        onDragHelpChange={settingsSheet.setDragHelpEnabled}
-        board={settingsSheet.board}
-        onBoardStep={settingsSheet.stepBoard}
-        wordBank={settingsSheet.wordBank}
-        onWordBankStep={settingsSheet.stepWordBank}
-        wordBankNoticeVisible={settingsSheet.wordBankNoticeVisible}
-        themes={settingsSheet.themes}
-        onThemeChoose={settingsSheet.chooseTheme}
       />
       <GameOverlays
         viewModel={viewModel}

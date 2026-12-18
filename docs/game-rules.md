@@ -543,7 +543,7 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
-- A round **Settings** button at the left of the pile row (on the 3D board, at the top left of the board) opens the Settings sheet (section 12.7).
+- The game screen has no Settings button. The Settings sheet opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
@@ -629,13 +629,13 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.7 Settings and themes
 
-- The **Settings** sheet (section 12.2) is for players and shows in every build, from the Settings row on the start screen (section 12.1) and the gear in the game. It scrolls when it does not fit. It holds these rows in order, then **Done**: A game behind it takes no drag while it is open. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** sheet is for players and shows in every build, only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It scrolls when it does not fit. It holds these rows in order, then **Done**: Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
   - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the sheet closes. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
-- **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen, also to a game in progress, and saves it as a player setting. The game itself (cards, moves, save) does not change.
+- **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
 

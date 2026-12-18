@@ -32,4 +32,15 @@ describe('Game screen board choice', () => {
     await renderGame('classic');
     await waitFor(() => expect(screen.getByTestId('board-scroll')).toBeTruthy());
   });
+
+  it.each<BoardStyleSetting>(['auto', 'classic'])(
+    'has no Settings button on the %s board (ADR-0029)',
+    async (boardStyle) => {
+      await renderGame(boardStyle);
+      await waitFor(() => expect(screen.getByTestId('game-menu-button')).toBeTruthy());
+
+      expect(screen.queryByTestId('game-settings-button')).toBeNull();
+      expect(screen.queryByTestId('settings-modal')).toBeNull();
+    },
+  );
 });
