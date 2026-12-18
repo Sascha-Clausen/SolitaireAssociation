@@ -71,7 +71,8 @@ function ThemedStack() {
             contentStyle: { backgroundColor: 'transparent' },
           }}
         >
-          <Stack.Screen name="index" />
+          {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
+          <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
           <Stack.Screen name="custom" />
           <Stack.Screen name="options" />
           <Stack.Screen

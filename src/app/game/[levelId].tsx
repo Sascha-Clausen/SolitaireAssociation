@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
@@ -8,19 +8,35 @@ import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
 import { strings } from '@/presentation/strings';
 import { GameScreen } from '@/presentation/screens/game-screen';
 
+/** The one stack event this route listens to. */
+type StackEvents = {
+  addListener(
+    event: 'transitionEnd',
+    listener: (event: { data?: { closing?: boolean } }) => void,
+  ): () => void;
+};
+
 export default function GameRoute() {
   const styles = useThemedStyles(makeStyles);
   const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
-  const replaced = params.replaced;
+  const replaced = Boolean(params.replaced);
+  const navigation = useNavigation<StackEvents>();
 
   // A game that replaced another keeps the default animation while it appears (`_layout.tsx`).
-  // Once it is there the mark goes, so Back from it slides like any other.
+  // The mark goes only once that transition has ended (as Expo Router does with its own
+  // no-animation param): cleared earlier, the stack could slide the game in after all. Without
+  // it, Back from this game slides like any other.
   useEffect(() => {
-    if (replaced) {
-      router.setParams({ [REPLACED_PARAM]: undefined });
+    if (!replaced) {
+      return undefined;
     }
-  }, [replaced]);
+    return navigation.addListener('transitionEnd', (event) => {
+      if (!event.data?.closing) {
+        router.setParams({ [REPLACED_PARAM]: undefined });
+      }
+    });
+  }, [replaced, navigation]);
 
   const exitToHome = () => {
     if (router.canGoBack()) {

@@ -43,7 +43,7 @@ function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
  * third of a screen wider than the screen (`PanningBackground`), so the art is 520 wide instead of
  * 390 and its hills, clouds and flowers continue across the whole width: the screen sees the left
  * three quarters at the start screen and the right three quarters everywhere else. The gradient
- * ids are unique to the copy (on the web, ids are page-wide).
+ * ids are unique to each mount (on the web, ids are page-wide).
  */
 export function MeadowBackground() {
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, '');

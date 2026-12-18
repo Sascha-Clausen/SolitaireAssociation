@@ -22,7 +22,8 @@ Going from the start screen into a game, or back, cut from one meadow to an iden
 - A new theme draws its art for the wider container, or it stays flat.
 - A screen never paints an opaque fill over the root background, or the pan is hidden. A screen that needs one (a dialog backdrop) is a modal, not a stack screen.
 - A new route at a depth other than 0 or 1 changes the depth rule and needs a new ADR.
-- The offset is timed, not read from the native transition, so a changed slide time on a new Android version can drift a few frames; the constants in `panning-background.tsx` are the one place to retune.
+- The offset is timed, not read from the native transition, so a changed slide time on a new Android version can drift a few frames; the constants in `src/presentation/navigation/screen-transition.ts` are the one place to retune.
+- Next level and New level keep the stack's default animation through a `replaced` route parameter on the new game, cleared when its transition ends so Back from it slides. Back with no history replaces the screen with the start screen, which enters with the pop animation (`animationTypeForReplace`), so it slides and pans like Back.
 
 ## Rules
 

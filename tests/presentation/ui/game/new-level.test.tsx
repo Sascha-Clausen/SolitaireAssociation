@@ -22,6 +22,8 @@ const mockReplace = jest.fn();
 const mockSetParams = jest.fn();
 let mockLevelId = '';
 let mockReplacedMark: string | undefined;
+type TransitionEnd = (event: { data: { closing: boolean } }) => void;
+let mockTransitionEndListeners: TransitionEnd[] = [];
 
 jest.mock('expo-router', () => ({
   router: {
@@ -31,7 +33,21 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
   },
   useLocalSearchParams: () => ({ levelId: mockLevelId, replaced: mockReplacedMark }),
+  useNavigation: () => ({
+    addListener: (event: string, listener: TransitionEnd) => {
+      if (event !== 'transitionEnd') return () => undefined;
+      mockTransitionEndListeners.push(listener);
+      return () => {
+        mockTransitionEndListeners = mockTransitionEndListeners.filter((l) => l !== listener);
+      };
+    },
+  }),
 }));
+
+/** The stack finishes a transition of the game screen (`closing`: it was leaving). */
+function endTransition(closing: boolean) {
+  act(() => mockTransitionEndListeners.forEach((listener) => listener({ data: { closing } })));
+}
 
 jest.setTimeout(20000);
 
@@ -44,6 +60,7 @@ beforeEach(() => {
   mockReplace.mockClear();
   mockSetParams.mockClear();
   mockReplacedMark = undefined;
+  mockTransitionEndListeners = [];
   appStateHandlers = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _event: string,
@@ -451,7 +468,7 @@ describe('Game route', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
-  it('clears the replaced mark once a game that replaced another has appeared, so Back slides', async () => {
+  it('clears the replaced mark once the game has slid in, so Back from it slides', async () => {
     const saved = freshSave(7, 'easy');
     const { services } = setup(saved);
     mockLevelId = saved.level.id;
@@ -464,6 +481,13 @@ describe('Game route', () => {
         </Wrapper>
       </TestSafeArea>,
     );
+    // Clearing it before the transition ends would switch the entry animation back to a slide.
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(true);
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(false);
     expect(mockSetParams).toHaveBeenCalledWith({ replaced: undefined });
     expect(mockSetParams).toHaveBeenCalledTimes(1);
   });
@@ -480,6 +504,7 @@ describe('Game route', () => {
         </Wrapper>
       </TestSafeArea>,
     );
+    endTransition(false);
     expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

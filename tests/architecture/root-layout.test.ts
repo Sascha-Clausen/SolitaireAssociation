@@ -22,6 +22,12 @@ describe('root layout', () => {
     expect(layout).toMatch(/backgroundDepth\(usePathname\(\)\)/);
   });
 
+  it('brings the start screen back like Back when a screen with no history replaces itself with it', () => {
+    expect(layout).toMatch(
+      /<Stack\.Screen\s+name="index"\s+options=\{\{\s*animationTypeForReplace:\s*'pop'\s*\}\}/,
+    );
+  });
+
   it('keeps no screen component that paints an opaque fill over the root background', () => {
     const themedScreen = join(ROOT, 'src', 'presentation', 'themes', 'themed-screen.tsx');
     expect(() => readFileSync(themedScreen, 'utf8')).toThrow();

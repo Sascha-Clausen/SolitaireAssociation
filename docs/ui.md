@@ -19,7 +19,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal` + `SettingsModal`, from `useSettingsSheet()` and `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom game options row: `router.push('/custom')`; Developer options row: `router.push('/options')`; Settings row: opens the sheet; reloads the save on refocus |
 | `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
-| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
+| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')` (the start screen enters like Back, `animationTypeForReplace: 'pop'`); next/new level: `router.replace` with `replaced=1`, so the new game keeps the default animation; the route clears the mark when its transition ends, so Back from it slides |
 
 Screens in `src/presentation/screens/`:
 
