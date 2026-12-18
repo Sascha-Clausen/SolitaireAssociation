@@ -26,4 +26,4 @@ The game ships one English word bank. A second bank, the English one translated 
 
 ## Rules
 
-`docs/level-format.md` §12, `docs/game-rules.md` §12.4, `docs/generation.md` §1.
+`docs/level-format.md` §10, `docs/game-rules.md` §12.4, `docs/generation.md` §1.

@@ -2,12 +2,12 @@ import { render, screen, userEvent, waitFor } from '@testing-library/react-nativ
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
+import { savedGame, solveFixtureLevel } from '@tests/support/fixtures/generation';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
   categoryCardId,
+  createBloomFixture,
   createLevelFromSpec,
   wordCardId,
   type LevelSpec,
@@ -122,13 +122,10 @@ describe('GameScreen restart confirmation', () => {
   });
 
   it('replay is immediate', async () => {
-    const level = await new JsonLevelRepository().load('level-001');
-    if (level === null) {
-      throw new Error('Shipped level "level-001" is missing.');
-    }
-    const completed = buildShippedLevelSolution(level).finalState;
+    const { level } = createBloomFixture();
+    const completed = solveFixtureLevel(level).finalState;
     expect(completed.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
-    const user = await renderGame(level, { level, generation: null, state: completed });
+    const user = await renderGame(level, savedGame(level, completed));
     await waitFor(() => expect(screen.getByTestId('level-completed-overlay')).toBeVisible());
 
     await user.press(screen.getByTestId('completion-replay-button'));

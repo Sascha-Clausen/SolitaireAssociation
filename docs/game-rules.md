@@ -8,11 +8,11 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; a generated category uses 3 to 9 (`docs/level-format.md` §11.2).
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. A generated category uses 3 to 9 (`docs/level-format.md` §9.2).
 
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
 
-The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
+The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §9). The rules in this document apply unchanged to every level.
 
 ---
 
@@ -44,8 +44,8 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - Column arrays are ordered **bottom card to top card**.
 - The last element of a column is the top card.
 - Columns may be empty.
-- The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns; generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
-- A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §11.2). This is a property of the level, not a rule: play is the same for any layout.
+- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
+- A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §9.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
 ### 3.2 Draw pile
@@ -68,7 +68,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 
 ### 3.4 Foundation
 
-The foundation contains a fixed number of slots defined by the level. Shipped and generated levels use three slots.
+The foundation contains a fixed number of slots defined by the level. Generated levels use three slots.
 
 Each slot can contain:
 
@@ -476,7 +476,6 @@ This guarantees that a winning move which uses the last move completes the level
 - Restart reinitializes the level from its immutable `LevelDefinition`. For a generated level this is the same level, not a new one; a new level is a separate "New level" action.
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
-- Player progress, such as completed levels, is retained. Generated levels record none (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - Restart costs zero moves.
 
 ### 10.6 Undo
@@ -545,11 +544,11 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - A round **Settings** button at the left of the pile row (on the 3D board, at the top left of the board) opens the Settings sheet (section 12.7).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
-- **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
+- **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
-- Opening the next or new level replaces the route, so Back returns to the start screen.
+- Opening a new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 
 ### 12.3 Custom settings (development only)

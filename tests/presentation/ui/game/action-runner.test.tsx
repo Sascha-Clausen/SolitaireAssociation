@@ -7,6 +7,7 @@ import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { useGame } from '@/presentation/hooks/use-game';
 import { strings } from '@/presentation/strings';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engine';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
@@ -276,7 +277,7 @@ describe('useGame action runner', () => {
   it('resets selection and feedback before commit when switching levels', async () => {
     const levelA: LevelDefinition = { ...createValidLevel(), id: 'level-a' };
     const levelB: LevelDefinition = { ...createValidLevel(), id: 'level-b' };
-    const services = makeServices([levelA, levelB]);
+    const services = makeServices([levelA]);
     const commitsForB: {
       readonly selectedCardId: string | null;
       readonly feedback: string | null;
@@ -315,6 +316,8 @@ describe('useGame action runner', () => {
     });
     expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
+    // Every game loads from the one active save, so the second level takes its place.
+    services.games.saved = savedGame(levelB);
     await rerender({ levelId: levelB.id });
     await waitFor(() => expect(result.current.level?.id).toBe(levelB.id));
 

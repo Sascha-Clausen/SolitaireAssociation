@@ -24,4 +24,4 @@ The team tunes generation, undo and drag by playing the game on a phone. Tuning 
 
 ## Rules
 
-- `docs/game-rules.md` §12.3 and §12.4; `docs/level-format.md` §10; `docs/generation.md` §2.1.
+- `docs/game-rules.md` §12.3 and §12.4; `docs/level-format.md` §8; `docs/generation.md` §2.1.

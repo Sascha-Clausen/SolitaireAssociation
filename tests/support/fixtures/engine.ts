@@ -179,6 +179,42 @@ export function engineSolution(): GameAction[] {
 }
 
 /**
+ * Three categories with four words each, five tableau columns (two empty), three foundation
+ * slots and six cards in the draw pile: the size of a small hand-made level, for tests that
+ * render the whole board. Each category card starts on top of a column with two of its words.
+ */
+export const BLOOM_SPEC: LevelSpec = {
+  id: 'level-bloom',
+  name: 'First Bloom',
+  moves: 80,
+  foundationSlots: 3,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy', 'Lily'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat', 'Rabbit', 'Parrot'] },
+    { id: 'colors', name: 'Colors', words: ['Red', 'Blue', 'Yellow', 'Green'] },
+  ],
+  tableau: [
+    [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
+    [wordCardId('pets', 'Dog'), wordCardId('pets', 'Cat'), categoryCardId('pets')],
+    [wordCardId('colors', 'Red'), wordCardId('colors', 'Blue'), categoryCardId('colors')],
+    [],
+    [],
+  ],
+  drawPile: [
+    wordCardId('colors', 'Yellow'),
+    wordCardId('colors', 'Green'),
+    wordCardId('pets', 'Parrot'),
+    wordCardId('pets', 'Rabbit'),
+    wordCardId('flowers', 'Lily'),
+    wordCardId('flowers', 'Daisy'),
+  ],
+};
+
+export function createBloomFixture(): { level: LevelDefinition; state: GameState } {
+  return createFixture(BLOOM_SPEC);
+}
+
+/**
  * One category with four words. Three words start in the draw pile in the order A, B, C
  * (bottom to next drawable), which makes the recycle order easy to assert.
  */

@@ -54,7 +54,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 |---|---|---|---|
 | [0001](0001-record-decisions-as-adrs.md) | Superseded by ADR-0019 | Delivery workflow | Decisions go to ADRs; the docs hold the current state only |
 | [0002](0002-layers-point-inward.md) | Accepted | All (structure) | The domain is pure; layers point inward; the engine validates, then reduces |
-| [0003](0003-quick-play-and-dormant-levels.md) | Accepted | Level generation | Quick play generates every level; shipped levels stay dormant |
+| [0003](0003-quick-play-and-dormant-levels.md) | Superseded by ADR-0026 | Level generation | Quick play generates every level; shipped levels stay dormant |
 | [0004](0004-deterministic-generation-proven-by-replay.md) | Accepted | Level generation | Generated levels are deterministic, versioned and proven by replay |
 | [0005](0005-save-the-full-level-definition.md) | Accepted | Persistence | The game save holds the full level definition |
 | [0006](0006-solver-based-candidate-selection.md) | Accepted | Level generation | Candidate levels are scored by a progress-only solver |
@@ -76,3 +76,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0023](0023-selectable-word-banks.md) | Accepted | Level generation, Presentation | The word bank is a development option; changing it cancels the game in progress |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
+| [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |

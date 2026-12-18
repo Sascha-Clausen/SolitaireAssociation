@@ -6,8 +6,6 @@ import type { GenerationMetadata } from './ports/game-repository';
 export type PersistenceOperation =
   | 'loadGame'
   | 'saveGame'
-  | 'loadProgress'
-  | 'saveProgress'
   | 'loadCustomSettings'
   | 'saveCustomSettings'
   | 'loadOptions'
@@ -22,7 +20,7 @@ export type SessionLogger = {
 
 export type GameSessionLoadResult = {
   readonly level: LevelDefinition;
-  readonly generation: GenerationMetadata | null;
+  readonly generation: GenerationMetadata;
   readonly state: GameState;
   readonly restored: boolean;
 };

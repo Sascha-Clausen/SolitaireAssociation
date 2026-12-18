@@ -11,7 +11,7 @@ export type OutOfMovesOverlayProps = {
   readonly onUndo?: () => void;
   readonly onGrantMoves?: () => void;
   readonly onRestart?: () => void;
-  readonly onLevelSelect?: () => void;
+  readonly onHome?: () => void;
 };
 
 export function OutOfMovesOverlay({
@@ -19,7 +19,7 @@ export function OutOfMovesOverlay({
   onUndo,
   onGrantMoves,
   onRestart,
-  onLevelSelect,
+  onHome,
 }: OutOfMovesOverlayProps) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -50,8 +50,8 @@ export function OutOfMovesOverlay({
           testID="out-of-moves-restart-button"
         />
         <DialogButton
-          label={strings.overlays.levelSelect}
-          onPress={onLevelSelect}
+          label={strings.overlays.home}
+          onPress={onHome}
           testID="out-of-moves-levels-button"
         />
       </View>

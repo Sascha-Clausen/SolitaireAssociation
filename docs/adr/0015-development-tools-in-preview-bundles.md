@@ -25,4 +25,4 @@ The app is tested in Expo Go on an Android phone (ADR-0013). The preview workflo
 
 ## Rules
 
-- `docs/game-rules.md` §12 (intro), §12.1, §12.3 and §12.4; `docs/level-format.md` §10; `docs/generation.md` §2.1.
+- `docs/game-rules.md` §12 (intro), §12.1, §12.3 and §12.4; `docs/level-format.md` §8; `docs/generation.md` §2.1.

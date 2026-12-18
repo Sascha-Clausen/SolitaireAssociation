@@ -14,9 +14,9 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 
 ## 3. Current state
 
-- Quick play is the shipped flow. The dormant parts are listed in [AGENTS.md](../AGENTS.md) ("Status") and ADR-0003.
+- Quick play is the only flow: every level is generated (ADR-0026).
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
-- The save envelopes are described in `docs/level-format.md` §10.
+- The save envelopes are described in `docs/level-format.md` §8.
 - Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform all`.
 - Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 

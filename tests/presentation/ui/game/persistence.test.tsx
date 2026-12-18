@@ -9,6 +9,7 @@ import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
+import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
   categoryCardId,
@@ -252,16 +253,18 @@ describe('useGame AppState flush', () => {
 describe('GameScreen resume', () => {
   it('resume after remount', async () => {
     const user = userEvent.setup();
+    const storage = new MemoryStorage();
+    const { id } = await seedBloomGame(storage);
     const services = withClassicBoard(
       createAppServices({
-        storage: new MemoryStorage(),
+        storage,
         logger: { warn: () => undefined },
       }),
     );
     const tree = (
       <TestSafeArea>
         <ServicesProvider services={services}>
-          <GameScreen levelId="level-001" />
+          <GameScreen levelId={id} />
         </ServicesProvider>
       </TestSafeArea>
     );
