@@ -5,7 +5,7 @@ import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import type { OptionsViewModel, PlayerSettingRow } from '../selectors/options-view-model';
+import type { OptionsViewModel } from '../selectors/options-view-model';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { strings } from '../strings';
@@ -13,12 +13,6 @@ import { strings } from '../strings';
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
   readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
-  readonly sound: PlayerSettingRow;
-  readonly onSoundStep: (direction: 1 | -1) => void;
-  readonly board: PlayerSettingRow;
-  readonly onBoardStep: (direction: 1 | -1) => void;
-  readonly dragHelp: PlayerSettingRow;
-  readonly onDragHelpStep: (direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
 };
@@ -28,18 +22,7 @@ export type OptionsScreenProps = {
  * stepper row per option, grouped in sections, and Reset to defaults. Its only state is whether
  * the reset dialog is open.
  */
-export function OptionsScreen({
-  viewModel,
-  onStep,
-  sound,
-  onSoundStep,
-  board,
-  onBoardStep,
-  dragHelp,
-  onDragHelpStep,
-  onReset,
-  onBack,
-}: OptionsScreenProps) {
+export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
   const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
 
@@ -85,37 +68,6 @@ export function OptionsScreen({
             ))}
           </View>
         ))}
-
-        <View style={styles.list}>
-          <Text style={styles.sectionTitle}>{strings.options.sections.sound}</Text>
-          <StepperRow
-            label={sound.label}
-            valueText={sound.valueText}
-            canDecrement={sound.canDecrement}
-            canIncrement={sound.canIncrement}
-            disabled={false}
-            onStep={onSoundStep}
-            testID="option-soundEnabled"
-          />
-          <StepperRow
-            label={board.label}
-            valueText={board.valueText}
-            canDecrement={board.canDecrement}
-            canIncrement={board.canIncrement}
-            disabled={false}
-            onStep={onBoardStep}
-            testID="option-boardStyle"
-          />
-          <StepperRow
-            label={dragHelp.label}
-            valueText={dragHelp.valueText}
-            canDecrement={dragHelp.canDecrement}
-            canIncrement={dragHelp.canIncrement}
-            disabled={false}
-            onStep={onDragHelpStep}
-            testID="option-dragHelp"
-          />
-        </View>
 
         <SoundPressable
           onPress={() => setConfirmVisible(true)}

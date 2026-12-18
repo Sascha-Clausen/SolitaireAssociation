@@ -33,7 +33,6 @@ describe('app options', () => {
       candidateLimit: 10,
       branchLimit: 10,
       unsolvedRank: 'last',
-      wordBank: 'english',
       associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
@@ -64,7 +63,6 @@ describe('app options', () => {
         candidateLimit: 3,
         branchLimit: 25,
         unsolvedRank: 'first',
-        wordBank: 'german',
         associationCost: 'free',
         undoMode: 'refund',
         undoDepth: 5,
@@ -101,7 +99,6 @@ describe('app options', () => {
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRank: 'first',
-        wordBank: 'german',
       });
     });
 
@@ -160,5 +157,10 @@ describe('app options', () => {
       stepAppOption(before, 'branchLimit', 1);
       expect(before).toEqual(DEFAULT_APP_OPTIONS);
     });
+  });
+
+  it('ignores a stored wordBank, which is a player setting now', () => {
+    expect(readAppOptions({ wordBank: 'german' })).toEqual(DEFAULT_APP_OPTIONS);
+    expect(DEFAULT_APP_OPTIONS).not.toHaveProperty('wordBank');
   });
 });

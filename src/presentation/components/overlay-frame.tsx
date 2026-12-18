@@ -46,6 +46,7 @@ const makeStyles = (theme: Theme) =>
     card: {
       width: '100%',
       maxWidth: 420,
+      maxHeight: '100%',
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors.dialog,
       borderWidth: 1,

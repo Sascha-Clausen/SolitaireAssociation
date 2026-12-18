@@ -1,6 +1,6 @@
 # ADR-0023: The word bank is a development option; changing it cancels the game
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0027 (the word bank is a player setting and a change keeps the game in progress)
 - **Decided:** 2026-12-15, by Erik (SOL-40)
 - **Origin:** PR #79 (SOL-40)
 - **Bounded context:** Level generation, Presentation

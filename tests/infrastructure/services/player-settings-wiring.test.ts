@@ -29,6 +29,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });
@@ -42,13 +43,20 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
 
     const raw = JSON.parse((await storage.getItem(STORAGE_KEYS.playerSettings)) as string);
     expect(raw).toEqual({
       version: PLAYER_SETTINGS_VERSION,
-      data: { soundEnabled: false, boardStyle: 'auto', dragHelpEnabled: true, themeId: null },
+      data: {
+        soundEnabled: false,
+        boardStyle: 'auto',
+        dragHelpEnabled: true,
+        wordBank: 'english',
+        themeId: null,
+      },
     });
   });
 
@@ -68,6 +76,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
 
@@ -78,6 +87,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });
@@ -94,6 +104,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
   });

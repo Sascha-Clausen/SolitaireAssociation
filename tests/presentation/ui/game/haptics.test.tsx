@@ -171,6 +171,7 @@ describe('useGame haptics', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     const { result } = await renderHook(() => useGame(level.id), {

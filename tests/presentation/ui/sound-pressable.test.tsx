@@ -67,6 +67,7 @@ describe('SoundPressable', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      wordBank: 'english',
       themeId: null,
     });
     const Wrapper = makeWrapper(services);

@@ -3,6 +3,7 @@ import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
   encodeSaveEnvelope,
   OPTIONS_VERSION,
+  PLAYER_SETTINGS_VERSION,
   STORAGE_KEYS,
 } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
@@ -139,6 +140,22 @@ describe('options saving follows the development tools switch', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
+  it('loads the saved German bank in a store build without development tools', async () => {
+    globals.__DEV__ = false;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+    const storage = new MemoryStorage();
+    await storage.setItem(
+      STORAGE_KEYS.playerSettings,
+      encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { wordBank: 'german' }),
+    );
+    const services = createAppServices({ storage });
+
+    const german = (await services.wordBank.load()).categories.flatMap((c) => c.words);
+    const english = new Set(englishBank.categories.flatMap((c) => c.words));
+
+    expect(german.some((word) => !english.has(word))).toBe(true);
+  });
+
   it('saves nothing by default in a store build', async () => {
     globals.__DEV__ = false;
     delete process.env.EXPO_PUBLIC_DEV_TOOLS;
@@ -152,12 +169,12 @@ describe('options saving follows the development tools switch', () => {
   });
 
   describe('word bank', () => {
-    it('generates a game from the German bank once the option says so', async () => {
+    it('generates a game from the German bank once the player setting says so', async () => {
       const services = createAppServices({
         storage: new MemoryStorage(),
         seedSource: countingSeeds(),
       });
-      await services.options.set({ ...services.options.get(), wordBank: 'german' });
+      await services.playerSettings.set({ ...services.playerSettings.get(), wordBank: 'german' });
 
       const { levelId } = await services.createGeneratedGame('easy');
       const session = services.createSession();

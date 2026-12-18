@@ -6,6 +6,7 @@ import {
   type AppOptions,
   type NumericOptionKey,
 } from '@/application/options/app-options';
+import { WORD_BANK_LANGUAGES } from '@/domain/generation/word-bank';
 import { BOARD_STYLES, type PlayerSettings } from '@/application/player-settings/player-settings';
 import { strings } from '../strings';
 
@@ -41,7 +42,6 @@ export const OPTION_SECTIONS: readonly {
       'candidateLimit',
       'branchLimit',
       'unsolvedRank',
-      'wordBank',
     ],
   },
   { title: strings.options.sections.gameplay, keys: ['associationCost', 'undoMode', 'undoDepth'] },
@@ -115,7 +115,7 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
   };
 }
 
-/** A player-setting row of the Options screen (Sound, Board): outside the development options. */
+/** A player-setting row of the Settings sheet (Sound, Board, ...): outside the development options. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -125,7 +125,7 @@ export type PlayerSettingRow = {
 
 /** Drag help is On or Off: − turns it Off, + turns it On. */
 export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
-  const { dragHelp } = strings.options;
+  const { dragHelp } = strings.settings;
   return {
     label: dragHelp.label,
     valueText: settings.dragHelpEnabled ? dragHelp.on : dragHelp.off,
@@ -136,7 +136,7 @@ export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
 
 /** Sound is On or Off: − turns it Off, + turns it On. */
 export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
-  const { sound } = strings.options;
+  const { sound } = strings.settings;
   return {
     label: sound.label,
     valueText: settings.soundEnabled ? sound.on : sound.off,
@@ -145,14 +145,26 @@ export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
   };
 }
 
-/** The Board row of the Options screen (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
+/** The Board row of the Settings sheet (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
 export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
-  const { board } = strings.options;
+  const { board } = strings.settings;
   const index = BOARD_STYLES.indexOf(settings.boardStyle);
   return {
     label: board.label,
     valueText: board.choices[settings.boardStyle],
     canDecrement: index > 0,
     canIncrement: index < BOARD_STYLES.length - 1,
+  };
+}
+
+/** The Word bank row of the Settings sheet (`docs/game-rules.md` §12.7): English or German. */
+export function selectWordBankRow(settings: PlayerSettings): PlayerSettingRow {
+  const { wordBank } = strings.settings;
+  const index = WORD_BANK_LANGUAGES.indexOf(settings.wordBank);
+  return {
+    label: wordBank.label,
+    valueText: wordBank.choices[settings.wordBank],
+    canDecrement: index > 0,
+    canIncrement: index < WORD_BANK_LANGUAGES.length - 1,
   };
 }

@@ -16,17 +16,17 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | Route file | Renders | Navigation |
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` (draws nothing, with the splash screen up, until the saved theme is read) > the theme's status bar and a `Stack` (no headers; its `screenLayout` puts each screen on its own `ThemedScreen`, an opaque copy of the theme's background art, so a screen sliding in never shows the one below) | — |
-| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom row: `router.push('/custom')`; Options row: `router.push('/options')`; reloads the save on refocus |
+| `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal` + `SettingsModal`, from `useSettingsSheet()` and `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom game options row: `router.push('/custom')`; Developer options row: `router.push('/options')`; Settings row: opens the sheet; reloads the save on refocus |
 | `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
 | `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')`; next/new level: `router.replace` |
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; with development tools on, a Custom row under Hard and an Options row under Custom.
-- `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
-- `options-screen.tsx` — development only: option stepper rows in three sections, Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
-- `game-screen.tsx` — calls `useGame(levelId)` and `useSettingsSheet()`; owns menu, settings, rules, restart-confirm and new-level-confirm visibility; shows loading/error states; renders `GameView`, `GameOverlays` and two `ConfirmModal`s, and computes `dragBlocked` once (any menu, settings, rules, confirm, win or out-of-moves overlay open).
+- `difficulty-picker-screen.tsx` — Easy/Medium/Hard, Continue, How to play, busy, error and replace-confirm states; a Settings row under Hard (every build); with development tools on, a paler Custom game options row under Settings and a paler Developer options row under it.
+- `custom-settings-screen.tsx` — development only: ten `StepperRow`s (`components/stepper-row.tsx`, shared with Developer options), Generate, busy row, error box and the replace-confirm dialog (`docs/game-rules.md` §12.3).
+- `options-screen.tsx` — development only: option stepper rows in four sections (development options only; no player setting), Reset to defaults with a confirm dialog (`docs/game-rules.md` §12.4).
+- `game-screen.tsx` — calls `useGame(levelId)` and `useSettingsSheet()`; owns menu, rules, restart-confirm (the sheet's own state is in `useSettingsSheet`) and new-level-confirm visibility; shows loading/error states; renders `GameView`, `GameOverlays` and two `ConfirmModal`s, and computes `dragBlocked` once (any menu, settings, rules, confirm, win or out-of-moves overlay open).
 
 ## 3. Component tree (game)
 
@@ -48,7 +48,7 @@ GameScreen (SafeAreaView top+bottom)
 │  │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
 │  ├─ GameActionBar         bottom row of pill buttons (Undo); `actions` from GameScreen; taps blocked during a drag (look unchanged); only a disabled item fades
 │  └─ classic only: DragLayer   ghost of the carried cards
-├─ SettingsModal          Sound switch, Theme list (radio per theme), Done (`docs/game-rules.md` §12.7)
+├─ SettingsModal          Sound and Drag help switches, Board and Word bank `StepperRow`s with the word bank notice box, Theme list (radio per theme), Done, in a ScrollView (`docs/game-rules.md` §12.7)
 ├─ GameOverlays           MenuModal, RulesModal, LevelCompletedOverlay, OutOfMovesOverlay
 └─ ConfirmModal × 2       restart-confirm-modal, new-level-confirm-modal
 ```
@@ -66,9 +66,9 @@ GameScreen (SafeAreaView top+bottom)
 - `selectors/difficulty-picker-view-model.ts` — Continue entry and difficulty options.
 - `models/selection.ts` (`Selection`, `locateSelection`) and `models/destination.ts` (`Destination`, `destinationAction`) map a tap or drop to a `GameAction`. The engine still decides legality.
 - `selectors/custom-settings-view-model.ts` — the Custom rows (label, value text, whether each stepper can move), `stepCustomSetting` (one step, clamped to the range) and `describeCustomGenerationError` (the timeout text, with the most-missed check).
-- `selectors/options-view-model.ts` — the Options sections and rows (label, value text with unit or choice name, whether each stepper can move).
+- `selectors/options-view-model.ts` — the Developer options sections and rows (label, value text with unit or choice name, whether each stepper can move).
 - `selectors/rules-view-model.ts` — the How to play sections; the "Moves" text follows the Wrong association option (`docs/game-rules.md` §9).
-- `hooks/use-options.ts` — steps an option or resets all through the options store, and toggles Sound through the player-settings store; `hooks/use-app-options.ts` — the live options (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
+- `hooks/use-options.ts` — steps an option or resets all through the options store; `hooks/use-settings-sheet.ts` — the sheet's open state, its rows (`selectSoundRow`, `selectDragHelpRow`, `selectBoardRow`, `selectWordBankRow`), the Theme choices and the word bank notice, all saved through the player-settings store; `hooks/use-app-options.ts` — the live options (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps values (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
 - `hooks/use-game.ts` — the game controller, a thin facade over three hooks that keeps `UseGameResult`: `use-game-session.ts` loads through a `GameSession`, owns the busy guard, `canUndo`, the flush on background and `runOperation`, the one path for every session call; `use-game-interaction.ts` keeps `selectedCardId` (presentation state) and turns taps and drags into actions (`pressCard`, `beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent); `use-game-cues.ts` holds `feedback` (hints only; a completed category gives no hint), `celebration` (cleared after 1.2 s), `pulse` (a new id and slot on each correct assignment that leaves the category open; the selector turns it into the slot's `pulseKey`), `columnPulse` (a new id, the destination column and the landed card ids on each applied tableau placement; cleared after 0.6 s, so a rebuilt board never replays it; the selector turns it into the column's `pulseKey` and `pulseCardIds`) and `completing` (id, slot and category of a just-completed category, not on a level win; ended by `onCompletionDone(id)`, the next operation, load, or a 1.5 s cap; the selector turns it into the slot's `completing` look). The facade adds draw, recycle, undo and New level.
 - `game-feedback.ts` — pure, React-free policy for one result: `toFeedback`, `soundCuesOf`, `hapticsOf` (a successful draw or recycle gets the `select` tick, a card move `move`), `intentOf`.

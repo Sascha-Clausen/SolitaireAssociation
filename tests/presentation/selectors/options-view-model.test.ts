@@ -1,5 +1,9 @@
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import { selectOptionsViewModel } from '@/presentation/selectors/options-view-model';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import {
+  selectOptionsViewModel,
+  selectWordBankRow,
+} from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
   it('groups the options in four sections, in screen order', () => {
@@ -15,7 +19,6 @@ describe('selectOptionsViewModel', () => {
           'candidateLimit',
           'branchLimit',
           'unsolvedRank',
-          'wordBank',
         ],
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
@@ -48,7 +51,6 @@ describe('selectOptionsViewModel', () => {
       ['Candidate levels', '10 levels'],
       ['Solver branches', '10 branches'],
       ['Unsolved levels rank', 'Last'],
-      ['Word bank', 'English'],
       ['Wrong association', 'Costs 1 move'],
       ['Undo', 'Charge (move stays spent)'],
       ['Undo depth', '50 moves'],
@@ -69,7 +71,6 @@ describe('selectOptionsViewModel', () => {
     const rows = selectOptionsViewModel({
       ...DEFAULT_APP_OPTIONS,
       unsolvedRank: 'first',
-      wordBank: 'german',
       associationCost: 'free',
       undoMode: 'refund',
       joinAnimation: 'glow',
@@ -83,7 +84,6 @@ describe('selectOptionsViewModel', () => {
 
     expect(text).toMatchObject({
       unsolvedRank: 'First',
-      wordBank: 'German',
       associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
@@ -112,6 +112,23 @@ describe('selectOptionsViewModel', () => {
       undoMode: [false, true],
       associationCost: [false, true],
       branchLimit: [true, true],
+    });
+  });
+});
+
+describe('selectWordBankRow', () => {
+  it('shows English first and German last, each with its one stepper direction', () => {
+    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS)).toEqual({
+      label: 'Word bank',
+      valueText: 'English',
+      canDecrement: false,
+      canIncrement: true,
+    });
+    expect(selectWordBankRow({ ...DEFAULT_PLAYER_SETTINGS, wordBank: 'german' })).toEqual({
+      label: 'Word bank',
+      valueText: 'German',
+      canDecrement: true,
+      canIncrement: false,
     });
   });
 });

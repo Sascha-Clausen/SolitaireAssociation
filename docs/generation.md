@@ -12,7 +12,7 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 
 - `generateLevel(seed, mode, wordBank, options?)` is pure. `mode` is a difficulty or `custom`; `custom` needs `options.config`, from `customConfig` (section 2.1). It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank option names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
+- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank player setting names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
 - The ID is `gen-<mode>-<seed>`. With an unchanged generator and word bank and no `avoid`, a difficulty's ID alone rebuilds the level; with `avoid` it may not, and a custom ID never does: its settings are not in it (`docs/level-format.md` §9.4).
 - A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
 

@@ -525,12 +525,13 @@ The game-state validator must enforce these invariants after initialization and 
 
 User-facing text lives in `src/presentation/strings.ts`.
 
-Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+Development tools are the Custom settings (section 12.3), the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- With development tools on (the start of section 12), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). Without them there is no Custom row.
+- A **Settings** row under Hard, captioned "Sound, drag help, board, word bank, theme", opens the Settings sheet (section 12.7), in every build.
+- With development tools on (the start of section 12), a **Custom game options** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under it opens the Developer options (section 12.4). Both are captioned "Development only" and drawn paler than the Settings row, so they weigh less. Without development tools neither row shows.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
@@ -553,7 +554,7 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 ### 12.3 Custom settings (development only)
 
-- Reached only from the **Custom** row, which needs development tools on. Without them `/custom` redirects to the start screen.
+- Reached only from the **Custom game options** row, which needs development tools on. Without them `/custom` redirects to the start screen.
 - **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Ten settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack and draw chance. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
@@ -563,10 +564,10 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
 - Generate is the retry.
 
-### 12.4 Options (development only)
+### 12.4 Developer options (development only)
 
-- Reached only from the **Options** row under Custom, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**, then **Sound**. Ranges, steps and defaults:
+- Reached only from the **Developer options** row under Custom game options, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -576,7 +577,6 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Generation | Candidate levels | 10 | 1 – 30 | 1 |
 | Generation | Solver branches | 10 | 1 – 50 | 1 |
 | Generation | Unsolved levels rank | Last | First / Last | — |
-| Generation | Word bank | English | English / German | — |
 | Gameplay | Wrong association | Costs 1 move | Costs 1 move / Free | — |
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
@@ -593,17 +593,13 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
-- Changing the **Word bank** row (or a reset that changes it) cancels the game in progress: the saved game is cleared, and the start screen offers no Continue. Words of one bank never appear in a game of the other.
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
-- **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
-- A last section, **Sound**, holds three choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
-  - **Sound**: Off / On (default), so − turns it off and + turns it on. Turning it on plays the tap sound (section 12.5).
-  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default until a player options screen is designed (`docs/architecture.md` §3).
+- **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
+- The player settings (Sound, Drag help, Board, Word bank, Theme) are not development options: they live in the Settings sheet (section 12.7).
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.4) nothing plays.
+- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
@@ -621,7 +617,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 ### 12.6 3D board
 
 - The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
-- **Board** (section 12.4): **Auto** shows the 3D board; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
+- **Board** (section 12.7): **Auto** shows the 3D board; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
 - **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
 - **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
@@ -633,7 +629,12 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.7 Settings and themes
 
-- The **Settings** sheet (section 12.2) is for players and shows in every build. It holds the **Sound** switch (the same setting as section 12.4) and the **Theme** list, then **Done**. A game behind it takes no drag while it is open.
+- The **Settings** sheet (section 12.2) is for players and shows in every build, from the Settings row on the start screen (section 12.1) and the gear in the game. It scrolls when it does not fit. It holds these rows in order, then **Done**: A game behind it takes no drag while it is open. Each change applies at once and is saved as a player setting; a restart keeps it.
+  - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
+  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
+  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
+  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the sheet closes. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Theme**: the list below.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen, also to a game in progress, and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.

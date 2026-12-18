@@ -18,10 +18,12 @@ export type DifficultyPickerScreenProps = {
   readonly onContinue: (levelId: string) => void;
   readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
-  /** Shows the development-only Custom row under Hard and the Options row under Custom. */
+  /** Shows the development-only Custom row and the Developer options row under Settings. */
   readonly showCustom: boolean;
   readonly onCustom: () => void;
   readonly onOptions: () => void;
+  /** Opens the Settings sheet (`docs/game-rules.md` §12.7) from the Settings row; every build. */
+  readonly onSettings: () => void;
 };
 
 /**
@@ -40,6 +42,7 @@ export function DifficultyPickerScreen({
   showCustom,
   onCustom,
   onOptions,
+  onSettings,
 }: DifficultyPickerScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -129,9 +132,18 @@ export function DifficultyPickerScreen({
             />
           ))}
 
+          <PickerRow
+            testID="picker-settings-button"
+            name={strings.picker.settingsName}
+            meta={strings.picker.settingsMeta}
+            disabled={false}
+            onPress={onSettings}
+          />
+
           {showCustom ? (
             <PickerRow
               testID="custom-button"
+              faint
               name={strings.picker.customName}
               meta={strings.picker.customMeta}
               disabled={disabled}
@@ -142,6 +154,7 @@ export function DifficultyPickerScreen({
           {showCustom ? (
             <PickerRow
               testID="options-button"
+              faint
               name={strings.picker.optionsName}
               meta={strings.picker.optionsMeta}
               disabled={disabled}
@@ -179,10 +192,12 @@ type PickerRowProps = {
   readonly meta: string;
   readonly disabled: boolean;
   readonly onPress: () => void;
+  /** A development row: paler, so it weighs less than the player's rows. */
+  readonly faint?: boolean;
 };
 
-/** One choosable row of the picker: a difficulty, or the development-only Custom settings. */
-function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
+/** One choosable row of the picker: a difficulty, Settings, Custom or Developer options. */
+function PickerRow({ testID, name, meta, disabled, onPress, faint = false }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
@@ -191,6 +206,7 @@ function PickerRow({ testID, name, meta, disabled, onPress }: PickerRowProps) {
       testID={testID}
       style={({ pressed }) => [
         styles.difficultyRow,
+        faint ? styles.faintRow : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
@@ -327,6 +343,11 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelBorder,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
+    },
+    faintRow: {
+      minHeight: 52,
+      backgroundColor: 'transparent',
+      opacity: 0.6,
     },
     difficultyName: {
       color: theme.colors.textOnBackground,

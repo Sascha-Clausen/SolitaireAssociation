@@ -21,9 +21,11 @@ export const strings = {
     replaceBody: (name: string) => `Your ${name} game in progress will be lost.`,
     replaceConfirm: 'Start new game',
     replaceCancel: 'Cancel',
-    customName: 'Custom',
+    customName: 'Custom game options',
     customMeta: 'Development only',
-    optionsName: 'Options',
+    settingsName: 'Settings',
+    settingsMeta: 'Sound, drag help, board, word bank, theme',
+    optionsName: 'Developer options',
     optionsMeta: 'Development only',
     howToPlay: 'How to play',
   },
@@ -72,7 +74,7 @@ export const strings = {
       `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}.`,
   },
   options: {
-    title: 'Options',
+    title: 'Developer options',
     back: 'Back',
     subtitle: 'Development only. A change applies at once and is kept after a restart.',
     sections: {
@@ -80,21 +82,6 @@ export const strings = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
-      sound: 'Sound',
-    },
-    sound: {
-      label: 'Sound',
-      on: 'On',
-      off: 'Off',
-    },
-    dragHelp: {
-      label: 'Drag help',
-      on: 'On',
-      off: 'Off',
-    },
-    board: {
-      label: 'Board',
-      choices: { auto: 'Auto', '3d': '3D', classic: 'Classic' },
     },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',
@@ -103,7 +90,6 @@ export const strings = {
       candidateLimit: 'Candidate levels',
       branchLimit: 'Solver branches',
       unsolvedRank: 'Unsolved levels rank',
-      wordBank: 'Word bank',
       associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
@@ -120,7 +106,6 @@ export const strings = {
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
-      wordBank: { english: 'English', german: 'German' },
       associationCost: { charge: 'Costs 1 move', free: 'Free' },
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
@@ -141,8 +126,8 @@ export const strings = {
       cardWidths: (value: number) => `${value.toFixed(1)} card widths`,
     },
     reset: 'Reset to defaults',
-    resetTitle: 'Reset all options?',
-    resetBody: 'Every option goes back to its default value.',
+    resetTitle: 'Reset developer options?',
+    resetBody: 'Every developer option goes back to its default value. Settings stay as they are.',
     resetConfirm: 'Reset',
     resetCancel: 'Cancel',
   },
@@ -173,10 +158,26 @@ export const strings = {
   settings: {
     title: 'Settings',
     open: 'Settings',
-    sound: 'Sound',
-    soundOn: 'On',
-    soundOff: 'Off',
+    sound: {
+      label: 'Sound',
+      on: 'On',
+      off: 'Off',
+    },
+    dragHelp: {
+      label: 'Drag help',
+      on: 'On',
+      off: 'Off',
+    },
+    board: {
+      label: 'Board',
+      choices: { auto: 'Auto', '3d': '3D', classic: 'Classic' },
+    },
+    wordBank: {
+      label: 'Word bank',
+      choices: { english: 'English', german: 'German' },
+    },
     theme: 'Theme',
+    wordBankNotice: 'Changes will be applied on next new game.',
     close: 'Done',
   },
   menu: {

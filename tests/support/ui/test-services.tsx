@@ -64,6 +64,7 @@ export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(
     ...DEFAULT_PLAYER_SETTINGS,
     boardStyle: 'classic',
     dragHelpEnabled: true,
+    wordBank: 'english',
   });
   return services;
 }

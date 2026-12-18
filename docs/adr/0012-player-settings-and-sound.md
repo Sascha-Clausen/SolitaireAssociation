@@ -1,6 +1,6 @@
 # ADR-0012: Player settings are separate from development options; sound is presentation-only
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0027 (every player setting lives in the Settings sheet)
 - **Decided:** 2026-12-10, by Erik (the sound plan decisions)
 - **Origin:** PR #45
 - **Bounded context:** Presentation (sound), Persistence (player settings)

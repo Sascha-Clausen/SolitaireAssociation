@@ -293,12 +293,21 @@ describe('Difficulty picker', () => {
       const user = await renderReadyPicker(services);
 
       const custom = screen.getByTestId('custom-button');
-      expect(within(custom).getByText('Custom')).toBeVisible();
+      expect(within(custom).getByText('Custom game options')).toBeVisible();
       expect(within(custom).getByText('Development only')).toBeVisible();
       await user.press(custom);
 
       expect(mockPush).toHaveBeenCalledWith('/custom');
       expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('draws the development rows paler than the Settings row', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.getByTestId('picker-settings-button')).not.toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('custom-button')).toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('options-button')).toHaveStyle({ opacity: 0.6 });
     });
 
     it('shows no Custom row in a release build', async () => {
@@ -319,12 +328,43 @@ describe('Difficulty picker', () => {
         .map((button) => button.props.testID);
       expect(ids).toEqual(['custom-button', 'options-button']);
       const options = screen.getByTestId('options-button');
-      expect(within(options).getByText('Options')).toBeVisible();
+      expect(within(options).getByText('Developer options')).toBeVisible();
       expect(within(options).getByText('Development only')).toBeVisible();
       await user.press(options);
 
       expect(mockPush).toHaveBeenCalledWith('/options');
       expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('shows a Settings row in a release build that opens the Settings sheet', async () => {
+      globals.__DEV__ = false;
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
+
+      const settings = screen.getByTestId('picker-settings-button');
+      expect(within(settings).getByText('Settings')).toBeVisible();
+      expect(within(settings).getByText('Sound, drag help, board, word bank, theme')).toBeVisible();
+      await user.press(settings);
+
+      expect(screen.getByTestId('settings-modal')).toBeOnTheScreen();
+      expect(screen.getByTestId('settings-word-bank')).toBeOnTheScreen();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('lists Settings after the difficulties and before the development rows', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      const ids = screen
+        .getAllByTestId(/^(difficulty-hard|picker-settings-button|custom-button|options-button)$/)
+        .map((button) => button.props.testID);
+      expect(ids).toEqual([
+        'difficulty-hard',
+        'picker-settings-button',
+        'custom-button',
+        'options-button',
+      ]);
     });
 
     it('shows no Options row in a release build', async () => {

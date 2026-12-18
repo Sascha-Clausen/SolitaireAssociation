@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -47,7 +48,7 @@ describe('Options screen', () => {
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);
 
-    expect(screen.getByText('Options')).toBeVisible();
+    expect(screen.getByText('Developer options')).toBeVisible();
     expect(screen.getByText('Generation')).toBeVisible();
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
@@ -102,7 +103,7 @@ describe('Options screen', () => {
 
     await user.press(screen.getByTestId('options-reset'));
     const dialog = await screen.findByTestId('reset-options-modal');
-    expect(within(dialog).getByText('Reset all options?')).toBeVisible();
+    expect(within(dialog).getByText('Reset developer options?')).toBeVisible();
     await user.press(screen.getByTestId('confirm-modal-cancel'));
     expect(services.options.get().undoDepth).toBe(9);
 
@@ -142,45 +143,42 @@ describe('Options route in a release build', () => {
   });
 });
 
-describe('Options screen: Word bank row', () => {
-  it('shows English first and cancels the game in progress when the bank changes', async () => {
+describe('Options screen: player settings', () => {
+  it('shows no Sound section and no Word bank row', async () => {
+    await renderOptions();
+
+    expect(screen.queryByText('Sound')).toBeNull();
+    expect(screen.queryByTestId('option-soundEnabled')).toBeNull();
+    expect(screen.queryByTestId('option-boardStyle')).toBeNull();
+    expect(screen.queryByTestId('option-dragHelp')).toBeNull();
+    expect(screen.queryByTestId('option-wordBank')).toBeNull();
+  });
+
+  it('resets the development options and leaves every player setting and the game alone', async () => {
     const services = makeServices([]);
     const cancelGame = jest.spyOn(services, 'cancelGame');
+    await services.playerSettings.set({
+      ...DEFAULT_PLAYER_SETTINGS,
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: false,
+      wordBank: 'german',
+    });
     const { user } = await renderOptions(services);
-    expect(screen.getByTestId('option-wordBank-value')).toHaveTextContent('English');
-
     await user.press(screen.getByTestId('option-candidateLimit-increment'));
-    expect(cancelGame).not.toHaveBeenCalled();
-
-    await user.press(screen.getByTestId('option-wordBank-increment'));
-
-    expect(screen.getByTestId('option-wordBank-value')).toHaveTextContent('German');
-    expect(services.options.get().wordBank).toBe('german');
-    expect(cancelGame).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the game when a reset leaves the bank on English', async () => {
-    const services = makeServices([]);
-    const cancelGame = jest.spyOn(services, 'cancelGame');
-    const { user } = await renderOptions(services);
 
     await user.press(screen.getByTestId('options-reset'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
+    expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
+    expect(services.playerSettings.get()).toEqual({
+      ...DEFAULT_PLAYER_SETTINGS,
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: false,
+      wordBank: 'german',
+    });
     expect(cancelGame).not.toHaveBeenCalled();
-  });
-
-  it('cancels the game when a reset brings the bank back to English', async () => {
-    const services = makeServices([]);
-    await services.options.set({ ...DEFAULT_APP_OPTIONS, wordBank: 'german' });
-    const cancelGame = jest.spyOn(services, 'cancelGame');
-    const { user } = await renderOptions(services);
-
-    await user.press(screen.getByTestId('options-reset'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-
-    expect(services.options.get().wordBank).toBe('english');
-    expect(cancelGame).toHaveBeenCalledTimes(1);
   });
 });
 

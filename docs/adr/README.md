@@ -63,7 +63,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
-| [0012](0012-player-settings-and-sound.md) | Accepted | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
@@ -73,7 +73,8 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Accepted | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
 | [0021](0021-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
 | [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
-| [0023](0023-selectable-word-banks.md) | Accepted | Level generation, Presentation | The word bank is a development option; changing it cancels the game in progress |
+| [0023](0023-selectable-word-banks.md) | Amended by ADR-0027 | Level generation, Presentation | Several word banks ship; the choice is a player setting (ADR-0027) |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
 | [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
+| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Accepted | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |

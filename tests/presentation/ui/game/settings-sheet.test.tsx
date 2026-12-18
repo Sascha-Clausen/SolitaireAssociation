@@ -88,4 +88,29 @@ describe('Settings sheet', () => {
     await user.press(screen.getByTestId('settings-sound-switch'));
     expect(services.playerSettings.get().soundEnabled).toBe(true);
   });
+
+  it('holds Sound, Drag help, Board, Word bank and Theme', async () => {
+    const { user } = await renderGame();
+    await user.press(screen.getByTestId('game-settings-button'));
+
+    expect(screen.getByTestId('settings-sound-switch')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-drag-help-switch')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-board')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-word-bank')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
+  });
+
+  it('changes the Word bank mid-game and leaves the game in progress alone', async () => {
+    const { user, services } = await renderGame();
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    await user.press(screen.getByTestId('game-settings-button'));
+
+    await user.press(screen.getByTestId('settings-word-bank-increment'));
+
+    expect(services.playerSettings.get().wordBank).toBe('german');
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+    expect(screen.getByText('Changes will be applied on next new game.')).toBeVisible();
+    expect(cancelGame).not.toHaveBeenCalled();
+    expect(screen.getByText('First Bloom')).toBeOnTheScreen();
+  });
 });

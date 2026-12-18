@@ -1,3 +1,5 @@
+import { WORD_BANK_LANGUAGES, type WordBankLanguage } from '../../domain/generation/word-bank';
+
 /** The look of the game board (`docs/game-rules.md` §12.6), in the order Options lists them. */
 export const BOARD_STYLES = ['auto', '3d', 'classic'] as const;
 
@@ -12,6 +14,8 @@ export type PlayerSettings = {
   readonly boardStyle: BoardStyleSetting;
   /** Throws and near misses on drops (`docs/game-rules.md` §5.6); off lands only under the finger. */
   readonly dragHelpEnabled: boolean;
+  /** The bank the next new game draws its words from (`docs/game-rules.md` §12.7). */
+  readonly wordBank: WordBankLanguage;
   /**
    * The chosen look of the app (`docs/game-rules.md` §12.7), by theme id, or `null` for the app's
    * default theme. The application keeps it as an opaque id; the presentation resolves it, so an id
@@ -27,6 +31,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
   boardStyle: 'auto',
   dragHelpEnabled: true,
+  wordBank: 'english',
   themeId: null,
 };
 
@@ -35,6 +40,9 @@ const isThemeId = (value: unknown): value is string =>
 
 const isBoardStyle = (value: unknown): value is BoardStyleSetting =>
   (BOARD_STYLES as readonly unknown[]).includes(value);
+
+const isWordBank = (value: unknown): value is WordBankLanguage =>
+  (WORD_BANK_LANGUAGES as readonly unknown[]).includes(value);
 
 /**
  * Reads stored player settings field by field: a missing or invalid field takes its default.
@@ -56,6 +64,7 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
       typeof record.dragHelpEnabled === 'boolean'
         ? record.dragHelpEnabled
         : DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
+    wordBank: isWordBank(record.wordBank) ? record.wordBank : DEFAULT_PLAYER_SETTINGS.wordBank,
     themeId: isThemeId(record.themeId) ? record.themeId : DEFAULT_PLAYER_SETTINGS.themeId,
   };
 }
