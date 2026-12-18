@@ -11,6 +11,5 @@ export type ControlIcon = {
 export const CONTROL_ICONS = {
   back: { android: 'arrow_back_ios_new', ios: 'chevron.left', text: '‹' },
   menu: { android: 'menu', ios: 'line.3.horizontal', text: '☰' },
-  settings: { android: 'settings', ios: 'gearshape.fill', text: '⚙' },
   undo: { android: 'undo', ios: 'arrow.uturn.backward', text: '↶' },
 } as const satisfies Record<string, ControlIcon>;
