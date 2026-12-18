@@ -638,3 +638,9 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen, also to a game in progress, and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
+
+### 12.8 Screen transitions
+
+- Opening a screen from another (start screen to a game, to Custom game options or to Developer options) slides the new screen in from the right; Back, the hardware back button and the back gesture slide it out to the right again. The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
+- The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Generate (Custom to game), **Next level** and **New level** replace one screen with another at depth 1, so the background stays still; the start screen always shows the same stretch of background.
+- Classic Felt has a flat background, so only the screens move. The pan has no Developer option and no Reduce Motion handling (ADR-0025).

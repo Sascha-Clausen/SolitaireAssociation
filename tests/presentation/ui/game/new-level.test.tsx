@@ -19,16 +19,35 @@ import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockReplace = jest.fn();
+const mockSetParams = jest.fn();
 let mockLevelId = '';
+let mockReplacedMark: string | undefined;
+type TransitionEnd = (event: { data: { closing: boolean } }) => void;
+let mockTransitionEndListeners: TransitionEnd[] = [];
 
 jest.mock('expo-router', () => ({
   router: {
     replace: (href: unknown) => mockReplace(href),
+    setParams: (params: unknown) => mockSetParams(params),
     back: () => undefined,
     canGoBack: () => false,
   },
-  useLocalSearchParams: () => ({ levelId: mockLevelId }),
+  useLocalSearchParams: () => ({ levelId: mockLevelId, replaced: mockReplacedMark }),
+  useNavigation: () => ({
+    addListener: (event: string, listener: TransitionEnd) => {
+      if (event !== 'transitionEnd') return () => undefined;
+      mockTransitionEndListeners.push(listener);
+      return () => {
+        mockTransitionEndListeners = mockTransitionEndListeners.filter((l) => l !== listener);
+      };
+    },
+  }),
 }));
+
+/** The stack finishes a transition of the game screen (`closing`: it was leaving). */
+function endTransition(closing: boolean) {
+  act(() => mockTransitionEndListeners.forEach((listener) => listener({ data: { closing } })));
+}
 
 jest.setTimeout(20000);
 
@@ -39,6 +58,9 @@ let appStateHandlers: ((status: AppStateStatus) => void)[];
 
 beforeEach(() => {
   mockReplace.mockClear();
+  mockSetParams.mockClear();
+  mockReplacedMark = undefined;
+  mockTransitionEndListeners = [];
   appStateHandlers = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _event: string,
@@ -440,9 +462,49 @@ describe('Game route', () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: '/game/[levelId]',
-        params: { levelId: 'gen-easy-1' },
+        params: { levelId: 'gen-easy-1', replaced: '1' },
       }),
     );
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the replaced mark once the game has slid in, so Back from it slides', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    mockReplacedMark = '1';
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    // Clearing it before the transition ends would switch the entry animation back to a slide.
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(true);
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(false);
+    expect(mockSetParams).toHaveBeenCalledWith({ replaced: undefined });
+    expect(mockSetParams).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the route alone for a game that did not replace another', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    endTransition(false);
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

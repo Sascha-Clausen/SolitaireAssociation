@@ -8,5 +8,5 @@ export {
 export { THEMES, DEFAULT_THEME, resolveTheme } from './registry';
 export { ThemeProvider, useTheme, useThemedStyles } from './theme-context';
 export { ThemeBackground } from './theme-background';
-export { ThemedScreen } from './themed-screen';
+export { PanningBackground } from './panning-background';
 export { AppThemeProvider } from './app-theme-provider';
