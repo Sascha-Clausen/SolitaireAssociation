@@ -167,6 +167,21 @@ const makeStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: spacing.sm,
+      minHeight: 64,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    rowLabel: {
+      flex: 1,
+      minWidth: 0,
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
     },
     label: {
       color: theme.colors.textOnBackground,
@@ -226,14 +241,14 @@ type SwitchRowProps = {
   readonly onPress: () => void;
 };
 
-/** An On/Off setting: its label and a pill that flips it. */
+/** An On/Off setting on a panel like `StepperRow`'s: its label and a pill that flips it. */
 function SwitchRow({ row, testID, onPress }: SwitchRowProps) {
   const styles = useThemedStyles(makeStyles);
   // The switch is on while it can still be turned off.
   const on = row.canDecrement;
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{row.label}</Text>
+      <Text style={styles.rowLabel}>{row.label}</Text>
       <SoundPressable
         testID={testID}
         onPress={onPress}
