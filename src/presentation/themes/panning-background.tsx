@@ -1,15 +1,11 @@
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import {
   PAN_DURATION_MS,
   PAN_FRACTION,
   panOffset,
+  SLIDE_EASING,
 } from '@/presentation/navigation/screen-transition';
 import { ThemeBackground } from './theme-background';
 
@@ -26,7 +22,7 @@ export function PanningBackground({ depth }: { depth: number }) {
   useEffect(() => {
     offset.value = withTiming(panOffset(depth, width), {
       duration: PAN_DURATION_MS,
-      easing: Easing.inOut(Easing.sin),
+      easing: SLIDE_EASING,
     });
   }, [depth, width, offset]);
 
