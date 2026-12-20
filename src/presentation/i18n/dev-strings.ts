@@ -68,6 +68,7 @@ export const devStrings = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
+      board: 'Board',
     },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',
@@ -89,6 +90,7 @@ export const devStrings = {
       dragTiltDegrees: 'Drag tilt',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
+      boardStyle: 'Board',
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
@@ -96,6 +98,7 @@ export const devStrings = {
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
+      boardStyle: { classic: 'Classic', '3d': '3D' },
     },
     value: {
       seconds: (ms: number) => `${ms / 1000} s`,

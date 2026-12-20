@@ -6,7 +6,7 @@ import {
   type AppOptions,
   type NumericOptionKey,
 } from '@/application/options/app-options';
-import { BOARD_STYLES, type PlayerSettings } from '@/application/player-settings/player-settings';
+import { type PlayerSettings } from '@/application/player-settings/player-settings';
 import { banksFor } from '@/application/player-settings/word-banks';
 import { LANGUAGES } from '@/domain/generation/word-bank';
 import { devStrings } from '../i18n/dev-strings';
@@ -64,6 +64,7 @@ export const OPTION_SECTIONS: readonly {
     ],
   },
   { title: devStrings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
+  { title: devStrings.options.sections.board, keys: ['boardStyle'] },
 ];
 
 const { value } = devStrings.options;
@@ -120,7 +121,7 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
   };
 }
 
-/** A player-setting row of the Settings screen (Sound, Board, ...): outside the development options. */
+/** A player-setting row of the Settings screen (Sound, Language, ...): outside the development options. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -147,18 +148,6 @@ export function selectSoundRow(settings: PlayerSettings, strings: Strings): Play
     valueText: settings.soundEnabled ? sound.on : sound.off,
     canDecrement: settings.soundEnabled,
     canIncrement: !settings.soundEnabled,
-  };
-}
-
-/** The Board row of the Settings screen (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
-export function selectBoardRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
-  const { board } = strings.settings;
-  const index = BOARD_STYLES.indexOf(settings.boardStyle);
-  return {
-    label: board.label,
-    valueText: board.choices[settings.boardStyle],
-    canDecrement: index > 0,
-    canIncrement: index < BOARD_STYLES.length - 1,
   };
 }
 

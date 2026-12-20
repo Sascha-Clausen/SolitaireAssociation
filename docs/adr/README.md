@@ -67,7 +67,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
-| [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
+| [0017](0017-3d-board-on-three-and-expo-gl.md) | Amended by ADR-0034 | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0032 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Accepted | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
@@ -84,3 +84,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0031](0031-german-is-the-default-language.md) | Accepted | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
+| [0034](0034-3d-board-is-shelved.md) | Accepted | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |

@@ -27,12 +27,27 @@ describe('player settings wiring', () => {
 
     expect(services.playerSettings.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'de',
       wordBank: 'german',
       themeId: null,
     });
+  });
+
+  it('ignores a saved boardStyle, so an update from an older build lands on Classic (ADR-0034)', async () => {
+    const storage = new MemoryStorage();
+    await storage.setItem(
+      STORAGE_KEYS.playerSettings,
+      encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { soundEnabled: false, boardStyle: '3d' }),
+    );
+    const services = createAppServices({ storage, persistOptions: true });
+
+    await services.playerSettings.load();
+    await services.options.load();
+
+    expect(services.playerSettings.get()).not.toHaveProperty('boardStyle');
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
+    expect(services.options.get().boardStyle).toBe('classic');
   });
 
   it('writes a changed setting even when persistence is off', async () => {
@@ -42,7 +57,6 @@ describe('player settings wiring', () => {
     await services.playerSettings.load();
     await services.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -54,7 +68,6 @@ describe('player settings wiring', () => {
       version: PLAYER_SETTINGS_VERSION,
       data: {
         soundEnabled: false,
-        boardStyle: 'auto',
         dragHelpEnabled: true,
         language: 'en',
         wordBank: 'english',
@@ -77,7 +90,6 @@ describe('player settings wiring', () => {
     await first.playerSettings.load();
     await first.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -89,7 +101,6 @@ describe('player settings wiring', () => {
 
     expect(second.playerSettings.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -107,7 +118,6 @@ describe('player settings wiring', () => {
     await services.playerSettings.load();
     expect(services.playerSettings.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'de',
       wordBank: 'german',

@@ -1,5 +1,4 @@
 import {
-  BOARD_STYLES,
   DEFAULT_PLAYER_SETTINGS,
   MAX_THEME_ID_LENGTH,
   readPlayerSettings,
@@ -14,10 +13,9 @@ import {
 } from '@/application/player-settings/word-banks';
 
 describe('player settings', () => {
-  it('defaults sound to on and the board to auto', () => {
+  it('defaults sound to on', () => {
     expect(DEFAULT_PLAYER_SETTINGS).toEqual({
       soundEnabled: true,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'de',
       wordBank: 'german',
@@ -25,14 +23,9 @@ describe('player settings', () => {
     });
   });
 
-  it('lists the board styles in Options order', () => {
-    expect(BOARD_STYLES).toEqual(['auto', '3d', 'classic']);
-  });
-
   it('reads a saved soundEnabled value', () => {
     expect(readPlayerSettings({ soundEnabled: false })).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'de',
       wordBank: 'german',
@@ -41,59 +34,22 @@ describe('player settings', () => {
     expect(readPlayerSettings({ soundEnabled: true })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
-  it('reads a saved boardStyle value and keeps the other field', () => {
-    expect(
-      readPlayerSettings({
-        soundEnabled: false,
-        boardStyle: '3d',
-        dragHelpEnabled: true,
-        language: 'en',
-        wordBank: 'english',
-        themeId: null,
-      }),
-    ).toEqual({
-      soundEnabled: false,
-      boardStyle: '3d',
-      dragHelpEnabled: true,
-      language: 'en',
-      wordBank: 'english',
-      themeId: null,
-    });
-    expect(
-      readPlayerSettings({
-        boardStyle: 'classic',
-        dragHelpEnabled: true,
-        language: 'en',
-        wordBank: 'english',
-        themeId: null,
-      }),
-    ).toEqual({
-      soundEnabled: true,
-      boardStyle: 'classic',
-      dragHelpEnabled: true,
-      language: 'en',
-      wordBank: 'english',
-      themeId: null,
-    });
-  });
-
   it('takes the default for a missing or non-boolean soundEnabled', () => {
     expect(readPlayerSettings({})).toEqual(DEFAULT_PLAYER_SETTINGS);
     expect(readPlayerSettings({ soundEnabled: 0 })).toEqual(DEFAULT_PLAYER_SETTINGS);
     expect(readPlayerSettings({ soundEnabled: 'off' })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
-  it('takes the default for an unknown boardStyle', () => {
-    expect(
-      readPlayerSettings({
-        boardStyle: '2d',
-        dragHelpEnabled: true,
-        language: 'de',
-        wordBank: 'german',
-        themeId: null,
-      }),
-    ).toEqual(DEFAULT_PLAYER_SETTINGS);
-    expect(readPlayerSettings({ boardStyle: 3 })).toEqual(DEFAULT_PLAYER_SETTINGS);
+  it('drops a saved boardStyle: the board is a development option now (ADR-0034)', () => {
+    for (const boardStyle of ['auto', '3d', 'classic']) {
+      const read = readPlayerSettings({
+        ...DEFAULT_PLAYER_SETTINGS,
+        soundEnabled: false,
+        boardStyle,
+      });
+      expect(read).toEqual({ ...DEFAULT_PLAYER_SETTINGS, soundEnabled: false });
+      expect(read).not.toHaveProperty('boardStyle');
+    }
   });
 
   it('gives the defaults for input that is not an object', () => {

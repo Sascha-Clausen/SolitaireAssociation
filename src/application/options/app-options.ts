@@ -13,6 +13,9 @@ export type JoinAnimation = 'dip' | 'glow';
 /** How a completed category card animates before it leaves (`docs/game-rules.md` §8.3). */
 export type CompleteAnimation = 'dip' | 'glow';
 
+/** The look of the game board (`docs/game-rules.md` §12.6); the 3D board is shelved (ADR-0034). */
+export type BoardStyle = 'classic' | '3d';
+
 /**
  * The development options (`docs/game-rules.md` §12.4): tuning values the app reads while it
  * runs. A release build uses `DEFAULT_APP_OPTIONS` only.
@@ -37,11 +40,17 @@ export type AppOptions = {
   readonly dragTiltDegrees: number;
   readonly joinAnimation: JoinAnimation;
   readonly completeAnimation: CompleteAnimation;
+  readonly boardStyle: BoardStyle;
 };
 
 export type AppOptionKey = keyof AppOptions;
 export type ChoiceOptionKey =
-  'unsolvedRank' | 'associationCost' | 'undoMode' | 'joinAnimation' | 'completeAnimation';
+  | 'unsolvedRank'
+  | 'associationCost'
+  | 'undoMode'
+  | 'joinAnimation'
+  | 'completeAnimation'
+  | 'boardStyle';
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
 export type NumericOptionRange = {
@@ -70,6 +79,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   dragTiltDegrees: 10,
   joinAnimation: 'dip',
   completeAnimation: 'dip',
+  boardStyle: 'classic',
 };
 
 export const NUMERIC_OPTION_RANGES: Readonly<Record<NumericOptionKey, NumericOptionRange>> = {
@@ -96,6 +106,7 @@ export const CHOICE_OPTIONS = {
   undoMode: ['charge', 'refund'],
   joinAnimation: ['dip', 'glow'],
   completeAnimation: ['dip', 'glow'],
+  boardStyle: ['classic', '3d'],
 } as const satisfies { readonly [K in ChoiceOptionKey]: readonly AppOptions[K][] };
 
 export function isChoiceOption(key: AppOptionKey): key is ChoiceOptionKey {

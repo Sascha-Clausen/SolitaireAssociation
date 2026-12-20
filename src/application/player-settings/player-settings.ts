@@ -7,18 +7,12 @@ import {
   type WordBankId,
 } from './word-banks';
 
-/** The look of the game board (`docs/game-rules.md` §12.6), in the order Options lists them. */
-export const BOARD_STYLES = ['auto', '3d', 'classic'] as const;
-
-export type BoardStyleSetting = (typeof BOARD_STYLES)[number];
-
 /**
  * Player settings (`docs/level-format.md` §8): choices the player makes in the app, kept in
  * their own entry. They apply in release builds too.
  */
 export type PlayerSettings = {
   readonly soundEnabled: boolean;
-  readonly boardStyle: BoardStyleSetting;
   /** Throws and near misses on drops (`docs/game-rules.md` §5.6); off lands only under the finger. */
   readonly dragHelpEnabled: boolean;
   /** The language of the UI text (`docs/game-rules.md` §12.7). */
@@ -41,7 +35,6 @@ export const MAX_THEME_ID_LENGTH = 64;
 
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
-  boardStyle: 'auto',
   dragHelpEnabled: true,
   language: 'de',
   wordBank: 'german',
@@ -51,11 +44,9 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
 const isThemeId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= MAX_THEME_ID_LENGTH;
 
-const isBoardStyle = (value: unknown): value is BoardStyleSetting =>
-  (BOARD_STYLES as readonly unknown[]).includes(value);
-
 /**
- * Reads stored player settings field by field: a missing or invalid field takes its default.
+ * Reads stored player settings field by field: a missing or invalid field takes its default, and
+ * a field the app no longer has (the old `boardStyle`, ADR-0034) is dropped.
  */
 export function readPlayerSettings(data: unknown): PlayerSettings {
   const record =
@@ -68,9 +59,6 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
       typeof record.soundEnabled === 'boolean'
         ? record.soundEnabled
         : DEFAULT_PLAYER_SETTINGS.soundEnabled,
-    boardStyle: isBoardStyle(record.boardStyle)
-      ? record.boardStyle
-      : DEFAULT_PLAYER_SETTINGS.boardStyle,
     dragHelpEnabled:
       typeof record.dragHelpEnabled === 'boolean'
         ? record.dragHelpEnabled

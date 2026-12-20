@@ -20,7 +20,8 @@ function isWithinRange(options: AppOptions): boolean {
     CHOICE_OPTIONS.unsolvedRank.includes(options.unsolvedRank) &&
     CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
     CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
-    CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation)
+    CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation) &&
+    CHOICE_OPTIONS.boardStyle.includes(options.boardStyle)
   );
 }
 
@@ -46,6 +47,7 @@ describe('app options', () => {
       dragTiltDegrees: 10,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
+      boardStyle: 'classic',
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -76,6 +78,7 @@ describe('app options', () => {
         dragTiltDegrees: 5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
+        boardStyle: '3d',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -91,6 +94,7 @@ describe('app options', () => {
           associationCost: 'refund',
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
+          boardStyle: 'auto',
           unsolvedRank: 'first',
           wordBank: 'german',
           extra: true,
@@ -150,6 +154,11 @@ describe('app options', () => {
       expect(completeGlow.completeAnimation).toBe('glow');
       expect(completeGlow.joinAnimation).toBe('dip');
       expect(stepAppOption(completeGlow, 'completeAnimation', -1).completeAnimation).toBe('dip');
+      const board3d = stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', 1);
+      expect(board3d.boardStyle).toBe('3d');
+      expect(stepAppOption(board3d, 'boardStyle', 1).boardStyle).toBe('3d');
+      expect(stepAppOption(board3d, 'boardStyle', -1).boardStyle).toBe('classic');
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', -1).boardStyle).toBe('classic');
     });
 
     it('leaves the input unchanged', () => {

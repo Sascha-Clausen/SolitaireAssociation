@@ -1,9 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
+import type {
+  BoardStyle,
+  CompleteAnimation,
+  JoinAnimation,
+} from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { Board3DView } from '../board3d/board-3d-view';
-import type { BoardStyle } from '../board3d/board-style';
 import { DEFAULT_DRAG_CONFIG, type DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';

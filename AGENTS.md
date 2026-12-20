@@ -110,8 +110,8 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
-- Player settings (the Sound switch, the Board style, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
+- Development options (time limits, selection knobs, undo rule, drag, the Board) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
+- Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 
@@ -120,7 +120,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; `validDestination` stays in the selector, so the selection model stays out of the components.
 - Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default) and Classic Felt; the player picks one on the Settings screen (`docs/game-rules.md` §12.7, ADR-0024).
-- The board has two looks, picked by the **Board** player setting: the classic board and the 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`). Both render the same view model and build the same actions. See `docs/game-rules.md` §12.6 and ADR-0017.
+- The classic board is the board players see. The 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`) is shelved: a development option (**Board** in Developer options) only, kept compiling with its tests running, and it gets no new gameplay or layout work; build new features for the classic board only. A change that breaks a 3D test fixes it with the smallest change. See `docs/game-rules.md` §12.6 and ADR-0034.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Testing

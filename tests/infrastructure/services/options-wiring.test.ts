@@ -101,6 +101,19 @@ describe('options wiring', () => {
     ).toBe(DEFAULT_APP_OPTIONS.branchLimit);
   });
 
+  it('shows the classic board in a release build, whatever the saved options say', async () => {
+    const storage = new MemoryStorage();
+    await storage.setItem(
+      STORAGE_KEYS.options,
+      encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_APP_OPTIONS, boardStyle: '3d' }),
+    );
+    const services = createAppServices({ storage, persistOptions: false });
+
+    await services.options.load();
+
+    expect(services.options.get().boardStyle).toBe('classic');
+  });
+
   it('starts reading the saved options as soon as the services are created', async () => {
     const storage = await storageWithOptions(4);
     const getItem = jest.spyOn(storage, 'getItem');

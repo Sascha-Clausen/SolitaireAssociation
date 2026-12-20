@@ -39,13 +39,14 @@ async function renderSettings(services: AppServices = makeServices([])) {
 }
 
 describe('Settings screen', () => {
-  it('shows the title and holds Sound, Drag help, Board, Word bank and Theme', async () => {
+  it('shows the title and holds Sound, Drag help, Word bank and Theme and no Board row', async () => {
     await renderSettings();
 
     expect(screen.getByText('Settings')).toBeOnTheScreen();
     expect(screen.getByTestId('settings-sound-switch')).toBeOnTheScreen();
     expect(screen.getByTestId('settings-drag-help-switch')).toBeOnTheScreen();
-    expect(screen.getByTestId('settings-board')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-board')).toBeNull();
+    expect(screen.queryByText('Board')).toBeNull();
     expect(screen.getByTestId('settings-word-bank')).toBeOnTheScreen();
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
   });
@@ -109,22 +110,13 @@ describe('Settings screen', () => {
     expect(services.playerSettings.get().dragHelpEnabled).toBe(false);
   });
 
-  it('steps the Board style', async () => {
-    const { user, services } = await renderSettings();
-    await user.press(screen.getByTestId('settings-board-decrement'));
-
-    expect(services.playerSettings.get().boardStyle).toBe('3d');
-  });
-
   it('shows the Language row above the Word bank row', async () => {
     await renderSettings();
 
     expect(screen.getByTestId('settings-language')).toBeOnTheScreen();
     expect(screen.getByText('Language')).toBeOnTheScreen();
-    const labels = screen
-      .getAllByText(/^(Board|Language|Word bank)$/)
-      .map((node) => node.props.children);
-    expect(labels).toEqual(['Board', 'Language', 'Word bank']);
+    const labels = screen.getAllByText(/^(Language|Word bank)$/).map((node) => node.props.children);
+    expect(labels).toEqual(['Language', 'Word bank']);
   });
 
   it('lists only the banks of the language, so the Word bank steppers stay disabled', async () => {

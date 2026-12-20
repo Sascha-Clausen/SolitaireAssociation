@@ -21,7 +21,7 @@ export const en = {
     replaceConfirm: 'Start new game',
     replaceCancel: 'Cancel',
     settingsName: 'Settings',
-    settingsMeta: 'Sound, drag help, board, language, word bank, theme',
+    settingsMeta: 'Sound, drag help, language, word bank, theme',
     howToPlay: 'How to play',
   },
   board: {
@@ -66,10 +66,6 @@ export const en = {
       label: 'Drag help',
       on: 'On',
       off: 'Off',
-    },
-    board: {
-      label: 'Board',
-      choices: { auto: 'Auto', '3d': '3D', classic: 'Classic' },
     },
     /** Each language is named in its own language, so a player can find it in any UI language. */
     language: {

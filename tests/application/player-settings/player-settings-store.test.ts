@@ -11,7 +11,6 @@ describe('player settings store', () => {
   it('starts with sound on before loading', () => {
     const repository = new InMemoryPlayerSettingsRepository({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -23,7 +22,6 @@ describe('player settings store', () => {
   it('loads the saved settings once and notifies subscribers', async () => {
     const repository = new InMemoryPlayerSettingsRepository({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -37,7 +35,6 @@ describe('player settings store', () => {
 
     expect(store.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -75,7 +72,6 @@ describe('player settings store', () => {
     const unsubscribe = store.subscribe(listener);
     const next: PlayerSettings = {
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -91,7 +87,6 @@ describe('player settings store', () => {
     unsubscribe();
     await store.set({
       soundEnabled: true,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -109,7 +104,6 @@ describe('player settings store', () => {
     await expect(
       store.set({
         soundEnabled: false,
-        boardStyle: 'auto',
         dragHelpEnabled: true,
         language: 'en',
         wordBank: 'english',
@@ -118,7 +112,6 @@ describe('player settings store', () => {
     ).resolves.toBeUndefined();
     expect(store.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -142,7 +135,6 @@ describe('player settings store', () => {
 
     await store.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -150,7 +142,6 @@ describe('player settings store', () => {
     });
     resolveLoad({
       soundEnabled: true,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -160,7 +151,6 @@ describe('player settings store', () => {
 
     expect(store.get()).toEqual({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',

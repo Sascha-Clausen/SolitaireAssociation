@@ -97,8 +97,6 @@ describe('the game screen in German', () => {
     const { id } = await seedBloomGame(storage);
     const services = createAppServices({ storage });
     await services.playerSettings.load();
-    // The classic board, in German (the shipped default language).
-    await services.playerSettings.set({ ...services.playerSettings.get(), boardStyle: 'classic' });
     const view = await render(
       <TestSafeArea>
         <ServicesProvider services={services}>

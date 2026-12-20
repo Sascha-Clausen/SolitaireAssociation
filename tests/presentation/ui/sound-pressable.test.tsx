@@ -65,7 +65,6 @@ describe('SoundPressable', () => {
     const services = makeServices([]);
     await services.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
