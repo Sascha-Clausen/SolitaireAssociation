@@ -35,7 +35,7 @@ Screens in `src/presentation/screens/`:
 ```text
 GameScreen (SafeAreaView top+bottom)
 ├─ GameView            — one shell for both boards; `drag` (callbacks, measure, config) makes it draggable
-│  ├─ GameHeader            title pill (back button, level name, categories), moves badge, menu button
+│  ├─ GameHeader            back button, status pill (level name, categories, moves badge), menu button
 │  ├─ classic only: pile-row (fixed): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty)
 │  ├─ board-area (flex 1)
 │  │  ├─ classic: ScrollView board-scroll (vertical, boardClipRef) in a DragProvider

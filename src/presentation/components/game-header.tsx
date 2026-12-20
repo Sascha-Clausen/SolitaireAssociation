@@ -15,7 +15,8 @@ export type GameHeaderProps = {
 };
 
 /**
- * The in-game header: level name, category progress, remaining moves, and the menu affordances.
+ * The in-game header: a round Back button, a long status pill (level name, category progress, remaining moves)
+ * and a round Menu button.
  */
 export function GameHeader({
   levelName,
@@ -31,12 +32,9 @@ export function GameHeader({
 
   return (
     <View style={styles.container}>
-      <View testID="game-title-pill" style={styles.titlePill}>
-        <RoundIconButton
-          icon={CONTROL_ICONS.back}
-          onPress={onBackPress}
-          testID="game-back-button"
-        />
+      <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBackPress} testID="game-back-button" />
+
+      <View testID="game-status-pill" style={styles.statusPill}>
         <View style={styles.titleBlock}>
           <Text numberOfLines={1} style={styles.title}>
             {strings.game.level(levelName)}
@@ -45,15 +43,15 @@ export function GameHeader({
             {strings.game.categories(completedCategories, totalCategories)}
           </Text>
         </View>
-      </View>
 
-      <View testID="moves-pill" style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}>
-        <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
-          {movesRemaining}
-        </Text>
-        <Text style={[styles.movesLabel, lowMoves ? styles.movesLabelLow : null]}>
-          {strings.game.movesLeft}
-        </Text>
+        <View testID="moves-pill" style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}>
+          <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
+            {movesRemaining}
+          </Text>
+          <Text style={[styles.movesLabel, lowMoves ? styles.movesLabelLow : null]}>
+            {strings.game.movesLeft}
+          </Text>
+        </View>
       </View>
 
       <RoundIconButton icon={CONTROL_ICONS.menu} onPress={onMenuPress} testID="game-menu-button" />
@@ -73,14 +71,15 @@ const makeStyles = (theme: Theme) =>
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.headerBarBorder,
     },
-    titlePill: {
+    statusPill: {
       flex: 1,
       minWidth: 0,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
       padding: 3,
-      paddingRight: spacing.md,
+      paddingLeft: spacing.md,
       borderRadius: theme.radii.pill,
       backgroundColor: theme.colors.headerPill,
       borderWidth: 2,
@@ -111,7 +110,6 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: spacing.md,
       paddingVertical: 3,
       minWidth: 64,
-      ...theme.shadows.button,
     },
     movesPillLow: {
       backgroundColor: theme.colors.movesBadgeLow,

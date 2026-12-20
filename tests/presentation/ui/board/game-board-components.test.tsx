@@ -58,6 +58,26 @@ describe('game board components', () => {
     expect(screen.getByText('Moves left')).toBeTruthy();
   });
 
+  it('groups the level name, progress and moves in one status pill between the round buttons', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={72}
+        completedCategories={1}
+        totalCategories={3}
+      />,
+    );
+
+    const pill = screen.getByTestId('game-status-pill');
+    expect(within(pill).getByText('First Bloom')).toBeTruthy();
+    expect(within(pill).getByText('1 / 3 categories')).toBeTruthy();
+    expect(within(pill).getByTestId('moves-pill')).toBeTruthy();
+    expect(within(pill).queryByTestId('game-back-button')).toBeNull();
+    expect(within(pill).queryByTestId('game-menu-button')).toBeNull();
+    expect(screen.getByTestId('game-back-button')).toBeTruthy();
+    expect(screen.getByTestId('game-menu-button')).toBeTruthy();
+  });
+
   it('highlights the move counter when moves are low', async () => {
     await render(
       <GameHeader
