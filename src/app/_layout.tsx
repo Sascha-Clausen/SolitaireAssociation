@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
 import { backgroundDepth, gameAnimation } from '@/presentation/navigation/screen-transition';
@@ -32,7 +33,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ServicesProvider services={services}>
           <AppThemeProvider>
-            <ThemedStack />
+            <StringsProvider>
+              <ThemedStack />
+            </StringsProvider>
           </AppThemeProvider>
         </ServicesProvider>
       </SafeAreaProvider>

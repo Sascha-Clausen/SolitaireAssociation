@@ -11,7 +11,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import {
   cardId,
   categoryCardId,

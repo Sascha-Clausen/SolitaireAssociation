@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useStrings } from '../i18n/strings-context';
 import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
 import type { WordCount } from '../selectors/game-view-model';
@@ -47,6 +48,7 @@ export function CategoryCardView({
   wordCount,
   wordCountPopKey,
 }: CategoryCardViewProps) {
+  const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
@@ -101,7 +103,7 @@ export function CategoryCardView({
             <Text
               style={[styles.kicker, { fontSize: Math.max(6, Math.round(baseFontSize * 0.55)) }]}
             >
-              CATEGORY
+              {strings.board.categoryKicker}
             </Text>
             <Text
               numberOfLines={2}

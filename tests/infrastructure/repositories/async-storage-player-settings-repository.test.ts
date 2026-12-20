@@ -10,6 +10,7 @@ const SAVED: PlayerSettings = {
   soundEnabled: false,
   boardStyle: '3d',
   dragHelpEnabled: true,
+  language: 'en',
   wordBank: 'english',
   themeId: null,
 };

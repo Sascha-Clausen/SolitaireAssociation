@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { CardBack } from './card-back';
 
 export type DrawPileProps = {
@@ -29,6 +29,7 @@ export function DrawPile({
   onRecycle,
   testID,
 }: DrawPileProps) {
+  const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const showBack = remainingCount > 0;

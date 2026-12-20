@@ -87,7 +87,7 @@ describe('categoryCardFontSize', () => {
 /** The card fonts a label can be drawn in: each theme's, and the system fonts they fall back to. */
 const CARD_FONTS: readonly (readonly [string, CardLabelWidths])[] = [
   ['system', SYSTEM_CARD_LABEL_WIDTHS],
-  ...THEMES.map((theme) => [theme.name, theme.cardLabelWidths] as const),
+  ...THEMES.map((theme) => [theme.id, theme.cardLabelWidths] as const),
 ];
 
 describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {

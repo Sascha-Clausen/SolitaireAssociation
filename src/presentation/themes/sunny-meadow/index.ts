@@ -24,7 +24,6 @@ const deep = (alpha: number) => `rgba(18, 59, 107, ${alpha})`;
  */
 export const sunnyMeadowTheme: Theme = {
   id: 'sunny-meadow',
-  name: 'Sunny Meadow',
   colors: {
     screen: '#56B044',
     cardFace: cream,

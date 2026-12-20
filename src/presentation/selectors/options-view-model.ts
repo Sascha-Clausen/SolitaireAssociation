@@ -6,9 +6,11 @@ import {
   type AppOptions,
   type NumericOptionKey,
 } from '@/application/options/app-options';
-import { WORD_BANK_LANGUAGES } from '@/domain/generation/word-bank';
 import { BOARD_STYLES, type PlayerSettings } from '@/application/player-settings/player-settings';
-import { strings } from '../strings';
+import { banksFor } from '@/application/player-settings/word-banks';
+import { LANGUAGES } from '@/domain/generation/word-bank';
+import { devStrings } from '../i18n/dev-strings';
+import type { Strings } from '../i18n/types';
 
 export type OptionRow = {
   readonly key: AppOptionKey;
@@ -34,7 +36,7 @@ export const OPTION_SECTIONS: readonly {
   readonly keys: readonly AppOptionKey[];
 }[] = [
   {
-    title: strings.options.sections.generation,
+    title: devStrings.options.sections.generation,
     keys: [
       'quickPlayTimeLimitMs',
       'customTimeLimitMs',
@@ -44,9 +46,12 @@ export const OPTION_SECTIONS: readonly {
       'unsolvedRank',
     ],
   },
-  { title: strings.options.sections.gameplay, keys: ['associationCost', 'undoMode', 'undoDepth'] },
   {
-    title: strings.options.sections.drag,
+    title: devStrings.options.sections.gameplay,
+    keys: ['associationCost', 'undoMode', 'undoDepth'],
+  },
+  {
+    title: devStrings.options.sections.drag,
     keys: [
       'dragMinDistance',
       'dragSnapBackMs',
@@ -58,10 +63,10 @@ export const OPTION_SECTIONS: readonly {
       'dragTiltDegrees',
     ],
   },
-  { title: strings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
+  { title: devStrings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
 ];
 
-const { value } = strings.options;
+const { value } = devStrings.options;
 
 const numericText: Record<NumericOptionKey, (v: number) => string> = {
   quickPlayTimeLimitMs: value.secondsTenths,
@@ -81,11 +86,11 @@ const numericText: Record<NumericOptionKey, (v: number) => string> = {
 };
 
 function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
-  const label = strings.options.labels[key];
+  const label = devStrings.options.labels[key];
   if (isChoiceOption(key)) {
     const choices: readonly string[] = CHOICE_OPTIONS[key];
     const index = choices.indexOf(options[key]);
-    const choiceText: Readonly<Record<string, string>> = strings.options.choices[key];
+    const choiceText: Readonly<Record<string, string>> = devStrings.options.choices[key];
     return {
       key,
       label,
@@ -124,7 +129,7 @@ export type PlayerSettingRow = {
 };
 
 /** Drag help is On or Off: − turns it Off, + turns it On. */
-export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
+export function selectDragHelpRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
   const { dragHelp } = strings.settings;
   return {
     label: dragHelp.label,
@@ -135,7 +140,7 @@ export function selectDragHelpRow(settings: PlayerSettings): PlayerSettingRow {
 }
 
 /** Sound is On or Off: − turns it Off, + turns it On. */
-export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
+export function selectSoundRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
   const { sound } = strings.settings;
   return {
     label: sound.label,
@@ -146,7 +151,7 @@ export function selectSoundRow(settings: PlayerSettings): PlayerSettingRow {
 }
 
 /** The Board row of the Settings screen (`docs/game-rules.md` §12.6): Auto, 3D or Classic. */
-export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
+export function selectBoardRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
   const { board } = strings.settings;
   const index = BOARD_STYLES.indexOf(settings.boardStyle);
   return {
@@ -157,14 +162,33 @@ export function selectBoardRow(settings: PlayerSettings): PlayerSettingRow {
   };
 }
 
-/** The Word bank row of the Settings screen (`docs/game-rules.md` §12.7): English or German. */
-export function selectWordBankRow(settings: PlayerSettings): PlayerSettingRow {
+/**
+ * The Language row of the Settings screen (`docs/game-rules.md` §12.7): each language is named in
+ * its own language.
+ */
+export function selectLanguageRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
+  const { language } = strings.settings;
+  const index = LANGUAGES.indexOf(settings.language);
+  return {
+    label: language.label,
+    valueText: language.choices[settings.language],
+    canDecrement: index > 0,
+    canIncrement: index < LANGUAGES.length - 1,
+  };
+}
+
+/**
+ * The Word bank row of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
+ * language only, so a language with one bank has both steppers disabled.
+ */
+export function selectWordBankRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
   const { wordBank } = strings.settings;
-  const index = WORD_BANK_LANGUAGES.indexOf(settings.wordBank);
+  const banks = banksFor(settings.language);
+  const index = banks.indexOf(settings.wordBank);
   return {
     label: wordBank.label,
     valueText: wordBank.choices[settings.wordBank],
     canDecrement: index > 0,
-    canIncrement: index < WORD_BANK_LANGUAGES.length - 1,
+    canIncrement: index < banks.length - 1,
   };
 }

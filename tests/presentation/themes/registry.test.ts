@@ -19,13 +19,12 @@ describe('theme registry', () => {
     expect(resolveTheme('retired-theme')).toBe(DEFAULT_THEME);
   });
 
-  it('gives every theme a unique id and a name', () => {
+  it('gives every theme a unique id', () => {
     expect(new Set(THEMES.map((theme) => theme.id)).size).toBe(THEMES.length);
-    for (const theme of THEMES) expect(theme.name.length).toBeGreaterThan(0);
   });
 });
 
-describe.each(THEMES.map((theme) => [theme.name, theme] as const))('%s theme', (_name, theme) => {
+describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_name, theme) => {
   it('fills every color role with a color', () => {
     expect(Object.keys(theme.colors).sort()).toEqual(Object.keys(DEFAULT_THEME.colors).sort());
     for (const [role, color] of Object.entries(theme.colors)) {

@@ -8,6 +8,7 @@ import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { AppOptions } from '@/application/options/app-options';
 import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
+import type { WordBankId } from '@/application/player-settings/word-banks';
 import {
   createPlayerSettingsStore,
   type PlayerSettingsStore,
@@ -33,6 +34,7 @@ import { AsyncStorageOptionsRepository } from '../repositories/async-storage-opt
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import englishWordBank from '../data/word-bank.json';
 import germanWordBank from '../data/word-bank-de.json';
 import { devToolsEnabled } from './dev-tools';
 
@@ -77,8 +79,11 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
   const games = new AsyncStorageGameRepository(storage, logger);
-  const englishBank = new JsonWordBankRepository();
-  const germanBank = new JsonWordBankRepository(germanWordBank, 'german');
+  // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
+  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = {
+    german: new JsonWordBankRepository(germanWordBank),
+    english: new JsonWordBankRepository(englishWordBank),
+  };
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
@@ -102,7 +107,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
     load: async () => {
       // The saved setting is read first, so a cold start never loads the wrong bank.
       await playerSettings.load();
-      return (playerSettings.get().wordBank === 'german' ? germanBank : englishBank).load();
+      return wordBanks[playerSettings.get().wordBank].load();
     },
   };
 

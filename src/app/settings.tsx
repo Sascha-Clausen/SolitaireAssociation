@@ -24,6 +24,8 @@ export default function SettingsRoute() {
       onDragHelpChange={settings.setDragHelpEnabled}
       board={settings.board}
       onBoardStep={settings.stepBoard}
+      language={settings.language}
+      onLanguageStep={settings.stepLanguage}
       wordBank={settings.wordBank}
       onWordBankStep={settings.stepWordBank}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}

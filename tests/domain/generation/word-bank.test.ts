@@ -119,6 +119,7 @@ function buildCategoriesWithWord(
 function buildWordBank(overrides: Partial<WordBank> = {}): WordBank {
   return {
     version: 1,
+    language: 'en',
     categories: buildCategories(),
     neverTogether: [],
     ...overrides,
@@ -376,25 +377,40 @@ describe('validateWordBank', () => {
   });
 
   it.each(['Käfer', 'Weiß', 'Öl', 'Über-Ei'])(
-    'accepts the German word %p only as German',
+    'accepts the German word %p only in a German bank',
     (word) => {
       const categories = buildCategoriesWithWord(1, 2, word);
-      const wordBank = { ...buildWordBank(), categories };
+      const german = buildWordBank({ categories, language: 'de' });
 
-      expect(validateWordBank(wordBank, 'german')).toEqual({ ok: true, wordBank });
-      expect(validateWordBank(wordBank)).toEqual(
+      expect(validateWordBank(german)).toEqual({ ok: true, wordBank: german });
+      expect(validateWordBank({ ...german, language: 'en' })).toEqual(
         rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
       );
     },
   );
 
-  it('rejects letters outside the German alphabet as German', () => {
+  it('rejects letters outside the German alphabet in a German bank', () => {
     const categories = buildCategoriesWithWord(1, 2, 'Café');
 
-    expect(validateWordBank({ ...buildWordBank(), categories }, 'german')).toEqual(
+    expect(validateWordBank(buildWordBank({ categories, language: 'de' }))).toEqual(
       rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
     );
   });
+
+  it('keeps the language of the bank', () => {
+    const result = validateWordBank(buildWordBank({ language: 'de' }));
+
+    expect(result.ok && result.wordBank.language).toBe('de');
+  });
+
+  it.each([undefined, 'fr', 'english', 'german', 3, null])(
+    'rejects the language %p, naming only the language',
+    (language) => {
+      const result = validateWordBank({ ...buildWordBank(), language });
+
+      expect(result).toEqual(rejectionWith('WORD_BANK_LANGUAGE_INVALID', 'language'));
+    },
+  );
 
   it.each([
     42,

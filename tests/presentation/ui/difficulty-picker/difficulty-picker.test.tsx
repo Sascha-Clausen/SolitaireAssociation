@@ -343,7 +343,9 @@ describe('Difficulty picker', () => {
 
       const settings = screen.getByTestId('picker-settings-button');
       expect(within(settings).getByText('Settings')).toBeVisible();
-      expect(within(settings).getByText('Sound, drag help, board, word bank, theme')).toBeVisible();
+      expect(
+        within(settings).getByText('Sound, drag help, board, language, word bank, theme'),
+      ).toBeVisible();
       await user.press(settings);
 
       expect(mockPush).toHaveBeenCalledWith('/settings');

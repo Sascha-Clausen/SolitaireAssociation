@@ -41,6 +41,8 @@ export type BoardSceneOptions = {
   /** The board region the camera frames, in board points (`frameBoard`). */
   readonly region: Size;
   readonly font: Font;
+  /** The small label above a category's name, in the player's language. */
+  readonly categoryKicker: string;
 };
 
 export type BoardScene = {
@@ -70,7 +72,11 @@ const centreOfRect = (rect: Rect): Point => ({
   y: rect.y + rect.height / 2,
 });
 
-export function createBoardScene({ region: initialRegion, font }: BoardSceneOptions): BoardScene {
+export function createBoardScene({
+  region: initialRegion,
+  font,
+  categoryKicker,
+}: BoardSceneOptions): BoardScene {
   let region = initialRegion;
   const scene = new Scene();
   scene.background = new Color(ARENA.background);
@@ -170,7 +176,7 @@ export function createBoardScene({ region: initialRegion, font }: BoardSceneOpti
     const key = visualKeyOf(placement, size);
     if (key !== entry.visualKey) {
       entry.visualKey = key;
-      buildWords(entry.words, placement, size, wordMeshes);
+      buildWords(entry.words, placement, size, wordMeshes, categoryKicker);
       const body = entry.object.getObjectByName('body') as Mesh;
       body.material = bodyMaterialOf(placement, materials);
     }

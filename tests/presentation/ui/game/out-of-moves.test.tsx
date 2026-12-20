@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
   cardId,

@@ -1,6 +1,6 @@
 # ADR-0027: Player settings live in the Settings sheet; the word bank is one of them
 
-- **Status:** Amended by ADR-0029 (Settings opens only from the start screen) and ADR-0030 (Settings is a route, not a sheet)
+- **Status:** Amended by ADR-0029 (Settings opens only from the start screen), ADR-0030 (Settings is a route, not a sheet) and ADR-0031 (German is the default; the bank follows the language)
 - **Decided:** 2026-12-17, by Erik (SOL-45)
 - **Origin:** SOL-45, which also delivers SOL-22
 - **Bounded context:** Presentation, Persistence, Level generation

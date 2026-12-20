@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
 import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
-import { strings } from '@/presentation/strings';
+import { useStrings } from '@/presentation/i18n/strings-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 
 /** The one stack event this route listens to. */
@@ -17,6 +17,7 @@ type StackEvents = {
 };
 
 export default function GameRoute() {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;

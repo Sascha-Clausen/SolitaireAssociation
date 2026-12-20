@@ -8,7 +8,9 @@ import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
 import type { Selection } from '../models/selection';
-import { strings } from '../strings';
+import { levelDisplayName } from '../i18n/level-name';
+import { en } from '../i18n/strings-en';
+import type { Strings } from '../i18n/types';
 
 export type CardKind = 'word' | 'category';
 
@@ -130,6 +132,8 @@ export type SelectGameViewOptions = {
   readonly pulse?: SlotPulse | null;
   readonly completing?: SlotCompletion | null;
   readonly columnPulse?: ColumnPulse | null;
+  /** The text of the player's language; English when omitted. */
+  readonly strings?: Strings;
 };
 
 /** Asks the domain validator whether the selection can move to the destination. */
@@ -217,6 +221,7 @@ function selectFoundationSlot(
   selection: Selection | null,
   pulse: SlotPulse | null,
   completing: SlotCompletion | null,
+  strings: Strings,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -237,7 +242,9 @@ function selectFoundationSlot(
     assignedCount,
     requiredCount,
     progressLabel:
-      requiredCount > 0 ? strings.game.wordCount(assignedCount, requiredCount) : 'Empty',
+      requiredCount > 0
+        ? strings.game.wordCount(assignedCount, requiredCount)
+        : strings.game.emptySlot,
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
     pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
     completing:
@@ -271,6 +278,7 @@ export function selectGameViewModel(
   const selection = options.selection ?? null;
   const selectedCardId = selection?.cardId ?? null;
   const columnPulse = options.columnPulse ?? null;
+  const strings = options.strings ?? en;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
 
@@ -324,7 +332,7 @@ export function selectGameViewModel(
 
   return {
     levelId: state.levelId,
-    levelName: level.name,
+    levelName: levelDisplayName(level.id, level.name, strings),
     status: state.status,
     movesRemaining: state.movesRemaining,
     isPlaying,
@@ -342,6 +350,7 @@ export function selectGameViewModel(
         selection,
         options.pulse ?? null,
         options.completing ?? null,
+        strings,
       ),
     ),
     drawPile: {

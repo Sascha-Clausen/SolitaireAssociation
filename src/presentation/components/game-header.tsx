@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { RoundIconButton } from './round-icon-button';
 
@@ -25,6 +25,7 @@ export function GameHeader({
   onMenuPress,
   onBackPress,
 }: GameHeaderProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   const lowMoves = movesRemaining <= 5;
 

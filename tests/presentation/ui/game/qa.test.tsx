@@ -109,13 +109,13 @@ describe('QA hardening', () => {
       );
 
     const first = await renderScreen(createAppServices({ storage }));
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(screen.getByText('79')).toBeTruthy());
     await first.unmount();
 
     await renderScreen(createAppServices({ storage }));
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     expect(screen.getByText('79')).toBeTruthy();
     expect(screen.getAllByTestId(/^waste-card-/)).toHaveLength(1);

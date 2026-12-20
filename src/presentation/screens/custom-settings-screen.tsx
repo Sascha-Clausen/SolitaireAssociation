@@ -8,7 +8,8 @@ import { StepperRow } from '../components/stepper-row';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { devStrings } from '../i18n/dev-strings';
+import { en } from '../i18n/strings-en';
 
 export type CustomSettingsScreenProps = {
   readonly viewModel: CustomSettingsViewModel;
@@ -68,24 +69,24 @@ export function CustomSettingsScreen({
           testID="custom-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{strings.custom.back}</Text>
+          <Text style={styles.backText}>{devStrings.custom.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{strings.custom.title}</Text>
-          <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
+          <Text style={styles.title}>{devStrings.custom.title}</Text>
+          <Text style={styles.subtitle}>{devStrings.custom.subtitle}</Text>
         </View>
 
         {generating ? (
           <View style={styles.busyRow} testID="custom-busy">
             <ActivityIndicator color={theme.colors.accent} />
-            <Text style={styles.busyText}>{strings.custom.busy}</Text>
+            <Text style={styles.busyText}>{devStrings.custom.busy}</Text>
           </View>
         ) : null}
 
         {error ? (
           <View style={styles.errorBox} testID="custom-error">
-            <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
+            <Text style={styles.errorTitle}>{devStrings.custom.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
           </View>
         ) : null}
@@ -115,16 +116,16 @@ export function CustomSettingsScreen({
             locked ? styles.disabled : null,
           ]}
         >
-          <Text style={styles.generateText}>{strings.custom.generate}</Text>
+          <Text style={styles.generateText}>{devStrings.custom.generate}</Text>
         </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={strings.picker.replaceTitle}
-        body={strings.picker.replaceBody(viewModel.inProgressName ?? '')}
-        confirmLabel={strings.picker.replaceConfirm}
-        cancelLabel={strings.picker.replaceCancel}
+        title={en.picker.replaceTitle}
+        body={en.picker.replaceBody(viewModel.inProgressName ?? '')}
+        confirmLabel={en.picker.replaceConfirm}
+        cancelLabel={en.picker.replaceCancel}
         onConfirm={confirmGenerate}
         onCancel={() => setConfirmVisible(false)}
         testID="replace-game-modal"

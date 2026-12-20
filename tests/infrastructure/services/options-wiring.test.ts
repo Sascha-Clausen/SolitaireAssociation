@@ -1,4 +1,5 @@
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { withLanguage } from '@/application/player-settings/player-settings';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
   encodeSaveEnvelope,
@@ -140,20 +141,20 @@ describe('options saving follows the development tools switch', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
-  it('loads the saved German bank in a store build without development tools', async () => {
+  it('loads the saved English bank in a store build without development tools', async () => {
     globals.__DEV__ = false;
     delete process.env.EXPO_PUBLIC_DEV_TOOLS;
     const storage = new MemoryStorage();
     await storage.setItem(
       STORAGE_KEYS.playerSettings,
-      encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { wordBank: 'german' }),
+      encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { language: 'en', wordBank: 'english' }),
     );
     const services = createAppServices({ storage });
 
-    const german = (await services.wordBank.load()).categories.flatMap((c) => c.words);
-    const english = new Set(englishBank.categories.flatMap((c) => c.words));
+    const bank = await services.wordBank.load();
 
-    expect(german.some((word) => !english.has(word))).toBe(true);
+    expect(bank.language).toBe('en');
+    expect(bank.categories[0].name).toBe('Fruits');
   });
 
   it('saves nothing by default in a store build', async () => {
@@ -169,12 +170,11 @@ describe('options saving follows the development tools switch', () => {
   });
 
   describe('word bank', () => {
-    it('generates a game from the German bank once the player setting says so', async () => {
+    it('generates a game from the German bank by default', async () => {
       const services = createAppServices({
         storage: new MemoryStorage(),
         seedSource: countingSeeds(),
       });
-      await services.playerSettings.set({ ...services.playerSettings.get(), wordBank: 'german' });
 
       const { levelId } = await services.createGeneratedGame('easy');
       const session = services.createSession();
@@ -190,12 +190,39 @@ describe('options saving follows the development tools switch', () => {
       expect(words.some((card) => !english.has(card.text))).toBe(true);
     });
 
-    it('uses the English bank by default', async () => {
+    it('uses the German bank by default', async () => {
       const services = createAppServices({ storage: new MemoryStorage() });
 
       const bank = await services.wordBank.load();
 
+      expect(bank.language).toBe('de');
+      expect(bank.categories[0].name).toBe('Früchte');
+    });
+
+    it('follows the Language setting: the English bank after switching to English', async () => {
+      const services = createAppServices({ storage: new MemoryStorage() });
+      await services.playerSettings.set(withLanguage(services.playerSettings.get(), 'en'));
+
+      const bank = await services.wordBank.load();
+
+      expect(bank.language).toBe('en');
       expect(bank.categories[0].name).toBe('Fruits');
+    });
+
+    it('generates a game from the English bank once the language is English', async () => {
+      const services = createAppServices({
+        storage: new MemoryStorage(),
+        seedSource: countingSeeds(),
+      });
+      await services.playerSettings.set(withLanguage(services.playerSettings.get(), 'en'));
+
+      const { levelId } = await services.createGeneratedGame('easy');
+      const { level } = await services.createSession().load(levelId);
+
+      const english = new Set(englishBank.categories.flatMap((category) => category.words));
+      const words = level.cards.filter((card) => card.type === 'word');
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((card) => english.has(card.text))).toBe(true);
     });
 
     it('cancelGame logs a failing clear instead of throwing', async () => {

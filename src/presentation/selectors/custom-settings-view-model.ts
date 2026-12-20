@@ -4,7 +4,7 @@ import {
   type CustomSettingKey,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
-import { strings } from '../strings';
+import { devStrings } from '../i18n/dev-strings';
 
 export type CustomSettingRow = {
   readonly key: CustomSettingKey;
@@ -39,16 +39,16 @@ export const CUSTOM_SETTING_KEYS: readonly CustomSettingKey[] = [
 ];
 
 const valueTextOf: Record<CustomSettingKey, (value: number) => string> = {
-  foundationSlots: strings.custom.value.slots,
-  columns: strings.custom.value.columns,
-  firstColumnFaceDown: strings.custom.value.cards,
-  drawPileMin: strings.custom.value.cards,
-  recycles: strings.custom.value.recycles,
-  mixing: strings.custom.value.percent,
-  mixingTolerance: strings.custom.value.points,
-  minSolutionLength: strings.custom.value.moves,
-  slack: strings.custom.value.percent,
-  drawChance: strings.custom.value.percent,
+  foundationSlots: devStrings.custom.value.slots,
+  columns: devStrings.custom.value.columns,
+  firstColumnFaceDown: devStrings.custom.value.cards,
+  drawPileMin: devStrings.custom.value.cards,
+  recycles: devStrings.custom.value.recycles,
+  mixing: devStrings.custom.value.percent,
+  mixingTolerance: devStrings.custom.value.points,
+  minSolutionLength: devStrings.custom.value.moves,
+  slack: devStrings.custom.value.percent,
+  drawChance: devStrings.custom.value.percent,
 };
 
 /** The rows the Custom screen shows, and which of each row's steppers can still move. */
@@ -62,7 +62,7 @@ export function selectCustomSettingsViewModel(
       const value = settings[key];
       return {
         key,
-        label: strings.custom.labels[key],
+        label: devStrings.custom.labels[key],
         value,
         min,
         max,
@@ -95,11 +95,11 @@ export function describeCustomGenerationError(cause: unknown): string {
   if (cause instanceof CustomGenerationTimedOutError) {
     const seconds = cause.timeLimitMs / 1000;
     if (cause.mostMissed === null) {
-      return strings.custom.timedOutNoCheck(seconds);
+      return devStrings.custom.timedOutNoCheck(seconds);
     }
-    return strings.custom.timedOut(
+    return devStrings.custom.timedOut(
       seconds,
-      strings.custom.checks[cause.mostMissed.check],
+      devStrings.custom.checks[cause.mostMissed.check],
       cause.mostMissed.missed,
       cause.attempts,
     );

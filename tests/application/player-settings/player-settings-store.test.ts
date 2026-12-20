@@ -13,6 +13,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -24,6 +25,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -37,6 +39,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -74,6 +77,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     };
@@ -89,6 +93,7 @@ describe('player settings store', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -106,6 +111,7 @@ describe('player settings store', () => {
         soundEnabled: false,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        language: 'en',
         wordBank: 'english',
         themeId: null,
       }),
@@ -114,6 +120,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -137,6 +144,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -144,6 +152,7 @@ describe('player settings store', () => {
       soundEnabled: true,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -153,6 +162,7 @@ describe('player settings store', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });

@@ -1,7 +1,7 @@
 import { Animated, StyleSheet, Text } from 'react-native';
 import { usePulse } from './foundation-motion/slot-animation';
 import type { WordCount } from '../selectors/game-view-model';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
@@ -17,6 +17,7 @@ export type WordCountBadgeProps = {
  * the board.
  */
 export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBadgeProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   const progress = usePulse(popKey, 300);
   const scale = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.3, 1] });

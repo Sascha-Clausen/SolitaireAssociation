@@ -523,14 +523,14 @@ The game-state validator must enforce these invariants after initialization and 
 
 ## 12. Screens and flows
 
-User-facing text lives in `src/presentation/strings.ts`.
+User-facing text lives in `src/presentation/i18n/`: one table per language (German is the default, section 12.7); the development screens' text is English only (ADR-0031).
 
 Development tools are the Custom settings (section 12.3), the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- A **Settings** row under Hard, captioned "Sound, drag help, board, word bank, theme", opens the Settings screen (section 12.7), in every build.
+- A **Settings** row under Hard, captioned "Sound, drag help, board, language, word bank, theme", opens the Settings screen (section 12.7), in every build.
 - With development tools on (the start of section 12), a **Custom game options** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under it opens the Developer options (section 12.4). Both are captioned "Development only" and drawn paler than the Settings row, so they weigh less. Without development tools neither row shows.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
@@ -539,7 +539,7 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 
 ### 12.2 Game screen
 
-- The header shows the level name; for a generated level, the difficulty.
+- The header shows the level name; for a generated level, the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue row, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
@@ -633,7 +633,8 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
-  - **Word bank**: English (default) / German. A change applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." until the player leaves the screen. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Language**: Deutsch (default) / English, each named in its own language. The text of every player screen changes at once, with no restart; the development screens stay English. The word bank switches to the first bank of the new language, so the notice below shows. The language is never taken from the phone's locale (ADR-0031).
+  - **Word bank**: lists only the banks of the chosen language, Deutsch (the German bank, default) or English (the English bank), so with one bank per language both steppers are disabled. A change of the bank, or of the language, applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." ("Änderungen gelten ab dem nächsten neuen Spiel.") until the player leaves the screen. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.

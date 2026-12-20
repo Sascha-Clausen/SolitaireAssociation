@@ -77,7 +77,8 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
 | [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
-| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029 and ADR-0030 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
+| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030 and ADR-0031 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
 | [0028](0028-one-meadow-pans-behind-the-screens.md) | Accepted | Presentation | One background pans behind transparent screens; its position follows the stack depth |
 | [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
 | [0030](0030-settings-is-a-route-that-slides-in.md) | Accepted | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
+| [0031](0031-german-is-the-default-language.md) | Accepted | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
