@@ -1,4 +1,5 @@
 import { Animated } from 'react-native';
+import { isWorkletFunction } from 'react-native-worklets';
 import {
   backgroundDepth,
   gameAnimation,
@@ -6,6 +7,7 @@ import {
   PAN_FRACTION,
   panOffset,
   REPLACED_PARAM,
+  SLIDE_EASING,
   slideInterpolator,
   slideTransitionSpec,
 } from '@/presentation/navigation/screen-transition';
@@ -110,5 +112,18 @@ describe('gameAnimation', () => {
 
   it('gives a game that replaced another game no slide', () => {
     expect(gameAnimation({ levelId: 'gen-easy-2', [REPLACED_PARAM]: '1' })).toBe('none');
+  });
+});
+
+describe('SLIDE_EASING', () => {
+  // The background pan hands it to Reanimated, which calls it on the UI thread. A plain
+  // function there crashes the app on the first screen change (the Settings white screen).
+  it('is a worklet, so the background pan can run it on the UI thread', () => {
+    expect(isWorkletFunction(SLIDE_EASING)).toBe(true);
+  });
+
+  it('runs from 0 to 1, so the JavaScript stack can use it too', () => {
+    expect(SLIDE_EASING(0)).toBeCloseTo(0);
+    expect(SLIDE_EASING(1)).toBeCloseTo(1);
   });
 });
