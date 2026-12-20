@@ -6,7 +6,8 @@ import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { devStrings } from '../i18n/dev-strings';
+import { useStrings } from '../i18n/strings-context';
 import type { DifficultyPickerViewModel } from '../selectors/difficulty-picker-view-model';
 
 export type DifficultyPickerScreenProps = {
@@ -44,6 +45,7 @@ export function DifficultyPickerScreen({
   onOptions,
   onSettings,
 }: DifficultyPickerScreenProps) {
+  const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
@@ -144,8 +146,8 @@ export function DifficultyPickerScreen({
             <PickerRow
               testID="custom-button"
               faint
-              name={strings.picker.customName}
-              meta={strings.picker.customMeta}
+              name={devStrings.picker.customName}
+              meta={devStrings.picker.customMeta}
               disabled={disabled}
               onPress={onCustom}
             />
@@ -155,8 +157,8 @@ export function DifficultyPickerScreen({
             <PickerRow
               testID="options-button"
               faint
-              name={strings.picker.optionsName}
-              meta={strings.picker.optionsMeta}
+              name={devStrings.picker.optionsName}
+              meta={devStrings.picker.optionsMeta}
               disabled={disabled}
               onPress={onOptions}
             />

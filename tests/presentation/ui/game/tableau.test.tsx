@@ -20,7 +20,7 @@ import {
   selectGameViewModel,
   type TableauColumnViewModel,
 } from '@/presentation/selectors/game-view-model';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import {
   cardId,
   categoryCardId,

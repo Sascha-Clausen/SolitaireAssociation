@@ -20,6 +20,7 @@ describe('JsonWordBankRepository', () => {
   it('rejects an invalid word bank with the validation issues', async () => {
     const repository = new JsonWordBankRepository({
       version: 1,
+      language: 'en',
       categories: [],
       neverTogether: [],
     });
@@ -53,20 +54,27 @@ describe('JsonWordBankRepository', () => {
     await expect(repository.load()).rejects.toBeInstanceOf(InvalidWordBankError);
   });
 
-  describe('the German bank', () => {
-    it('is valid German with the umlaut rule', async () => {
-      const wordBank = await new JsonWordBankRepository(germanBank, 'german').load();
-
-      expect(wordBankModule.validateWordBank(wordBank, 'german')).toEqual({ ok: true, wordBank });
+  describe('the shipped banks', () => {
+    it('each declares its own language', async () => {
+      expect((await new JsonWordBankRepository(englishBank).load()).language).toBe('en');
+      expect((await new JsonWordBankRepository(germanBank).load()).language).toBe('de');
     });
 
-    it('is rejected when read as English', async () => {
-      await expect(new JsonWordBankRepository(germanBank).load()).rejects.toBeInstanceOf(
+    it('the German bank is valid German with the umlaut rule', async () => {
+      const wordBank = await new JsonWordBankRepository(germanBank).load();
+
+      expect(wordBankModule.validateWordBank(wordBank)).toEqual({ ok: true, wordBank });
+    });
+
+    it('the German bank is rejected when it claims to be English', async () => {
+      const claimsEnglish = { ...germanBank, language: 'en' };
+
+      await expect(new JsonWordBankRepository(claimsEnglish).load()).rejects.toBeInstanceOf(
         InvalidWordBankError,
       );
     });
 
-    it('mirrors the English bank: same category IDs, word counts and never-together pairs', () => {
+    it('the German bank mirrors the English bank: same category IDs, word counts and never-together pairs', () => {
       const shape = (bank: typeof englishBank) =>
         bank.categories.map((category) => [category.id, category.words.length]);
 

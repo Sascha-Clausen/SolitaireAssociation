@@ -208,7 +208,7 @@ Save files use their own versioned envelopes. Autosave and restore are described
 - **Game save** (version 2): the full `LevelDefinition`, the `GameState`, and the generation metadata: the seed, `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save counts as absent. Version-1 saves are discarded, and so is a save with no generation metadata (a shipped level's, from an older build). A generated level cannot be reloaded from a file, and a later generator or word-bank update must not change a game in progress (`docs/adr/0005-save-the-full-level-definition.md`).
 - **Custom settings**: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the ten values of `docs/generation.md` §2.1. A missing, corrupt, other-version or invalid entry reads as the starting values.
 - **Development options**: key `@solitaire-associations/options`, a version-1 envelope with one value per option (`docs/game-rules.md` §12.4); it holds no player setting, and a stored `wordBank` in it is ignored. It is read field by field: a missing, wrong-typed or out-of-range field takes its default and the other fields are kept, so a new option needs no version bump. A missing, corrupt or other-version entry reads as all defaults. A build without development tools never reads it (`docs/game-rules.md` §12).
-- **Player settings** (Sound, Board, Drag help, Word bank and Theme): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, `boardStyle` (`auto`, `3d` or `classic`), `dragHelpEnabled`, `wordBank` (`english` or `german`) and `themeId` (a theme id of at most 64 characters, or `null`), read field by field: a missing or invalid field takes its default (sound on, `auto`, drag help on, `english`, `null` for the default theme). The application keeps `themeId` as it is; the presentation shows the default theme for an id it does not ship. A missing, corrupt or other-version entry reads as all defaults. A release build reads and writes it.
+- **Player settings** (Sound, Board, Drag help, Language, Word bank and Theme): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, `boardStyle` (`auto`, `3d` or `classic`), `dragHelpEnabled`, `language` (`de` or `en`), `wordBank` (`german` or `english`, a bank id of section 10) and `themeId` (a theme id of at most 64 characters, or `null`), read field by field: a missing or invalid field takes its default (sound on, `auto`, drag help on, `de`, `german`, `null` for the default theme). A `wordBank` that is not a bank of the stored `language` reads as that language's default bank, so the bank always matches the language (ADR-0031). The application keeps `themeId` as it is; the presentation shows the default theme for an id it does not ship. A missing, corrupt or other-version entry reads as all defaults. A release build reads and writes it.
 - **Retired progress entry**: key `@solitaire-associations/progress` once held completed-level progress. Nothing reads or writes it now; an old entry on a phone is harmless (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 
 Save envelopes are versioned. Never repair a save by hand.
@@ -272,7 +272,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 ## 10. Word bank
 
-**Location:** `src/infrastructure/data/word-bank.json` (English) and `src/infrastructure/data/word-bank-de.json` (German), each loaded by its own `JsonWordBankRepository` and validated on load. The **Word bank** player setting picks the bank for the next request (`docs/game-rules.md` §12.7). The German bank has the same category IDs and `neverTogether` pairs as the English one, with translated names and words; it is a translation, so a new category goes into both.
+**Location:** `src/infrastructure/data/word-bank.json` (English) and `src/infrastructure/data/word-bank-de.json` (German), each loaded by its own `JsonWordBankRepository` and validated on load. Each file names its `language`. The catalog `src/application/player-settings/word-banks.ts` lists the bank ids (`german`, `english`) with their language; the first bank of a language is its default, and a new bank is one JSON file plus one catalog entry. The **Language** and **Word bank** player settings pick the bank for the next request (`docs/game-rules.md` §12.7). The German bank has the same category IDs and `neverTogether` pairs as the English one, with translated names and words; it is a translation, so a new category goes into both.
 
 ### 10.1 Schema
 
@@ -285,6 +285,7 @@ type WordBankCategory = {
 
 type WordBank = {
   version: number;
+  language: 'de' | 'en';  // the language of the words; picks the word rule
   categories: WordBankCategory[];
   neverTogether: [string, string][];  // pairs of category IDs
 };
@@ -322,7 +323,7 @@ type WordBank = {
 - Every `neverTogether` entry names two different existing categories.
 - After applying `neverTogether`, the bank still allows at least 21 categories to be picked together.
 - Errors are structured issues, like the level validator's. An invalid shipped bank is a test failure.
-- `validateWordBank(raw: unknown)` returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
-- "Plain text, one or two words" means letters only, with at most one space or hyphen between the two parts. English allows ASCII letters; German also allows `ä ö ü Ä Ö Ü ß`. `validateWordBank(raw, language)` takes `english` (the default) or `german`.
+- `validateWordBank(raw: unknown)` reads the language from the file and returns `{ ok: true, wordBank }` or `{ ok: false, issues }`. It checks untrusted data, so it also rejects a bank that is not an object, a `version` that is not a positive integer, and fields of the wrong type.
+- "Plain text, one or two words" means letters only, with at most one space or hyphen between the two parts. English (`en`) allows ASCII letters; German (`de`) also allows `ä ö ü Ä Ö Ü ß`. A bank whose `language` is missing or is not `de` or `en` is rejected.
 - Category IDs and names are compared exactly. Only word text is compared ignoring case.
 - A word's slug is its text in lower case with the space replaced by a hyphen (`Ice Cream` → `ice-cream`).

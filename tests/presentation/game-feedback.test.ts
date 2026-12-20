@@ -13,7 +13,8 @@ import {
   soundCuesOf,
   toFeedback,
 } from '@/presentation/game-feedback';
-import { strings } from '@/presentation/strings';
+import { de } from '@/presentation/i18n/strings-de';
+import { en as strings } from '@/presentation/i18n/strings-en';
 
 const card = unsafeCardId('word-rose');
 const category = unsafeCategoryId('flowers');
@@ -46,21 +47,23 @@ const move: GameAction = { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 0 };
 
 describe('toFeedback', () => {
   it('hints at a move rejection', () => {
-    expect(toFeedback(rejected('SAME_COLUMN'))).toEqual({ message: strings.feedback.invalidMove });
+    expect(toFeedback(rejected('SAME_COLUMN'), strings)).toEqual({
+      message: strings.feedback.invalidMove,
+    });
   });
 
   it('explains a capped category', () => {
-    expect(toFeedback(rejected('DESTINATION_TOP_IS_CATEGORY'))).toEqual({
+    expect(toFeedback(rejected('DESTINATION_TOP_IS_CATEGORY'), strings)).toEqual({
       message: strings.feedback.categoryCapped,
     });
   });
 
   it('stays silent for a status rejection', () => {
-    expect(toFeedback(rejected('OUT_OF_MOVES'))).toBeNull();
+    expect(toFeedback(rejected('OUT_OF_MOVES'), strings)).toBeNull();
   });
 
   it('names the word and category of an incorrect association', () => {
-    expect(toFeedback(incorrect)).toEqual({
+    expect(toFeedback(incorrect, strings)).toEqual({
       message: strings.feedback.incorrectAssociation('Rose', 'Flowers'),
     });
   });
@@ -71,12 +74,32 @@ describe('toFeedback', () => {
       outcome: { kind: 'MOVES_GRANTED', amount: 5 },
       rejection: null,
     } as unknown as GameSessionActionResult;
-    expect(toFeedback(granted)).toEqual({ message: strings.feedback.movesGranted(5) });
+    expect(toFeedback(granted, strings)).toEqual({ message: strings.feedback.movesGranted(5) });
+  });
+
+  it('speaks German when given the German strings', () => {
+    expect(toFeedback(rejected('SAME_COLUMN'), de)).toEqual({ message: de.feedback.invalidMove });
+    expect(toFeedback(incorrect, de)).toEqual({
+      message: 'Rose gehört nicht zu Flowers.',
+    });
+  });
+
+  it('names an unknown word and category with the fallback words of the language', () => {
+    const unknown = {
+      state: { ...state, cards: {}, categories: [] },
+      outcome: { kind: 'INCORRECT_ASSOCIATION', cardId: card, slotCategoryId: category },
+      rejection: null,
+    } as unknown as GameSessionActionResult;
+
+    expect(toFeedback(unknown, strings)?.message).toBe(
+      'That word does not belong to that category.',
+    );
+    expect(toFeedback(unknown, de)?.message).toBe('Dieses Wort gehört nicht zu dieser Kategorie.');
   });
 
   it('gives no hint for an applied action or a completed category', () => {
-    expect(toFeedback(applied)).toBeNull();
-    expect(toFeedback(completed(false))).toBeNull();
+    expect(toFeedback(applied, strings)).toBeNull();
+    expect(toFeedback(completed(false), strings)).toBeNull();
   });
 });
 

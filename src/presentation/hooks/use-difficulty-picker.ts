@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
+import { useStrings } from '../i18n/strings-context';
 import {
   selectDifficultyPickerViewModel,
   type DifficultyPickerViewModel,
@@ -30,6 +31,7 @@ export function useDifficultyPicker(
   onGenerated: (levelId: string) => void,
 ): UseDifficultyPickerResult {
   const services = useServices();
+  const strings = useStrings();
   const playSound = useSound();
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,7 +96,10 @@ export function useDifficultyPicker(
     }
   }, [failure, generate]);
 
-  const viewModel = useMemo(() => selectDifficultyPickerViewModel(saved), [saved]);
+  const viewModel = useMemo(
+    () => selectDifficultyPickerViewModel(saved, strings),
+    [saved, strings],
+  );
   const error = failure?.message ?? null;
 
   return useMemo(

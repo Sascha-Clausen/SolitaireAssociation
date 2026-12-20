@@ -29,7 +29,8 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
-      wordBank: 'english',
+      language: 'de',
+      wordBank: 'german',
       themeId: null,
     });
   });
@@ -43,6 +44,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -54,6 +56,7 @@ describe('player settings wiring', () => {
         soundEnabled: false,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        language: 'en',
         wordBank: 'english',
         themeId: null,
       },
@@ -76,6 +79,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -87,6 +91,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });
@@ -104,7 +109,8 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
-      wordBank: 'english',
+      language: 'de',
+      wordBank: 'german',
       themeId: null,
     });
   });

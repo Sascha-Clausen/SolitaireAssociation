@@ -4,7 +4,7 @@ import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import type { ThemeChoice } from '../hooks/use-settings-screen';
 import type { PlayerSettingRow } from '../selectors/options-view-model';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
@@ -16,6 +16,8 @@ export type SettingsScreenProps = {
   readonly onDragHelpChange: (enabled: boolean) => void;
   readonly board: PlayerSettingRow;
   readonly onBoardStep: (direction: 1 | -1) => void;
+  readonly language: PlayerSettingRow;
+  readonly onLanguageStep: (direction: 1 | -1) => void;
   readonly wordBank: PlayerSettingRow;
   readonly onWordBankStep: (direction: 1 | -1) => void;
   readonly wordBankNoticeVisible: boolean;
@@ -35,12 +37,15 @@ export function SettingsScreen({
   onDragHelpChange,
   board,
   onBoardStep,
+  language,
+  onLanguageStep,
   wordBank,
   onWordBankStep,
   wordBankNoticeVisible,
   themes,
   onThemeChoose,
 }: SettingsScreenProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -78,6 +83,15 @@ export function SettingsScreen({
           disabled={false}
           onStep={onBoardStep}
           testID="settings-board"
+        />
+        <StepperRow
+          label={language.label}
+          valueText={language.valueText}
+          canDecrement={language.canDecrement}
+          canIncrement={language.canIncrement}
+          disabled={false}
+          onStep={onLanguageStep}
+          testID="settings-language"
         />
         <StepperRow
           label={wordBank.label}

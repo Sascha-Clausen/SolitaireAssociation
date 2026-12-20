@@ -8,7 +8,7 @@ import { StepperRow } from '../components/stepper-row';
 import type { OptionsViewModel } from '../selectors/options-view-model';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { devStrings } from '../i18n/dev-strings';
 
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
@@ -43,12 +43,12 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{strings.options.back}</Text>
+          <Text style={styles.backText}>{devStrings.options.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{strings.options.title}</Text>
-          <Text style={styles.subtitle}>{strings.options.subtitle}</Text>
+          <Text style={styles.title}>{devStrings.options.title}</Text>
+          <Text style={styles.subtitle}>{devStrings.options.subtitle}</Text>
         </View>
 
         {viewModel.sections.map((section) => (
@@ -74,16 +74,16 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.resetText}>{strings.options.reset}</Text>
+          <Text style={styles.resetText}>{devStrings.options.reset}</Text>
         </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={strings.options.resetTitle}
-        body={strings.options.resetBody}
-        confirmLabel={strings.options.resetConfirm}
-        cancelLabel={strings.options.resetCancel}
+        title={devStrings.options.resetTitle}
+        body={devStrings.options.resetBody}
+        confirmLabel={devStrings.options.resetConfirm}
+        cancelLabel={devStrings.options.resetCancel}
         onConfirm={confirmReset}
         onCancel={() => setConfirmVisible(false)}
         testID="reset-options-modal"

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
 
@@ -23,6 +23,7 @@ export function MenuModal({
   onShowRules,
   onExit,
 }: MenuModalProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="menu-modal">

@@ -1,8 +1,4 @@
-import {
-  validateWordBank,
-  type WordBank,
-  type WordBankLanguage,
-} from '@/domain/generation/word-bank';
+import { validateWordBank, type WordBank } from '@/domain/generation/word-bank';
 import type { ValidationIssue } from '@/domain/models/validation';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import bundledWordBank from '../data/word-bank.json';
@@ -18,21 +14,21 @@ export class InvalidWordBankError extends Error {
   }
 }
 
-/** Loads the bundled static JSON word bank, validating it on first load and caching the result. */
+/**
+ * Loads a bundled static JSON word bank, validating it on first load and caching the result. The
+ * file names its own language.
+ */
 export class JsonWordBankRepository implements WordBankRepository {
   private cached: WordBank | null = null;
 
-  constructor(
-    private readonly rawWordBank: unknown = bundledWordBank,
-    private readonly language: WordBankLanguage = 'english',
-  ) {}
+  constructor(private readonly rawWordBank: unknown = bundledWordBank) {}
 
   async load(): Promise<WordBank> {
     if (this.cached !== null) {
       return this.cached;
     }
 
-    const result = validateWordBank(this.rawWordBank, this.language);
+    const result = validateWordBank(this.rawWordBank);
     if (!result.ok) {
       throw new InvalidWordBankError(result.issues);
     }

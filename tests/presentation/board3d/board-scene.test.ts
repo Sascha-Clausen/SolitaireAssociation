@@ -15,7 +15,7 @@ const region = { width: 390, height: 844 };
 
 /** A scene that shows `shown` from the start. */
 function sceneShowing(shown: BoardLayout) {
-  const board = createBoardScene({ region, font });
+  const board = createBoardScene({ region, font, categoryKicker: 'CATEGORY' });
   board.sync(shown, 0);
   return board;
 }
@@ -99,7 +99,7 @@ describe('createBoardScene', () => {
       }),
       390,
     );
-    const board = createBoardScene({ region, font });
+    const board = createBoardScene({ region, font, categoryKicker: 'CATEGORY' });
     board.sync(hidden, 0);
     const bodyOf = (id: string) =>
       (board.cardObject(id as CardId)?.getObjectByName('body') as Mesh).material;
@@ -130,7 +130,7 @@ describe('createBoardScene', () => {
       }),
       390,
     );
-    const board = createBoardScene({ region, font });
+    const board = createBoardScene({ region, font, categoryKicker: 'CATEGORY' });
     board.sync(hidden, 0);
     board.sync(shown, 10);
     const body = board.cardObject('secret' as CardId)?.getObjectByName('body') as Mesh;
@@ -462,7 +462,7 @@ describe('createBoardScene', () => {
       const floors = named(board.scene, 'arena-floor');
       expect(floors).toHaveLength(1);
       expect(oldFloor.parent).toBeNull();
-      const built = createBoardScene({ region: tall, font });
+      const built = createBoardScene({ region: tall, font, categoryKicker: 'CATEGORY' });
       expect(floorSize(floors[0])).toEqual(floorSize(named(built.scene, 'arena-floor')[0]));
     });
 

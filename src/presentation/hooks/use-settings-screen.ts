@@ -1,11 +1,18 @@
 import { useCallback, useState } from 'react';
-import { BOARD_STYLES } from '@/application/player-settings/player-settings';
-import { WORD_BANK_LANGUAGES } from '@/domain/generation/word-bank';
+import {
+  BOARD_STYLES,
+  withLanguage,
+  withWordBank,
+} from '@/application/player-settings/player-settings';
+import { banksFor } from '@/application/player-settings/word-banks';
+import { LANGUAGES } from '@/domain/generation/word-bank';
 import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
+import { useStrings } from '../i18n/strings-context';
 import {
   selectBoardRow,
   selectDragHelpRow,
+  selectLanguageRow,
   selectSoundRow,
   selectWordBankRow,
   type PlayerSettingRow,
@@ -27,8 +34,14 @@ export type UseSettingsScreenResult = {
   readonly board: PlayerSettingRow;
   /** Moves the board style one step through Auto, 3D and Classic; applies at once. */
   readonly stepBoard: (direction: 1 | -1) => void;
+  readonly language: PlayerSettingRow;
+  /**
+   * Moves the language one step; the text changes at once and the word bank switches to the new
+   * language's default (`docs/game-rules.md` §12.7).
+   */
+  readonly stepLanguage: (direction: 1 | -1) => void;
   readonly wordBank: PlayerSettingRow;
-  /** Moves the word bank one step; the next new game uses it, the game in progress does not. */
+  /** Moves the word bank one step through the banks of the language; the next new game uses it, the game in progress does not. */
   readonly stepWordBank: (direction: 1 | -1) => void;
   /** True once the word bank changed while the screen was open; leaving the screen forgets it. */
   readonly wordBankNoticeVisible: boolean;
@@ -49,8 +62,11 @@ function stepped<T>(list: readonly T[], current: T, direction: 1 | -1): T {
  */
 export function useSettingsScreen(): UseSettingsScreenResult {
   const { playerSettings } = useServices();
+  const strings = useStrings();
   const settings = usePlayerSettings();
   const current = resolveTheme(settings.themeId);
+  // The names live in the text tables by theme id, so a theme carries no copy.
+  const themeNames: Readonly<Record<string, string>> = strings.settings.themes;
   const [wordBankNoticeVisible, setWordBankNoticeVisible] = useState(false);
 
   const setSoundEnabled = useCallback(
@@ -82,10 +98,25 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   const stepWordBank = useCallback(
     (direction: 1 | -1) => {
       const before = playerSettings.get();
-      const wordBank = stepped(WORD_BANK_LANGUAGES, before.wordBank, direction);
+      const wordBank = stepped(banksFor(before.language), before.wordBank, direction);
       if (wordBank !== before.wordBank) {
-        void playerSettings.set({ ...before, wordBank });
+        void playerSettings.set(withWordBank(before, wordBank));
         setWordBankNoticeVisible(true);
+      }
+    },
+    [playerSettings],
+  );
+
+  const stepLanguage = useCallback(
+    (direction: 1 | -1) => {
+      const before = playerSettings.get();
+      const after = withLanguage(before, stepped(LANGUAGES, before.language, direction));
+      if (after !== before) {
+        void playerSettings.set(after);
+        // The language brings its own bank, which the next new game uses.
+        if (after.wordBank !== before.wordBank) {
+          setWordBankNoticeVisible(true);
+        }
       }
     },
     [playerSettings],
@@ -99,18 +130,20 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   );
 
   return {
-    sound: selectSoundRow(settings),
+    sound: selectSoundRow(settings, strings),
     setSoundEnabled,
-    dragHelp: selectDragHelpRow(settings),
+    dragHelp: selectDragHelpRow(settings, strings),
     setDragHelpEnabled,
-    board: selectBoardRow(settings),
+    board: selectBoardRow(settings, strings),
     stepBoard,
-    wordBank: selectWordBankRow(settings),
+    language: selectLanguageRow(settings, strings),
+    stepLanguage,
+    wordBank: selectWordBankRow(settings, strings),
     stepWordBank,
     wordBankNoticeVisible,
     themes: THEMES.map((theme) => ({
       id: theme.id,
-      name: theme.name,
+      name: themeNames[theme.id] ?? theme.id,
       selected: theme.id === current.id,
     })),
     chooseTheme,

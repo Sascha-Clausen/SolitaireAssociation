@@ -20,7 +20,6 @@ const onFelt = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 /** Classic Felt: green felt, cream word cards, yellow category cards, blue backs. */
 export const classicFeltTheme: Theme = {
   id: 'classic-felt',
-  name: 'Classic Felt',
   colors: {
     screen: colors.felt,
     cardFace: colors.cardFace,

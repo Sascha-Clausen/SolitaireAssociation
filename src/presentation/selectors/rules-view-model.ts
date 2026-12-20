@@ -1,13 +1,16 @@
 import type { AssociationCost } from '@/application/association-cost';
-import { strings } from '../strings';
+import type { Strings } from '../i18n/types';
 
 export type RulesSection = { readonly heading: string; readonly body: string };
 
 /**
- * The How to play sections. The "Moves" text follows the Wrong association option
- * (`docs/game-rules.md` §9).
+ * The How to play sections in the given language. The "Moves" text follows the Wrong association
+ * option (`docs/game-rules.md` §9).
  */
-export function selectRulesSections(associationCost: AssociationCost): readonly RulesSection[] {
+export function selectRulesSections(
+  associationCost: AssociationCost,
+  strings: Strings,
+): readonly RulesSection[] {
   if (associationCost === 'charge') {
     return strings.rules.sections;
   }

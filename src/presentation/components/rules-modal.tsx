@@ -3,7 +3,7 @@ import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import type { AssociationCost } from '@/application/association-cost';
 import { selectRulesSections } from '../selectors/rules-view-model';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
 
@@ -19,12 +19,13 @@ export type RulesModalProps = {
  * short player-facing summary.
  */
 export function RulesModal({ visible, onClose, associationCost = 'charge' }: RulesModalProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="rules-modal">
       <Text style={styles.title}>{strings.rules.title}</Text>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.sections}>
-        {selectRulesSections(associationCost).map((section) => (
+        {selectRulesSections(associationCost, strings).map((section) => (
           <View key={section.heading} style={styles.section}>
             <Text style={styles.heading}>{section.heading}</Text>
             <Text style={styles.body}>{section.body}</Text>

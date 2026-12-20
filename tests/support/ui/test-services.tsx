@@ -1,5 +1,8 @@
 import { createOptionsStore } from '@/application/options/options-store';
-import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import {
+  DEFAULT_PLAYER_SETTINGS,
+  withLanguage,
+} from '@/application/player-settings/player-settings';
 import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
@@ -10,7 +13,9 @@ import { createGeneratedGame } from '@/application/use-cases/create-generated-ga
 import { readSave } from '@/application/persistence';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import type { AppServices } from '@/application/app-services';
+import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
+import type { Language } from '@/domain/generation/word-bank';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import type { GameAction } from '@/domain/models/game-action';
@@ -64,8 +69,21 @@ export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(
     ...DEFAULT_PLAYER_SETTINGS,
     boardStyle: 'classic',
     dragHelpEnabled: true,
+    language: 'en',
     wordBank: 'english',
   });
+  return services;
+}
+
+/**
+ * UI tests read English by default (`makeServices` sets it); a German test opts in here. The
+ * language switch applies at once, as in the Settings screen, and moves the word bank with it.
+ */
+export function withUiLanguage<T extends Pick<AppServices, 'playerSettings'>>(
+  services: T,
+  language: Language,
+): T {
+  void services.playerSettings.set(withLanguage(services.playerSettings.get(), language));
   return services;
 }
 
@@ -135,6 +153,10 @@ export function makeServices(
 
 export function makeWrapper(services: AppServices) {
   return function Wrapper({ children }: { readonly children: ReactNode }) {
-    return <ServicesProvider services={services}>{children}</ServicesProvider>;
+    return (
+      <ServicesProvider services={services}>
+        <StringsProvider>{children}</StringsProvider>
+      </ServicesProvider>
+    );
   };
 }

@@ -77,6 +77,7 @@ export function solveFixtureLevel(level: LevelDefinition): SolvedLevel {
 const [HUB, ...OTHERS] = TEST_WORD_BANK.categories.slice(0, 23);
 export const HUB_WORD_BANK: WordBank = {
   version: 1,
+  language: 'en',
   categories: [HUB, ...OTHERS],
   neverTogether: OTHERS.map((other) => [HUB.id, other.id] as const),
 };

@@ -12,7 +12,7 @@ import {
   type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
 import { useGameCues } from './use-game-cues';
 import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
@@ -82,6 +82,7 @@ export type UseGameResult = {
  */
 export function useGame(levelId: string): UseGameResult {
   const services = useServices();
+  const strings = useStrings();
   const playSound = useSound();
   const cues = useGameCues();
   const selectionState = useSelectionState();
@@ -132,7 +133,7 @@ export function useGame(levelId: string): UseGameResult {
         showFeedback(strings.feedback.moveUndone);
       }
     });
-  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback]);
+  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback, strings]);
 
   const restart = useCallback(async () => {
     clearCelebration();
@@ -177,9 +178,9 @@ export function useGame(levelId: string): UseGameResult {
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse, completing, columnPulse })
+        ? selectGameViewModel(state, level, { selection, pulse, completing, columnPulse, strings })
         : null,
-    [level, state, selection, pulse, completing, columnPulse],
+    [level, state, selection, pulse, completing, columnPulse, strings],
   );
 
   return {

@@ -171,6 +171,7 @@ describe('useGame haptics', () => {
       soundEnabled: false,
       boardStyle: 'auto',
       dragHelpEnabled: true,
+      language: 'en',
       wordBank: 'english',
       themeId: null,
     });

@@ -5,7 +5,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { FeedbackViewModel } from './components/feedback-banner';
 import type { SoundCue } from './sound/sound-cues';
-import { strings } from './strings';
+import type { Strings } from './i18n/types';
 
 /** The haptic an applied action gets. */
 export type AppliedCue = 'select' | 'move';
@@ -14,7 +14,10 @@ export type AppliedCue = 'select' | 'move';
 export type HapticCue = 'warning' | AppliedCue | 'success';
 
 /** The hint a result shows, or `null` when it needs none (a status rejection, an applied move). */
-export function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
+export function toFeedback(
+  result: GameSessionActionResult,
+  strings: Strings,
+): FeedbackViewModel | null {
   if (result.rejection !== null) {
     if (result.rejection.code === 'DESTINATION_TOP_IS_CATEGORY') {
       return { message: strings.feedback.categoryCapped };
@@ -37,8 +40,8 @@ export function toFeedback(result: GameSessionActionResult): FeedbackViewModel |
 
     return {
       message: strings.feedback.incorrectAssociation(
-        word?.type === 'word' ? word.text : 'That word',
-        category?.name ?? 'that category',
+        word?.type === 'word' ? word.text : strings.feedback.thatWord,
+        category?.name ?? strings.feedback.thatCategory,
       ),
     };
   }

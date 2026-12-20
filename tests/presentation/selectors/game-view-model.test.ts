@@ -11,6 +11,7 @@ import {
   engineSolution,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { de } from '@/presentation/i18n/strings-de';
 import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 
@@ -24,6 +25,29 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 describe('selectGameViewModel', () => {
+  it('names a generated level by its difficulty in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+    const generated = { ...level, id: 'gen-hard-5', name: 'Hard' };
+
+    expect(selectGameViewModel(state, generated).levelName).toBe('Hard');
+    expect(selectGameViewModel(state, generated, { strings: de }).levelName).toBe('Schwer');
+  });
+
+  it('keeps the name of a level that is not a generated one', () => {
+    const { level, state } = createEngineFixture();
+
+    expect(selectGameViewModel(state, level, { strings: de }).levelName).toBe('Engine Level');
+  });
+
+  it('labels an empty foundation slot in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+
+    expect(selectGameViewModel(state, level).foundationSlots[0].progressLabel).toBe('Empty');
+    expect(
+      selectGameViewModel(state, level, { strings: de }).foundationSlots[0].progressLabel,
+    ).toBe('Leer');
+  });
+
   it('maps the level, tableau, and initial piles', () => {
     const { level, state } = createEngineFixture();
 

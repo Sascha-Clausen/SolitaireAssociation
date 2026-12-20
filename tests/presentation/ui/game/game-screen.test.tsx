@@ -28,7 +28,7 @@ describe('GameScreen', () => {
   it('loads the saved game and renders its board', async () => {
     await renderGame();
 
-    expect(await screen.findByText('First Bloom')).toBeTruthy();
+    expect(await screen.findByText('Custom')).toBeTruthy();
     expect(screen.getByText('0 / 3 categories')).toBeTruthy();
     expect(screen.getByText('Moves left')).toBeTruthy();
     expect(screen.queryByText('Draw pile')).toBeNull();
@@ -43,7 +43,7 @@ describe('GameScreen', () => {
   it('opens the menu and the rules reference', async () => {
     const user = userEvent.setup();
     await renderGame();
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     expect(screen.getByTestId('menu-modal')).toBeTruthy();
@@ -59,7 +59,7 @@ describe('GameScreen', () => {
   it('closes the menu without restarting', async () => {
     const user = userEvent.setup();
     await renderGame();
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByText('Resume'));
@@ -70,7 +70,7 @@ describe('GameScreen', () => {
   it('restarts the level from the menu', async () => {
     const user = userEvent.setup();
     await renderGame();
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByTestId('menu-restart-button'));
@@ -78,14 +78,14 @@ describe('GameScreen', () => {
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
     expect(screen.queryByTestId('restart-confirm-modal')).toBeNull();
-    expect(await screen.findByText('First Bloom')).toBeTruthy();
+    expect(await screen.findByText('Custom')).toBeTruthy();
   });
 
   it('forwards the back action to the caller', async () => {
     const user = userEvent.setup();
     const onExit = jest.fn();
     await renderGame(onExit);
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-back-button'));
 

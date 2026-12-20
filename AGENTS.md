@@ -84,7 +84,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators, and `generation/` (seeded RNG, word bank validator, difficulty config, generator, solution replay). **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here, and never call `Math.random`.**
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root (`createAppServices`) and the system generation clock. No React imports here.
-- `src/presentation/` — screens, components, hooks, selectors, drag, theme, strings, and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
+- `src/presentation/` — screens, components, hooks, selectors, drag, theme, `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
 - `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
@@ -111,7 +111,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
 - Development options (time limits, selection knobs, undo rule, drag) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
-- Player settings (the Sound switch, the Board style, Drag help, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
+- Player settings (the Sound switch, the Board style, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 

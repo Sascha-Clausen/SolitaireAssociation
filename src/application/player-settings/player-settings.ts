@@ -1,4 +1,11 @@
-import { WORD_BANK_LANGUAGES, type WordBankLanguage } from '../../domain/generation/word-bank';
+import { isLanguage, type Language } from '../../domain/generation/word-bank';
+import {
+  banksFor,
+  defaultBankFor,
+  isWordBankId,
+  languageOfBank,
+  type WordBankId,
+} from './word-banks';
 
 /** The look of the game board (`docs/game-rules.md` §12.6), in the order Options lists them. */
 export const BOARD_STYLES = ['auto', '3d', 'classic'] as const;
@@ -14,8 +21,13 @@ export type PlayerSettings = {
   readonly boardStyle: BoardStyleSetting;
   /** Throws and near misses on drops (`docs/game-rules.md` §5.6); off lands only under the finger. */
   readonly dragHelpEnabled: boolean;
-  /** The bank the next new game draws its words from (`docs/game-rules.md` §12.7). */
-  readonly wordBank: WordBankLanguage;
+  /** The language of the UI text (`docs/game-rules.md` §12.7). */
+  readonly language: Language;
+  /**
+   * The bank the next new game draws its words from (`docs/game-rules.md` §12.7). It is always a
+   * bank of `language`: `readPlayerSettings` and the `with…` helpers keep it so.
+   */
+  readonly wordBank: WordBankId;
   /**
    * The chosen look of the app (`docs/game-rules.md` §12.7), by theme id, or `null` for the app's
    * default theme. The application keeps it as an opaque id; the presentation resolves it, so an id
@@ -31,7 +43,8 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
   boardStyle: 'auto',
   dragHelpEnabled: true,
-  wordBank: 'english',
+  language: 'de',
+  wordBank: 'german',
   themeId: null,
 };
 
@@ -41,9 +54,6 @@ const isThemeId = (value: unknown): value is string =>
 const isBoardStyle = (value: unknown): value is BoardStyleSetting =>
   (BOARD_STYLES as readonly unknown[]).includes(value);
 
-const isWordBank = (value: unknown): value is WordBankLanguage =>
-  (WORD_BANK_LANGUAGES as readonly unknown[]).includes(value);
-
 /**
  * Reads stored player settings field by field: a missing or invalid field takes its default.
  */
@@ -52,6 +62,7 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
     typeof data === 'object' && data !== null && !Array.isArray(data)
       ? (data as Record<string, unknown>)
       : {};
+  const language = isLanguage(record.language) ? record.language : DEFAULT_PLAYER_SETTINGS.language;
   return {
     soundEnabled:
       typeof record.soundEnabled === 'boolean'
@@ -64,7 +75,24 @@ export function readPlayerSettings(data: unknown): PlayerSettings {
       typeof record.dragHelpEnabled === 'boolean'
         ? record.dragHelpEnabled
         : DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
-    wordBank: isWordBank(record.wordBank) ? record.wordBank : DEFAULT_PLAYER_SETTINGS.wordBank,
+    language,
+    // A stored bank of another language (or none) gives way to the language's own default.
+    wordBank:
+      isWordBankId(record.wordBank) && languageOfBank(record.wordBank) === language
+        ? record.wordBank
+        : defaultBankFor(language),
     themeId: isThemeId(record.themeId) ? record.themeId : DEFAULT_PLAYER_SETTINGS.themeId,
   };
+}
+
+/** The settings with this language, and that language's default bank (unchanged for the same language). */
+export function withLanguage(settings: PlayerSettings, language: Language): PlayerSettings {
+  return language === settings.language
+    ? settings
+    : { ...settings, language, wordBank: defaultBankFor(language) };
+}
+
+/** The settings with this bank; a bank of another language leaves them unchanged. */
+export function withWordBank(settings: PlayerSettings, bank: WordBankId): PlayerSettings {
+  return banksFor(settings.language).includes(bank) ? { ...settings, wordBank: bank } : settings;
 }

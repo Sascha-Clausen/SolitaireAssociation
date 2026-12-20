@@ -32,7 +32,7 @@ describe('useGame', () => {
 
     expect(result.current.level?.name).toBe('First Bloom');
     expect(result.current.state?.levelId).toBe(levelId);
-    expect(result.current.viewModel?.levelName).toBe('First Bloom');
+    expect(result.current.viewModel?.levelName).toBe('Custom');
     expect(result.current.viewModel?.tableauColumns).toHaveLength(5);
     expect(result.current.error).toBeNull();
   });

@@ -3,7 +3,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';

@@ -7,7 +7,7 @@ import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../gam
 import { haptics } from '../haptics';
 import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
 import { useSound } from './use-sound';
 
@@ -62,6 +62,7 @@ function landedCardIds(before: GameState, after: GameState, columnIndex: number)
  */
 export function useGameCues(): GameCues {
   const services = useServices();
+  const strings = useStrings();
   const playSound = useSound();
   const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
   const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
@@ -129,7 +130,7 @@ export function useGameCues(): GameCues {
           });
         }
       }
-      setFeedback(toFeedback(result));
+      setFeedback(toFeedback(result, strings));
 
       if (intent.pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
         pulseIdRef.current += 1;
@@ -157,7 +158,7 @@ export function useGameCues(): GameCues {
         haptics[haptic]();
       }
     },
-    [services, playSound],
+    [services, playSound, strings],
   );
 
   const onCompletionDone = useCallback((id: number) => {

@@ -6,7 +6,7 @@ import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { useGame } from '@/presentation/hooks/use-game';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engine';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';

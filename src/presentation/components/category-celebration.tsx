@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
@@ -18,6 +18,7 @@ export type CategoryCelebrationProps = {
  * 1.2 s; this component only runs the visual pulse.
  */
 export function CategoryCelebration({ celebration }: CategoryCelebrationProps) {
+  const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   const [progress] = useState(() => new Animated.Value(0));
 

@@ -34,6 +34,7 @@ describe('useSound', () => {
         soundEnabled: false,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        language: 'en',
         wordBank: 'english',
         themeId: null,
       });
@@ -47,6 +48,7 @@ describe('useSound', () => {
         soundEnabled: true,
         boardStyle: 'auto',
         dragHelpEnabled: true,
+        language: 'en',
         wordBank: 'english',
         themeId: null,
       });

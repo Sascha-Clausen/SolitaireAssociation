@@ -6,7 +6,6 @@ import {
   wordCardFontSize,
   type CardSize,
 } from '../layout/card-layout';
-import { strings } from '../strings';
 import type { CardPlacement } from './board-layout';
 import type { WordMeshCache } from './word-mesh';
 
@@ -24,7 +23,8 @@ export function releaseWordMeshesIn(group: Object3D, words: WordMeshCache): void
 }
 
 /**
- * Replaces the words on a card face. The new words are made before the old ones are released, so
+ * Replaces the words on a card face; a category card shows `categoryKicker` (the CATEGORY label in
+ * the player's language). The new words are made before the old ones are released, so
  * a word that stays keeps its shape instead of having it freed and made again.
  */
 export function buildWords(
@@ -32,10 +32,11 @@ export function buildWords(
   placement: CardPlacement,
   size: CardSize,
   cache: WordMeshCache,
+  categoryKicker: string,
 ): void {
   const previous = [...words.children];
   words.clear();
-  addFaceWords(words, placement, size, cache);
+  addFaceWords(words, placement, size, cache, categoryKicker);
   for (const object of previous) releaseWordMeshesIn(object, cache);
 }
 
@@ -45,6 +46,7 @@ function addFaceWords(
   placement: CardPlacement,
   size: CardSize,
   cache: WordMeshCache,
+  categoryKicker: string,
 ): void {
   const { card, face } = placement;
   if (face === 'none') {
@@ -77,12 +79,7 @@ function addFaceWords(
     return;
   }
   if (card.kind === 'category') {
-    add(
-      strings.board.categoryKicker,
-      Math.max(6, fontSize * 0.5),
-      size.width - 12,
-      -size.height * 0.28,
-    );
+    add(categoryKicker, Math.max(6, fontSize * 0.5), size.width - 12, -size.height * 0.28);
     add(card.label, fontSize, size.width - 10, 0);
     if (card.wordCount) {
       add(

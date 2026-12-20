@@ -1,6 +1,10 @@
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { withLanguage } from '@/application/player-settings/player-settings';
+import { de } from '@/presentation/i18n/strings-de';
+import { en } from '@/presentation/i18n/strings-en';
 import {
+  selectLanguageRow,
   selectOptionsViewModel,
   selectWordBankRow,
 } from '@/presentation/selectors/options-view-model';
@@ -116,19 +120,43 @@ describe('selectOptionsViewModel', () => {
   });
 });
 
-describe('selectWordBankRow', () => {
-  it('shows English first and German last, each with its one stepper direction', () => {
-    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS)).toEqual({
-      label: 'Word bank',
-      valueText: 'English',
+const ENGLISH = withLanguage(DEFAULT_PLAYER_SETTINGS, 'en');
+
+describe('selectLanguageRow', () => {
+  it('shows Deutsch first and English last, each language in its own language', () => {
+    expect(selectLanguageRow(DEFAULT_PLAYER_SETTINGS, en)).toEqual({
+      label: 'Language',
+      valueText: 'Deutsch',
       canDecrement: false,
       canIncrement: true,
     });
-    expect(selectWordBankRow({ ...DEFAULT_PLAYER_SETTINGS, wordBank: 'german' })).toEqual({
-      label: 'Word bank',
-      valueText: 'German',
+    expect(selectLanguageRow(ENGLISH, de)).toEqual({
+      label: 'Sprache',
+      valueText: 'English',
       canDecrement: true,
       canIncrement: false,
     });
+  });
+});
+
+describe('selectWordBankRow', () => {
+  it('lists only the banks of the language, so with one bank neither stepper works', () => {
+    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS, de)).toEqual({
+      label: 'Wortbank',
+      valueText: 'Deutsch',
+      canDecrement: false,
+      canIncrement: false,
+    });
+    expect(selectWordBankRow(ENGLISH, en)).toEqual({
+      label: 'Word bank',
+      valueText: 'English',
+      canDecrement: false,
+      canIncrement: false,
+    });
+  });
+
+  it('names the bank in the language of the strings', () => {
+    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS, en).valueText).toBe('German');
+    expect(selectWordBankRow(ENGLISH, de).valueText).toBe('Englisch');
   });
 });

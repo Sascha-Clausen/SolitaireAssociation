@@ -134,8 +134,6 @@ export type ThemeShadows = {
  */
 export type Theme = {
   readonly id: string;
-  /** The name the theme picker shows. */
-  readonly name: string;
   readonly colors: ThemeColors;
   readonly fonts: ThemeFonts;
   /** Font files to load before `fonts` apply; until they load, `fallbackFonts` are used. */

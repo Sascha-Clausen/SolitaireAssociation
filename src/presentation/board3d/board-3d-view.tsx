@@ -16,7 +16,8 @@ import { aimDrop } from '../drag/throw-aim';
 import type { DropResult } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { GameViewModel } from '../selectors/game-view-model';
-import { strings } from '../strings';
+import { devStrings } from '../i18n/dev-strings';
+import { useStrings } from '../i18n/strings-context';
 import { colors, radii, spacing } from '../theme';
 import {
   frameBoard,
@@ -93,6 +94,7 @@ export function Board3DView({
   onCardDragCancel,
   onUnavailable,
 }: Board3DViewProps) {
+  const strings = useStrings();
   const [viewport, setViewport] = useState<Size | null>(null);
   const [fps, setFps] = useState(0);
   const layout = useMemo(
@@ -187,7 +189,11 @@ export function Board3DView({
     }
     sceneRef.current?.dispose();
     sceneRef.current = null;
-    const scene = createBoardScene({ region: currentView.region, font: wordFont() });
+    const scene = createBoardScene({
+      region: currentView.region,
+      font: wordFont(),
+      categoryKicker: strings.board.categoryKicker,
+    });
     scene.sync(currentLayout, now());
     syncedLayoutRef.current = currentLayout;
     pendingReleaseRef.current = false;
@@ -441,7 +447,7 @@ export function Board3DView({
         ) : null}
         {showFps ? (
           <Text testID="board3d-fps" style={styles.fps} pointerEvents="none">
-            {strings.board.frameRate(fps)}
+            {devStrings.board.frameRate(fps)}
           </Text>
         ) : null}
       </View>

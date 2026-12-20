@@ -90,6 +90,7 @@ export type GameStateValidationIssueCode =
 export type WordBankValidationIssueCode =
   | 'WORD_BANK_NOT_OBJECT'
   | 'WORD_BANK_VERSION_INVALID'
+  | 'WORD_BANK_LANGUAGE_INVALID'
   | 'WORD_BANK_CATEGORIES_INVALID'
   | 'WORD_BANK_NEVER_TOGETHER_INVALID'
   | 'WORD_BANK_CATEGORY_INVALID'
