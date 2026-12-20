@@ -1,4 +1,5 @@
-import { Animated, Easing } from 'react-native';
+import { Animated } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import type { StackCardStyleInterpolator, StackNavigationOptions } from 'expo-router/js-stack';
 
 /**
@@ -12,7 +13,11 @@ export const PAN_FRACTION = 1 / 3;
 /** The slide time of a screen change; the background pan takes the same time. */
 export const PAN_DURATION_MS = 400;
 
-/** The easing of the slide and of the background pan, so the two stay in step. */
+/**
+ * The easing of the slide and of the background pan, so the two stay in step. It is Reanimated's
+ * easing, a worklet: the background pan runs it on the UI thread, where a plain function crashes
+ * the app on the first screen change. The JavaScript stack calls it as an ordinary function.
+ */
 export const SLIDE_EASING = Easing.inOut(Easing.sin);
 
 type TransitionSpec = NonNullable<StackNavigationOptions['transitionSpec']>['open'];
