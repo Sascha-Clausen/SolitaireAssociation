@@ -28,7 +28,7 @@ export type ThemeColors = {
   /** The header strip across the top of the game screen. */
   readonly headerBar: string;
   readonly headerBarBorder: string;
-  /** The pill that groups the back button, the level name and the category progress. */
+  /** The pill that groups the level name, the category progress and the moves badge. */
   readonly headerPill: string;
   readonly headerPillBorder: string;
   readonly headerText: string;
