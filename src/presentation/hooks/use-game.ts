@@ -12,11 +12,12 @@ import {
   type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
+import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
 import { useGameCues } from './use-game-cues';
 import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
-import { toError, useGameSession } from './use-game-session';
+import { useGameSession } from './use-game-session';
 import { useResetOnChange } from './use-reset-on-change';
 import { useSound } from './use-sound';
 import type { Destination } from '../models/destination';
@@ -88,7 +89,8 @@ export function useGame(levelId: string): UseGameResult {
   const selectionState = useSelectionState();
   const { selection, setSelection, resetSelectionState, clearSelectionRef } = selectionState;
   const [newLevelPending, setNewLevelPending] = useState(false);
-  const [newLevelError, setNewLevelError] = useState<string | null>(null);
+  // The failure itself is kept, so its text follows the player's language (`errorText`).
+  const [newLevelFailure, setNewLevelError] = useState<{ readonly cause: unknown } | null>(null);
 
   const { reset: resetCues, begin: beginCues, applyResult } = cues;
   const clearSelection = useCallback(() => setSelection(null), [setSelection]);
@@ -164,7 +166,7 @@ export function useGame(levelId: string): UseGameResult {
       return created.levelId;
     } catch (cause: unknown) {
       if (isCurrent()) {
-        setNewLevelError(toError(cause).message);
+        setNewLevelError({ cause });
         setNewLevelPending(false);
         setBusy(false);
       }
@@ -175,6 +177,11 @@ export function useGame(levelId: string): UseGameResult {
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;
   const { pulse, completing, columnPulse } = cues;
+  const newLevelError = useMemo(
+    () => (newLevelFailure === null ? null : errorText(newLevelFailure.cause, strings)),
+    [newLevelFailure, strings],
+  );
+
   const viewModel = useMemo(
     () =>
       level !== null && state !== null

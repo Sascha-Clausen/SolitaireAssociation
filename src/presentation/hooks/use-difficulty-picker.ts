@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
+import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
 import {
   selectDifficultyPickerViewModel,
@@ -21,7 +22,7 @@ export type UseDifficultyPickerResult = {
   readonly reload: () => void;
 };
 
-type GenerationFailure = { readonly difficulty: Difficulty; readonly message: string };
+type GenerationFailure = { readonly difficulty: Difficulty; readonly cause: unknown };
 
 /**
  * Reads the active save for the difficulty picker and generates new games. `onGenerated` receives
@@ -79,8 +80,7 @@ export function useDifficultyPicker(
           onGenerated(levelId);
         })
         .catch((cause: unknown) => {
-          const message = cause instanceof Error ? cause.message : String(cause);
-          setFailure({ difficulty, message });
+          setFailure({ difficulty, cause });
         })
         .finally(() => {
           generatingRef.current = false;
@@ -100,7 +100,11 @@ export function useDifficultyPicker(
     () => selectDifficultyPickerViewModel(saved, strings),
     [saved, strings],
   );
-  const error = failure?.message ?? null;
+  // Shown in the player's language; the application's own message is English (`errorText`).
+  const error = useMemo(
+    () => (failure === null ? null : errorText(failure.cause, strings)),
+    [failure, strings],
+  );
 
   return useMemo(
     () => ({ viewModel, loading, generating, error, generate, retry, reload }),

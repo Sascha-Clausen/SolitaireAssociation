@@ -96,7 +96,7 @@ describe('GameScreen', () => {
     await renderGame(undefined, 'level-missing');
 
     expect(await screen.findByText('The game could not be loaded')).toBeTruthy();
-    expect(screen.getByText(/level-missing/)).toBeTruthy();
+    expect(screen.getByText('This level could not be found.')).toBeTruthy();
     expect(screen.getByTestId('game-retry')).toBeTruthy();
   });
 });

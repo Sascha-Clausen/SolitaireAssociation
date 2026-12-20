@@ -157,6 +157,11 @@ export const en = {
     cancel: 'Keep playing',
     retry: 'Try again',
   },
+  errors: {
+    generationFailed: (name: string) => `Could not generate the ${name} level.`,
+    levelNotFound: 'This level could not be found.',
+    unexpected: 'Something went wrong. Please try again.',
+  },
   confirm: {
     restartTitle: 'Restart level?',
     restartBody: 'Your progress in this level will be lost.',

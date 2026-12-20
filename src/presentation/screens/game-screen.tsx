@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CONTROL_ICONS } from '../icons/control-icons';
+import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
@@ -135,7 +136,9 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-error">
           <Text style={styles.errorTitle}>{strings.game.errorTitle}</Text>
-          <Text style={styles.errorBody}>{error?.message ?? strings.game.missingLevel}</Text>
+          <Text style={styles.errorBody}>
+            {error === null ? strings.game.missingLevel : errorText(error, strings)}
+          </Text>
           <View style={styles.errorActions}>
             <SoundPressable onPress={reload} testID="game-retry" style={styles.primaryButton}>
               <Text style={styles.primaryText}>{strings.game.retry}</Text>

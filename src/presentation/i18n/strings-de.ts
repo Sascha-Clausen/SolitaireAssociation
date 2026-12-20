@@ -152,6 +152,11 @@ export const de: Strings = {
     cancel: 'Weiterspielen',
     retry: 'Erneut versuchen',
   },
+  errors: {
+    generationFailed: (name: string) => `Das Level „${name}“ konnte nicht erstellt werden.`,
+    levelNotFound: 'Dieses Level wurde nicht gefunden.',
+    unexpected: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+  },
   confirm: {
     restartTitle: 'Level neu starten?',
     restartBody: 'Dein Fortschritt in diesem Level geht verloren.',
