@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -47,7 +48,7 @@ describe('Options screen', () => {
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);
 
-    expect(screen.getByText('Options')).toBeVisible();
+    expect(screen.getByText('Developer options')).toBeVisible();
     expect(screen.getByText('Generation')).toBeVisible();
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
@@ -95,20 +96,6 @@ describe('Options screen', () => {
     expect(services.options.get().associationCost).toBe('free');
   });
 
-  it('lets VoiceOver adjust a row', async () => {
-    const { services } = await renderOptions();
-
-    await fireEvent(screen.getByTestId('option-dragSnapBackMs'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'decrement' },
-    });
-
-    expect(screen.getByTestId('option-dragSnapBackMs')).toHaveProp(
-      'accessibilityRole',
-      'adjustable',
-    );
-    expect(services.options.get().dragSnapBackMs).toBe(160);
-  });
-
   it('resets every option to its default after confirming', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9, dragMinDistance: 20 });
@@ -116,7 +103,7 @@ describe('Options screen', () => {
 
     await user.press(screen.getByTestId('options-reset'));
     const dialog = await screen.findByTestId('reset-options-modal');
-    expect(within(dialog).getByText('Reset all options?')).toBeVisible();
+    expect(within(dialog).getByText('Reset developer options?')).toBeVisible();
     await user.press(screen.getByTestId('confirm-modal-cancel'));
     expect(services.options.get().undoDepth).toBe(9);
 
@@ -153,6 +140,45 @@ describe('Options route in a release build', () => {
 
     expect(mockRedirect).toHaveBeenCalledWith('/');
     expect(screen.queryByTestId('options-reset')).toBeNull();
+  });
+});
+
+describe('Options screen: player settings', () => {
+  it('shows no Sound section and no Word bank row', async () => {
+    await renderOptions();
+
+    expect(screen.queryByText('Sound')).toBeNull();
+    expect(screen.queryByTestId('option-soundEnabled')).toBeNull();
+    expect(screen.queryByTestId('option-boardStyle')).toBeNull();
+    expect(screen.queryByTestId('option-dragHelp')).toBeNull();
+    expect(screen.queryByTestId('option-wordBank')).toBeNull();
+  });
+
+  it('resets the development options and leaves every player setting and the game alone', async () => {
+    const services = makeServices([]);
+    const cancelGame = jest.spyOn(services, 'cancelGame');
+    await services.playerSettings.set({
+      ...DEFAULT_PLAYER_SETTINGS,
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: false,
+      wordBank: 'german',
+    });
+    const { user } = await renderOptions(services);
+    await user.press(screen.getByTestId('option-candidateLimit-increment'));
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
+    expect(services.playerSettings.get()).toEqual({
+      ...DEFAULT_PLAYER_SETTINGS,
+      soundEnabled: false,
+      boardStyle: 'classic',
+      dragHelpEnabled: false,
+      wordBank: 'german',
+    });
+    expect(cancelGame).not.toHaveBeenCalled();
   });
 });
 

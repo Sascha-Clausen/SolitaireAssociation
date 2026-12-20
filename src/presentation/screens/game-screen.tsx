@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radii, spacing } from '../theme';
-import { strings } from '../strings';
+import { spacing } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import { errorText } from '../i18n/error-text';
+import { useStrings } from '../i18n/strings-context';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { GameOverlays } from '../components/game-overlays';
@@ -11,15 +14,14 @@ import { dragConfigOf } from '../drag/drag-config';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { useAppOptions } from '../hooks/use-app-options';
+import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
-import { useAnnouncement } from '../hooks/use-announcement';
 import { useServices } from '../services-context';
 
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
-  readonly onNextLevel?: (nextLevelId: string) => void;
   /** Called with the ID of a new level that has been generated and saved. */
   readonly onNewLevel?: (levelId: string) => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
@@ -29,13 +31,10 @@ export type GameScreenProps = {
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
  * the level through the application session, and hands a pure view model to `GameView`.
  */
-export function GameScreen({
-  levelId,
-  onExit,
-  onNextLevel,
-  onNewLevel,
-  dragMeasure,
-}: GameScreenProps) {
+export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScreenProps) {
+  const strings = useStrings();
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { devToolsEnabled } = useServices();
   const {
     phase,
@@ -55,8 +54,8 @@ export function GameScreen({
     beginDrag,
     dropCard,
     cancelDrag,
-    nextLevelId,
     celebration,
+    onCompletionDone,
     canCreateNewLevel,
     newLevelPending,
     newLevelError,
@@ -64,14 +63,16 @@ export function GameScreen({
     clearNewLevelError,
   } = useGame(levelId);
   const options = useAppOptions();
+  const { dragHelpEnabled } = usePlayerSettings();
   const boardStyle = useBoardStyle();
-  const dragConfig = useMemo(() => dragConfigOf(options), [options]);
+  const dragConfig = useMemo(
+    () => dragConfigOf(options, dragHelpEnabled),
+    [options, dragHelpEnabled],
+  );
   const [menuVisible, setMenuVisible] = useState(false);
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
-
-  useAnnouncement(newLevelPending ? strings.newLevel.busy : newLevelError);
 
   /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
   const requestRestart = () => {
@@ -89,12 +90,6 @@ export function GameScreen({
   /** Replay after completion has nothing left to lose, so it restarts immediately. */
   const handleReplay = () => {
     void restart();
-  };
-
-  const handleNextLevel = () => {
-    if (nextLevelId !== null) {
-      onNextLevel?.(nextLevelId);
-    }
   };
 
   /** A new level from the menu discards the game in progress, so it confirms first. */
@@ -129,7 +124,7 @@ export function GameScreen({
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-loading">
-          <ActivityIndicator color={colors.gold} size="large" />
+          <ActivityIndicator color={theme.colors.accent} size="large" />
           <Text style={styles.stateText}>{strings.game.loading}</Text>
         </View>
       </SafeAreaView>
@@ -141,18 +136,14 @@ export function GameScreen({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-error">
           <Text style={styles.errorTitle}>{strings.game.errorTitle}</Text>
-          <Text style={styles.errorBody}>{error?.message ?? strings.game.missingLevel}</Text>
+          <Text style={styles.errorBody}>
+            {error === null ? strings.game.missingLevel : errorText(error, strings)}
+          </Text>
           <View style={styles.errorActions}>
-            <SoundPressable
-              accessibilityRole="button"
-              onPress={reload}
-              testID="game-retry"
-              style={styles.primaryButton}
-            >
+            <SoundPressable onPress={reload} testID="game-retry" style={styles.primaryButton}>
               <Text style={styles.primaryText}>{strings.game.retry}</Text>
             </SoundPressable>
             <SoundPressable
-              accessibilityRole="button"
               onPress={onExit}
               disabled={!onExit}
               testID="game-error-exit"
@@ -182,6 +173,8 @@ export function GameScreen({
         viewModel={viewModel}
         showFps={devToolsEnabled}
         joinAnimation={options.joinAnimation}
+        completeAnimation={options.completeAnimation}
+        onCompletionDone={onCompletionDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}
@@ -191,11 +184,10 @@ export function GameScreen({
           {
             id: 'undo',
             label: strings.game.undo,
-            icon: '↶',
+            icon: CONTROL_ICONS.undo,
             disabled: !canUndo,
             onPress: undo,
             testID: 'undo-button',
-            accessibilityHint: strings.game.undoHint,
           },
         ]}
         onDraw={draw}
@@ -214,7 +206,6 @@ export function GameScreen({
       />
       <GameOverlays
         viewModel={viewModel}
-        hasNextLevel={nextLevelId !== null}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}
@@ -224,8 +215,7 @@ export function GameScreen({
         onRestart={requestRestart}
         onReplay={handleReplay}
         onExit={onExit}
-        onLevelSelect={onExit}
-        onNextLevel={handleNextLevel}
+        onHome={onExit}
         onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
         onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
         newLevelPending={newLevelPending}
@@ -264,59 +254,64 @@ export function GameScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xl,
-  },
-  stateText: {
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontSize: 15,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 20,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  errorActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  primaryButton: {
-    borderRadius: radii.md,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  primaryText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  secondaryButton: {
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  secondaryText: {
-    color: colors.textOnDark,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    stateBox: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.md,
+      padding: spacing.xl,
+    },
+    stateText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 20,
+      ...theme.fonts.heavy,
+      textAlign: 'center',
+      ...theme.backgroundTextShadow,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+      textAlign: 'center',
+      ...theme.backgroundTextShadow,
+    },
+    errorActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    primaryButton: {
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+    },
+    primaryText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+    secondaryButton: {
+      borderRadius: theme.radii.md,
+      borderWidth: 1,
+      borderColor: theme.colors.panelHighlightBorder,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+      backgroundColor: theme.colors.backgroundButton,
+    },
+    secondaryText: {
+      color: theme.colors.textOnBackground,
+      fontSize: 15,
+      ...theme.fonts.bold,
+    },
+  });

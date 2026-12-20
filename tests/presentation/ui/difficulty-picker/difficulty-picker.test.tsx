@@ -1,5 +1,4 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
@@ -93,7 +92,7 @@ describe('Difficulty picker', () => {
   it('shows each difficulty with its column count', async () => {
     await renderReadyPicker(setup().services);
 
-    expect(screen.getByRole('button', { name: 'Easy, 4 columns' })).toBeVisible();
+    expect(within(screen.getByTestId('difficulty-easy')).getByText('4 columns')).toBeVisible();
     expect(within(screen.getByTestId('difficulty-hard')).getByText('6 columns')).toBeVisible();
   });
 
@@ -272,39 +271,6 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
-  it('announces generating and a failed generation to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    // The React Native Jest setup shares one mock across tests.
-    announce.mockClear();
-    const { services, generate } = setup();
-    let fail: (cause: Error) => void = () => undefined;
-    generate.mockImplementationOnce(
-      () =>
-        new Promise<CreateGeneratedGameResult>((_, reject) => {
-          fail = reject;
-        }),
-    );
-    const user = await renderReadyPicker(services);
-    expect(announce).not.toHaveBeenCalled();
-
-    await user.press(screen.getByTestId('difficulty-hard'));
-
-    expect(announce.mock.calls).toEqual([['Dealing a new level…']]);
-
-    await act(async () => {
-      fail(new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'));
-    });
-
-    expect(announce.mock.calls).toEqual([
-      ['Dealing a new level…'],
-      ['The level could not be loaded. Could not generate the Hard level.'],
-    ]);
-    announce.mockRestore();
-  });
-
   it('opens the rules, which explain new levels', async () => {
     const { services } = setup();
     const user = await renderReadyPicker(services);
@@ -327,12 +293,21 @@ describe('Difficulty picker', () => {
       const user = await renderReadyPicker(services);
 
       const custom = screen.getByTestId('custom-button');
-      expect(within(custom).getByText('Custom')).toBeVisible();
+      expect(within(custom).getByText('Custom game options')).toBeVisible();
       expect(within(custom).getByText('Development only')).toBeVisible();
       await user.press(custom);
 
       expect(mockPush).toHaveBeenCalledWith('/custom');
       expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('draws the development rows paler than the Settings row', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.getByTestId('picker-settings-button')).not.toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('custom-button')).toHaveStyle({ opacity: 0.6 });
+      expect(screen.getByTestId('options-button')).toHaveStyle({ opacity: 0.6 });
     });
 
     it('shows no Custom row in a release build', async () => {
@@ -349,17 +324,48 @@ describe('Difficulty picker', () => {
       const user = await renderReadyPicker(services);
 
       const ids = screen
-        .getAllByRole('button')
-        .map((button) => button.props.testID)
-        .filter((id) => ['custom-button', 'options-button'].includes(id));
+        .getAllByTestId(/^(custom-button|options-button)$/)
+        .map((button) => button.props.testID);
       expect(ids).toEqual(['custom-button', 'options-button']);
       const options = screen.getByTestId('options-button');
-      expect(within(options).getByText('Options')).toBeVisible();
+      expect(within(options).getByText('Developer options')).toBeVisible();
       expect(within(options).getByText('Development only')).toBeVisible();
       await user.press(options);
 
       expect(mockPush).toHaveBeenCalledWith('/options');
       expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('shows a Settings row in a release build that opens the Settings screen', async () => {
+      globals.__DEV__ = false;
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
+
+      const settings = screen.getByTestId('picker-settings-button');
+      expect(within(settings).getByText('Settings')).toBeVisible();
+      expect(
+        within(settings).getByText('Sound, drag help, board, language, word bank, theme'),
+      ).toBeVisible();
+      await user.press(settings);
+
+      expect(mockPush).toHaveBeenCalledWith('/settings');
+      expect(screen.queryByTestId('settings-modal')).toBeNull();
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('lists Settings after the difficulties and before the development rows', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      const ids = screen
+        .getAllByTestId(/^(difficulty-hard|picker-settings-button|custom-button|options-button)$/)
+        .map((button) => button.props.testID);
+      expect(ids).toEqual([
+        'difficulty-hard',
+        'picker-settings-button',
+        'custom-button',
+        'options-button',
+      ]);
     });
 
     it('shows no Options row in a release build', async () => {

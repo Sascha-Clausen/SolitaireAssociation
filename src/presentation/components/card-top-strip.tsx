@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { wordCardFontSize } from '../layout/card-layout';
-import { colors } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type CardTopStripProps = {
   readonly label: string;
@@ -22,6 +22,7 @@ export function CardTopStrip({
   fontWeight,
   cardTestID,
 }: CardTopStripProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View
       testID={cardTestID ? `${cardTestID}-strip` : undefined}
@@ -40,14 +41,15 @@ export function CardTopStrip({
   );
 }
 
-const styles = StyleSheet.create({
-  strip: {
-    alignSelf: 'stretch',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  label: {
-    color: colors.text,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    strip: {
+      alignSelf: 'stretch',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    label: {
+      color: theme.colors.cardText,
+      textAlign: 'center',
+    },
+  });

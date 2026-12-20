@@ -15,6 +15,8 @@ export type WordBankCategory = {
 
 export type WordBank = {
   readonly version: number;
+  /** The language the words are in; it picks the rule a word is checked with. */
+  readonly language: Language;
   readonly categories: readonly WordBankCategory[];
   readonly neverTogether: readonly (readonly [string, string])[];
 };
@@ -33,8 +35,19 @@ const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** ASCII letters, one or two words joined by a single space or hyphen. */
-const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
+/** The languages the app is available in, German first: it is the default (`docs/game-rules.md` §12.7). */
+export const LANGUAGES = ['de', 'en'] as const;
+
+export type Language = (typeof LANGUAGES)[number];
+
+export const isLanguage = (value: unknown): value is Language =>
+  (LANGUAGES as readonly unknown[]).includes(value);
+
+/** Letters, one or two words joined by a single space or hyphen: ASCII for English, plus umlauts and ß for German. */
+const PLAIN_WORD: Readonly<Record<Language, RegExp>> = {
+  en: /^[A-Za-z]+([ -][A-Za-z]+)?$/,
+  de: /^[A-Za-zÄÖÜäöüß]+([ -][A-Za-zÄÖÜäöüß]+)?$/,
+};
 
 /**
  * A word's slug, as used in its card ID `word-<categoryId>-<slug>`: the text in lower case with
@@ -55,6 +68,7 @@ export function isNeverTogether(
   );
 }
 
+/** Checks a bank read from a file; the bank names its own language, and that picks the word rule. */
 export function validateWordBank(raw: unknown): WordBankValidationResult {
   if (!isRecord(raw)) {
     return rejected([
@@ -103,10 +117,25 @@ function rejected(issues: readonly ValidationIssue[]): WordBankValidationResult 
  */
 function parseWordBankShape({
   version,
+  language,
   categories,
   neverTogether,
 }: Record<string, unknown>): WordBankValidationResult {
   const issues: ValidationIssue[] = [];
+
+  // Without a known language there is no word rule, so the words are not checked at all.
+  let validLanguage: Language | undefined;
+  if (isLanguage(language)) {
+    validLanguage = language;
+  } else {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_LANGUAGE_INVALID',
+        'language',
+        `The language must be one of ${LANGUAGES.join(', ')}.`,
+      ),
+    );
+  }
 
   let validVersion = 0;
   if (isPositiveInteger(version)) {
@@ -124,7 +153,7 @@ function parseWordBankShape({
   const parsedCategories: WordBankCategory[] = [];
   if (Array.isArray(categories)) {
     categories.forEach((category, index) => {
-      const parsed = parseCategoryShape(category, index, issues);
+      const parsed = parseCategoryShape(category, index, issues, validLanguage);
       if (parsed !== undefined) {
         parsedCategories.push(parsed);
       }
@@ -153,7 +182,7 @@ function parseWordBankShape({
     );
   }
 
-  if (issues.length > 0) {
+  if (issues.length > 0 || validLanguage === undefined) {
     return rejected(issues);
   }
 
@@ -161,6 +190,7 @@ function parseWordBankShape({
     ok: true,
     wordBank: {
       version: validVersion,
+      language: validLanguage,
       categories: parsedCategories,
       neverTogether: parsedNeverTogether,
     },
@@ -171,6 +201,7 @@ function parseCategoryShape(
   category: unknown,
   index: number,
   issues: ValidationIssue[],
+  language: Language | undefined,
 ): WordBankCategory | undefined {
   const path = `categories[${index}]`;
 
@@ -221,7 +252,9 @@ function parseCategoryShape(
 
   const parsedWords: string[] = [];
   words.forEach((word, wordIndex) => {
-    if (typeof word === 'string' && PLAIN_WORD.test(word)) {
+    if (language === undefined) {
+      // The language issue is already reported.
+    } else if (typeof word === 'string' && PLAIN_WORD[language].test(word)) {
       parsedWords.push(word);
     } else {
       valid = false;
@@ -229,7 +262,7 @@ function parseCategoryShape(
         validationIssue(
           'WORD_BANK_WORD_INVALID',
           `${path}.words[${wordIndex}]`,
-          'A word must be plain English, one or two words.',
+          `A word must be plain ${language === 'de' ? 'German' : 'English'}, one or two words.`,
         ),
       );
     }

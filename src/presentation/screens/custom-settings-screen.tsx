@@ -5,10 +5,11 @@ import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import { useAnnouncement } from '../hooks/use-announcement';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
-import { colors, radii, spacing, typography } from '../theme';
-import { strings } from '../strings';
+import { spacing, typography } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { devStrings } from '../i18n/dev-strings';
+import { en } from '../i18n/strings-en';
 
 export type CustomSettingsScreenProps = {
   readonly viewModel: CustomSettingsViewModel;
@@ -37,13 +38,11 @@ export function CustomSettingsScreen({
   generating,
   error,
 }: CustomSettingsScreenProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   // Only a game in progress asks first; this is the one piece of state the screen keeps.
   const [confirmVisible, setConfirmVisible] = useState(false);
   const locked = loading || generating;
-
-  useAnnouncement(
-    generating ? strings.custom.busy : error ? `${strings.custom.errorTitle}. ${error}` : null,
-  );
 
   const requestGenerate = () => {
     if (viewModel.inProgressName !== null) {
@@ -66,29 +65,28 @@ export function CustomSettingsScreen({
         showsVerticalScrollIndicator={false}
       >
         <SoundPressable
-          accessibilityRole="button"
           onPress={onBack}
           testID="custom-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{strings.custom.back}</Text>
+          <Text style={styles.backText}>{devStrings.custom.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{strings.custom.title}</Text>
-          <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
+          <Text style={styles.title}>{devStrings.custom.title}</Text>
+          <Text style={styles.subtitle}>{devStrings.custom.subtitle}</Text>
         </View>
 
         {generating ? (
           <View style={styles.busyRow} testID="custom-busy">
-            <ActivityIndicator color={colors.gold} />
-            <Text style={styles.busyText}>{strings.custom.busy}</Text>
+            <ActivityIndicator color={theme.colors.accent} />
+            <Text style={styles.busyText}>{devStrings.custom.busy}</Text>
           </View>
         ) : null}
 
         {error ? (
           <View style={styles.errorBox} testID="custom-error">
-            <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
+            <Text style={styles.errorTitle}>{devStrings.custom.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
           </View>
         ) : null}
@@ -109,7 +107,6 @@ export function CustomSettingsScreen({
         </View>
 
         <SoundPressable
-          accessibilityRole="button"
           disabled={locked}
           onPress={requestGenerate}
           testID="custom-generate"
@@ -119,16 +116,16 @@ export function CustomSettingsScreen({
             locked ? styles.disabled : null,
           ]}
         >
-          <Text style={styles.generateText}>{strings.custom.generate}</Text>
+          <Text style={styles.generateText}>{devStrings.custom.generate}</Text>
         </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={strings.picker.replaceTitle}
-        body={strings.picker.replaceBody(viewModel.inProgressName ?? '')}
-        confirmLabel={strings.picker.replaceConfirm}
-        cancelLabel={strings.picker.replaceCancel}
+        title={en.picker.replaceTitle}
+        body={en.picker.replaceBody(viewModel.inProgressName ?? '')}
+        confirmLabel={en.picker.replaceConfirm}
+        cancelLabel={en.picker.replaceCancel}
         onConfirm={confirmGenerate}
         onCancel={() => setConfirmVisible(false)}
         testID="replace-game-modal"
@@ -137,89 +134,94 @@ export function CustomSettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: colors.gold,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  busyText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-  },
-  errorBox: {
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(192, 57, 43, 0.18)',
-    padding: spacing.lg,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 13,
-  },
-  generateButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.lg,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-  },
-  generateText: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    backText: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
+    },
+    busyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    busyText: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 14,
+      ...theme.backgroundTextShadow,
+    },
+    errorBox: {
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+      backgroundColor: theme.colors.dangerPanel,
+      padding: spacing.lg,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+    },
+    generateButton: {
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+    },
+    generateText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 17,
+      ...theme.fonts.heavy,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+  });

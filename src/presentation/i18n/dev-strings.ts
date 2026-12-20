@@ -1,0 +1,120 @@
+import { countOf } from './count-of';
+
+/**
+ * The text of the development screens and tools: Custom game options, Developer options and the
+ * 3D frame-rate counter. It stays English in every language (`docs/adr/0031-german-is-the-default-language.md`).
+ */
+export const devStrings = {
+  picker: {
+    customName: 'Custom game options',
+    customMeta: 'Development only',
+    optionsName: 'Developer options',
+    optionsMeta: 'Development only',
+  },
+  board: {
+    /** The development frame-rate counter on the 3D board. */
+    frameRate: (fps: number) => `${fps} fps`,
+  },
+  custom: {
+    title: 'Custom',
+    back: 'Back',
+    subtitle: 'Development only. Set the generator, then generate a level to play.',
+    generate: 'Generate',
+    busy: 'Searching for a level…',
+    errorTitle: 'The level could not be generated',
+    labels: {
+      foundationSlots: 'Foundation slots',
+      columns: 'Tableau columns',
+      firstColumnFaceDown: 'Face-down cards, first column',
+      drawPileMin: 'Minimum draw pile',
+      recycles: 'Recycles',
+      mixing: 'Category mixing',
+      mixingTolerance: 'Mixing window',
+      minSolutionLength: 'Minimum solution length',
+      slack: 'Slack',
+      drawChance: 'Draw chance',
+    },
+    value: {
+      slots: (count: number) => countOf(count, 'slot', 'slots'),
+      columns: (count: number) => countOf(count, 'column', 'columns'),
+      cards: (count: number) => countOf(count, 'card', 'cards'),
+      recycles: (count: number) => countOf(count, 'recycle', 'recycles'),
+      moves: (count: number) => countOf(count, 'move', 'moves'),
+      percent: (value: number) => `${value}%`,
+      points: (value: number) => `±${value} points`,
+    },
+    /** The generator checks a timed-out search reports, named as a tester reads them. */
+    checks: {
+      categories: 'Enough categories',
+      columns: 'Column count',
+      layout: 'Face-down layout',
+      drawPile: 'Draw pile size',
+      recycles: 'Recycle count',
+      mixing: 'Category mixing',
+      extraMoves: 'Extra moves',
+      solutionLength: 'Solution length',
+    },
+    timedOut: (limitSeconds: number, check: string, missed: number, total: number) =>
+      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}. ${check} missed ${missed} of ${countOf(total, 'attempt', 'attempts')}.`,
+    timedOutNoCheck: (limitSeconds: number) =>
+      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}.`,
+  },
+  options: {
+    title: 'Developer options',
+    back: 'Back',
+    subtitle: 'Development only. A change applies at once and is kept after a restart.',
+    sections: {
+      generation: 'Generation',
+      gameplay: 'Gameplay',
+      drag: 'Drag',
+      motion: 'Motion',
+    },
+    labels: {
+      quickPlayTimeLimitMs: 'Quick play time limit',
+      customTimeLimitMs: 'Custom time limit',
+      seedsPerRequest: 'Seeds per request',
+      candidateLimit: 'Candidate levels',
+      branchLimit: 'Solver branches',
+      unsolvedRank: 'Unsolved levels rank',
+      associationCost: 'Wrong association',
+      undoMode: 'Undo',
+      undoDepth: 'Undo depth',
+      dragMinDistance: 'Drag starts after',
+      dragSnapBackMs: 'Snap-back time',
+      dragGhostScale: 'Dragged card scale',
+      dragThrowSpeed: 'Throw speed',
+      dragThrowAngle: 'Throw aim cone',
+      dragNearMiss: 'Near-miss reach',
+      dragThrowFlightMs: 'Throw flight time',
+      dragTiltDegrees: 'Drag tilt',
+      joinAnimation: 'Word joins category',
+      completeAnimation: 'Category completes',
+    },
+    choices: {
+      unsolvedRank: { first: 'First', last: 'Last' },
+      associationCost: { charge: 'Costs 1 move', free: 'Free' },
+      undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
+      joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
+      completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
+    },
+    value: {
+      seconds: (ms: number) => `${ms / 1000} s`,
+      secondsTenths: (ms: number) => `${(ms / 1000).toFixed(1)} s`,
+      seeds: (count: number) => countOf(count, 'seed', 'seeds'),
+      levels: (count: number) => countOf(count, 'level', 'levels'),
+      branches: (count: number) => countOf(count, 'branch', 'branches'),
+      moves: (count: number) => countOf(count, 'move', 'moves'),
+      points: (value: number) => `${value} pt`,
+      milliseconds: (value: number) => `${value} ms`,
+      scale: (value: number) => `${Math.round(value * 100)}%`,
+      pointsPerSecond: (value: number) => `${value} pt/s`,
+      degrees: (value: number) => `${value}°`,
+      cardWidths: (value: number) => `${value.toFixed(1)} card widths`,
+    },
+    reset: 'Reset to defaults',
+    resetTitle: 'Reset developer options?',
+    resetBody: 'Every developer option goes back to its default value. Settings stay as they are.',
+    resetConfirm: 'Reset',
+    resetCancel: 'Cancel',
+  },
+} as const;

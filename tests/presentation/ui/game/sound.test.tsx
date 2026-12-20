@@ -409,7 +409,14 @@ describe('useGame sound', () => {
 
   it('plays nothing while Sound is off', async () => {
     const { result, services } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
 
     await act(async () => result.current.draw());
     await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
@@ -420,7 +427,14 @@ describe('useGame sound', () => {
 
   it('plays nothing for a cancelled drop while Sound is off', async () => {
     const { result, services } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
 
     await act(async () => result.current.beginDrag(cardId(FLOWERS)));
     await act(async () => {

@@ -8,11 +8,11 @@
 
 Complete every category in a level.
 
-A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. Shipped levels use four words per category; a generated category uses 3 to 9 (`docs/level-format.md` §11.2).
+A category is complete when its category card is active in a foundation slot and the required number of correctly associated word cards have been assigned to it. A generated category uses 3 to 9 (`docs/level-format.md` §9.2).
 
 A level is complete when every category is complete. The player wins even if the winning move uses the last remaining move.
 
-The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §11). The rules in this document apply unchanged to every level, shipped or generated.
+The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-format.md` §9). The rules in this document apply unchanged to every level.
 
 ---
 
@@ -44,8 +44,8 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - Column arrays are ordered **bottom card to top card**.
 - The last element of a column is the top card.
 - Columns may be empty.
-- The number of columns is defined by the level (`tableau.length`). Shipped levels use 5, 6, and 7 columns; generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
-- A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §11.2). This is a property of the level, not a rule: play is the same for any layout.
+- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
+- A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §9.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
 ### 3.2 Draw pile
@@ -68,7 +68,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 
 ### 3.4 Foundation
 
-The foundation contains a fixed number of slots defined by the level. Shipped and generated levels use three slots.
+The foundation contains a fixed number of slots defined by the level. Generated levels use three slots.
 
 Each slot can contain:
 
@@ -128,7 +128,7 @@ Example: `Flowers`, category `flowers`.
 
 Face-down cards can never be selected or moved.
 
-Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, and VoiceOver announces it only as a face-down card, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
+Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
 
 ### 5.2 Tableau stack access
 
@@ -172,6 +172,12 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
+- **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
+- **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
+- **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
+- **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
+- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
+- **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
 ---
@@ -204,6 +210,8 @@ A tableau move is valid only when all of the following are true:
 - The moved cards remain face-up.
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
+
+On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
 ### 6.3 Category cards in the tableau
 
@@ -355,7 +363,7 @@ If the word's category matches the slot's category:
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
-When the category stays open, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category gets none (the card leaves the board; the celebration plays), and neither does an incorrect association, a rejected move, an activation, an undo or a restart. With Reduce Motion on, only the count changes.
+When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none.
 
 If the word's category does **not** match the slot's category:
 
@@ -378,6 +386,8 @@ Execution:
 3. Mark those cards as removed.
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
+
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. When the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
 
 If every category is complete, the level is complete.
 
@@ -466,7 +476,6 @@ This guarantees that a winning move which uses the last move completes the level
 - Restart reinitializes the level from its immutable `LevelDefinition`. For a generated level this is the same level, not a new one; a new level is a separate "New level" action.
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
-- Player progress, such as completed levels, is retained. Generated levels record none (`docs/adr/0003-quick-play-and-dormant-levels.md`).
 - Restart costs zero moves.
 
 ### 10.6 Undo
@@ -514,14 +523,15 @@ The game-state validator must enforce these invariants after initialization and 
 
 ## 12. Screens and flows
 
-User-facing text lives in `src/presentation/strings.ts`.
+User-facing text lives in `src/presentation/i18n/`: one table per language (German is the default, section 12.7); the development screens' text is English only (ADR-0031).
 
-Development tools are the Custom settings (section 12.3), the Options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+Development tools are the Custom settings (section 12.3), the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 
 - Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- With development tools on (the start of section 12), a **Custom** row sits under Hard and opens the Custom settings (section 12.3). Without them there is no Custom row.
+- A **Settings** row under Hard, captioned "Sound, drag help, board, language, word bank, theme", opens the Settings screen (section 12.7), in every build.
+- With development tools on (the start of section 12), a **Custom game options** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under it opens the Developer options (section 12.4). Both are captioned "Development only" and drawn paler than the Settings row, so they weigh less. Without development tools neither row shows.
 - **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
@@ -529,22 +539,22 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 
 ### 12.2 Game screen
 
-- The header shows the level name; for a generated level, the difficulty.
+- The header shows the level name; for a generated level, the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue row, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
+- The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
-- **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level. A dormant shipped level offers **Next level** on the win overlay instead, if there is one.
+- **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
-- Opening the next or new level replaces the route, so Back returns to the start screen.
+- Opening a new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
-- VoiceOver is told about the busy state and generation failures through announcements, because live regions are Android-only.
 
 ### 12.3 Custom settings (development only)
 
-- Reached only from the **Custom** row, which needs development tools on. Without them `/custom` redirects to the start screen.
+- Reached only from the **Custom game options** row, which needs development tools on. Without them `/custom` redirects to the start screen.
 - **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Ten settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack and draw chance. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
@@ -552,12 +562,12 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 - **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
-- Generate is the retry. VoiceOver: each stepper is an adjustable control (swipe up or down to step it); the busy state and the error are announced.
+- Generate is the retry.
 
-### 12.4 Options (development only)
+### 12.4 Developer options (development only)
 
-- Reached only from the **Options** row under Custom, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**, then **Sound**. Ranges, steps and defaults:
+- Reached only from the **Developer options** row under Custom game options, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag** and **Motion**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -573,17 +583,23 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
+| Drag | Throw speed | 900 pt/s | 200 – 3000 pt/s | 100 pt/s |
+| Drag | Throw aim cone | 30° | 5 – 60° | 5° |
+| Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
+| Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
+| Drag | Drag tilt | 10° | 0 – 25° | 1° |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
+| Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
+
+The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
-- **Reset to defaults** asks first, then restores and saves every default. It does not touch the Sound section.
-- A last section, **Sound**, holds two choice rows of player settings, not development options: each has a field in its own entry, a release build keeps it, and Reset leaves it alone.
-  - **Sound**: Off / On (default), so − turns it off and + turns it on. Turning it on plays the tap sound (section 12.5).
-  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6). A build without the development tools shows no Options screen, so it uses the default until a player options screen is designed (`docs/architecture.md` §3).
+- **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
+- The player settings (Sound, Drag help, Board, Word bank, Theme) are not development options: they live on the Settings screen (section 12.7).
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.4) nothing plays.
+- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
@@ -601,12 +617,31 @@ Development tools are the Custom settings (section 12.3), the Options screen (se
 ### 12.6 3D board
 
 - The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
-- **Board** (section 12.4): **Auto** shows the classic board while the phone's Reduce Motion or a screen reader is on, the 3D board once both are known to be off, and an empty board area until then; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
+- **Board** (section 12.7): **Auto** shows the 3D board; **3D** and **Classic** show that board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
 - **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
 - **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
-- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release works as in section 5.6.
+- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release, throws and near misses work as in section 5.6, and a redirected card flies on with the board's usual flight.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
 - **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
-- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit.
-- The 3D board has no per-card screen-reader labels, which is why Auto picks the classic board for a screen reader. With the development tools on (section 12), it shows a frame-rate counter in its corner.
+- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.
+- With the development tools on (section 12), it shows a frame-rate counter in its corner.
+
+### 12.7 Settings and themes
+
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Developer options (section 12.4): a **Back** header, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
+  - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
+  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
+  - **Board**: Auto (default) / 3D / Classic, the look of the game board (section 12.6).
+  - **Language**: Deutsch (default) / English, each named in its own language. The text of every player screen changes at once, with no restart; the development screens stay English. The word bank switches to the first bank of the new language, so the notice below shows. The language is never taken from the phone's locale (ADR-0031).
+  - **Word bank**: lists only the banks of the chosen language, Deutsch (the German bank, default) or English (the English bank), so with one bank per language both steppers are disabled. A change of the bank, or of the language, applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." ("Änderungen gelten ab dem nächsten neuen Spiel.") until the player leaves the screen. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Theme**: the list below.
+- **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
+- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
+- At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
+
+### 12.8 Screen transitions
+
+- Opening a screen from another (start screen to a game, to Settings, to Custom game options or to Developer options) slides the new screen in from the right; Back, the hardware back button and the back gesture slide it out to the right again. The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
+- The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Generate (Custom to game), **Next level** and **New level** replace one screen with another at depth 1, so the background stays still; the start screen always shows the same stretch of background.
+- Classic Felt has a flat background, so only the screens move. The pan has no Developer option and no Reduce Motion handling (ADR-0025).

@@ -3,28 +3,32 @@ import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/presentation/services-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { withClassicBoard } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
 
-function renderGame(levelId: string, onExit?: () => void) {
-  const services = withClassicBoard(createAppServices({ storage: new MemoryStorage() }));
+/** Renders the saved game, or the level `levelId` names instead of it. */
+async function renderGame(onExit?: () => void, levelId?: string) {
+  const storage = new MemoryStorage();
+  const { id } = await seedBloomGame(storage);
+  const services = withClassicBoard(createAppServices({ storage }));
 
   return render(
     <TestSafeArea>
       <ServicesProvider services={services}>
-        <GameScreen levelId={levelId} onExit={onExit} />
+        <GameScreen levelId={levelId ?? id} onExit={onExit} />
       </ServicesProvider>
     </TestSafeArea>,
   );
 }
 
 describe('GameScreen', () => {
-  it('loads a shipped level and renders its board', async () => {
-    await renderGame('level-001');
+  it('loads the saved game and renders its board', async () => {
+    await renderGame();
 
-    expect(await screen.findByText('First Bloom')).toBeTruthy();
+    expect(await screen.findByText('Custom')).toBeTruthy();
     expect(screen.getByText('0 / 3 categories')).toBeTruthy();
     expect(screen.getByText('Moves left')).toBeTruthy();
     expect(screen.queryByText('Draw pile')).toBeNull();
@@ -38,8 +42,8 @@ describe('GameScreen', () => {
 
   it('opens the menu and the rules reference', async () => {
     const user = userEvent.setup();
-    await renderGame('level-001');
-    await screen.findByText('First Bloom');
+    await renderGame();
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     expect(screen.getByTestId('menu-modal')).toBeTruthy();
@@ -54,8 +58,8 @@ describe('GameScreen', () => {
 
   it('closes the menu without restarting', async () => {
     const user = userEvent.setup();
-    await renderGame('level-001');
-    await screen.findByText('First Bloom');
+    await renderGame();
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByText('Resume'));
@@ -65,8 +69,8 @@ describe('GameScreen', () => {
 
   it('restarts the level from the menu', async () => {
     const user = userEvent.setup();
-    await renderGame('level-001');
-    await screen.findByText('First Bloom');
+    await renderGame();
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByTestId('menu-restart-button'));
@@ -74,14 +78,14 @@ describe('GameScreen', () => {
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
     expect(screen.queryByTestId('restart-confirm-modal')).toBeNull();
-    expect(await screen.findByText('First Bloom')).toBeTruthy();
+    expect(await screen.findByText('Custom')).toBeTruthy();
   });
 
   it('forwards the back action to the caller', async () => {
     const user = userEvent.setup();
     const onExit = jest.fn();
-    await renderGame('level-001', onExit);
-    await screen.findByText('First Bloom');
+    await renderGame(onExit);
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId('game-back-button'));
 
@@ -89,10 +93,10 @@ describe('GameScreen', () => {
   });
 
   it('shows an error state for an unknown level', async () => {
-    await renderGame('level-missing');
+    await renderGame(undefined, 'level-missing');
 
     expect(await screen.findByText('The game could not be loaded')).toBeTruthy();
-    expect(screen.getByText(/level-missing/)).toBeTruthy();
+    expect(screen.getByText('This level could not be found.')).toBeTruthy();
     expect(screen.getByTestId('game-retry')).toBeTruthy();
   });
 });

@@ -1,8 +1,9 @@
 import { Animated, StyleSheet, Text } from 'react-native';
-import { usePulse } from '../hooks/use-pulse';
+import { usePulse } from './foundation-motion/slot-animation';
 import type { WordCount } from '../selectors/game-view-model';
-import { strings } from '../strings';
-import { colors, radii, spacing } from '../theme';
+import { useStrings } from '../i18n/strings-context';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type WordCountBadgeProps = {
   readonly wordCount: WordCount;
@@ -13,9 +14,11 @@ export type WordCountBadgeProps = {
 
 /**
  * The gold `current / total` pill at the bottom of a category card, in a foundation slot or on
- * the board. VoiceOver reads the count through the card's own label.
+ * the board.
  */
 export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBadgeProps) {
+  const strings = useStrings();
+  const styles = useThemedStyles(makeStyles);
   const progress = usePulse(popKey, 300);
   const scale = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.3, 1] });
   return (
@@ -29,19 +32,20 @@ export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBa
   );
 }
 
-const styles = StyleSheet.create({
-  badge: {
-    position: 'absolute',
-    bottom: spacing.xs,
-    alignSelf: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-  },
-  text: {
-    color: colors.text,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    badge: {
+      position: 'absolute',
+      bottom: spacing.xs,
+      alignSelf: 'center',
+      borderRadius: theme.radii.pill,
+      backgroundColor: theme.colors.wordCountPill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 1,
+    },
+    text: {
+      color: theme.colors.wordCountText,
+      fontSize: 9,
+      ...theme.fonts.bold,
+    },
+  });

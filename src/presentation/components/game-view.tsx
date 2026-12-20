@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { Board3DView } from '../board3d/board-3d-view';
 import type { BoardStyle } from '../board3d/board-style';
@@ -12,7 +12,8 @@ import type { DropResult } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { DrawPile } from './draw-pile';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
@@ -46,6 +47,10 @@ export type GameViewProps = {
   readonly actions?: readonly GameActionBarItem[];
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style for the foundation slots (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
+  /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (id: number) => void;
   /** Shows the 3D board's frame-rate counter (development tools). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
@@ -66,6 +71,7 @@ export type GameViewProps = {
  * when `drag` is provided.
  */
 export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
+  const styles = useThemedStyles(makeStyles);
   if (boardStyle === null) {
     return <View style={styles.root} />;
   }
@@ -98,6 +104,7 @@ function GameChrome({
   overlay,
   children,
 }: ChromeProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.root}>
       <GameHeader
@@ -146,6 +153,7 @@ function Board3D({
         viewModel={props.viewModel}
         celebration={props.celebration}
         dragMinDistance={(drag?.config ?? DEFAULT_DRAG_CONFIG).minDistance}
+        dragConfig={drag?.config ?? DEFAULT_DRAG_CONFIG}
         dragBlocked={dragBlocked}
         dragResetKey={drag?.resetKey}
         showFps={showFps}
@@ -192,7 +200,14 @@ type ClassicSurfaceProps = Omit<
 };
 
 /** All sizing is derived from the current window and the level's column count. */
-function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: ClassicSurfaceProps) {
+function ClassicSurface({
+  withDragLayer,
+  joinAnimation = 'dip',
+  completeAnimation = 'dip',
+  onCompletionDone,
+  ...props
+}: ClassicSurfaceProps) {
+  const styles = useThemedStyles(makeStyles);
   const { viewModel, onCardPress } = props;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
@@ -246,6 +261,8 @@ function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: Clas
           onSlotPress={props.onFoundationSlotPress}
           scrollRef={foundationScrollRef}
           joinAnimation={joinAnimation}
+          completeAnimation={completeAnimation}
+          onCompletionDone={onCompletionDone}
         />
         <Tableau
           columns={viewModel.tableauColumns}
@@ -254,43 +271,45 @@ function ClassicSurface({ withDragLayer, joinAnimation = 'dip', ...props }: Clas
           onCardPress={onCardPress}
           onColumnPress={props.onColumnPress}
           scrollRef={tableauScrollRef}
+          joinAnimation={joinAnimation}
         />
       </ScrollView>
     </GameChrome>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  boardArea: {
-    flex: 1,
-  },
-  board: {
-    flex: 1,
-  },
-  boardContent: {
-    paddingHorizontal: cardLayout.boardPadding,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-  },
-  pileRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    paddingHorizontal: cardLayout.boardPadding,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.feltDark,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  wasteSlot: {
-    flex: 1,
-    minWidth: 0,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    boardArea: {
+      flex: 1,
+    },
+    board: {
+      flex: 1,
+    },
+    boardContent: {
+      paddingHorizontal: cardLayout.boardPadding,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      gap: spacing.md,
+    },
+    pileRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'flex-start',
+      gap: spacing.md,
+      paddingHorizontal: cardLayout.boardPadding,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.sm,
+      backgroundColor: theme.colors.headerBar,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.headerBarBorder,
+    },
+    wasteSlot: {
+      flex: 1,
+      minWidth: 0,
+    },
+  });

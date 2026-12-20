@@ -30,14 +30,28 @@ describe('useSound', () => {
     });
 
     await act(async () => {
-      await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+      await services.playerSettings.set({
+        soundEnabled: false,
+        boardStyle: 'auto',
+        dragHelpEnabled: true,
+        language: 'en',
+        wordBank: 'english',
+        themeId: null,
+      });
     });
     result.current('win');
 
     expect(soundPlayer.play).not.toHaveBeenCalled();
 
     await act(async () => {
-      await services.playerSettings.set({ soundEnabled: true, boardStyle: 'auto' });
+      await services.playerSettings.set({
+        soundEnabled: true,
+        boardStyle: 'auto',
+        dragHelpEnabled: true,
+        language: 'en',
+        wordBank: 'english',
+        themeId: null,
+      });
     });
     result.current('win');
 

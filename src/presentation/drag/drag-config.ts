@@ -5,13 +5,31 @@ export type DragConfig = {
   readonly minDistance: number;
   readonly snapBackMs: number;
   readonly ghostScale: number;
+  /** Release speed from which a drop over nothing is a throw, in points per second. */
+  readonly throwSpeed: number;
+  /** How far from the flick direction a throw may aim, in degrees. */
+  readonly throwAngle: number;
+  /** How far from a column or slot a slow drop is still forgiven, in card widths. */
+  readonly nearMiss: number;
+  /** How long a redirected card flies to its target. */
+  readonly throwFlightMs: number;
+  /** The largest tilt of the dragged card with sideways speed, in degrees. */
+  readonly tiltDegrees: number;
+  /** The Drag help player setting: off disables throws and near misses. */
+  readonly help: boolean;
 };
 
-export function dragConfigOf(options: AppOptions): DragConfig {
+export function dragConfigOf(options: AppOptions, help = true): DragConfig {
   return {
     minDistance: options.dragMinDistance,
     snapBackMs: options.dragSnapBackMs,
     ghostScale: options.dragGhostScale,
+    throwSpeed: options.dragThrowSpeed,
+    throwAngle: options.dragThrowAngle,
+    nearMiss: options.dragNearMiss,
+    throwFlightMs: options.dragThrowFlightMs,
+    tiltDegrees: options.dragTiltDegrees,
+    help,
   };
 }
 

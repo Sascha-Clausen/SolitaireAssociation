@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { useAnnouncement } from '../hooks/use-announcement';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { colors, radii, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 
 export type FeedbackViewModel = {
   readonly message: string;
@@ -17,8 +16,7 @@ export type FeedbackBannerProps = {
  * It ignores touches, so it never blocks a card underneath.
  */
 export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
-  const reduceMotion = useReducedMotion();
-  useAnnouncement(feedback?.message ?? null);
+  const styles = useThemedStyles(makeStyles);
   const [opacity] = useState(() => new Animated.Value(0));
   // The message still on screen. It outlives `feedback` while the banner fades out.
   const [shown, setShown] = useState<FeedbackViewModel | null>(feedback);
@@ -26,24 +24,15 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   if (feedback !== null && feedback !== shown) {
     setShown(feedback);
   }
-  if (feedback === null && reduceMotion && shown !== null) {
-    setShown(null);
-  }
 
   useEffect(() => {
     if (feedback !== null) {
-      if (reduceMotion) {
-        opacity.setValue(1);
-        return;
-      }
-
       opacity.setValue(0);
       Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
       return;
     }
 
-    // Under Reduce Motion the render above already cleared `shown`, so there is nothing to fade.
-    if (shown === null || reduceMotion) {
+    if (shown === null) {
       return;
     }
 
@@ -58,7 +47,7 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
     return () => {
       cancelled = true;
     };
-  }, [feedback, opacity, reduceMotion, shown]);
+  }, [feedback, opacity, shown]);
 
   if (shown === null) {
     return null;
@@ -67,8 +56,6 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   return (
     <Animated.View
       testID="feedback-banner"
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
       pointerEvents="none"
       style={[styles.container, { opacity }]}
     >
@@ -79,26 +66,27 @@ export function FeedbackBanner({ feedback }: FeedbackBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: spacing.lg,
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  pill: {
-    maxWidth: 360,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-  },
-  text: {
-    color: colors.textOnDark,
-    fontSize: 13,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: spacing.lg,
+      alignItems: 'center',
+      paddingHorizontal: spacing.xl,
+    },
+    pill: {
+      maxWidth: 360,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.banner,
+    },
+    text: {
+      color: theme.colors.bannerText,
+      fontSize: 13,
+      ...theme.fonts.regular,
+      textAlign: 'center',
+    },
+  });

@@ -1,16 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
-import { strings } from '../strings';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
+import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
 
 export type LevelCompletedOverlayProps = {
   readonly visible: boolean;
   readonly levelName: string;
-  readonly hasNextLevel: boolean;
-  readonly onNextLevel?: () => void;
   readonly onReplay?: () => void;
-  readonly onLevelSelect?: () => void;
+  readonly onHome?: () => void;
   /** Only given for a generated game; without it there is no New level button. */
   readonly onNewLevel?: () => void;
   /** While a new level is being dealt, every button is disabled. */
@@ -21,14 +20,14 @@ export type LevelCompletedOverlayProps = {
 export function LevelCompletedOverlay({
   visible,
   levelName,
-  hasNextLevel,
-  onNextLevel,
   onReplay,
-  onLevelSelect,
+  onHome,
   onNewLevel,
   newLevelPending = false,
   newLevelError = null,
 }: LevelCompletedOverlayProps) {
+  const strings = useStrings();
+  const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} testID="level-completed-overlay">
       <View style={styles.header}>
@@ -46,23 +45,15 @@ export function LevelCompletedOverlay({
             testID="completion-new-level-button"
           />
         ) : null}
-        {hasNextLevel ? (
-          <DialogButton
-            label={strings.overlays.nextLevel}
-            tone="primary"
-            onPress={onNextLevel}
-            testID="completion-next-button"
-          />
-        ) : null}
         <DialogButton
           label={strings.overlays.replay}
-          tone={hasNextLevel || onNewLevel ? 'secondary' : 'primary'}
+          tone={onNewLevel ? 'secondary' : 'primary'}
           onPress={newLevelPending ? undefined : onReplay}
           testID="completion-replay-button"
         />
         <DialogButton
-          label={strings.overlays.levelSelect}
-          onPress={newLevelPending ? undefined : onLevelSelect}
+          label={strings.overlays.home}
+          onPress={newLevelPending ? undefined : onHome}
           testID="completion-levels-button"
         />
       </View>
@@ -70,28 +61,29 @@ export function LevelCompletedOverlay({
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  trophy: {
-    color: colors.gold,
-    fontSize: 44,
-    lineHeight: 48,
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  body: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  actions: {
-    gap: spacing.sm,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    header: {
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    trophy: {
+      color: theme.colors.accent,
+      fontSize: 44,
+      lineHeight: 48,
+    },
+    title: {
+      color: theme.colors.dialogText,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      textAlign: 'center',
+    },
+    body: {
+      color: theme.colors.dialogTextMuted,
+      fontSize: 15,
+      textAlign: 'center',
+    },
+    actions: {
+      gap: spacing.sm,
+    },
+  });

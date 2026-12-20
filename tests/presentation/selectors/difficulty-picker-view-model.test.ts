@@ -1,23 +1,17 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
-import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
+import { de } from '@/presentation/i18n/strings-de';
+import { en } from '@/presentation/i18n/strings-en';
 import { selectDifficultyPickerViewModel } from '@/presentation/selectors/difficulty-picker-view-model';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { createValidLevel } from '@tests/support/fixtures/levels';
 
 function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
   return { ...save, state: { ...save.state, status } };
 }
 
-function shippedSave(): GameSaveV2 {
-  const level = createValidLevel();
-
-  return { level, generation: null, state: initializeGameState(level) };
-}
-
 describe('selectDifficultyPickerViewModel', () => {
   it('lists the three difficulties in order and offers no Continue without a save', () => {
-    expect(selectDifficultyPickerViewModel(null)).toEqual({
+    expect(selectDifficultyPickerViewModel(null, en)).toEqual({
       continueItem: null,
       options: [
         { difficulty: 'easy', name: 'Easy', columnCount: 4 },
@@ -35,7 +29,7 @@ describe('selectDifficultyPickerViewModel', () => {
     ({ status, seed, difficulty, name }) => {
       const save = withStatus(freshSave(seed, difficulty), status);
 
-      expect(selectDifficultyPickerViewModel(save).continueItem).toEqual({
+      expect(selectDifficultyPickerViewModel(save, en).continueItem).toEqual({
         levelId: `gen-${difficulty}-${seed}`,
         name,
       });
@@ -47,8 +41,21 @@ describe('selectDifficultyPickerViewModel', () => {
       saved: 'a completed generated game',
       save: () => withStatus(freshSave(7, 'easy'), GAME_STATUS.LEVEL_COMPLETED),
     },
-    { saved: 'a shipped level in progress', save: shippedSave },
   ])('offers no Continue for $saved', ({ save }) => {
-    expect(selectDifficultyPickerViewModel(save()).continueItem).toBeNull();
+    expect(selectDifficultyPickerViewModel(save(), en).continueItem).toBeNull();
+  });
+
+  it('names the difficulties and the game to continue in the language of the strings', () => {
+    const viewModel = selectDifficultyPickerViewModel(freshSave(7, 'hard'), de);
+
+    expect(viewModel.options.map((option) => option.name)).toEqual(['Leicht', 'Mittel', 'Schwer']);
+    expect(viewModel.continueItem).toEqual({ levelId: 'gen-hard-7', name: 'Schwer' });
+  });
+
+  it('names a continued game by its level ID, whatever name the save holds', () => {
+    const save = freshSave(7, 'easy');
+    const renamed = { ...save, level: { ...save.level, name: 'Old English name' } };
+
+    expect(selectDifficultyPickerViewModel(renamed, de).continueItem?.name).toBe('Leicht');
   });
 });

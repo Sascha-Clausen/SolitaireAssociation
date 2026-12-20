@@ -17,7 +17,7 @@ const CATEGORIES: readonly WordBankCategory[] = [
   category('colors', 'Colors', ['Red', 'Blue', 'Green', 'Purple', 'Yellow', 'White']),
 ];
 
-const BANK: WordBank = { version: 1, categories: CATEGORIES, neverTogether: [] };
+const BANK: WordBank = { version: 1, language: 'en', categories: CATEGORIES, neverTogether: [] };
 
 /** Four categories of 4 words make exactly the 20-card target. */
 const OPTIONS: SelectWordsOptions = {
@@ -76,7 +76,7 @@ describe('selectWords', () => {
 
   it('builds one face-up category card and word cards with the section 6 IDs', () => {
     const selection = selectWords(
-      { version: 1, categories: [CATEGORIES[5]], neverTogether: [] },
+      { version: 1, language: 'en', categories: [CATEGORIES[5]], neverTogether: [] },
       { minCards: 7, wordsPerCategory: { min: 6, max: 6 }, avoid: [] },
       createRandom(1),
     );
@@ -221,6 +221,7 @@ describe('selectWords', () => {
   it('returns null when no compatible set can be picked', () => {
     const bank: WordBank = {
       version: 1,
+      language: 'en',
       categories: CATEGORIES.slice(0, 2),
       neverTogether: [['fruits', 'animals']],
     };
@@ -229,7 +230,12 @@ describe('selectWords', () => {
   });
 
   it('returns null when the whole bank holds too few cards for the target', () => {
-    const bank: WordBank = { version: 1, categories: CATEGORIES.slice(0, 3), neverTogether: [] };
+    const bank: WordBank = {
+      version: 1,
+      language: 'en',
+      categories: CATEGORIES.slice(0, 3),
+      neverTogether: [],
+    };
 
     expect(selectWords(bank, OPTIONS, createRandom(1))).toBeNull();
   });

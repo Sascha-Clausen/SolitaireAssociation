@@ -31,7 +31,7 @@ npm run typecheck      # tsc --noEmit
 npm run lint           # expo lint
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
-npx expo export --platform android  # bundle check
+npx expo export --platform all  # bundle check (Android and iOS)
 ```
 
 ## Project structure
@@ -62,8 +62,7 @@ Presentation ──> Application ──> Domain
 - Every player action goes through `GameSession`, which autosaves after each applied action.
 - Levels are generated from a seed. Each one is accepted only after its own solution replays
   through the engine within the move budget.
-- The three handcrafted levels, the level select and completion progress are dormant: kept, wired
-  and tested, but not shown.
+- Every level is generated: there are no shipped levels, level select or completion progress.
 
 ## How to play
 

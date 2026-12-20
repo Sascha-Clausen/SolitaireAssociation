@@ -8,13 +8,16 @@ import { silentIntent } from '../game-feedback';
 import {
   selectGameViewModel,
   type GameViewModel,
+  type SlotCompletion,
+  type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
-import { strings } from '../strings';
+import { errorText } from '../i18n/error-text';
+import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
 import { useGameCues } from './use-game-cues';
 import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
-import { toError, useGameSession } from './use-game-session';
+import { useGameSession } from './use-game-session';
 import { useResetOnChange } from './use-reset-on-change';
 import { useSound } from './use-sound';
 import type { Destination } from '../models/destination';
@@ -35,9 +38,18 @@ export type UseGameResult = {
   readonly celebration: CategoryCelebrationViewModel | null;
   /** Set when a word joins a category that stays open; any later result clears it. */
   readonly pulse: SlotPulse | null;
+  /**
+   * The category that just completed, still shown in its slot while its completion animation
+   * plays (`docs/game-rules.md` §8.3). Never set on a level win; the next
+   * operation, a reload or a 1.5 s cap ends it.
+   */
+  readonly completing: SlotCompletion | null;
+  /** The completion animation with this id has ended; a stale id is ignored. */
+  readonly onCompletionDone: (id: number) => void;
+  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
+  readonly columnPulse: ColumnPulse | null;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
-  readonly nextLevelId: string | null;
   readonly draw: () => void;
   readonly recycle: () => void;
   readonly grantMoves: () => void;
@@ -71,18 +83,20 @@ export type UseGameResult = {
  */
 export function useGame(levelId: string): UseGameResult {
   const services = useServices();
+  const strings = useStrings();
   const playSound = useSound();
   const cues = useGameCues();
   const selectionState = useSelectionState();
   const { selection, setSelection, resetSelectionState, clearSelectionRef } = selectionState;
   const [newLevelPending, setNewLevelPending] = useState(false);
-  const [newLevelError, setNewLevelError] = useState<string | null>(null);
+  // The failure itself is kept, so its text follows the player's language (`errorText`).
+  const [newLevelFailure, setNewLevelError] = useState<{ readonly cause: unknown } | null>(null);
 
-  const { reset: resetCues, clearFeedback, applyResult } = cues;
+  const { reset: resetCues, begin: beginCues, applyResult } = cues;
   const clearSelection = useCallback(() => setSelection(null), [setSelection]);
 
   const session = useGameSession(levelId, {
-    onBegin: clearFeedback,
+    onBegin: beginCues,
     onResult: applyResult,
     onSettled: clearSelection,
   });
@@ -121,7 +135,7 @@ export function useGame(levelId: string): UseGameResult {
         showFeedback(strings.feedback.moveUndone);
       }
     });
-  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback]);
+  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback, strings]);
 
   const restart = useCallback(async () => {
     clearCelebration();
@@ -152,7 +166,7 @@ export function useGame(levelId: string): UseGameResult {
       return created.levelId;
     } catch (cause: unknown) {
       if (isCurrent()) {
-        setNewLevelError(toError(cause).message);
+        setNewLevelError({ cause });
         setNewLevelPending(false);
         setBusy(false);
       }
@@ -162,13 +176,18 @@ export function useGame(levelId: string): UseGameResult {
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;
-  const { pulse } = cues;
+  const { pulse, completing, columnPulse } = cues;
+  const newLevelError = useMemo(
+    () => (newLevelFailure === null ? null : errorText(newLevelFailure.cause, strings)),
+    [newLevelFailure, strings],
+  );
+
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse })
+        ? selectGameViewModel(state, level, { selection, pulse, completing, columnPulse, strings })
         : null,
-    [level, state, selection, pulse],
+    [level, state, selection, pulse, completing, columnPulse, strings],
   );
 
   return {
@@ -181,8 +200,10 @@ export function useGame(levelId: string): UseGameResult {
     feedback: cues.feedback,
     celebration: cues.celebration,
     pulse,
+    completing,
+    onCompletionDone: cues.onCompletionDone,
+    columnPulse,
     busy: session.busy,
-    nextLevelId: session.nextLevelId,
     draw,
     recycle,
     grantMoves,

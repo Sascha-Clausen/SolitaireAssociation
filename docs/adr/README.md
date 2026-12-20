@@ -54,7 +54,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 |---|---|---|---|
 | [0001](0001-record-decisions-as-adrs.md) | Superseded by ADR-0019 | Delivery workflow | Decisions go to ADRs; the docs hold the current state only |
 | [0002](0002-layers-point-inward.md) | Accepted | All (structure) | The domain is pure; layers point inward; the engine validates, then reduces |
-| [0003](0003-quick-play-and-dormant-levels.md) | Accepted | Level generation | Quick play generates every level; shipped levels stay dormant |
+| [0003](0003-quick-play-and-dormant-levels.md) | Superseded by ADR-0026 | Level generation | Quick play generates every level; shipped levels stay dormant |
 | [0004](0004-deterministic-generation-proven-by-replay.md) | Accepted | Level generation | Generated levels are deterministic, versioned and proven by replay |
 | [0005](0005-save-the-full-level-definition.md) | Accepted | Persistence | The game save holds the full level definition |
 | [0006](0006-solver-based-candidate-selection.md) | Accepted | Level generation | Candidate levels are scored by a progress-only solver |
@@ -63,12 +63,23 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
-| [0012](0012-player-settings-and-sound.md) | Accepted | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
-| [0014](0014-tdd-agents-without-hooks.md) | Accepted | Delivery workflow | The TDD subagents carry no hooks, so they load in cloud sessions |
 | [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
-| [0016](0016-pull-request-previews-in-expo-go.md) | Accepted | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
+| [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
 | [0017](0017-3d-board-on-three-and-expo-gl.md) | Accepted | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
-| [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0021 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
-| [0021](0021-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
+| [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0032 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
+| [0020](0020-android-previews-automatic-ios-on-demand.md) | Accepted | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
+| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
+| [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
+| [0023](0023-selectable-word-banks.md) | Amended by ADR-0027 | Level generation, Presentation | Several word banks ship; the choice is a player setting (ADR-0027) |
+| [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
+| [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
+| [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
+| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030 and ADR-0031 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
+| [0028](0028-one-meadow-pans-behind-the-screens.md) | Accepted | Presentation | One background pans behind transparent screens; its position follows the stack depth |
+| [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
+| [0030](0030-settings-is-a-route-that-slides-in.md) | Accepted | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
+| [0031](0031-german-is-the-default-language.md) | Accepted | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
+| [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |

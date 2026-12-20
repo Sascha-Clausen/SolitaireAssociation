@@ -1,60 +1,57 @@
+import { generateLevel } from '@/domain/generation/generate-level';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { systemGenerationClock } from '@/infrastructure/clock/system-generation-clock';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
 import { RecordingLogger } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 describe('composition root', () => {
-  it('loads a shipped level, saves every action, and restores the game', async () => {
+  it('plays a generated game to the end, saves every action, and restores the game', async () => {
     const storage = new MemoryStorage();
-    const services = createAppServices({ storage });
+    const services = createAppServices({ storage, seedSource: () => 7 });
+    const { levelId } = await services.createGeneratedGame('easy');
     const session = services.createSession();
 
-    const loaded = await session.load('level-001');
-    expect(loaded.restored).toBe(false);
-    expect(loaded.level.id).toBe('level-001');
+    const loaded = await session.load(levelId);
+    expect(loaded.restored).toBe(true);
+    expect(loaded.level.id).toBe(levelId);
 
-    const { actions } = buildShippedLevelSolution(loaded.level);
+    const generated = generateLevel(7, 'easy', await services.wordBank.load());
+    if (!generated.ok) throw new Error(generated.reason);
     let finalResult: Awaited<ReturnType<typeof session.dispatch>> | undefined;
-    for (const action of actions) {
+    for (const action of generated.solution) {
       finalResult = await session.dispatch(action);
     }
 
     expect(finalResult?.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
     expect(storage.read(STORAGE_KEYS.game)).toBeDefined();
-    await expect(services.progress.load()).resolves.toEqual({
-      completedLevelIds: ['level-001'],
-    });
 
-    const secondSession = services.createSession();
-    const restored = await secondSession.load('level-001');
+    const restored = await services.createSession().load(levelId);
 
     expect(restored.restored).toBe(true);
     expect(restored.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
   });
 
-  it('starts fresh when the game save is corrupt without losing progress', async () => {
+  it('rebuilds a generated level from its ID when the game save is corrupt', async () => {
     const storage = new MemoryStorage();
-    const services = createAppServices({ storage });
-    const session = services.createSession();
-    const loaded = await session.load('level-001');
-    const { actions } = buildShippedLevelSolution(loaded.level);
-    for (const action of actions) {
-      await session.dispatch(action);
-    }
-
+    const services = createAppServices({ storage, seedSource: () => 7 });
+    const { levelId } = await services.createGeneratedGame('easy');
     storage.write(STORAGE_KEYS.game, '{corrupt');
 
-    const freshSession = services.createSession();
-    const result = await freshSession.load('level-001');
+    const result = await services.createSession().load(levelId);
 
     expect(result.restored).toBe(false);
+    expect(result.level.id).toBe(levelId);
     expect(result.state.status).toBe(GAME_STATUS.PLAYING);
-    await expect(services.progress.load()).resolves.toEqual({
-      completedLevelIds: ['level-001'],
+  });
+
+  it('reports any other level ID as not found', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    await expect(services.createSession().load('level-001')).rejects.toMatchObject({
+      name: 'LevelNotFoundError',
     });
   });
 
@@ -115,13 +112,13 @@ describe('composition root', () => {
     const logger = new RecordingLogger();
     const services = createAppServices({ storage, logger });
     const session = services.createSession();
-    await session.load('level-001');
+    const { level } = await session.load('gen-easy-7');
 
     const error = new Error('write failed');
     storage.failSet = error;
     const result = await session.dispatch({ type: 'DRAW_CARD' });
 
-    expect(result.state.movesRemaining).toBe(79);
+    expect(result.state.movesRemaining).toBe(level.moves - 1);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -139,7 +136,7 @@ describe('composition root', () => {
     });
     storage.write(STORAGE_KEYS.game, JSON.stringify({ version: 2, data: { level: null } }));
 
-    const result = await services.createSession().load('level-001');
+    const result = await services.createSession().load('gen-easy-7');
 
     expect(result.restored).toBe(false);
     expect(warnings).toEqual(['Discarded an invalid saved game.']);
@@ -152,7 +149,7 @@ describe('composition root', () => {
     try {
       const services = createAppServices({ storage });
       const session = services.createSession();
-      await session.load('level-001');
+      await session.load('gen-easy-7');
       storage.failSet = new Error('write failed');
 
       await session.dispatch({ type: 'DRAW_CARD' });
@@ -213,30 +210,13 @@ describe('composition root', () => {
     ]);
   });
 
-  it('finds the next shipped level id, and null after the last or for an unknown id', async () => {
-    const services = createAppServices({ storage: new MemoryStorage() });
-    const ids = (await services.levels.list()).map((summary) => summary.id);
-
-    await expect(services.findNextShippedLevelId(ids[0])).resolves.toBe(ids[1]);
-    await expect(services.findNextShippedLevelId(ids[ids.length - 1])).resolves.toBeNull();
-    await expect(services.findNextShippedLevelId('missing')).resolves.toBeNull();
-  });
-
   it('loads the active save, or null when none is saved', async () => {
-    const services = createAppServices({ storage: new MemoryStorage() });
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
     await expect(services.loadActiveSave()).resolves.toBeNull();
 
-    const session = services.createSession();
-    const loaded = await session.load('level-001');
-    await session.dispatch(buildShippedLevelSolution(loaded.level).actions[0]);
+    await services.createGeneratedGame('easy');
     const saved = await services.loadActiveSave();
-    expect(saved?.level.id).toBe('level-001');
-  });
-
-  it('loads the level-select data', async () => {
-    const services = createAppServices({ storage: new MemoryStorage() });
-    const data = await services.loadLevelSelect();
-    expect(data.totalCount).toBe((await services.levels.list()).length);
+    expect(saved?.level.id).toBe('gen-easy-7');
   });
 
   it('reports whether the development tools are on', () => {

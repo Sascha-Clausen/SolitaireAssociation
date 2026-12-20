@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { EMPTY_PLAYER_PROGRESS } from '@/application/ports/progress-repository';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { generateLevel } from '@/domain/generation/generate-level';
@@ -9,11 +8,6 @@ import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-
 import { GAME_SAVE_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
-
-function createSave(): GameSaveV2 {
-  const { level, state } = createEngineFixture();
-  return { level, generation: null, state };
-}
 
 function createGeneratedSave(): GameSaveV2 {
   const result = generateLevel(7, 'hard', TEST_WORD_BANK);
@@ -57,18 +51,17 @@ describe('AsyncStorageGameRepository', () => {
   });
 
   it('uses save envelope version 2', async () => {
-    await repository.save(createSave());
+    await repository.save(createGeneratedSave());
 
     const raw = await AsyncStorage.getItem(STORAGE_KEYS.game);
     expect(JSON.parse(raw as string).version).toBe(2);
   });
 
-  it('round-trips a save without generation metadata', async () => {
-    const save = createSave();
+  it('returns null for a save of a shipped level from an earlier build', async () => {
+    const { level, state } = createEngineFixture();
+    await writeRawSave({ level, generation: null, state });
 
-    await repository.save(save);
-
-    await expect(repository.load()).resolves.toEqual(save);
+    await expect(repository.load()).resolves.toBeNull();
   });
 
   it('round-trips a generated level, its metadata, and its state', async () => {
@@ -118,7 +111,7 @@ describe('AsyncStorageGameRepository', () => {
   });
 
   it('returns null when the save version is newer', async () => {
-    await writeRawSave(createSave(), GAME_SAVE_VERSION + 1);
+    await writeRawSave(createGeneratedSave(), GAME_SAVE_VERSION + 1);
 
     await expect(repository.load()).resolves.toBeNull();
   });
@@ -139,14 +132,14 @@ describe('AsyncStorageGameRepository', () => {
   });
 
   it('returns null when the saved definition fails validation', async () => {
-    const save = createSave();
+    const save = createGeneratedSave();
     await writeRawSave({ ...save, level: { ...save.level, moves: 0 } });
 
     await expect(repository.load()).resolves.toBeNull();
   });
 
   it('returns null when the state does not fit the saved definition', async () => {
-    const save = createSave();
+    const save = createGeneratedSave();
     await writeRawSave({ ...save, state: { ...save.state, levelId: 'level-other' } });
 
     await expect(repository.load()).resolves.toBeNull();
@@ -182,9 +175,10 @@ describe('AsyncStorageGameRepository', () => {
     await expect(repository.load()).resolves.toBeNull();
   });
 
-  it('returns null when a shipped level carries generation metadata', async () => {
+  it('returns null when the level ID is not the one its metadata makes', async () => {
+    const { level, state } = createEngineFixture();
     const generation = { seed: 7, difficulty: 'hard', generatorVersion: GENERATOR_VERSION };
-    await writeRawSave({ ...createSave(), generation });
+    await writeRawSave({ level, generation, state });
 
     await expect(repository.load()).resolves.toBeNull();
   });
@@ -198,7 +192,7 @@ describe('AsyncStorageGameRepository', () => {
     });
 
     it('warns when it discards a version-2 save that fails validation', async () => {
-      const save = createSave();
+      const save = createGeneratedSave();
       await writeRawSave({ ...save, level: { ...save.level, moves: 0 } });
 
       await expect(logged.load()).resolves.toBeNull();
@@ -215,6 +209,15 @@ describe('AsyncStorageGameRepository', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
+    it('stays quiet for a save of a shipped level from an earlier build', async () => {
+      const { level, state } = createEngineFixture();
+      await writeRawSave({ level, generation: null, state });
+
+      await expect(logged.load()).resolves.toBeNull();
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it('stays quiet for a valid save', async () => {
       await logged.save(createGeneratedSave());
 
@@ -224,7 +227,7 @@ describe('AsyncStorageGameRepository', () => {
     });
   });
 
-  it('never touches the dormant progress key', async () => {
+  it('only touches the game key', async () => {
     const touched: string[] = [];
     const spying = new AsyncStorageGameRepository({
       getItem: async (key) => {
@@ -238,7 +241,6 @@ describe('AsyncStorageGameRepository', () => {
         touched.push(key);
       },
     });
-    await AsyncStorage.setItem(STORAGE_KEYS.progress, JSON.stringify(EMPTY_PLAYER_PROGRESS));
 
     await spying.save(createGeneratedSave());
     await spying.load();
@@ -248,7 +250,7 @@ describe('AsyncStorageGameRepository', () => {
   });
 
   it('clears the active save', async () => {
-    await repository.save(createSave());
+    await repository.save(createGeneratedSave());
 
     await repository.clear();
 
@@ -278,6 +280,6 @@ describe('AsyncStorageGameRepository', () => {
       removeItem: async () => undefined,
     });
 
-    await expect(failing.save(createSave())).rejects.toBe(error);
+    await expect(failing.save(createGeneratedSave())).rejects.toBe(error);
   });
 });

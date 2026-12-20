@@ -7,6 +7,7 @@ import type { WordBank } from '@/domain/generation/word-bank';
  */
 export const TEST_WORD_BANK: WordBank = {
   version: 1,
+  language: 'en',
   categories: [
     {
       id: 'fruits',

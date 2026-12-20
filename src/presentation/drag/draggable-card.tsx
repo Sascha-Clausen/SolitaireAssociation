@@ -23,8 +23,16 @@ export function DraggableCard({
   cardHeight,
   children,
 }: Props) {
-  const { isEnabled, startDrag, finishDrag, cancelDrag, translationX, translationY, config } =
-    useDrag();
+  const {
+    isEnabled,
+    startDrag,
+    finishDrag,
+    cancelDrag,
+    translationX,
+    translationY,
+    velocityX,
+    config,
+  } = useDrag();
   const sourceRef = useRef<ComponentRef<typeof View>>(null);
   const started = useRef(false);
 
@@ -32,10 +40,10 @@ export function DraggableCard({
     started.current = startDrag({ cards: stackCards, grabIndex, sourceRef, cardWidth, cardHeight });
   };
 
-  const handleRelease = (x: number, y: number) => {
+  const handleRelease = (x: number, y: number, vx: number, vy: number) => {
     if (!started.current) return;
     started.current = false;
-    void finishDrag({ x, y });
+    void finishDrag({ x, y }, { x: vx, y: vy });
   };
 
   const handleCancel = () => {
@@ -56,10 +64,18 @@ export function DraggableCard({
       'worklet';
       translationX.set(event.translationX);
       translationY.set(event.translationY);
+      velocityX.set(event.velocityX);
     },
     onDeactivate: (event) => {
       'worklet';
-      if (!event.canceled) scheduleOnRN(handleRelease, event.translationX, event.translationY);
+      if (!event.canceled)
+        scheduleOnRN(
+          handleRelease,
+          event.translationX,
+          event.translationY,
+          event.velocityX,
+          event.velocityY,
+        );
     },
     onFinalize: (event) => {
       'worklet';

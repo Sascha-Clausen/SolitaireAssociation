@@ -5,10 +5,9 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
 import {
   InMemoryGameRepository,
-  InMemoryLevelRepository,
-  InMemoryProgressRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 jest.setTimeout(30000);
@@ -16,11 +15,9 @@ jest.setTimeout(30000);
 describe('long gameplay session', () => {
   it('keeps every invariant through 200 draw and recycle actions', async () => {
     const { level } = createEngineFixture();
-    const games = new InMemoryGameRepository();
+    const games = new InMemoryGameRepository(savedGame(level));
     const session = createGameSession({
-      levels: new InMemoryLevelRepository([level]),
       games,
-      progress: new InMemoryProgressRepository(),
       wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     });
     let state = (await session.load(level.id)).state;

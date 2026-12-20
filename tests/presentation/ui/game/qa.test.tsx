@@ -9,6 +9,7 @@ import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixt
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
@@ -96,24 +97,25 @@ describe('QA hardening', () => {
 
   it('resumes a game across a fresh services instance', async () => {
     const storage = new MemoryStorage();
+    const { id } = await seedBloomGame(storage);
     const user = userEvent.setup();
     const renderScreen = (services: ReturnType<typeof createAppServices>) =>
       render(
         <TestSafeArea>
           <ServicesProvider services={withClassicBoard(services)}>
-            <GameScreen levelId="level-001" />
+            <GameScreen levelId={id} />
           </ServicesProvider>
         </TestSafeArea>,
       );
 
     const first = await renderScreen(createAppServices({ storage }));
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(screen.getByText('79')).toBeTruthy());
     await first.unmount();
 
     await renderScreen(createAppServices({ storage }));
-    await screen.findByText('First Bloom');
+    await screen.findByText('Custom');
 
     expect(screen.getByText('79')).toBeTruthy();
     expect(screen.getAllByTestId(/^waste-card-/)).toHaveLength(1);

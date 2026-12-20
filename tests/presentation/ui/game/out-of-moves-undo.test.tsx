@@ -50,11 +50,7 @@ describe('Undo on the out-of-moves overlay', () => {
   it('is offered first in refund mode and returns to play with the move back', async () => {
     const { user } = await runOutOfMoves('refund');
 
-    const buttons = screen
-      .getAllByRole('button')
-      .filter((button) =>
-        ['out-of-moves-undo-button', 'grant-moves-button'].includes(button.props.testID),
-      );
+    const buttons = screen.getAllByTestId(/^(out-of-moves-undo-button|grant-moves-button)$/);
     expect(buttons.map((button) => button.props.testID)).toEqual([
       'out-of-moves-undo-button',
       'grant-moves-button',

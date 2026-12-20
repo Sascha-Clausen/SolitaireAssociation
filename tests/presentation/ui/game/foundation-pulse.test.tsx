@@ -136,3 +136,79 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     expect(result.current.pulse).toBeNull();
   });
 });
+
+describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
+  /** Empties column 0, then moves Red from column 2 onto it. */
+  async function moveRed(result: Result) {
+    await activateFlowers(result);
+    await tapMove(result, TULIP, 0);
+    const before = result.current.state;
+    await act(async () => result.current.pressCard(RED));
+    await act(async () => result.current.pressColumn(0));
+    await waitFor(() => expect(result.current.state).not.toBe(before));
+  }
+
+  it('pulses the cards that landed on the destination column', async () => {
+    const { result } = await renderGame();
+    expect(result.current.columnPulse).toBeNull();
+
+    await moveRed(result);
+
+    expect(result.current.columnPulse).toEqual({
+      id: expect.any(Number),
+      columnIndex: 0,
+      cardIds: [RED],
+    });
+    const column = result.current.viewModel?.tableauColumns[0];
+    expect(column?.pulseKey).toBe(result.current.columnPulse?.id);
+    expect(column?.pulseCardIds).toEqual([RED]);
+  });
+
+  it('clears the column pulse on undo', async () => {
+    const { result } = await renderGame();
+    await moveRed(result);
+    expect(result.current.columnPulse).not.toBeNull();
+
+    await act(async () => result.current.undo());
+    await waitFor(() => expect(result.current.state?.tableau[0]).toEqual([]));
+    expect(result.current.columnPulse).toBeNull();
+  });
+
+  it('pulses the cards of a dragged card dropped on a column', async () => {
+    const { result } = await renderGame();
+    await activateFlowers(result);
+    await tapMove(result, TULIP, 0);
+
+    await act(async () => {
+      result.current.beginDrag(RED);
+    });
+    let drop: string | undefined;
+    await act(async () => {
+      drop = await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+    });
+
+    expect(drop).toBe('moved');
+    expect(result.current.columnPulse).toEqual({
+      id: expect.any(Number),
+      columnIndex: 0,
+      cardIds: [RED],
+    });
+  });
+
+  it('clears the column pulse by itself after one pulse', async () => {
+    const { result } = await renderGame();
+    await moveRed(result);
+    expect(result.current.columnPulse).not.toBeNull();
+
+    await waitFor(() => expect(result.current.columnPulse).toBeNull(), { timeout: 2000 });
+    expect(result.current.viewModel?.tableauColumns[0].pulseKey).toBeNull();
+  });
+
+  it('clears the column pulse when a word joins a category', async () => {
+    const { result } = await renderGame();
+    await moveRed(result);
+
+    await act(async () => result.current.draw());
+    await waitFor(() => expect(result.current.columnPulse).toBeNull());
+  });
+});

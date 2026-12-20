@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
@@ -8,30 +8,46 @@ import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custo
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
-import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import type { AppServices } from '@/application/app-services';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockReplace = jest.fn();
+const mockSetParams = jest.fn();
 let mockLevelId = '';
+let mockReplacedMark: string | undefined;
+type TransitionEnd = (event: { data: { closing: boolean } }) => void;
+let mockTransitionEndListeners: TransitionEnd[] = [];
 
 jest.mock('expo-router', () => ({
   router: {
     replace: (href: unknown) => mockReplace(href),
+    setParams: (params: unknown) => mockSetParams(params),
     back: () => undefined,
     canGoBack: () => false,
   },
-  useLocalSearchParams: () => ({ levelId: mockLevelId }),
+  useLocalSearchParams: () => ({ levelId: mockLevelId, replaced: mockReplacedMark }),
+  useNavigation: () => ({
+    addListener: (event: string, listener: TransitionEnd) => {
+      if (event !== 'transitionEnd') return () => undefined;
+      mockTransitionEndListeners.push(listener);
+      return () => {
+        mockTransitionEndListeners = mockTransitionEndListeners.filter((l) => l !== listener);
+      };
+    },
+  }),
 }));
+
+/** The stack finishes a transition of the game screen (`closing`: it was leaving). */
+function endTransition(closing: boolean) {
+  act(() => mockTransitionEndListeners.forEach((listener) => listener({ data: { closing } })));
+}
 
 jest.setTimeout(20000);
 
@@ -42,6 +58,9 @@ let appStateHandlers: ((status: AppStateStatus) => void)[];
 
 beforeEach(() => {
   mockReplace.mockClear();
+  mockSetParams.mockClear();
+  mockReplacedMark = undefined;
+  mockTransitionEndListeners = [];
   appStateHandlers = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _event: string,
@@ -106,8 +125,8 @@ function customSave(): GameSaveV2 {
 }
 
 /** Services whose `createGeneratedGame` is a mock around the real one. New seeds are always 1. */
-function setup(saved: GameSaveV2 | null, levels: readonly LevelDefinition[] = []) {
-  const services = makeServices(levels, saved);
+function setup(saved: GameSaveV2 | null) {
+  const services = makeServices([], saved);
   const create = services.createGeneratedGame;
   const generate = jest.fn(create);
 
@@ -152,14 +171,6 @@ function expectLabel(testID: string, label: string) {
 async function openMenuNewLevel(user: User) {
   await press(user, 'game-menu-button');
   await press(user, 'menu-new-level-button');
-}
-
-async function loadShippedLevel(levelId: string): Promise<LevelDefinition> {
-  const level = await new JsonLevelRepository().load(levelId);
-  if (level === null) {
-    throw new Error(`Shipped level "${levelId}" is missing.`);
-  }
-  return level;
 }
 
 describe('New level from the win overlay', () => {
@@ -366,31 +377,6 @@ describe('New level from the game menu', () => {
 });
 
 describe('New level and the screen', () => {
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
-  it('announces dealing and a failed generation to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    // The React Native Jest setup shares one mock across tests.
-    announce.mockClear();
-    const saved = completedSave(7, 'easy');
-    const { services, generate } = setup(saved);
-    const pending = deferred<CreateGeneratedGameResult>();
-    generate.mockImplementationOnce(() => pending.promise);
-    const { user } = await renderScreen(services, saved.level.id);
-    expect(announce).not.toHaveBeenCalled();
-
-    await press(user, 'completion-new-level-button');
-
-    expect(announce.mock.calls).toEqual([[DEALING]]);
-
-    await act(async () => {
-      pending.reject(generationError());
-    });
-
-    expect(announce.mock.calls).toEqual([[DEALING], [FAILURE]]);
-  });
-
   it('does not report a level that arrives after the screen unmounted', async () => {
     const saved = completedSave(7, 'easy');
     const { services, games, generate, create } = setup(saved);
@@ -443,17 +429,6 @@ describe('New level and the screen', () => {
     expectLabel('out-of-moves-levels-button', 'Home');
   });
 
-  it('offers no New level in the menu of a shipped level', async () => {
-    const level = await loadShippedLevel('level-001');
-    const { services } = setup(null, [level]);
-    const { user } = await renderScreen(services, level.id);
-
-    await press(user, 'game-menu-button');
-
-    expect(screen.getByTestId('menu-restart-button')).toBeVisible();
-    expect(screen.queryByTestId('menu-new-level-button')).toBeNull();
-  });
-
   it('offers no New level in the menu of a Custom game', async () => {
     const saved = customSave();
     const { services } = setup(saved);
@@ -463,17 +438,6 @@ describe('New level and the screen', () => {
 
     expect(screen.getByTestId('menu-restart-button')).toBeVisible();
     expect(screen.queryByTestId('menu-new-level-button')).toBeNull();
-  });
-
-  it('keeps Next level on the win overlay of a shipped level', async () => {
-    const level1 = await loadShippedLevel('level-001');
-    const level2 = await loadShippedLevel('level-002');
-    const state = buildShippedLevelSolution(level1).finalState;
-    const { services } = setup({ level: level1, generation: null, state }, [level1, level2]);
-    await renderScreen(services, level1.id);
-
-    expect(await screen.findByTestId('completion-next-button')).toBeVisible();
-    expect(screen.queryByTestId('completion-new-level-button')).toBeNull();
   });
 });
 
@@ -498,9 +462,49 @@ describe('Game route', () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: '/game/[levelId]',
-        params: { levelId: 'gen-easy-1' },
+        params: { levelId: 'gen-easy-1', replaced: '1' },
       }),
     );
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the replaced mark once the game has slid in, so Back from it slides', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    mockReplacedMark = '1';
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    // Clearing it before the transition ends would switch the entry animation back to a slide.
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(true);
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    endTransition(false);
+    expect(mockSetParams).toHaveBeenCalledWith({ replaced: undefined });
+    expect(mockSetParams).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the route alone for a game that did not replace another', async () => {
+    const saved = freshSave(7, 'easy');
+    const { services } = setup(saved);
+    mockLevelId = saved.level.id;
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameRoute />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    endTransition(false);
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

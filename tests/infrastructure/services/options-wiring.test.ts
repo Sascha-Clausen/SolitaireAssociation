@@ -1,11 +1,14 @@
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { withLanguage } from '@/application/player-settings/player-settings';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
   encodeSaveEnvelope,
   OPTIONS_VERSION,
+  PLAYER_SETTINGS_VERSION,
   STORAGE_KEYS,
 } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import englishBank from '@/infrastructure/data/word-bank.json';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 /** Distinct seeds, so every draw makes a new candidate. */
@@ -138,6 +141,22 @@ describe('options saving follows the development tools switch', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
+  it('loads the saved English bank in a store build without development tools', async () => {
+    globals.__DEV__ = false;
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+    const storage = new MemoryStorage();
+    await storage.setItem(
+      STORAGE_KEYS.playerSettings,
+      encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { language: 'en', wordBank: 'english' }),
+    );
+    const services = createAppServices({ storage });
+
+    const bank = await services.wordBank.load();
+
+    expect(bank.language).toBe('en');
+    expect(bank.categories[0].name).toBe('Fruits');
+  });
+
   it('saves nothing by default in a store build', async () => {
     globals.__DEV__ = false;
     delete process.env.EXPO_PUBLIC_DEV_TOOLS;
@@ -148,5 +167,84 @@ describe('options saving follows the development tools switch', () => {
     await services.options.set({ ...services.options.get(), dragMinDistance: 15 });
 
     expect(await storage.getItem(STORAGE_KEYS.options)).toBeNull();
+  });
+
+  describe('word bank', () => {
+    it('generates a game from the German bank by default', async () => {
+      const services = createAppServices({
+        storage: new MemoryStorage(),
+        seedSource: countingSeeds(),
+      });
+
+      const { levelId } = await services.createGeneratedGame('easy');
+      const session = services.createSession();
+      const { level } = await session.load(levelId);
+
+      const german = new Set(
+        (await services.wordBank.load()).categories.flatMap((category) => category.words),
+      );
+      const english = new Set(englishBank.categories.flatMap((category) => category.words));
+      const words = level.cards.filter((card) => card.type === 'word');
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((card) => german.has(card.text))).toBe(true);
+      expect(words.some((card) => !english.has(card.text))).toBe(true);
+    });
+
+    it('uses the German bank by default', async () => {
+      const services = createAppServices({ storage: new MemoryStorage() });
+
+      const bank = await services.wordBank.load();
+
+      expect(bank.language).toBe('de');
+      expect(bank.categories[0].name).toBe('Früchte');
+    });
+
+    it('follows the Language setting: the English bank after switching to English', async () => {
+      const services = createAppServices({ storage: new MemoryStorage() });
+      await services.playerSettings.set(withLanguage(services.playerSettings.get(), 'en'));
+
+      const bank = await services.wordBank.load();
+
+      expect(bank.language).toBe('en');
+      expect(bank.categories[0].name).toBe('Fruits');
+    });
+
+    it('generates a game from the English bank once the language is English', async () => {
+      const services = createAppServices({
+        storage: new MemoryStorage(),
+        seedSource: countingSeeds(),
+      });
+      await services.playerSettings.set(withLanguage(services.playerSettings.get(), 'en'));
+
+      const { levelId } = await services.createGeneratedGame('easy');
+      const { level } = await services.createSession().load(levelId);
+
+      const english = new Set(englishBank.categories.flatMap((category) => category.words));
+      const words = level.cards.filter((card) => card.type === 'word');
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((card) => english.has(card.text))).toBe(true);
+    });
+
+    it('cancelGame logs a failing clear instead of throwing', async () => {
+      const storage = new MemoryStorage();
+      jest.spyOn(storage, 'removeItem').mockRejectedValue(new Error('disk'));
+      const logger = { warn: jest.fn() };
+      const services = createAppServices({ storage, logger });
+
+      await expect(services.cancelGame()).resolves.toBeUndefined();
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('cancelGame clears the saved game', async () => {
+      const storage = new MemoryStorage();
+      const services = createAppServices({ storage, seedSource: countingSeeds() });
+      await services.createGeneratedGame('easy');
+      expect(await services.loadActiveSave()).not.toBeNull();
+
+      await services.cancelGame();
+
+      expect(await services.loadActiveSave()).toBeNull();
+    });
   });
 });

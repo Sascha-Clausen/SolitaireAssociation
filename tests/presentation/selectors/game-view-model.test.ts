@@ -11,6 +11,7 @@ import {
   engineSolution,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { de } from '@/presentation/i18n/strings-de';
 import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 
@@ -24,6 +25,29 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 describe('selectGameViewModel', () => {
+  it('names a generated level by its difficulty in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+    const generated = { ...level, id: 'gen-hard-5', name: 'Hard' };
+
+    expect(selectGameViewModel(state, generated).levelName).toBe('Hard');
+    expect(selectGameViewModel(state, generated, { strings: de }).levelName).toBe('Schwer');
+  });
+
+  it('keeps the name of a level that is not a generated one', () => {
+    const { level, state } = createEngineFixture();
+
+    expect(selectGameViewModel(state, level, { strings: de }).levelName).toBe('Engine Level');
+  });
+
+  it('labels an empty foundation slot in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+
+    expect(selectGameViewModel(state, level).foundationSlots[0].progressLabel).toBe('Empty');
+    expect(
+      selectGameViewModel(state, level, { strings: de }).foundationSlots[0].progressLabel,
+    ).toBe('Leer');
+  });
+
   it('maps the level, tableau, and initial piles', () => {
     const { level, state } = createEngineFixture();
 
@@ -93,6 +117,64 @@ describe('selectGameViewModel', () => {
 
     expect(pulsed.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, 7]);
     expect(plain.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, null]);
+  });
+
+  describe('completing category (docs/game-rules.md §8.3)', () => {
+    function flowersCompleted() {
+      const { level, state } = createEngineFixture();
+      const completed = engineSolution().slice(0, 4).reduce(apply, state);
+      const flowers = level.categories.find((category) => category.name === 'Flowers');
+      if (!flowers) {
+        throw new Error('Fixture has no Flowers category');
+      }
+      return {
+        level,
+        state: completed,
+        categoryId: flowers.id,
+        requiredCount: flowers.requiredCount,
+      };
+    }
+
+    it('shows the completed card at full count in its empty slot, which stays an empty slot', () => {
+      const { level, state, categoryId, requiredCount } = flowersCompleted();
+
+      const slots = selectGameViewModel(state, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots;
+
+      expect(slots[0].completing).toEqual({ key: 3, categoryName: 'Flowers', requiredCount });
+      expect(slots[0].isEmpty).toBe(true);
+      expect(slots[0].progressLabel).toBe('Empty');
+      expect(slots[1].completing).toBeNull();
+      expect(selectGameViewModel(state, level).foundationSlots[0].completing).toBeNull();
+    });
+
+    it('drops the completing look once a new category fills the slot', () => {
+      const { level, state, categoryId } = flowersCompleted();
+      const refilled = engineSolution().slice(4, 6).reduce(apply, state);
+
+      const slot = selectGameViewModel(refilled, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots[0];
+
+      expect(slot.completing).toBeNull();
+      expect(slot.categoryName).toBe('Pets');
+    });
+  });
+
+  it('marks only the pulsed column and its landed cards', () => {
+    const { level, state } = createEngineFixture();
+    const landed = state.tableau[2].slice(-1);
+
+    const pulsed = selectGameViewModel(state, level, {
+      columnPulse: { id: 4, columnIndex: 2, cardIds: landed },
+    });
+    const plain = selectGameViewModel(state, level);
+
+    expect(pulsed.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, 4, null]);
+    expect(pulsed.tableauColumns[2].pulseCardIds).toEqual(landed);
+    expect(pulsed.tableauColumns[0].pulseCardIds).toEqual([]);
+    expect(plain.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, null, null]);
   });
 
   it('maps empty foundation slots', () => {

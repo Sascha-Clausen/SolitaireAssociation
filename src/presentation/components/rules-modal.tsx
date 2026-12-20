@@ -1,8 +1,9 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import type { AssociationCost } from '@/application/association-cost';
 import { selectRulesSections } from '../selectors/rules-view-model';
-import { strings } from '../strings';
+import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
 
@@ -18,11 +19,13 @@ export type RulesModalProps = {
  * short player-facing summary.
  */
 export function RulesModal({ visible, onClose, associationCost = 'charge' }: RulesModalProps) {
+  const strings = useStrings();
+  const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="rules-modal">
       <Text style={styles.title}>{strings.rules.title}</Text>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.sections}>
-        {selectRulesSections(associationCost).map((section) => (
+        {selectRulesSections(associationCost, strings).map((section) => (
           <View key={section.heading} style={styles.section}>
             <Text style={styles.heading}>{section.heading}</Text>
             <Text style={styles.body}>{section.body}</Text>
@@ -34,34 +37,35 @@ export function RulesModal({ visible, onClose, associationCost = 'charge' }: Rul
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.heading.fontSize,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  scroll: {
-    maxHeight: 360,
-  },
-  sections: {
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  section: {
-    gap: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: radii.md,
-    padding: spacing.md,
-  },
-  heading: {
-    color: colors.gold,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  body: {
-    color: colors.textOnDark,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    title: {
+      color: theme.colors.dialogText,
+      fontSize: typography.heading.fontSize,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+    scroll: {
+      maxHeight: 360,
+    },
+    sections: {
+      gap: spacing.md,
+      paddingVertical: spacing.xs,
+    },
+    section: {
+      gap: 2,
+      backgroundColor: theme.colors.panel,
+      borderRadius: theme.radii.md,
+      padding: spacing.md,
+    },
+    heading: {
+      color: theme.colors.accent,
+      fontSize: 14,
+      ...theme.fonts.bold,
+    },
+    body: {
+      color: theme.colors.dialogText,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+  });

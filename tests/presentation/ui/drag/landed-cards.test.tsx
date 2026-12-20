@@ -17,10 +17,6 @@ import {
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
-jest.mock('@/presentation/hooks/use-reduced-motion', () => ({
-  useReducedMotion: () => false,
-}));
-
 const CARD_A = 'card-a' as CardId;
 const CARD_B = 'card-b' as CardId;
 const OTHER = 'other' as CardId;

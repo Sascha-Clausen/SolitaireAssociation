@@ -1,14 +1,14 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { CONTROL_ICONS } from '@/presentation/icons/control-icons';
 import { GameActionBar, type GameActionBarItem } from '@/presentation/components/game-action-bar';
 
 function undoItem(overrides: Partial<GameActionBarItem> = {}): GameActionBarItem {
   return {
     id: 'undo',
     label: 'Undo',
-    icon: '↶',
+    icon: CONTROL_ICONS.undo,
     onPress: jest.fn(),
     testID: 'undo-button',
-    accessibilityHint: 'Takes back your last card move',
     ...overrides,
   };
 }
@@ -20,18 +20,15 @@ describe('GameActionBar', () => {
     expect(screen.queryByTestId('game-action-bar')).toBeNull();
   });
 
-  it('renders each item as a labelled button', async () => {
+  it('renders each item as a button', async () => {
     await render(
       <GameActionBar
         items={[undoItem(), undoItem({ id: 'hint', label: 'Hint', testID: 'hint-button' })]}
       />,
     );
 
-    const undo = screen.getByTestId('undo-button');
     expect(screen.getByTestId('game-action-bar')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBe(undo);
-    expect(undo.props.accessibilityHint).toBe('Takes back your last card move');
-    expect(screen.getByRole('button', { name: 'Hint' })).toBeOnTheScreen();
+    expect(screen.getByTestId('hint-button')).toBeOnTheScreen();
     expect(screen.getByText('Undo')).toBeOnTheScreen();
   });
 

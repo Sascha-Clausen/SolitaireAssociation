@@ -8,7 +8,9 @@ import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
 import type { Selection } from '../models/selection';
-import { strings } from '../strings';
+import { levelDisplayName } from '../i18n/level-name';
+import { en } from '../i18n/strings-en';
+import type { Strings } from '../i18n/types';
 
 export type CardKind = 'word' | 'category';
 
@@ -38,6 +40,10 @@ export type TableauColumnViewModel = {
   readonly topCardId: CardId | null;
   /** True when the selected card or stack can legally move onto this column. */
   readonly validDestination: boolean;
+  /** The id of the pulse of the cards that just landed here, or `null` (`docs/game-rules.md` §6). */
+  readonly pulseKey: number | null;
+  /** The cards that landed with that pulse, bottom to top; empty when there is none. */
+  readonly pulseCardIds: readonly CardId[];
 };
 
 export type WasteCardViewModel = CardViewModel & {
@@ -63,12 +69,38 @@ export type FoundationSlotViewModel = {
   readonly validDestination: boolean;
   /** The id of this slot's Word joins category pulse, or `null` (`docs/game-rules.md` §8.2). */
   readonly pulseKey: number | null;
+  /**
+   * The category that just completed here, still shown while its completion animation plays
+   * (`docs/game-rules.md` §8.3), or `null`. The slot is otherwise the empty slot it really is.
+   */
+  readonly completing?: SlotCompletingViewModel | null;
+};
+
+export type SlotCompletingViewModel = {
+  /** The completion id; a new one plays the animation again. */
+  readonly key: number;
+  readonly categoryName: string;
+  readonly requiredCount: number;
+};
+
+/** A category just completed in this slot; the card stays visible until its animation ends. */
+export type SlotCompletion = {
+  readonly id: number;
+  readonly slotIndex: number;
+  readonly categoryId: CategoryId;
 };
 
 /** A word just joined the category in this slot; a new id plays the animation again. */
 export type SlotPulse = {
   readonly id: number;
   readonly slotIndex: number;
+};
+
+/** Cards just landed on a tableau column; a new id plays the small pulse again. */
+export type ColumnPulse = {
+  readonly id: number;
+  readonly columnIndex: number;
+  readonly cardIds: readonly CardId[];
 };
 
 export type DrawPileViewModel = {
@@ -98,6 +130,10 @@ export type GameViewModel = {
 export type SelectGameViewOptions = {
   readonly selection?: Selection | null;
   readonly pulse?: SlotPulse | null;
+  readonly completing?: SlotCompletion | null;
+  readonly columnPulse?: ColumnPulse | null;
+  /** The text of the player's language; English when omitted. */
+  readonly strings?: Strings;
 };
 
 /** Asks the domain validator whether the selection can move to the destination. */
@@ -184,6 +220,8 @@ function selectFoundationSlot(
   slotIndex: number,
   selection: Selection | null,
   pulse: SlotPulse | null,
+  completing: SlotCompletion | null,
+  strings: Strings,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -204,10 +242,26 @@ function selectFoundationSlot(
     assignedCount,
     requiredCount,
     progressLabel:
-      requiredCount > 0 ? strings.game.wordCount(assignedCount, requiredCount) : 'Empty',
+      requiredCount > 0
+        ? strings.game.wordCount(assignedCount, requiredCount)
+        : strings.game.emptySlot,
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
     pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
+    completing:
+      categoryCard === undefined && completing?.slotIndex === slotIndex
+        ? selectCompleting(state, completing)
+        : null,
   };
+}
+
+function selectCompleting(
+  state: GameState,
+  completing: SlotCompletion,
+): SlotCompletingViewModel | null {
+  const category = state.categories.find((candidate) => candidate.id === completing.categoryId);
+  return category
+    ? { key: completing.id, categoryName: category.name, requiredCount: category.requiredCount }
+    : null;
 }
 
 /**
@@ -223,6 +277,8 @@ export function selectGameViewModel(
 ): GameViewModel {
   const selection = options.selection ?? null;
   const selectedCardId = selection?.cardId ?? null;
+  const columnPulse = options.columnPulse ?? null;
+  const strings = options.strings ?? en;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
 
@@ -246,6 +302,8 @@ export function selectGameViewModel(
       isEmpty: cards.length === 0,
       topCardId: cards.length > 0 ? cards[cards.length - 1].id : null,
       validDestination: isValidDestination(state, selection, { kind: 'tableau', columnIndex }),
+      pulseKey: columnPulse?.columnIndex === columnIndex ? columnPulse.id : null,
+      pulseCardIds: columnPulse?.columnIndex === columnIndex ? columnPulse.cardIds : NO_IDS,
     };
   });
 
@@ -274,7 +332,7 @@ export function selectGameViewModel(
 
   return {
     levelId: state.levelId,
-    levelName: level.name,
+    levelName: levelDisplayName(level.id, level.name, strings),
     status: state.status,
     movesRemaining: state.movesRemaining,
     isPlaying,
@@ -286,7 +344,14 @@ export function selectGameViewModel(
     remainingCategoryNames,
     tableauColumns,
     foundationSlots: state.foundation.map((_, slotIndex) =>
-      selectFoundationSlot(state, slotIndex, selection, options.pulse ?? null),
+      selectFoundationSlot(
+        state,
+        slotIndex,
+        selection,
+        options.pulse ?? null,
+        options.completing ?? null,
+        strings,
+      ),
     ),
     drawPile: {
       remainingCount: state.drawPile.length,

@@ -1,6 +1,6 @@
 # ADR-0019: Jira project SOL tracks tasks and plans; git keeps decisions and the current state
 
-- **Status:** Superseded by ADR-0021
+- **Status:** Superseded by ADR-0032
 - **Decided:** 2026-12-11, by Erik
 - **Origin:** PR #70
 - **Bounded context:** Delivery workflow

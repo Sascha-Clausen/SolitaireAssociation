@@ -5,17 +5,14 @@ import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
-import type { OptionsViewModel, PlayerSettingRow } from '../selectors/options-view-model';
-import { colors, radii, spacing, typography } from '../theme';
-import { strings } from '../strings';
+import type { OptionsViewModel } from '../selectors/options-view-model';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
+import { devStrings } from '../i18n/dev-strings';
 
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
   readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
-  readonly sound: PlayerSettingRow;
-  readonly onSoundStep: (direction: 1 | -1) => void;
-  readonly board: PlayerSettingRow;
-  readonly onBoardStep: (direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
 };
@@ -25,16 +22,8 @@ export type OptionsScreenProps = {
  * stepper row per option, grouped in sections, and Reset to defaults. Its only state is whether
  * the reset dialog is open.
  */
-export function OptionsScreen({
-  viewModel,
-  onStep,
-  sound,
-  onSoundStep,
-  board,
-  onBoardStep,
-  onReset,
-  onBack,
-}: OptionsScreenProps) {
+export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
+  const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
 
   const confirmReset = () => {
@@ -50,24 +39,21 @@ export function OptionsScreen({
         showsVerticalScrollIndicator={false}
       >
         <SoundPressable
-          accessibilityRole="button"
           onPress={onBack}
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{strings.options.back}</Text>
+          <Text style={styles.backText}>{devStrings.options.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{strings.options.title}</Text>
-          <Text style={styles.subtitle}>{strings.options.subtitle}</Text>
+          <Text style={styles.title}>{devStrings.options.title}</Text>
+          <Text style={styles.subtitle}>{devStrings.options.subtitle}</Text>
         </View>
 
         {viewModel.sections.map((section) => (
           <View key={section.title} style={styles.list}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>
-              {section.title}
-            </Text>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
             {section.rows.map((row) => (
               <StepperRow
                 key={row.key}
@@ -83,46 +69,21 @@ export function OptionsScreen({
           </View>
         ))}
 
-        <View style={styles.list}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>
-            {strings.options.sections.sound}
-          </Text>
-          <StepperRow
-            label={sound.label}
-            valueText={sound.valueText}
-            canDecrement={sound.canDecrement}
-            canIncrement={sound.canIncrement}
-            disabled={false}
-            onStep={onSoundStep}
-            testID="option-soundEnabled"
-          />
-          <StepperRow
-            label={board.label}
-            valueText={board.valueText}
-            canDecrement={board.canDecrement}
-            canIncrement={board.canIncrement}
-            disabled={false}
-            onStep={onBoardStep}
-            testID="option-boardStyle"
-          />
-        </View>
-
         <SoundPressable
-          accessibilityRole="button"
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.resetText}>{strings.options.reset}</Text>
+          <Text style={styles.resetText}>{devStrings.options.reset}</Text>
         </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={strings.options.resetTitle}
-        body={strings.options.resetBody}
-        confirmLabel={strings.options.resetConfirm}
-        cancelLabel={strings.options.resetCancel}
+        title={devStrings.options.resetTitle}
+        body={devStrings.options.resetBody}
+        confirmLabel={devStrings.options.resetConfirm}
+        cancelLabel={devStrings.options.resetCancel}
         onConfirm={confirmReset}
         onCancel={() => setConfirmVisible(false)}
         testID="reset-options-modal"
@@ -131,67 +92,73 @@ export function OptionsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  sectionTitle: {
-    color: colors.gold,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: colors.gold,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  resetButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-  },
-  resetText: {
-    color: colors.gold,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    sectionTitle: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 13,
+      ...theme.fonts.heavy,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    backText: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
+    },
+    resetButton: {
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.accent,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: theme.colors.backgroundButton,
+    },
+    resetText: {
+      color: theme.colors.accent,
+      fontSize: 17,
+      ...theme.fonts.heavy,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+  });

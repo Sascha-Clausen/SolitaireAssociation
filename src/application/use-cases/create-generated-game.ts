@@ -30,7 +30,7 @@ export type CreateGeneratedGameResult = {
   readonly levelId: string;
 };
 
-/** Seeds tried for one request before it fails (`docs/level-format.md` §11). */
+/** Seeds tried for one request before it fails (`docs/level-format.md` §9). */
 export const SEEDS_PER_REQUEST = 50;
 
 /** How long a quick play request may search: it keeps the best level found by then. */
@@ -51,7 +51,7 @@ export function freshGeneratedGame(
 
 /**
  * Generates candidate levels from new seeds and saves the most interesting as a fresh game. The saved level's categories are
- * left out where the bank allows (`docs/level-format.md` §11.4).
+ * left out where the bank allows (`docs/level-format.md` §9.4).
  */
 export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,

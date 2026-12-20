@@ -14,7 +14,10 @@ export class InvalidWordBankError extends Error {
   }
 }
 
-/** Loads the bundled static JSON word bank, validating it on first load and caching the result. */
+/**
+ * Loads a bundled static JSON word bank, validating it on first load and caching the result. The
+ * file names its own language.
+ */
 export class JsonWordBankRepository implements WordBankRepository {
   private cached: WordBank | null = null;
 

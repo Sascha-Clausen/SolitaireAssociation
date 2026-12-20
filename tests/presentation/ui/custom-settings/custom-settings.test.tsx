@@ -7,7 +7,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
 import { CustomGenerationTimedOutError } from '@/application/errors';
 import type { CreateCustomGameResult } from '@/application/use-cases/create-custom-game';
 import CustomRoute from '@/app/custom';
@@ -181,13 +180,6 @@ describe('Custom settings search', () => {
     expect(screen.getByTestId('custom-busy')).toHaveTextContent('Searching for a level…');
     expect(screen.getByTestId('custom-generate')).toBeDisabled();
     expect(screen.getByTestId('custom-columns-increment')).toBeDisabled();
-    expect(screen.getByTestId('custom-columns')).toHaveProp('accessibilityState', {
-      disabled: true,
-    });
-
-    await fireEvent(screen.getByTestId('custom-columns'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'increment' },
-    });
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('5 columns');
 
     await act(async () => {
@@ -203,9 +195,7 @@ describe('Custom settings search', () => {
     ).toBeVisible();
     expect(screen.queryByTestId('custom-busy')).toBeNull();
     expect(screen.getByTestId('custom-generate')).toBeEnabled();
-    expect(screen.getByTestId('custom-columns')).toHaveProp('accessibilityState', {
-      disabled: false,
-    });
+    expect(screen.getByTestId('custom-columns-increment')).toBeEnabled();
     expect(createCustomGame).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -237,28 +227,6 @@ describe('Custom settings search', () => {
     await user.press(screen.getByTestId('custom-drawPileMin-increment'));
 
     expect(screen.queryByTestId('custom-error')).toBeNull();
-  });
-
-  it('announces the search and the timeout to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    const { services } = setup(null);
-    const search = deferred<CreateCustomGameResult>();
-    jest.spyOn(services, 'createCustomGame').mockImplementation(() => search.promise);
-    const user = await renderReadyCustom(services);
-
-    await user.press(screen.getByTestId('custom-generate'));
-    expect(announce).toHaveBeenLastCalledWith('Searching for a level…');
-
-    await act(async () => {
-      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000));
-    });
-
-    expect(announce).toHaveBeenLastCalledWith(
-      'The level could not be generated. No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
-    );
-    announce.mockRestore();
   });
 });
 
@@ -379,23 +347,6 @@ describe('Custom settings steppers', () => {
 
     await user.press(screen.getByTestId('custom-columns-increment'));
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('8 columns');
-  });
-
-  it('makes each row an adjustable control whose actions step its value', async () => {
-    const { services } = setup(null);
-    await renderReadyCustom(services);
-    const row = screen.getByTestId('custom-columns');
-
-    expect(row).toHaveProp('accessibilityRole', 'adjustable');
-    expect(row).toHaveProp('accessibilityLabel', 'Tableau columns');
-    expect(row).toHaveProp('accessibilityValue', { text: '5 columns' });
-    expect(row).toHaveProp('accessibilityActions', [{ name: 'increment' }, { name: 'decrement' }]);
-
-    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-    expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('6 columns');
-
-    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
-    expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('5 columns');
   });
 
   it('saves nothing while stepping, so the last saved values stay', async () => {

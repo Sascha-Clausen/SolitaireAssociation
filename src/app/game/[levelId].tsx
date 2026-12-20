@@ -1,15 +1,45 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '@/presentation/theme';
-import { strings } from '@/presentation/strings';
+import { spacing } from '@/presentation/theme';
+import { useThemedStyles, type Theme } from '@/presentation/themes';
+import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
+import { useStrings } from '@/presentation/i18n/strings-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 
-export default function GameRoute() {
-  const params = useLocalSearchParams<{ levelId?: string | string[] }>();
-  const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
+/** The one stack event this route listens to. */
+type StackEvents = {
+  addListener(
+    event: 'transitionEnd',
+    listener: (event: { data?: { closing?: boolean } }) => void,
+  ): () => void;
+};
 
-  const exitToLevels = () => {
+export default function GameRoute() {
+  const strings = useStrings();
+  const styles = useThemedStyles(makeStyles);
+  const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
+  const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
+  const replaced = Boolean(params.replaced);
+  const navigation = useNavigation<StackEvents>();
+
+  // A game that replaced another keeps the default animation while it appears (`_layout.tsx`).
+  // The mark goes only once that transition has ended (as Expo Router does with its own
+  // no-animation param): cleared earlier, the stack could slide the game in after all. Without
+  // it, Back from this game slides like any other.
+  useEffect(() => {
+    if (!replaced) {
+      return undefined;
+    }
+    return navigation.addListener('transitionEnd', (event) => {
+      if (!event.data?.closing) {
+        router.setParams({ [REPLACED_PARAM]: undefined });
+      }
+    });
+  }, [replaced, navigation]);
+
+  const exitToHome = () => {
     if (router.canGoBack()) {
       router.back();
       return;
@@ -27,36 +57,33 @@ export default function GameRoute() {
     );
   }
 
-  // `replace` keeps one game screen on the stack, so Back from the next or new level returns to
-  // the home picker rather than to the level before it.
+  // `replace` keeps one game screen on the stack, so Back from a new level returns to the home
+  // picker rather than to the level before it.
   const openLevel = (otherLevelId: string) => {
-    router.replace({ pathname: '/game/[levelId]', params: { levelId: otherLevelId } });
+    router.replace({
+      pathname: '/game/[levelId]',
+      params: { levelId: otherLevelId, [REPLACED_PARAM]: '1' },
+    });
   };
 
-  return (
-    <GameScreen
-      levelId={levelId}
-      onExit={exitToLevels}
-      onNextLevel={openLevel}
-      onNewLevel={openLevel}
-    />
-  );
+  return <GameScreen levelId={levelId} onExit={exitToHome} onNewLevel={openLevel} />;
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  message: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+    },
+    stateBox: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    message: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      textAlign: 'center',
+      ...theme.backgroundTextShadow,
+    },
+  });

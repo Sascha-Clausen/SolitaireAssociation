@@ -3,7 +3,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { WastePile } from '@/presentation/components/waste-pile';
 import type { WastePileViewModel } from '@/presentation/selectors/game-view-model';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import {
   cardId,
   categoryCardId,

@@ -1,13 +1,24 @@
 import { useEffect, useMemo } from 'react';
-import { Stack } from 'expo-router';
+import {
+  DarkTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+  usePathname,
+} from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
-import { warmAccessibilityFlags } from '@/presentation/accessibility-store';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
-import { colors } from '@/presentation/theme';
+import { backgroundDepth, gameAnimation } from '@/presentation/navigation/screen-transition';
+import { AppThemeProvider, PanningBackground, useTheme } from '@/presentation/themes';
+
+// The splash stays up until the player's theme is known (`ThemedStack` hides it).
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const services = useMemo(() => createAppServices(), []);
@@ -15,27 +26,65 @@ export default function RootLayout() {
   useEffect(() => {
     configureAudio();
     soundPlayer.preload();
-    return warmAccessibilityFlags();
   }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ServicesProvider services={services}>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.felt },
-            }}
-          >
-            <Stack.Screen name="index" />
-            <Stack.Screen name="custom" />
-            <Stack.Screen name="options" />
-            <Stack.Screen name="game/[levelId]" />
-          </Stack>
+          <AppThemeProvider>
+            <StringsProvider>
+              <ThemedStack />
+            </StringsProvider>
+          </AppThemeProvider>
         </ServicesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** Transparent, so the shared background behind the stack shows through every screen. */
+const NAVIGATION_THEME = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent' },
+};
+
+/**
+ * The theme's background is drawn once, behind a transparent stack, and pans as screens slide
+ * (`docs/adr/0028-one-meadow-pans-behind-the-screens.md`). No screen paints a background of its own.
+ */
+function ThemedStack() {
+  const theme = useTheme();
+  const depth = backgroundDepth(usePathname());
+
+  // This mounts only once the saved theme has been read, so the first frame is the right look.
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.screen }}>
+      <StatusBar style={theme.statusBar} />
+      <PanningBackground depth={depth} />
+      <NavigationThemeProvider value={NAVIGATION_THEME}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'slide_from_right',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
+          <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
+          <Stack.Screen name="custom" />
+          <Stack.Screen name="options" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen
+            name="game/[levelId]"
+            options={({ route }) => ({ animation: gameAnimation(route.params) })}
+          />
+        </Stack>
+      </NavigationThemeProvider>
+    </View>
   );
 }

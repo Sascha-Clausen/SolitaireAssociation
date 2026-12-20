@@ -167,7 +167,14 @@ describe('useGame haptics', () => {
   it('fires the warning haptic for a cancelled drop while Sound is off', async () => {
     const level = createFixture(ONE_DRAW_SPEC).level;
     const services = makeServices([level]);
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(services),
     });

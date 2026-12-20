@@ -25,7 +25,14 @@ describe('player settings wiring', () => {
 
     await services.playerSettings.load();
 
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'de',
+      wordBank: 'german',
+      themeId: null,
+    });
   });
 
   it('writes a changed setting even when persistence is off', async () => {
@@ -33,12 +40,26 @@ describe('player settings wiring', () => {
     const services = createAppServices({ storage, persistOptions: false });
 
     await services.playerSettings.load();
-    await services.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await services.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
 
     const raw = JSON.parse((await storage.getItem(STORAGE_KEYS.playerSettings)) as string);
     expect(raw).toEqual({
       version: PLAYER_SETTINGS_VERSION,
-      data: { soundEnabled: false, boardStyle: 'auto' },
+      data: {
+        soundEnabled: false,
+        boardStyle: 'auto',
+        dragHelpEnabled: true,
+        language: 'en',
+        wordBank: 'english',
+        themeId: null,
+      },
     });
   });
 
@@ -54,12 +75,26 @@ describe('player settings wiring', () => {
     const storage = new MemoryStorage();
     const first = createAppServices({ storage, persistOptions: false });
     await first.playerSettings.load();
-    await first.playerSettings.set({ soundEnabled: false, boardStyle: 'auto' });
+    await first.playerSettings.set({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
 
     const second = createAppServices({ storage, persistOptions: false });
     await second.playerSettings.load();
 
-    expect(second.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(second.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'en',
+      wordBank: 'english',
+      themeId: null,
+    });
   });
 
   it('starts reading the saved settings as soon as the services are created', async () => {
@@ -70,6 +105,13 @@ describe('player settings wiring', () => {
 
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.playerSettings);
     await services.playerSettings.load();
-    expect(services.playerSettings.get()).toEqual({ soundEnabled: false, boardStyle: 'auto' });
+    expect(services.playerSettings.get()).toEqual({
+      soundEnabled: false,
+      boardStyle: 'auto',
+      dragHelpEnabled: true,
+      language: 'de',
+      wordBank: 'german',
+      themeId: null,
+    });
   });
 });

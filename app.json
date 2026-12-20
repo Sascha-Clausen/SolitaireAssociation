@@ -8,7 +8,8 @@
     "scheme": "solitaireassociation",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.r4v3rapps.solitaireassociation"
     },
     "android": {
       "adaptiveIcon": {
@@ -37,7 +38,10 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

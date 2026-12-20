@@ -1,6 +1,9 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useStrings } from '../i18n/strings-context';
+import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
+import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
 import type { WordCount } from '../selectors/game-view-model';
-import { colors, radii, shadows } from '../theme';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 import { WordCountBadge } from './word-count-badge';
@@ -14,8 +17,6 @@ export type CategoryCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
@@ -26,11 +27,6 @@ export type CategoryCardViewProps = {
   /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
   readonly wordCountPopKey?: number | null;
 };
-
-/** The corner radius of a card this wide. */
-export function categoryCardRadius(width: number): number {
-  return Math.max(radii.sm, Math.round(width * 0.12));
-}
 
 /**
  * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
@@ -46,14 +42,15 @@ export function CategoryCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
   topStripHeight,
   wordCount,
   wordCountPopKey,
 }: CategoryCardViewProps) {
+  const strings = useStrings();
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
     return (
       <FaceDownCardView
@@ -62,34 +59,29 @@ export function CategoryCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
       />
     );
   }
 
-  const radius = categoryCardRadius(width);
-  const fontSize = Math.max(9, Math.round(width / 4.8));
+  const radius = cardRadius(width, theme);
+  const baseFontSize = categoryCardFontSize(width);
+  const fitted = fitCardLabel(label, width, baseFontSize, theme.cardLabelWidths.category);
 
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.card,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.categoryCardMuted,
-          borderWidth: selected ? 3 : 1,
+          borderColor: selected ? theme.colors.selection : theme.colors.categoryCardBorder,
+          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -105,19 +97,21 @@ export function CategoryCardView({
           cardTestID={testID}
         />
       )}
-      <View style={styles.content}>
+      <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
-            <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
-              CATEGORY
+            <Text
+              style={[styles.kicker, { fontSize: Math.max(6, Math.round(baseFontSize * 0.55)) }]}
+            >
+              {strings.board.categoryKicker}
             </Text>
             <Text
               numberOfLines={2}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
+              minimumFontScale={CARD_LABEL_MIN_SCALE}
+              style={[styles.label, { fontSize: fitted.fontSize }]}
             >
-              {label}
+              {fitted.text}
             </Text>
           </>
         )}
@@ -133,28 +127,32 @@ export function CategoryCardView({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.categoryCard,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    gap: 2,
-  },
-  kicker: {
-    color: colors.textMuted,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.categoryCard,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+      gap: 2,
+    },
+    contentAboveCount: {
+      paddingBottom: 12,
+    },
+    kicker: {
+      color: theme.colors.categoryKicker,
+      ...theme.fonts.bold,
+      letterSpacing: 1,
+    },
+    label: {
+      color: theme.colors.categoryText,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+  });

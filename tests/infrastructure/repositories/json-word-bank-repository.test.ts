@@ -1,3 +1,5 @@
+import germanBank from '@/infrastructure/data/word-bank-de.json';
+import englishBank from '@/infrastructure/data/word-bank.json';
 import * as wordBankModule from '@/domain/generation/word-bank';
 import {
   InvalidWordBankError,
@@ -18,6 +20,7 @@ describe('JsonWordBankRepository', () => {
   it('rejects an invalid word bank with the validation issues', async () => {
     const repository = new JsonWordBankRepository({
       version: 1,
+      language: 'en',
       categories: [],
       neverTogether: [],
     });
@@ -49,5 +52,34 @@ describe('JsonWordBankRepository', () => {
 
     await expect(repository.load()).rejects.toBeInstanceOf(InvalidWordBankError);
     await expect(repository.load()).rejects.toBeInstanceOf(InvalidWordBankError);
+  });
+
+  describe('the shipped banks', () => {
+    it('each declares its own language', async () => {
+      expect((await new JsonWordBankRepository(englishBank).load()).language).toBe('en');
+      expect((await new JsonWordBankRepository(germanBank).load()).language).toBe('de');
+    });
+
+    it('the German bank is valid German with the umlaut rule', async () => {
+      const wordBank = await new JsonWordBankRepository(germanBank).load();
+
+      expect(wordBankModule.validateWordBank(wordBank)).toEqual({ ok: true, wordBank });
+    });
+
+    it('the German bank is rejected when it claims to be English', async () => {
+      const claimsEnglish = { ...germanBank, language: 'en' };
+
+      await expect(new JsonWordBankRepository(claimsEnglish).load()).rejects.toBeInstanceOf(
+        InvalidWordBankError,
+      );
+    });
+
+    it('the German bank mirrors the English bank: same category IDs, word counts and never-together pairs', () => {
+      const shape = (bank: typeof englishBank) =>
+        bank.categories.map((category) => [category.id, category.words.length]);
+
+      expect(shape(germanBank)).toEqual(shape(englishBank));
+      expect(germanBank.neverTogether).toEqual(englishBank.neverTogether);
+    });
   });
 });

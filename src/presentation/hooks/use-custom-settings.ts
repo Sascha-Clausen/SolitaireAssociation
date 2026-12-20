@@ -12,6 +12,7 @@ import {
   stepCustomSetting,
   type CustomSettingsViewModel,
 } from '../selectors/custom-settings-view-model';
+import { en } from '../i18n/strings-en';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
 import { useSound } from './use-sound';
 
@@ -94,7 +95,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
       });
   }, [services, settings, onGenerated, playSound]);
 
-  const inProgressName = useMemo(() => selectContinueItem(saved)?.name ?? null, [saved]);
+  const inProgressName = useMemo(() => selectContinueItem(saved, en)?.name ?? null, [saved]);
 
   const viewModel = useMemo(
     () => selectCustomSettingsViewModel(settings, { inProgressName }),

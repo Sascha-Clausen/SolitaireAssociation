@@ -3,19 +3,19 @@ import { act, fireEvent, render, screen, userEvent, within } from '@testing-libr
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
-import { initializeGameState } from '@/domain/services/game-initializer';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
-import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { locateSelection } from '@/presentation/models/selection';
-import { colors } from '@/presentation/theme';
+import { DEFAULT_THEME } from '@/presentation/themes';
+import { createBloomFixture } from '@tests/support/fixtures/engine';
+
+const { colors } = DEFAULT_THEME;
 
 // The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
 jest.mock('@/presentation/board3d/gl-renderer', () => ({
@@ -28,8 +28,6 @@ jest.mock('expo-gl', () => {
   return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
 });
 
-const repository = new JsonLevelRepository();
-
 function glContext() {
   return {
     drawingBufferWidth: 390,
@@ -38,12 +36,8 @@ function glContext() {
   } as unknown as ExpoWebGLRenderingContext;
 }
 
-async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; state: GameState }> {
-  const level = await repository.load(levelId);
-  if (!level) {
-    throw new Error(`Missing test level ${levelId}`);
-  }
-  return { level, state: initializeGameState(level) };
+async function loadLevel() {
+  return createBloomFixture();
 }
 
 /** Flattened style of the nearest ancestor that carries a margin: the waste card's fan wrapper. */
@@ -68,24 +62,19 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 describe('GameView', () => {
-  it.each(['level-001', 'level-002', 'level-003'])(
-    'renders every tableau column for %s',
-    async (levelId) => {
-      const { level, state } = await loadLevel(levelId);
-      const viewModel = selectGameViewModel(state, level);
+  it('renders every tableau column', async () => {
+    const { level, state } = await loadLevel();
+    const viewModel = selectGameViewModel(state, level);
 
-      await render(<GameView viewModel={viewModel} />);
+    await render(<GameView viewModel={viewModel} />);
 
-      expect(screen.getByText(level.name)).toBeTruthy();
-      expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(
-        viewModel.tableauColumns.length,
-      );
-      expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
-    },
-  );
+    expect(screen.getByText(level.name)).toBeTruthy();
+    expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(viewModel.tableauColumns.length);
+    expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
+  });
 
   it('renders no board while the board style is not known yet', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
 
     await render(<GameView viewModel={viewModel} boardStyle={null} />);
@@ -94,8 +83,8 @@ describe('GameView', () => {
     expect(screen.queryByTestId('board-scroll')).toBeNull();
   });
 
-  it('applies the gold selection style to the selected card', async () => {
-    const { level, state } = await loadLevel('level-001');
+  it('applies the selection style to the selected card', async () => {
+    const { level, state } = await loadLevel();
     const selected = unsafeCardId('category-flowers');
     const viewModel = selectGameViewModel(state, level, {
       selection: locateSelection(state, selected),
@@ -104,13 +93,13 @@ describe('GameView', () => {
     await render(<GameView viewModel={viewModel} />);
 
     expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
     });
   });
 
   it('shows association feedback as a floating hint that ignores touches', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
 
     await render(
@@ -131,7 +120,7 @@ describe('GameView', () => {
   });
 
   it('centers the feedback pill and sizes it to its text', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
     const message = 'Rose does not belong to Pets.';
 
@@ -152,7 +141,7 @@ describe('GameView', () => {
     const onMenuPress = jest.fn();
     const onDraw = jest.fn();
     const onCardPress = jest.fn();
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
     const firstColumnCards = viewModel.tableauColumns[0].cards;
     const firstCard = firstColumnCards[firstColumnCards.length - 1];
@@ -178,7 +167,7 @@ describe('GameView', () => {
   });
 
   it('does not enable draw or recycle after completion', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
     const viewModel = selectGameViewModel(completed, level);
 
@@ -190,7 +179,7 @@ describe('GameView', () => {
 
   describe('pile row', () => {
     it('places the waste pile before the draw pile in a row above the board scroll', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -203,7 +192,7 @@ describe('GameView', () => {
     });
 
     it('right-aligns the pile row', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -212,7 +201,7 @@ describe('GameView', () => {
     });
 
     it('keeps the pile row outside the scrolling board', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -223,7 +212,7 @@ describe('GameView', () => {
     });
 
     it('fans the waste out to the left so the newest card is leftmost', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const drawn = apply(apply(state, { type: 'DRAW_CARD' }), { type: 'DRAW_CARD' });
       const viewModel = selectGameViewModel(drawn, level);
       const [, secondCard] = viewModel.wastePile.cards;
@@ -243,7 +232,7 @@ describe('GameView', () => {
     });
 
     it('shows only the newest three waste cards in a plain row with no scroll view', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       let drawn = state;
       for (let i = 0; i < 5; i += 1) {
         drawn = apply(drawn, { type: 'DRAW_CARD' });
@@ -273,7 +262,7 @@ describe('GameView', () => {
   });
 
   it('shows the classic board when the 3D board cannot start', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
     jest.mocked(createGLRenderer).mockImplementationOnce(() => {
       throw new Error('GL context lost');

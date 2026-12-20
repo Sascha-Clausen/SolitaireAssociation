@@ -1,9 +1,11 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import { cardLayout } from '../layout/card-layout';
 import { spacing } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
 import { TableauColumnView } from './tableau-column-view';
 
 export type TableauProps = {
@@ -13,6 +15,7 @@ export type TableauProps = {
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly scrollRef?: ScrollRef;
+  readonly joinAnimation?: JoinAnimation;
 };
 
 /**
@@ -26,7 +29,9 @@ export function Tableau({
   onCardPress,
   onColumnPress,
   scrollRef,
+  joinAnimation,
 }: TableauProps) {
+  const styles = useThemedStyles(makeStyles);
   const { isDragging } = useDrag();
   return (
     <View>
@@ -47,6 +52,7 @@ export function Tableau({
             onCardPress={onCardPress}
             onColumnPress={onColumnPress}
             clipRef={scrollRef}
+            joinAnimation={joinAnimation}
           />
         ))}
       </ScrollView>
@@ -54,12 +60,13 @@ export function Tableau({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: cardLayout.columnGap,
-    paddingBottom: spacing.sm,
-    minWidth: '100%',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: cardLayout.columnGap,
+      paddingBottom: spacing.sm,
+      minWidth: '100%',
+    },
+  });

@@ -39,7 +39,13 @@ describe('app options', () => {
       dragMinDistance: 7,
       dragSnapBackMs: 180,
       dragGhostScale: 1.05,
+      dragThrowSpeed: 900,
+      dragThrowAngle: 30,
+      dragNearMiss: 1,
+      dragThrowFlightMs: 260,
+      dragTiltDegrees: 10,
       joinAnimation: 'dip',
+      completeAnimation: 'dip',
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -63,7 +69,13 @@ describe('app options', () => {
         dragMinDistance: 0,
         dragSnapBackMs: 600,
         dragGhostScale: 1.3,
+        dragThrowSpeed: 1500,
+        dragThrowAngle: 45,
+        dragNearMiss: 1.5,
+        dragThrowFlightMs: 300,
+        dragTiltDegrees: 5,
         joinAnimation: 'glow',
+        completeAnimation: 'glow',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -78,7 +90,9 @@ describe('app options', () => {
           undoMode: 'free',
           associationCost: 'refund',
           joinAnimation: 'bounce',
+          completeAnimation: 'burst',
           unsolvedRank: 'first',
+          wordBank: 'german',
           extra: true,
         }),
       ).toEqual({
@@ -132,6 +146,10 @@ describe('app options', () => {
       expect(stepAppOption(glow, 'joinAnimation', 1).joinAnimation).toBe('glow');
       expect(stepAppOption(glow, 'joinAnimation', -1).joinAnimation).toBe('dip');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'joinAnimation', -1).joinAnimation).toBe('dip');
+      const completeGlow = stepAppOption(DEFAULT_APP_OPTIONS, 'completeAnimation', 1);
+      expect(completeGlow.completeAnimation).toBe('glow');
+      expect(completeGlow.joinAnimation).toBe('dip');
+      expect(stepAppOption(completeGlow, 'completeAnimation', -1).completeAnimation).toBe('dip');
     });
 
     it('leaves the input unchanged', () => {
@@ -139,5 +157,10 @@ describe('app options', () => {
       stepAppOption(before, 'branchLimit', 1);
       expect(before).toEqual(DEFAULT_APP_OPTIONS);
     });
+  });
+
+  it('ignores a stored wordBank, which is a player setting now', () => {
+    expect(readAppOptions({ wordBank: 'german' })).toEqual(DEFAULT_APP_OPTIONS);
+    expect(DEFAULT_APP_OPTIONS).not.toHaveProperty('wordBank');
   });
 });

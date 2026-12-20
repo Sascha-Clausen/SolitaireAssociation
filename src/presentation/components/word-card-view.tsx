@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { wordCardFontSize } from '../layout/card-layout';
-import { colors, radii, shadows } from '../theme';
+import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
+import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 
@@ -13,8 +14,6 @@ export type WordCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
@@ -34,13 +33,13 @@ export function WordCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
   topStripHeight,
 }: WordCardViewProps) {
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const radius = cardRadius(width, theme);
 
   if (!faceUp) {
     return (
@@ -50,33 +49,27 @@ export function WordCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
       />
     );
   }
 
-  const fontSize = wordCardFontSize(width);
+  const fitted = fitCardLabel(label, width, wordCardFontSize(width), theme.cardLabelWidths.word);
 
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.card,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.cardFaceMuted,
-          borderWidth: selected ? 3 : 1,
+          borderColor: selected ? theme.colors.selection : theme.colors.cardFaceBorder,
+          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -98,10 +91,10 @@ export function WordCardView({
             <Text
               numberOfLines={3}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
+              minimumFontScale={CARD_LABEL_MIN_SCALE}
+              style={[styles.label, { fontSize: fitted.fontSize }]}
             >
-              {label}
+              {fitted.text}
             </Text>
           </>
         )}
@@ -110,22 +103,23 @@ export function WordCardView({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.cardFace,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.cardFace,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    label: {
+      color: theme.colors.cardText,
+      ...theme.fonts.medium,
+      textAlign: 'center',
+    },
+  });

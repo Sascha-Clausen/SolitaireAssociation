@@ -6,10 +6,12 @@ import {
 import { findOutOfBand, generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
 import type { WordBank } from '@/domain/generation/word-bank';
+import type { WordBankId } from '@/application/player-settings/word-banks';
 import type { GameAction } from '@/domain/models/game-action';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import germanWordBank from '@/infrastructure/data/word-bank-de.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 /**
@@ -79,11 +81,17 @@ function problemsFor(accepted: AcceptedLevel, difficulty: Difficulty): string[] 
   return problems;
 }
 
-describe('generation sweep', () => {
+const LANGUAGES: readonly WordBankId[] = ['english', 'german'];
+
+describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
   let bank: WordBank;
 
   beforeAll(async () => {
-    bank = await new JsonWordBankRepository().load();
+    bank = await (
+      language === 'german'
+        ? new JsonWordBankRepository(germanWordBank)
+        : new JsonWordBankRepository()
+    ).load();
   });
 
   describe.each(DIFFICULTIES)('%s', (difficulty) => {

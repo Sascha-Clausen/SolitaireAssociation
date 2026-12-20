@@ -14,6 +14,7 @@ import {
   engineSolution,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import {
   InMemoryGameRepository,
   RecordingLogger,
@@ -42,7 +43,7 @@ function setup() {
   const { level, state } = createEngineFixture();
   const games = new InMemoryGameRepository();
   const logger = new RecordingLogger();
-  const game = { level, generation: null };
+  const game = { level, generation: savedGame(level).generation };
   const undo = (mode: UndoMode, current: GameState, history: UndoHistory) =>
     undoGameAction({ games, logger }, mode, game, current, history);
   return { level, state, games, logger, undo };
@@ -117,7 +118,11 @@ describe('undoGameAction', () => {
       const { result } = await undo(mode, activated, [initial]);
 
       expect(games.saveCount).toBe(1);
-      expect(games.saved).toEqual({ level, generation: null, state: result.state });
+      expect(games.saved).toEqual({
+        level,
+        generation: savedGame(level).generation,
+        state: result.state,
+      });
       expect(validateGameState(result.state, level).ok).toBe(true);
     });
 
