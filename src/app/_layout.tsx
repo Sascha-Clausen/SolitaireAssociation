@@ -1,10 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import {
-  DarkTheme,
-  Stack,
-  ThemeProvider as NavigationThemeProvider,
-  usePathname,
-} from 'expo-router';
+import { DarkTheme, ThemeProvider as NavigationThemeProvider, usePathname } from 'expo-router';
+import { Stack } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +10,12 @@ import { createAppServices } from '@/infrastructure/services/composition-root';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
-import { backgroundDepth, gameAnimation } from '@/presentation/navigation/screen-transition';
+import {
+  backgroundDepth,
+  gameAnimation,
+  slideInterpolator,
+  slideTransitionSpec,
+} from '@/presentation/navigation/screen-transition';
 import { AppThemeProvider, PanningBackground, useTheme } from '@/presentation/themes';
 
 // The splash stays up until the player's theme is known (`ThemedStack` hides it).
@@ -52,6 +53,8 @@ const NAVIGATION_THEME = {
 /**
  * The theme's background is drawn once, behind a transparent stack, and pans as screens slide
  * (`docs/adr/0028-one-meadow-pans-behind-the-screens.md`). No screen paints a background of its own.
+ * It is the JavaScript stack, which keeps the leaving screen mounted until its slide has ended; the
+ * native stack drops a leaving screen's content on Android first (`docs/adr/0033-js-stack-keeps-the-leaving-screen-mounted.md`).
  */
 function ThemedStack() {
   const theme = useTheme();
@@ -70,8 +73,15 @@ function ThemedStack() {
         <Stack
           screenOptions={{
             headerShown: false,
-            animation: 'slide_from_right',
-            contentStyle: { backgroundColor: 'transparent' },
+            // A card draws no fill, overlay or shadow, and the one below stays rendered, so the
+            // shared background shows through and the screens slide full width over it.
+            cardStyle: { backgroundColor: 'transparent' },
+            cardOverlayEnabled: false,
+            cardShadowEnabled: false,
+            detachPreviousScreen: false,
+            animation: 'default',
+            transitionSpec: slideTransitionSpec,
+            cardStyleInterpolator: slideInterpolator,
           }}
         >
           {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
@@ -81,7 +91,9 @@ function ThemedStack() {
           <Stack.Screen name="settings" />
           <Stack.Screen
             name="game/[levelId]"
-            options={({ route }) => ({ animation: gameAnimation(route.params) })}
+            options={({ route }: { route: { params?: object } }) => ({
+              animation: gameAnimation(route.params),
+            })}
           />
         </Stack>
       </NavigationThemeProvider>

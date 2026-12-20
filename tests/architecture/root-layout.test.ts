@@ -8,7 +8,6 @@ describe('root layout', () => {
   it('draws the shared background once, behind a transparent stack', () => {
     expect(layout.match(/<PanningBackground\b/g)).toHaveLength(1);
     expect(layout.indexOf('<PanningBackground')).toBeLessThan(layout.indexOf('<Stack'));
-    expect(layout).toMatch(/contentStyle:\s*\{\s*backgroundColor:\s*'transparent'/);
   });
 
   it('gives the screens no background of their own', () => {
@@ -17,8 +16,22 @@ describe('root layout', () => {
     expect(layout).not.toMatch(/<ThemeBackground\b/);
   });
 
-  it('slides every screen in from the right and sets the pan depth from the path', () => {
-    expect(layout).toContain("animation: 'slide_from_right'");
+  it('uses the JavaScript stack, which keeps a leaving screen mounted until its slide ends', () => {
+    expect(layout).toMatch(/import \{ Stack \} from 'expo-router\/js-stack'/);
+    expect(layout).not.toMatch(/import \{[^}]*\bStack\b[^}]*\} from 'expo-router'/);
+  });
+
+  it('keeps the cards transparent and the previous screen rendered, so the pan shows through', () => {
+    expect(layout).toMatch(/cardStyle:\s*\{\s*backgroundColor:\s*'transparent'/);
+    expect(layout).toMatch(/detachPreviousScreen:\s*false/);
+    expect(layout).toMatch(/cardOverlayEnabled:\s*false/);
+    expect(layout).toMatch(/cardShadowEnabled:\s*false/);
+  });
+
+  it('slides with its own interpolator and timing, and sets the pan depth from the path', () => {
+    expect(layout).toMatch(/cardStyleInterpolator:\s*slideInterpolator/);
+    expect(layout).toMatch(/transitionSpec:\s*slideTransitionSpec/);
+    expect(layout).not.toContain("animation: 'slide_from_right'");
     expect(layout).toMatch(/backgroundDepth\(usePathname\(\)\)/);
   });
 

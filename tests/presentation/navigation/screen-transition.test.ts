@@ -1,3 +1,4 @@
+import { Animated } from 'react-native';
 import {
   backgroundDepth,
   gameAnimation,
@@ -5,6 +6,8 @@ import {
   PAN_FRACTION,
   panOffset,
   REPLACED_PARAM,
+  slideInterpolator,
+  slideTransitionSpec,
 } from '@/presentation/navigation/screen-transition';
 
 describe('backgroundDepth', () => {
@@ -32,19 +35,80 @@ describe('panOffset', () => {
     expect(panOffset(1, 390)).toBeCloseTo(-130);
     expect(PAN_FRACTION).toBeCloseTo(1 / 3);
   });
+});
 
-  it('takes the stack slide time of 400 ms', () => {
+const SCREEN_WIDTH = 390;
+
+type Progress = Parameters<typeof slideInterpolator>[0]['current']['progress'];
+
+const progressAt = (value: number) =>
+  new Animated.Value(value).interpolate({ inputRange: [0, 1], outputRange: [0, 1] }) as Progress;
+
+const read = (node: unknown): number =>
+  typeof node === 'number' ? node : (node as { __getValue(): number }).__getValue();
+
+/** What a card sits at, in pixels, for a progress of its own and of the screen above it. */
+function interpolate(current: number, next?: number) {
+  const style = slideInterpolator({
+    current: { progress: progressAt(current) },
+    next: next === undefined ? undefined : { progress: progressAt(next) },
+    inverted: new Animated.Value(1) as never,
+    layouts: { screen: { width: SCREEN_WIDTH, height: 800 } },
+  } as never);
+  const transform = (style.cardStyle as { transform: { translateX: unknown }[] }).transform;
+  return { style, x: transform.reduce((sum, step) => sum + read(step.translateX), 0) };
+}
+
+describe('slideInterpolator', () => {
+  it('brings an entering screen in from one screen width to the right', () => {
+    expect(interpolate(0).x).toBeCloseTo(SCREEN_WIDTH);
+    expect(interpolate(0.5).x).toBeCloseTo(SCREEN_WIDTH / 2);
+    expect(interpolate(1).x).toBeCloseTo(0);
+  });
+
+  it('moves the screen underneath one full screen width to the left, not the iOS 30%', () => {
+    expect(interpolate(1, 0).x).toBeCloseTo(0);
+    expect(interpolate(1, 0.5).x).toBeCloseTo(-SCREEN_WIDTH / 2);
+    expect(interpolate(1, 1).x).toBeCloseTo(-SCREEN_WIDTH);
+  });
+
+  it('serves Back too: one table, driven backwards, is the exact reverse of opening', () => {
+    const table = [0, 0.25, 0.5, 0.75, 1];
+    const opening = table.map((progress) => interpolate(progress).x);
+    const closing = [...table].reverse().map((progress) => interpolate(progress).x);
+    expect(closing).toEqual([...opening].reverse());
+
+    const covered = table.map((progress) => interpolate(1, progress).x);
+    expect([...table].reverse().map((progress) => interpolate(1, progress).x)).toEqual(
+      [...covered].reverse(),
+    );
+  });
+
+  it('draws no overlay, no shadow and no fade, so the shared background shows through', () => {
+    for (const style of [interpolate(0.5).style, interpolate(1, 0.5).style]) {
+      expect(style).not.toHaveProperty('overlayStyle');
+      expect(style).not.toHaveProperty('shadowStyle');
+      expect(style).not.toHaveProperty('containerStyle');
+      expect(style.cardStyle).not.toHaveProperty('opacity');
+    }
+  });
+
+  it('takes the same time to open and to close, the time of the background pan', () => {
+    for (const spec of [slideTransitionSpec.open, slideTransitionSpec.close]) {
+      expect(spec.animation).toBe('timing');
+      expect(spec.config).toMatchObject({ duration: PAN_DURATION_MS });
+    }
     expect(PAN_DURATION_MS).toBe(400);
   });
 });
 
 describe('gameAnimation', () => {
   it('slides a game in from the right and back out again', () => {
-    expect(gameAnimation(undefined)).toBe('slide_from_right');
-    expect(gameAnimation({ levelId: 'gen-easy-1' })).toBe('slide_from_right');
+    expect(gameAnimation(undefined)).toBe('default');
+    expect(gameAnimation({ levelId: 'gen-easy-1' })).toBe('default');
   });
 
-  it('keeps the default animation for a game that replaced another game', () => {
-    expect(gameAnimation({ levelId: 'gen-easy-2', [REPLACED_PARAM]: '1' })).toBe('default');
+  it('gives a game that replaced another game no slide', () => {
+    expect(gameAnimation({ levelId: 'gen-easy-2', [REPLACED_PARAM]: '1' })).toBe('none');
   });
 });

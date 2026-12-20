@@ -15,12 +15,12 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 
 | Route file | Renders | Navigation |
 |---|---|---|
-| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` (draws nothing, with the splash screen up, until the saved theme is read) > `StringsProvider` (the Language setting's text table) > the theme's status bar and the theme's background in one `PanningBackground` behind a transparent `Stack` (no headers, `slide_from_right`, screens and content style transparent; `usePathname()` gives the depth, `backgroundDepth`: `/` is 0, any other route 1, and the background scrolls a third of a screen per depth step over 400 ms, `docs/game-rules.md` §12.8, ADR-0028) | — |
+| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` (draws nothing, with the splash screen up, until the saved theme is read) > `StringsProvider` (the Language setting's text table) > the theme's status bar and the theme's background in one `PanningBackground` behind a transparent `Stack` from `expo-router/js-stack` (no headers; the custom full-width slide of `screen-transition.ts`, `slideInterpolator` and `slideTransitionSpec`, 400 ms both ways; transparent cards with no overlay or shadow, `detachPreviousScreen: false`, so the leaving screen stays mounted until its slide ends, ADR-0033; `usePathname()` gives the depth, `backgroundDepth`: `/` is 0, any other route 1, and the background scrolls a third of a screen per depth step over 400 ms, `docs/game-rules.md` §12.8, ADR-0028) | — |
 | `src/app/index.tsx` | `DifficultyPickerScreen` + `RulesModal`, from `useDifficultyPicker(openLevel)`; passes `showCustom={devToolsEnabled()}` | `router.push('/game/[levelId]')`; Custom game options row: `router.push('/custom')`; Developer options row: `router.push('/options')`; Settings row: `router.push('/settings')`; reloads the save on refocus |
 | `src/app/settings.tsx` | `SettingsScreen`, from `useSettingsScreen()`; in every build | Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/custom.tsx` | Without development tools `<Redirect href="/" />`; otherwise `CustomSettingsScreen`, from `useCustomSettings(openLevel)` | Generate: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | Without development tools `<Redirect href="/" />`; otherwise `OptionsScreen`, from `useOptions()` | Back: as Custom |
-| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')` (the start screen enters like Back, `animationTypeForReplace: 'pop'`); next/new level: `router.replace` with `replaced=1`, so the new game keeps the default animation; the route clears the mark when its transition ends, so Back from it slides |
+| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')` (the start screen enters like Back, `animationTypeForReplace: 'pop'`); next/new level: `router.replace` with `replaced=1`, so the new game appears with no slide (`animation: 'none'`); the route clears the mark when its transition ends, so Back from it slides |
 
 Screens in `src/presentation/screens/`:
 
@@ -121,7 +121,7 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 - Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `expo-haptics`, `expo-audio`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
 - Drag: pass a fake `drag.measure` to `GameView` (`dragMeasure` to `GameScreen`) that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) Give new interactive elements a `testID`.
-- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `settings/`. A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
+- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `settings/`; `routes/` the real root layout and routes on a fake clock (Back keeps the leaving screen mounted until its slide ends). A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
 
 ## 9. 3D board (`src/presentation/board3d/`)
 
