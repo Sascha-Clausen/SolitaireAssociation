@@ -22,8 +22,6 @@ export default function SettingsRoute() {
       onSoundChange={settings.setSoundEnabled}
       dragHelp={settings.dragHelp}
       onDragHelpChange={settings.setDragHelpEnabled}
-      board={settings.board}
-      onBoardStep={settings.stepBoard}
       language={settings.language}
       onLanguageStep={settings.stepLanguage}
       wordBank={settings.wordBank}

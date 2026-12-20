@@ -1,16 +1,11 @@
 import { useCallback, useState } from 'react';
-import {
-  BOARD_STYLES,
-  withLanguage,
-  withWordBank,
-} from '@/application/player-settings/player-settings';
+import { withLanguage, withWordBank } from '@/application/player-settings/player-settings';
 import { banksFor } from '@/application/player-settings/word-banks';
 import { LANGUAGES } from '@/domain/generation/word-bank';
 import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { useStrings } from '../i18n/strings-context';
 import {
-  selectBoardRow,
   selectDragHelpRow,
   selectLanguageRow,
   selectSoundRow,
@@ -31,9 +26,6 @@ export type UseSettingsScreenResult = {
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
   readonly setDragHelpEnabled: (enabled: boolean) => void;
-  readonly board: PlayerSettingRow;
-  /** Moves the board style one step through Auto, 3D and Classic; applies at once. */
-  readonly stepBoard: (direction: 1 | -1) => void;
   readonly language: PlayerSettingRow;
   /**
    * Moves the language one step; the text changes at once and the word bank switches to the new
@@ -86,15 +78,6 @@ export function useSettingsScreen(): UseSettingsScreenResult {
     [playerSettings],
   );
 
-  const stepBoard = useCallback(
-    (direction: 1 | -1) => {
-      const before = playerSettings.get();
-      const boardStyle = stepped(BOARD_STYLES, before.boardStyle, direction);
-      void playerSettings.set({ ...before, boardStyle });
-    },
-    [playerSettings],
-  );
-
   const stepWordBank = useCallback(
     (direction: 1 | -1) => {
       const before = playerSettings.get();
@@ -134,8 +117,6 @@ export function useSettingsScreen(): UseSettingsScreenResult {
     setSoundEnabled,
     dragHelp: selectDragHelpRow(settings, strings),
     setDragHelpEnabled,
-    board: selectBoardRow(settings, strings),
-    stepBoard,
     language: selectLanguageRow(settings, strings),
     stepLanguage,
     wordBank: selectWordBankRow(settings, strings),

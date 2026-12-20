@@ -67,7 +67,6 @@ export function createDispatchSpy() {
 export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(services: T): T {
   void services.playerSettings.set({
     ...DEFAULT_PLAYER_SETTINGS,
-    boardStyle: 'classic',
     dragHelpEnabled: true,
     language: 'en',
     wordBank: 'english',

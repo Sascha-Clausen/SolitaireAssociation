@@ -10,7 +10,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in four sections, in screen order', () => {
+  it('groups the options in five sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -40,6 +40,7 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
+      ['Board', ['boardStyle']],
     ]);
   });
 
@@ -68,6 +69,7 @@ describe('selectOptionsViewModel', () => {
       ['Drag tilt', '10°'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
+      ['Board', 'Classic'],
     ]);
   });
 
@@ -79,6 +81,7 @@ describe('selectOptionsViewModel', () => {
       undoMode: 'refund',
       joinAnimation: 'glow',
       completeAnimation: 'glow',
+      boardStyle: '3d',
       candidateLimit: 1,
       branchLimit: 1,
       undoDepth: 1,
@@ -92,6 +95,7 @@ describe('selectOptionsViewModel', () => {
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
       completeAnimation: 'Gold glow',
+      boardStyle: '3D',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
       undoDepth: '1 move',
@@ -115,6 +119,7 @@ describe('selectOptionsViewModel', () => {
       dragGhostScale: [true, false],
       undoMode: [false, true],
       associationCost: [false, true],
+      boardStyle: [false, true],
       branchLimit: [true, true],
     });
   });

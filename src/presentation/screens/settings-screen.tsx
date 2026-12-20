@@ -14,8 +14,6 @@ export type SettingsScreenProps = {
   readonly onSoundChange: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
   readonly onDragHelpChange: (enabled: boolean) => void;
-  readonly board: PlayerSettingRow;
-  readonly onBoardStep: (direction: 1 | -1) => void;
   readonly language: PlayerSettingRow;
   readonly onLanguageStep: (direction: 1 | -1) => void;
   readonly wordBank: PlayerSettingRow;
@@ -35,8 +33,6 @@ export function SettingsScreen({
   onSoundChange,
   dragHelp,
   onDragHelpChange,
-  board,
-  onBoardStep,
   language,
   onLanguageStep,
   wordBank,
@@ -75,15 +71,6 @@ export function SettingsScreen({
           onPress={() => onDragHelpChange(!dragHelp.canDecrement)}
         />
 
-        <StepperRow
-          label={board.label}
-          valueText={board.valueText}
-          canDecrement={board.canDecrement}
-          canIncrement={board.canIncrement}
-          disabled={false}
-          onStep={onBoardStep}
-          testID="settings-board"
-        />
         <StepperRow
           label={language.label}
           valueText={language.valueText}

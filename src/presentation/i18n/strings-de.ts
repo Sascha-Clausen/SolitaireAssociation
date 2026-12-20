@@ -18,7 +18,7 @@ export const de: Strings = {
     replaceConfirm: 'Neues Spiel starten',
     replaceCancel: 'Abbrechen',
     settingsName: 'Einstellungen',
-    settingsMeta: 'Ton, Ziehhilfe, Spielfeld, Sprache, Wortbank, Thema',
+    settingsMeta: 'Ton, Ziehhilfe, Sprache, Wortbank, Thema',
     howToPlay: 'Spielanleitung',
   },
   board: {
@@ -63,10 +63,6 @@ export const de: Strings = {
       label: 'Ziehhilfe',
       on: 'An',
       off: 'Aus',
-    },
-    board: {
-      label: 'Spielfeld',
-      choices: { auto: 'Automatisch', '3d': '3D', classic: 'Klassisch' },
     },
     language: {
       label: 'Sprache',

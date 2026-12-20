@@ -8,7 +8,6 @@ import { PLAYER_SETTINGS_VERSION, STORAGE_KEYS } from '@/infrastructure/reposito
 
 const SAVED: PlayerSettings = {
   soundEnabled: false,
-  boardStyle: '3d',
   dragHelpEnabled: true,
   language: 'en',
   wordBank: 'english',

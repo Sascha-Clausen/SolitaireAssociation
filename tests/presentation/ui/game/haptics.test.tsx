@@ -169,7 +169,6 @@ describe('useGame haptics', () => {
     const services = makeServices([level]);
     await services.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',

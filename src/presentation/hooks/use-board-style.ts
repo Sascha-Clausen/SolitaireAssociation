@@ -1,8 +1,7 @@
-import { resolveBoardStyle, type BoardStyle } from '../board3d/board-style';
-import { usePlayerSettings } from './use-player-settings';
+import type { BoardStyle } from '@/application/options/app-options';
+import { useAppOptions } from './use-app-options';
 
-/** The board the game screen shows now, from the Board setting. */
+/** The board the game screen shows now, from the Board development option (ADR-0034). */
 export function useBoardStyle(): BoardStyle {
-  const { boardStyle } = usePlayerSettings();
-  return resolveBoardStyle(boardStyle);
+  return useAppOptions().boardStyle;
 }

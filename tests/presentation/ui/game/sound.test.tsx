@@ -411,7 +411,6 @@ describe('useGame sound', () => {
     const { result, services } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
     await services.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',
@@ -429,7 +428,6 @@ describe('useGame sound', () => {
     const { result, services } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
     await services.playerSettings.set({
       soundEnabled: false,
-      boardStyle: 'auto',
       dragHelpEnabled: true,
       language: 'en',
       wordBank: 'english',

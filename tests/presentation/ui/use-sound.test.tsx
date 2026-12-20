@@ -32,7 +32,6 @@ describe('useSound', () => {
     await act(async () => {
       await services.playerSettings.set({
         soundEnabled: false,
-        boardStyle: 'auto',
         dragHelpEnabled: true,
         language: 'en',
         wordBank: 'english',
@@ -46,7 +45,6 @@ describe('useSound', () => {
     await act(async () => {
       await services.playerSettings.set({
         soundEnabled: true,
-        boardStyle: 'auto',
         dragHelpEnabled: true,
         language: 'en',
         wordBank: 'english',
