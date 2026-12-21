@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useStrings } from '../i18n/strings-context';
-import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '../layout/card-label';
+import { CARD_LABEL_MIN_SCALE, CATEGORY_LABEL_MAX_LINES, fitCardLabel } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
 import type { WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
@@ -66,7 +66,13 @@ export function CategoryCardView({
 
   const radius = cardRadius(width, theme);
   const baseFontSize = categoryCardFontSize(width);
-  const fitted = fitCardLabel(label, width, baseFontSize, theme.cardLabelWidths.category);
+  const fitted = fitCardLabel(
+    label,
+    width,
+    baseFontSize,
+    theme.cardLabelWidths.category,
+    CATEGORY_LABEL_MAX_LINES,
+  );
 
   return (
     <Pressable
@@ -106,7 +112,7 @@ export function CategoryCardView({
               {strings.board.categoryKicker}
             </Text>
             <Text
-              numberOfLines={2}
+              numberOfLines={CATEGORY_LABEL_MAX_LINES}
               adjustsFontSizeToFit
               minimumFontScale={CARD_LABEL_MIN_SCALE}
               style={[styles.label, { fontSize: fitted.fontSize }]}

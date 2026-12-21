@@ -229,6 +229,28 @@ describe('card views', () => {
       expect(screen.getByText('Instru-\nments')).toHaveStyle({ fontSize: fitted.fontSize });
     });
 
+    it('breaks a hyphenated word card label after its hyphen when it does not fit', async () => {
+      await render(<WordCardView label="Flip-Flops" width={51} height={71} testID="word-card" />);
+
+      expect(screen.queryByText('Flip-\nFlops')).not.toBeNull();
+    });
+
+    it('breaks a two-word category name between its words when it does not fit', async () => {
+      await render(
+        <CategoryCardView label="Wild Animals" width={51} height={71} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Wild\nAnimals')).not.toBeNull();
+    });
+
+    it('keeps a two-word category name on one line when it fits', async () => {
+      await render(
+        <CategoryCardView label="Wild Animals" width={200} height={280} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Wild Animals')).not.toBeNull();
+    });
+
     it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
       const fitted = fitCardLabel(
         'Mathematics',

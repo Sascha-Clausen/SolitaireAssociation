@@ -71,7 +71,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0032 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Accepted | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
-| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Accepted | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
+| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Amended by ADR-0035 | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
 | [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
 | [0023](0023-selectable-word-banks.md) | Amended by ADR-0027 | Level generation, Presentation | Several word banks ship; the choice is a player setting (ADR-0027) |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
@@ -85,3 +85,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
 | [0034](0034-3d-board-is-shelved.md) | Accepted | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
+| [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
