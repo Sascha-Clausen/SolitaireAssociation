@@ -6,9 +6,12 @@ export const STORAGE_KEYS = {
 } as const;
 
 /** The version a game save is written in. */
-export const GAME_SAVE_VERSION = 3;
-/** The versions a game save is read in: version 2 has no locks and is upgraded on load. */
-export const READABLE_GAME_SAVE_VERSIONS: readonly number[] = [2, GAME_SAVE_VERSION];
+export const GAME_SAVE_VERSION = 4;
+/**
+ * The versions a game save is read in. Version 2 has no locks, and versions 2 and 3 have no saved
+ * words; both are upgraded on load.
+ */
+export const READABLE_GAME_SAVE_VERSIONS: readonly number[] = [2, 3, GAME_SAVE_VERSION];
 export const CUSTOM_SETTINGS_VERSION = 1;
 export const OPTIONS_VERSION = 1;
 export const PLAYER_SETTINGS_VERSION = 1;

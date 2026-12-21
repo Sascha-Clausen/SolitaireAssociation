@@ -64,8 +64,8 @@ describe('readSaveEnvelope', () => {
   });
 
   it('reads the current game save version and nothing newer', () => {
-    expect(READABLE_GAME_SAVE_VERSIONS).toEqual([2, GAME_SAVE_VERSION]);
-    expect(GAME_SAVE_VERSION).toBe(3);
+    expect(READABLE_GAME_SAVE_VERSIONS).toEqual([2, 3, GAME_SAVE_VERSION]);
+    expect(GAME_SAVE_VERSION).toBe(4);
     expect(
       readSaveEnvelope(encodeSaveEnvelope(GAME_SAVE_VERSION + 1, {}), READABLE_GAME_SAVE_VERSIONS),
     ).toBeNull();
