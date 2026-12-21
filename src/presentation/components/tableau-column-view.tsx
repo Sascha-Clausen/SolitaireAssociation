@@ -50,7 +50,12 @@ export function TableauColumnView({
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
-    { clipRef, extendToClipBottom: true, legal: column.validDestination },
+    {
+      clipRef,
+      extendToClipBottom: true,
+      legal: column.validDestination,
+      empty: column.isEmpty,
+    },
   );
 
   if (column.isEmpty) {
@@ -62,7 +67,7 @@ export function TableauColumnView({
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={[
           styles.empty,
-          { width: cardWidth, height: Math.round(cardHeight * 0.8), borderRadius: theme.radii.md },
+          { width: cardWidth, height: cardHeight, borderRadius: theme.radii.md },
         ]}
       >
         <Text style={styles.emptyText}>+</Text>

@@ -13,11 +13,16 @@ import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
-import { tableauStripHeight, wordCardFontSize } from '@/presentation/layout/card-layout';
+import {
+  calculateCardSize,
+  tableauStripHeight,
+  wordCardFontSize,
+} from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import {
   selectGameViewModel,
+  type CardViewModel,
   type TableauColumnViewModel,
 } from '@/presentation/selectors/game-view-model';
 import { en as strings } from '@/presentation/i18n/strings-en';
@@ -56,6 +61,66 @@ describe('tableau column view', () => {
     await userEvent.press(screen.getByTestId('tableau-column-0'));
 
     expect(onColumnPress).toHaveBeenCalledWith(0);
+  });
+
+  it.each([4, 5, 6])('sizes an empty column to exactly one card with %i columns', async (count) => {
+    const size = calculateCardSize(390, count);
+    await render(
+      <TableauColumnView column={EMPTY_COLUMN} cardWidth={size.width} cardHeight={size.height} />,
+    );
+
+    expect(screen.getByTestId('tableau-column-0')).toHaveStyle({
+      width: size.width,
+      height: size.height,
+    });
+  });
+
+  it('lands a thrown card on the placeholder of an empty column', async () => {
+    let dragApi!: ReturnType<typeof useDrag>;
+    function Probe() {
+      dragApi = useDrag();
+      return null;
+    }
+    const sourceRef = { current: null };
+    const thrown: CardViewModel = {
+      id: cardId('word-a'),
+      kind: 'word',
+      label: 'Thrown',
+      faceUp: true,
+      selected: false,
+      draggable: true,
+      dragStackCardIds: [cardId('word-a')],
+    };
+    await render(
+      <TestSafeArea>
+        <DragProvider
+          onDragStart={(id) => [id]}
+          onDrop={async () => 'moved' as const}
+          measure={async (ref) =>
+            ref === sourceRef
+              ? { x: 0, y: 0, width: 60, height: 84 }
+              : { x: 300, y: 200, width: 60, height: 84 }
+          }
+        >
+          <Probe />
+          <TableauColumnView
+            column={{ ...EMPTY_COLUMN, validDestination: true }}
+            cardWidth={60}
+            cardHeight={84}
+          />
+        </DragProvider>
+      </TestSafeArea>,
+    );
+
+    await act(async () => {
+      dragApi.startDrag({ cards: [thrown], sourceRef, cardWidth: 60, cardHeight: 84 });
+    });
+    await act(async () => {
+      await dragApi.finishDrag({ x: 0, y: 0 }, { x: 1500, y: 1000 });
+    });
+
+    // From the source's top left corner to the placeholder's: the card covers it exactly.
+    expect(dragApi.activeDrag).toMatchObject({ phase: 'flying', flight: { x: 300, y: 200 } });
   });
 
   it('face-down cards are not pressable', async () => {
