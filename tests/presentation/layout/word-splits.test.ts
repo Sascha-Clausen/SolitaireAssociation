@@ -6,7 +6,13 @@ import {
   categoryCardFontSize,
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
-import { cardLabelWidth, fitCardLabel, textWidth } from '@/presentation/layout/card-label';
+import {
+  CATEGORY_LABEL_MAX_LINES,
+  cardLabelWidth,
+  fitCardLabel,
+  textWidth,
+  WORD_LABEL_MAX_LINES,
+} from '@/presentation/layout/card-label';
 import type { FittedCardLabel, LetterWidths } from '@/presentation/layout/card-label';
 import { THEMES, type CardLabelWidths } from '@/presentation/themes';
 import { SYSTEM_CARD_LABEL_WIDTHS } from '@/presentation/themes/system-fonts';
@@ -25,22 +31,28 @@ const COLUMN_COUNTS: readonly number[] = DIFFICULTIES.map(
   (difficulty) => DIFFICULTY_CONFIG[difficulty].columns,
 );
 
-/**
- * The pieces a label breaks into: split at spaces and newlines, and after each hyphen, the hyphen
- * staying on the left piece.
- */
-function pieces(text: string): string[] {
-  return text.split(/[ \n]/).flatMap((word) => {
-    const parts = word.split('-');
-    return parts.map((part, index) => (index < parts.length - 1 ? `${part}-` : part));
-  });
+/** Whether a line of the drawn `fit` is wider than a centred label `labelWidth` points wide. */
+function overflows(fit: FittedCardLabel, labelWidth: number, widths: LetterWidths): boolean {
+  return fit.text
+    .split('\n')
+    .some((line) => textWidth(line, fit.fontSize, widths) > labelWidth + 1e-9);
 }
 
-/** Whether a piece of the drawn `fit` is wider than a centred label `labelWidth` points wide. */
-function overflows(fit: FittedCardLabel, labelWidth: number, widths: LetterWidths): boolean {
-  return pieces(fit.text).some(
-    (piece) => textWidth(piece, fit.fontSize, widths) > labelWidth + 1e-9,
-  );
+/** The drawn text with its line breaks closed up, and the hand-picked split hyphens removed. */
+function closedUp(text: string): string {
+  const joined = text.replace(/-\n/g, '-').replace(/\n/g, ' ');
+  return SPLIT_WORDS.reduce((result, word) => {
+    const point = splitPointOf(word) as number;
+    return result.replace(`${word.slice(0, point)}-${word.slice(point)}`, word);
+  }, joined);
+}
+
+/**
+ * Whether the drawn `fit` of `label` has a break inside a word that is not after a hyphen of its
+ * own or at the word's hand-picked split point: closed up, it must read as the label again.
+ */
+function breaksInsideAWord(label: string, fit: FittedCardLabel): boolean {
+  return closedUp(fit.text) !== label;
 }
 
 /**
@@ -58,12 +70,30 @@ function labelsOverflowingACard(wordBank: Bank, widths: CardLabelWidths): string
       const wordFontSize = wordCardFontSize(cardWidth);
       const categoryFontSize = categoryCardFontSize(cardWidth);
       for (const word of words) {
-        const fit = fitCardLabel(word, cardWidth, wordFontSize, widths.word);
-        if (overflows(fit, labelWidth, widths.word)) overflowing.add(word);
+        const fit = fitCardLabel(word, cardWidth, wordFontSize, widths.word, WORD_LABEL_MAX_LINES);
+        if (
+          overflows(fit, labelWidth, widths.word) ||
+          fit.text.split('\n').length > WORD_LABEL_MAX_LINES ||
+          breaksInsideAWord(word, fit)
+        ) {
+          overflowing.add(word);
+        }
       }
       for (const name of categoryNames) {
-        const fit = fitCardLabel(name, cardWidth, categoryFontSize, widths.category);
-        if (overflows(fit, labelWidth, widths.category)) overflowing.add(name);
+        const fit = fitCardLabel(
+          name,
+          cardWidth,
+          categoryFontSize,
+          widths.category,
+          CATEGORY_LABEL_MAX_LINES,
+        );
+        if (
+          overflows(fit, labelWidth, widths.category) ||
+          fit.text.split('\n').length > CATEGORY_LABEL_MAX_LINES ||
+          breaksInsideAWord(name, fit)
+        ) {
+          overflowing.add(name);
+        }
       }
     }
   }
@@ -92,7 +122,7 @@ const CARD_FONTS: readonly (readonly [string, CardLabelWidths])[] = [
 
 describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
   it.each(CARD_FONTS)(
-    'fits every bank word and category name on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
+    'fits every bank word and category name, within its line limit and with no break inside a word, on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
     (_font, widths) => {
       expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
     },

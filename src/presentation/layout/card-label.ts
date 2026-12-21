@@ -4,6 +4,12 @@ import { splitPointOf } from './word-splits';
 /** The smallest a centred card label shrinks to, as a share of its font size. */
 export const CARD_LABEL_MIN_SCALE = 0.7;
 
+/**
+ * The smallest a centred label shrinks to when keeping a word whole saves a line, as a share of
+ * its font size.
+ */
+export const CARD_LABEL_FLOOR_SCALE = 0.6;
+
 /** The padding inside a card, on each side of a centred label, in points. */
 const LABEL_PADDING = 4;
 /** The em width of a character missing from the table: the widest letter. */
@@ -110,58 +116,119 @@ export function textWidth(
   return emWidth(text, widths) * fontSize;
 }
 
-/**
- * The em width of the widest piece of `text`. A piece is a word, or a part of a word ending at a
- * hyphen (the hyphen stays on that part), because a label breaks only at a space, at a newline or
- * after a hyphen.
- */
-function widestPieceEm(text: string, widths: LetterWidths): number {
-  const pieces = text.split(/[ \n]/).flatMap((word) => {
-    const parts = word.split('-');
-    return parts.map((part, index) => (index < parts.length - 1 ? `${part}-` : part));
-  });
-  return Math.max(...pieces.map((piece) => emWidth(piece, widths)));
-}
+/** How many lines the Text of a word card allows. */
+export const WORD_LABEL_MAX_LINES = 3;
+/** How many lines the Text of a category card allows. */
+export const CATEGORY_LABEL_MAX_LINES = 2;
+
+/** The step of the size search, as a share of the font size. */
+const SIZE_STEP_SHARE = 0.01;
+
+/** A part of a label that is never broken inside, and what separates it from the part before it. */
+type BreakUnit = { readonly text: string; readonly joiner: string };
 
 /**
- * Breaks each word of `label` that is still too wide at `smallestSize` and has a hand-picked split
- * point: the word splits once, with a hyphen ending the first line. A word with a hyphen already
- * breaks there, so it is left alone.
+ * The break units of `label`: its words, and the parts of a hyphenated word after each hyphen (the
+ * hyphen stays on the part before it). With `splitWideWords`, a word too wide at `smallestSize`
+ * with a hand-picked split point splits there, the first part ending in a hyphen. A line joins two
+ * units with a space between words and with nothing after a hyphen.
  */
-function breakWideWords(
+function breakUnits(
   label: string,
   labelWidth: number,
   smallestSize: number,
   widths: LetterWidths,
-): string {
-  return label
-    .split(' ')
-    .map((word) => {
-      const point = splitPointOf(word);
-      const tooWide = !word.includes('-') && textWidth(word, smallestSize, widths) > labelWidth;
-      if (!tooWide || point === undefined) return word;
-      return `${word.slice(0, point)}-\n${word.slice(point)}`;
-    })
-    .join(' ');
+  splitWideWords: boolean,
+): BreakUnit[] {
+  return label.split(' ').flatMap((word, wordIndex) => {
+    const point = splitPointOf(word);
+    const tooWide = !word.includes('-') && textWidth(word, smallestSize, widths) > labelWidth;
+    const parts =
+      splitWideWords && tooWide && point !== undefined
+        ? [`${word.slice(0, point)}-`, word.slice(point)]
+        : word.split('-').map((part, index, all) => (index < all.length - 1 ? `${part}-` : part));
+    return parts.map((text, index) => ({
+      text,
+      joiner: index > 0 ? '' : wordIndex > 0 ? ' ' : '',
+    }));
+  });
+}
+
+/** Packs `units` into as few lines as a greedy fill gives, each at most `capacity` em wide. */
+function packLines(units: readonly BreakUnit[], capacity: number, widths: LetterWidths): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const unit of units) {
+    const candidate = line === '' ? unit.text : line + unit.joiner + unit.text;
+    if (line === '' || emWidth(candidate, widths) <= capacity) {
+      line = candidate;
+    } else {
+      lines.push(line);
+      line = unit.text;
+    }
+  }
+  lines.push(line);
+  return lines;
 }
 
 /**
- * Fits a centred card label to a card `cardWidth` points wide. A listed word too wide at 70% of
- * `fontSize` splits once, as `breakWideWords` describes. The label keeps `fontSize` when its
- * widest piece fits the label width, and otherwise shrinks to the largest size that fits, but
- * never below `CARD_LABEL_MIN_SCALE` of `fontSize`. The text is returned as drawn, including any
- * newline from a split. `widths` measures the font the label is drawn in.
+ * The lines of `units` at the largest size from `fontSize` down to `floorSize` that needs no more
+ * than `maxLines` lines (a smaller size lets more units share a line), or undefined when no size
+ * does.
+ */
+function linesWithin(
+  units: readonly BreakUnit[],
+  labelWidth: number,
+  fontSize: number,
+  floorSize: number,
+  maxLines: number,
+  widths: LetterWidths,
+): string[] | undefined {
+  const step = fontSize * SIZE_STEP_SHARE;
+  for (let size = fontSize; size > floorSize - 1e-9; size -= step) {
+    const lines = packLines(units, labelWidth / size, widths);
+    if (lines.length <= maxLines) return lines;
+  }
+  return undefined;
+}
+
+/**
+ * Fits a centred card label to a card `cardWidth` points wide, and decides every line break itself:
+ * Android only draws the lines and never picks a break (it draws `Flip-Flo` over `ps` for
+ * `Flip-Flops`). A label that fits on one line stays on one line. Otherwise it breaks between its
+ * words and after its own hyphens, never inside a word, except that a word too wide at 70% of
+ * `fontSize` with a hand-picked split point in `word-splits.ts` splits there, with a hyphen ending
+ * the first line. Lines are filled greedily.
+ *
+ * The label keeps `fontSize` when its widest line fits the label width, and otherwise shrinks to
+ * the largest size that fits, but never below `CARD_LABEL_MIN_SCALE` of `fontSize`. A layout of
+ * more than `maxLines` lines shrinks first, because a smaller size lets more words share a line.
+ * When no size down to the minimum gives so few lines, a word with a split point stays whole
+ * instead (one more line is saved), and the label may shrink down to `CARD_LABEL_FLOOR_SCALE`.
+ * Only a label that fits the limit at no size down to that floor gets more lines than `maxLines`
+ * (no bank label does; the bank sweep in `word-splits.test.ts` checks it).
+ * The text is returned as drawn, with `\n` at every break. `widths` measures the font the label
+ * is drawn in.
  */
 export function fitCardLabel(
   label: string,
   cardWidth: number,
   fontSize: number,
   widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
+  maxLines: number = WORD_LABEL_MAX_LINES,
 ): FittedCardLabel {
   const labelWidth = cardLabelWidth(cardWidth);
   const smallestSize = fontSize * CARD_LABEL_MIN_SCALE;
-  const text = breakWideWords(label, labelWidth, smallestSize, widths);
-  const fittingSize = labelWidth / widestPieceEm(text, widths);
-  const size = Math.max(smallestSize, Math.min(fontSize, fittingSize));
-  return { text, fontSize: size };
+  const floorSize = fontSize * CARD_LABEL_FLOOR_SCALE;
+  const split = breakUnits(label, labelWidth, smallestSize, widths, true);
+  const whole = breakUnits(label, labelWidth, smallestSize, widths, false);
+  const inLimit = linesWithin(split, labelWidth, fontSize, smallestSize, maxLines, widths);
+  const wholeInLimit = inLimit
+    ? undefined
+    : linesWithin(whole, labelWidth, fontSize, floorSize, maxLines, widths);
+  const lines = inLimit ?? wholeInLimit ?? packLines(split, labelWidth / smallestSize, widths);
+  const widest = Math.max(...lines.map((line) => emWidth(line, widths)));
+  const lowest = wholeInLimit ? floorSize : smallestSize;
+  const size = Math.max(lowest, Math.min(fontSize, labelWidth / widest));
+  return { text: lines.join('\n'), fontSize: size };
 }

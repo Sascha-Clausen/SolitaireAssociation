@@ -1,4 +1,11 @@
-import { fitCardLabel, SYSTEM_BOLD_WIDTHS, textWidth } from '@/presentation/layout/card-label';
+import {
+  CARD_LABEL_FLOOR_SCALE,
+  CATEGORY_LABEL_MAX_LINES,
+  fitCardLabel,
+  SYSTEM_BOLD_WIDTHS,
+  textWidth,
+  WORD_LABEL_MAX_LINES,
+} from '@/presentation/layout/card-label';
 
 // A 51-point card leaves 37 points for a centred label: 51 less 4 points of padding and the
 // 3-point selected border on each side.
@@ -28,18 +35,34 @@ describe('fitCardLabel', () => {
     expect(textWidth(fit.text, fit.fontSize)).toBeCloseTo(LABEL_WIDTH);
   });
 
-  it('measures each word on its own, so a label keeps full size when every word fits', () => {
-    // The whole label is far wider than 37 points at 11, but 'Cream' alone fits.
+  it('keeps a multi-word label on one line when it fits the label width', () => {
+    expect(fitCardLabel('Ice Cream', 104, 16)).toEqual({ text: 'Ice Cream', fontSize: 16 });
+  });
+
+  it('breaks a multi-word label between its words when it does not fit on one line', () => {
+    // 'Ice Cream' is about 62 points at 11, more than the 37-point label; each word fits alone.
     expect(fitCardLabel('Ice Cream', CARD_WIDTH, FONT)).toEqual({
-      text: 'Ice Cream',
+      text: 'Ice\nCream',
       fontSize: FONT,
     });
   });
 
-  it('breaks a hyphenated word after its hyphen, so each half is measured on its own', () => {
+  it('breaks a hyphenated word after its hyphen when it does not fit on one line', () => {
     // 'Flip-Flops' is about 51 points at 11, but 'Flip-' and 'Flops' each fit.
     expect(fitCardLabel('Flip-Flops', CARD_WIDTH, FONT)).toEqual({
-      text: 'Flip-Flops',
+      text: 'Flip-\nFlops',
+      fontSize: FONT,
+    });
+  });
+
+  it('keeps a hyphenated word on one line when it fits the label width', () => {
+    expect(fitCardLabel('Flip-Flops', 104, 16)).toEqual({ text: 'Flip-Flops', fontSize: 16 });
+  });
+
+  it('puts several words on a line while they fit', () => {
+    // A 60-point card leaves 46 points: 'Big Cat' (about 38 at 11) fits, 'Big Cat Fish' (62) not.
+    expect(fitCardLabel('Big Cat Fish', 60, FONT)).toEqual({
+      text: 'Big Cat\nFish',
       fontSize: FONT,
     });
   });
@@ -91,8 +114,44 @@ describe('fitCardLabel splitting', () => {
 
   it('splits only the too-wide word of a label', () => {
     expect(fitCardLabel('Big Screwdriver', CARD_WIDTH, FONT)).toEqual({
-      text: 'Big Screw-\ndriver',
+      text: 'Big\nScrew-\ndriver',
       fontSize: FONT,
     });
+  });
+});
+
+describe('fitCardLabel line limit', () => {
+  it('exports the line limits of the word and category card texts', () => {
+    expect(WORD_LABEL_MAX_LINES).toBe(3);
+    expect(CATEGORY_LABEL_MAX_LINES).toBe(2);
+  });
+
+  it('shrinks a label that needs more lines than allowed until it fits the limit', () => {
+    // 'Workshop Tools' on a 51-point card: Work- / shop / Tools is three lines at any size, so the
+    // word stays whole and the label shrinks a little below 70% instead.
+    const fit = fitCardLabel('Workshop Tools', CARD_WIDTH, FONT, SYSTEM_BOLD_WIDTHS, 2);
+    const lines = fit.text.split('\n');
+
+    expect(lines.length).toBeLessThanOrEqual(2);
+    expect(fit.fontSize).toBeLessThan(FONT);
+    expect(fit.text).toBe('Workshop\nTools');
+    expect(fit.fontSize).toBeGreaterThanOrEqual(FONT * CARD_LABEL_FLOOR_SCALE);
+    for (const line of lines) {
+      expect(textWidth(line, fit.fontSize)).toBeLessThanOrEqual(LABEL_WIDTH + 1e-9);
+    }
+  });
+
+  it('keeps every word whole when no size down to 60% fits the limit', () => {
+    // Four words, each about as wide as the label: two lines would need far below 60%.
+    const fit = fitCardLabel('Alpha Beta Gamma Delta', CARD_WIDTH, FONT, SYSTEM_BOLD_WIDTHS, 2);
+
+    expect(fit.text).toBe('Alpha\nBeta\nGamma\nDelta');
+    expect(fit.fontSize).toBeGreaterThanOrEqual(FONT * 0.7);
+  });
+
+  it('does not change a label that already fits the limit', () => {
+    expect(fitCardLabel('Wild Animals', CARD_WIDTH, FONT, SYSTEM_BOLD_WIDTHS, 2).text).toBe(
+      'Wild\nAnimals',
+    );
   });
 });

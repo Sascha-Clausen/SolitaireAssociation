@@ -7,8 +7,9 @@
  * (`docs/ui.md` §7). This report redraws each fitted label the way Android does, from Roboto's
  * real widths and kerning (`scripts/roboto-metrics.json`), at the phone's font scale:
  *
- * - The label wraps at spaces, after hyphens and at the split's line break. A piece wider than the
- *   line breaks inside the word: **broken**.
+ * - The label wraps at spaces and at the fitter's own line breaks (`\n`). A hyphen is not a break
+ *   opportunity: Android drew `Flip-Flo` over `ps` for `Flip-Flops`, so a hyphen without a planned
+ *   `\n` is part of its word. A piece wider than the line breaks inside the word: **broken**.
  * - More lines than the Text allows (3 on a word card, 2 on a category card) make Android shrink
  *   the text 1 point at a time, down to `minimumFontScale` of the drawn size. If it still needs
  *   more lines, the end is cut off: **broken**. If it fits, it is **smaller than planned**.
@@ -20,7 +21,12 @@ import { writeFileSync } from 'node:fs';
 import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
 import germanBank from '@/infrastructure/data/word-bank-de.json';
 import englishBank from '@/infrastructure/data/word-bank.json';
-import { CARD_LABEL_MIN_SCALE, fitCardLabel } from '@/presentation/layout/card-label';
+import {
+  CARD_LABEL_MIN_SCALE,
+  CATEGORY_LABEL_MAX_LINES,
+  fitCardLabel,
+  WORD_LABEL_MAX_LINES,
+} from '@/presentation/layout/card-label';
 import {
   calculateCardWidth,
   categoryCardFontSize,
@@ -47,8 +53,16 @@ type Kind = 'word' | 'category';
 type Face = { readonly advances: Record<string, number>; readonly kerning: Record<string, number> };
 
 const CARD = {
-  word: { face: metrics.semiBold as Face, maxLines: 3, baseSize: wordCardFontSize },
-  category: { face: metrics.bold as Face, maxLines: 2, baseSize: categoryCardFontSize },
+  word: {
+    face: metrics.semiBold as Face,
+    maxLines: WORD_LABEL_MAX_LINES,
+    baseSize: wordCardFontSize,
+  },
+  category: {
+    face: metrics.bold as Face,
+    maxLines: CATEGORY_LABEL_MAX_LINES,
+    baseSize: categoryCardFontSize,
+  },
 } as const;
 
 type Range = { readonly from: number; readonly to: number };
@@ -113,16 +127,16 @@ function robotoWidth(face: Face, text: string, size: number): number {
 type Layout = { readonly lines: readonly string[]; readonly brokenWord?: string };
 
 /**
- * Wraps `text` into lines of `width` points, as Android does: at spaces, after hyphens and at
- * newlines. A piece wider than a line breaks between letters.
+ * Wraps `text` into lines of `width` points, as Android does: at spaces and at newlines, never
+ * after a hyphen. A piece wider than a line breaks between letters.
  */
 function wrap(face: Face, text: string, size: number, width: number): Layout {
   const lines: string[] = [];
   let brokenWord: string | undefined;
   for (const hardLine of text.split('\n')) {
     let line = '';
-    // Pieces keep their trailing space or hyphen, so a line can end there.
-    for (const piece of hardLine.match(/[^ -]*(?:-|$| )/g)?.filter(Boolean) ?? []) {
+    // Pieces keep their trailing space, so a line can end there.
+    for (const piece of hardLine.match(/[^ ]* ?/g)?.filter(Boolean) ?? []) {
       const candidate = line + piece;
       if (robotoWidth(face, candidate.trimEnd(), size) <= width) {
         line = candidate;
@@ -160,7 +174,7 @@ function check(
   fontScale: number,
 ): Problem | undefined {
   const card = CARD[kind];
-  const fitted = fitCardLabel(label, cardWidth, card.baseSize(cardWidth));
+  const fitted = fitCardLabel(label, cardWidth, card.baseSize(cardWidth), undefined, card.maxLines);
   const border = selected ? SELECTED_CARD_BORDER : UNSELECTED_BORDER;
   const width = cardWidth - 2 * (border + LABEL_PADDING);
   const planned = fitted.fontSize * fontScale;
