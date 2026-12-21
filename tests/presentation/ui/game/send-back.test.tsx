@@ -143,6 +143,20 @@ describe('GameScreen Send back', () => {
     await waitFor(() => expect(board().getByText(STUCK_HINT)).toBeTruthy(), { timeout: 4000 });
   });
 
+  it('shows the pick hint at once, also over a brief hint', async () => {
+    const user = await renderGame();
+    await getStuck(user);
+    await sendBack(user);
+    await user.press(screen.getByTestId('undo-button'));
+    await screen.findByTestId('send-back-button');
+    expect(board().getByText('Move undone.')).toBeTruthy();
+
+    await user.press(sendBackButton());
+
+    expect(board().getByText(PICK_HINT)).toBeTruthy();
+    expect(board().queryByText('Move undone.')).toBeNull();
+  });
+
   it('ends the pick on Undo', async () => {
     const user = await renderGame();
     await getStuck(user);

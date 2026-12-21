@@ -37,7 +37,7 @@ export type UseGameResult = {
   readonly error: Error | null;
   readonly selectedCardId: CardId | null;
   readonly feedback: FeedbackViewModel | null;
-  /** The hint to show: `feedback`, else the Send back pick hint, else the stuck hint. */
+  /** The hint to show: the Send back pick hint, else `feedback`, else the stuck hint. */
   readonly hint: FeedbackViewModel | null;
   /** True while a tap on a slot sends its category back (`docs/game-rules.md` §12.2). */
   readonly sendBackPicking: boolean;
@@ -242,8 +242,9 @@ export function useGame(levelId: string): UseGameResult {
   // Stable objects: the banner fades a hint in again whenever it gets a new one.
   const stuckHint = useMemo(() => ({ message: strings.feedback.stuck }), [strings]);
   const pickHint = useMemo(() => ({ message: strings.feedback.sendBackPick }), [strings]);
-  const hint =
-    cues.feedback ?? (sendBackPicking ? pickHint : viewModel?.isStuck ? stuckHint : null);
+  const hint = sendBackPicking
+    ? pickHint
+    : (cues.feedback ?? (viewModel?.isStuck ? stuckHint : null));
 
   return {
     phase: session.error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading',

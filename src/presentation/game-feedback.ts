@@ -139,6 +139,13 @@ export function pulseSlotOf(action: GameAction): number | null {
   return action.type === 'ASSIGN_WORD' ? action.slotIndex : null;
 }
 
+/** The foundation slot whose category the action can complete: an assignment or an activation. */
+export function completionSlotOf(action: GameAction): number | null {
+  return action.type === 'ASSIGN_WORD' || action.type === 'ACTIVATE_CATEGORY'
+    ? action.slotIndex
+    : null;
+}
+
 /** The tableau column a card placement targets; an applied placement pulses the cards that landed. */
 export function pulseColumnOf(action: GameAction): number | null {
   return action.type === 'MOVE_TABLEAU_STACK' || action.type === 'MOVE_WASTE_TO_TABLEAU'
@@ -171,17 +178,24 @@ export function hapticsOf(
   return cues;
 }
 
-/** What one session operation needs to report its result: the haptic, the success sound, the pulse. */
+/** What one session operation needs to report its result: haptic, sound, pulses, completion. */
 export type OperationIntent = {
   readonly appliedCue: AppliedCue | null;
   readonly successSound: SoundCue | null;
   readonly pulseSlot: number | null;
+  readonly completionSlot: number | null;
   readonly pulseColumn: number | null;
 };
 
 /** The intent of an operation that is not a player action (undo, restart, a move grant). */
 export function silentIntent(successSound: SoundCue | null): OperationIntent {
-  return { appliedCue: null, successSound, pulseSlot: null, pulseColumn: null };
+  return {
+    appliedCue: null,
+    successSound,
+    pulseSlot: null,
+    completionSlot: null,
+    pulseColumn: null,
+  };
 }
 
 /** The intent of dispatching one player action. */
@@ -190,6 +204,7 @@ export function intentOf(action: GameAction): OperationIntent {
     appliedCue: appliedCueOf(action),
     successSound: soundCueOf(action),
     pulseSlot: pulseSlotOf(action),
+    completionSlot: completionSlotOf(action),
     pulseColumn: pulseColumnOf(action),
   };
 }

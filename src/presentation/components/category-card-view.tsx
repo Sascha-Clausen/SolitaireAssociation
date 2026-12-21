@@ -144,7 +144,8 @@ export function CategoryCardView({
   }
 
   return (
-    <View style={{ width, height }}>
+    // `style` also goes on the wrapper, so a hidden (dragged) card hides its edge too.
+    <View style={[{ width, height }, style]}>
       <View
         testID={testID ? `${testID}-stack-mark` : undefined}
         pointerEvents="none"

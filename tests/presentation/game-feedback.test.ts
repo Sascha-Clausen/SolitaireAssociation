@@ -6,6 +6,7 @@ import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { unsafeCategoryId } from '@/domain/value-objects/category-id';
 import {
   appliedCueOf,
+  completionSlotOf,
   hapticsOf,
   pulseColumnOf,
   pulseSlotOf,
@@ -155,6 +156,15 @@ describe('action cues', () => {
     expect(pulseSlotOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBe(2);
     expect(pulseSlotOf({ type: 'ACTIVATE_CATEGORY', cardId: card, slotIndex: 2 })).toBeNull();
     expect(pulseSlotOf(draw)).toBeNull();
+  });
+});
+
+describe('completionSlotOf', () => {
+  it('targets the slot of an assignment and of an activation, which can both complete it', () => {
+    expect(completionSlotOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBe(2);
+    expect(completionSlotOf({ type: 'ACTIVATE_CATEGORY', cardId: card, slotIndex: 1 })).toBe(1);
+    expect(completionSlotOf({ type: 'SEND_BACK_CATEGORY', slotIndex: 1 })).toBeNull();
+    expect(completionSlotOf(draw)).toBeNull();
   });
 });
 

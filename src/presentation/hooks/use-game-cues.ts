@@ -173,11 +173,11 @@ export function useGameCues(): GameCues {
           result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
           strings.game.categoryCard;
         setCelebration({ id: celebrationIdRef.current, categoryName });
-        if (intent.pulseSlot !== null && !outcome.levelCompleted) {
+        if (intent.completionSlot !== null && !outcome.levelCompleted) {
           completingIdRef.current += 1;
           setCompleting({
             id: completingIdRef.current,
-            slotIndex: intent.pulseSlot,
+            slotIndex: intent.completionSlot,
             categoryId: outcome.categoryId,
           });
         }

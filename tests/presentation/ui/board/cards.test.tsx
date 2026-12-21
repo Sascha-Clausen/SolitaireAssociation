@@ -85,6 +85,29 @@ describe('card views', () => {
     });
   });
 
+  it('hides the stack mark with its card while the card is dragged', async () => {
+    const card: CardViewModel = {
+      id: unsafeCardId('category-flowers'),
+      kind: 'category',
+      label: 'Flowers',
+      faceUp: true,
+      selected: false,
+      draggable: true,
+      dragStackCardIds: [],
+      wordCount: { current: 1, total: 2 },
+      stackMark: true,
+    };
+    const { rerender } = await render(<CardView card={card} width={60} height={84} />);
+    expect(screen.getByTestId('card-category-flowers-stack-mark')).toBeVisible();
+
+    await rerender(<CardView card={card} width={60} height={84} hidden />);
+
+    const mark = screen.getByTestId('card-category-flowers-stack-mark', {
+      includeHiddenElements: true,
+    });
+    expect(mark).not.toBeVisible();
+  });
+
   it('clears the selection transform of a category card without leaving undefined styles', async () => {
     const { rerender } = await render(
       <CategoryCardView label="Flowers" width={60} height={84} selected testID="category-card" />,
