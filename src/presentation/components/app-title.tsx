@@ -11,7 +11,8 @@ const WORD_LINE_HEIGHT = 1.2;
 /**
  * The start screen's title: the first word of the app's name as tilted word cards, the rest as a
  * large line under them. The sizes follow the window width, not the phone's font size, because
- * the cards are fixed and larger text would push the letters out of them.
+ * the cards are fixed and larger text would push the letters out of them. A screen reader reads the
+ * whole name as one heading, not letter by letter.
  */
 export function AppTitle() {
   const { appName } = useStrings();
@@ -22,7 +23,14 @@ export function AppTitle() {
   const [first = '', ...rest] = appName.split(' ');
 
   return (
-    <View testID="app-title" pointerEvents="none" style={styles.title}>
+    <View
+      testID="app-title"
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={appName}
+      pointerEvents="none"
+      style={styles.title}
+    >
       <View style={[styles.cards, { gap }]}>
         {first.split('').map((letter, index) => (
           <View

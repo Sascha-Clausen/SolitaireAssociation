@@ -555,13 +555,13 @@ Development tools are the Developer options screen (section 12.4) and option sav
 
 ### 12.1 Difficulty picker (start screen)
 
-- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
+- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
 - Below it, **Easy**, **Medium**, **Hard**, **Custom game** and **Settings**, in that order. Each row shows only its name, and they all look the same.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
 - With development tools on (the start of section 12), a **Developer options** row under Settings opens the Developer options (section 12.4). It is drawn paler than the rows above, so it weighs less.
-- **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
+- **Continue (difficulty)** appears above these rows, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
-- The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
+- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
 - A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
 
 ### 12.2 Game screen

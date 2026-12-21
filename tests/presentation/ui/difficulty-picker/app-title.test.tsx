@@ -12,4 +12,12 @@ describe('AppTitle', () => {
     });
     expect(screen.getByTestId('app-title-word')).toHaveTextContent('Associations');
   });
+
+  it('is one heading with the whole name for a screen reader, not nine letters', async () => {
+    await render(<AppTitle />);
+
+    expect(screen.getByRole('header', { name: 'Solitaire Associations' })).toBe(
+      screen.getByTestId('app-title'),
+    );
+  });
 });
