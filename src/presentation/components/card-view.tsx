@@ -124,6 +124,7 @@ function CardFace({
         topStripHeight={topStripHeight}
         lockMark={card.lockMark}
         wordCount={card.wordCount}
+        stackMark={card.stackMark}
       />
     );
   }

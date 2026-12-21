@@ -15,7 +15,7 @@ On harder levels every tableau column can hold a word run, every foundation slot
 - `SEND_BACK_CATEGORY` is a reducer action that the validator accepts only while stuck (`NOT_STUCK` otherwise). The category card goes face-down to the bottom of the draw pile. It costs one move and is undoable as a card movement.
 - The slot's words move to `GameState.savedWordIds` under the category card, a new card location. Activation puts them in the slot first, so no work is lost.
 - The game save is version 4. Versions 2 and 3 are upgraded with empty `savedWordIds`.
-- There is no limit beyond the stuck rule and no Developer option. Only the classic board gets the screen parts (ADR-0034).
+- There is no limit beyond the stuck rule and no Developer option. Only the classic board draws the stack mark (ADR-0034); the hint and the button are screen parts both boards share.
 
 ## Consequences
 

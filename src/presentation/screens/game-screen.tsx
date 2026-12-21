@@ -42,7 +42,9 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     error,
     reload,
     restart,
-    feedback,
+    hint,
+    sendBackPicking,
+    toggleSendBack,
     draw,
     recycle,
     grantMoves,
@@ -182,7 +184,7 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}
-        feedback={feedback}
+        feedback={hint}
         celebration={celebration}
         actions={[
           {
@@ -193,6 +195,18 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
             onPress: undo,
             testID: 'undo-button',
           },
+          ...(viewModel.canSendBack
+            ? [
+                {
+                  id: 'send-back',
+                  label: strings.game.sendBack,
+                  icon: CONTROL_ICONS.sendBack,
+                  active: sendBackPicking,
+                  onPress: toggleSendBack,
+                  testID: 'send-back-button',
+                },
+              ]
+            : []),
         ]}
         onDraw={draw}
         onRecycle={recycle}

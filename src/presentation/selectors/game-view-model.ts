@@ -6,6 +6,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryId } from '@/domain/value-objects/category-id';
 import { findLock, findLockOfKey, isLocked } from '@/domain/rules/locks';
 import { getMovableTableauStack } from '@/domain/rules/stack';
+import { canSendBack, isStuck } from '@/domain/rules/stuck';
 import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
@@ -51,6 +52,8 @@ export type CardViewModel = {
   readonly locked?: boolean;
   /** The keys of a locked top lock: collected and total, for its pill. */
   readonly keyCount?: WordCount | null;
+  /** A face-up category card with saved words shows a thin card edge behind it (docs/game-rules.md §8.5). */
+  readonly stackMark?: boolean;
 };
 
 export type TableauColumnViewModel = {
@@ -145,6 +148,10 @@ export type GameViewModel = {
   readonly foundationSlots: readonly FoundationSlotViewModel[];
   readonly drawPile: DrawPileViewModel;
   readonly wastePile: WastePileViewModel;
+  /** No useful move is left (`docs/game-rules.md` §8.6). */
+  readonly isStuck: boolean;
+  /** Stuck, with a slot that Send back can empty. */
+  readonly canSendBack: boolean;
 };
 
 export type SelectGameViewOptions = {
@@ -176,8 +183,8 @@ const NO_IDS: readonly CardId[] = [];
 export const WASTE_VISIBLE_CARDS = 3;
 
 /**
- * The count on a face-up category card: `current` is the words of its own category directly
- * below it in a tableau column, 0 anywhere else. Word cards and face-down cards get none.
+ * The count on a face-up category card: `current` is its saved words plus the words of its own
+ * category directly below it in a tableau column. Word cards and face-down cards get none.
  */
 function wordCountOf(state: GameState, card: Card, current: number): WordCount | null {
   if (card.type !== 'category' || !card.faceUp) {
@@ -245,6 +252,8 @@ function cardToViewModel(
     return null;
   }
 
+  const saved = state.savedWordIds[card.id]?.length ?? 0;
+
   return {
     ...lockInfoOf(state, card, isColumnTop),
     id: card.id,
@@ -254,7 +263,8 @@ function cardToViewModel(
     selected: card.id === selectedCardId,
     draggable: dragStackCardIds.length > 0,
     dragStackCardIds,
-    wordCount: wordCountOf(state, card, wordsUnder),
+    wordCount: wordCountOf(state, card, saved + wordsUnder),
+    stackMark: card.faceUp && saved > 0,
   };
 }
 
@@ -416,5 +426,7 @@ export function selectGameViewModel(
       isEmpty: wasteCards.length === 0,
       topCardId: wasteCards.length > 0 ? wasteCards[wasteCards.length - 1].id : null,
     },
+    isStuck: isStuck(state),
+    canSendBack: canSendBack(state),
   };
 }

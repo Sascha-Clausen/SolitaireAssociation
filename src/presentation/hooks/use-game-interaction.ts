@@ -10,6 +10,7 @@ import { haptics } from '../haptics';
 import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
 import type { GameSessionHandle } from './use-game-session';
+import type { SendBackPick } from './use-send-back-pick';
 
 export type DropResult = 'moved' | 'incorrect' | 'rejected' | 'cancelled';
 
@@ -82,11 +83,13 @@ export function useGameInteraction(
   playSound: (cue: 'select' | 'thud') => void,
   showFeedback: (message: string) => void,
   lockNeedsKeys: (missing: number) => string,
+  { pickingRef, cancelPick }: SendBackPick,
 ): GameInteraction {
   const pressCard = useCallback(
     (cardId: CardId) => {
       const session = sessionRef.current;
-      if (!session || isBusy()) {
+      // While Send back is picking, a tap anywhere but a slot only ends the pick.
+      if (!session || isBusy() || cancelPick()) {
         return;
       }
 
@@ -149,14 +152,18 @@ export function useGameInteraction(
       runAction,
       showFeedback,
       lockNeedsKeys,
+      cancelPick,
     ],
   );
 
   const pressColumn = useCallback(
     (columnIndex: number) => {
-      const current = selectionRef.current;
       const session = sessionRef.current;
-      if (current === null || !session || isBusy()) {
+      if (!session || isBusy() || cancelPick()) {
+        return;
+      }
+      const current = selectionRef.current;
+      if (current === null) {
         return;
       }
 
@@ -173,14 +180,26 @@ export function useGameInteraction(
         void runAction(action);
       }
     },
-    [sessionRef, isBusy, selectionRef, setSelection, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, runAction, cancelPick],
   );
 
   const pressFoundationSlot = useCallback(
     (slotIndex: number) => {
       const session = sessionRef.current;
+      if (!session || isBusy()) {
+        return;
+      }
+
+      if (pickingRef.current) {
+        cancelPick();
+        if (session.getState().foundation[slotIndex]?.categoryCardId) {
+          void runAction({ type: 'SEND_BACK_CATEGORY', slotIndex });
+        }
+        return;
+      }
+
       const current = selectionRef.current;
-      if (!session || current === null || isBusy()) {
+      if (current === null) {
         return;
       }
 
@@ -195,13 +214,14 @@ export function useGameInteraction(
 
       void runAction(action);
     },
-    [sessionRef, isBusy, selectionRef, setSelection, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, runAction, pickingRef, cancelPick],
   );
 
   const beginDrag = useCallback(
     (cardId: CardId): readonly CardId[] | null => {
       const session = sessionRef.current;
-      if (!session || isBusy()) {
+      // Send back is tap only: a drag ends the pick and lifts nothing.
+      if (!session || isBusy() || cancelPick()) {
         return null;
       }
 
@@ -221,7 +241,7 @@ export function useGameInteraction(
       playSound('select');
       return stack;
     },
-    [sessionRef, isBusy, setSelection, playSound],
+    [sessionRef, isBusy, setSelection, playSound, cancelPick],
   );
 
   const dropCard = useCallback(

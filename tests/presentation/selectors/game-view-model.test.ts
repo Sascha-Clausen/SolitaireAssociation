@@ -9,8 +9,12 @@ import {
   createEngineFixture,
   createFixture,
   engineSolution,
+  setCardFaceUp,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { play } from '@tests/support/fixtures/locks';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
+import { COLORS, createStuckFixture, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 import { de } from '@/presentation/i18n/strings-de';
 import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
@@ -525,5 +529,76 @@ describe('category word count', () => {
     const card = cardIn(selectGameViewModel(over, level), categoryCardId('fruit'));
 
     expect(card.wordCount).toEqual({ current: 1, total: 3 });
+  });
+});
+
+describe('selectGameViewModel and Send back (docs/game-rules.md §8.5, §8.6)', () => {
+  const colorsOnWaste = () => {
+    const { level, state } = createStuckFixture();
+    let next = play(state, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
+    for (let draw = 0; draw < 4; draw += 1) {
+      next = play(next, { type: 'DRAW_CARD' });
+    }
+    return { level, state: next };
+  };
+
+  it('counts the saved words and the stack below, with a stack mark', () => {
+    const flowers = cardId(categoryCardId('flowers'));
+    const fixture = createEngineFixture();
+    const stacked = setCardFaceUp(fixture.state, cardId(wordCardId('flowers', 'Tulip')), true);
+    const state = withSavedWords(stacked, flowers, [cardId(wordCardId('flowers', 'Rose'))]);
+
+    const card = selectGameViewModel(state, fixture.level).tableauColumns[0].cards.at(-1);
+
+    expect(card).toMatchObject({ wordCount: { current: 2, total: 2 }, stackMark: true });
+  });
+
+  it('shows the saved count on the top waste card', () => {
+    const { level, state } = colorsOnWaste();
+
+    const top = selectGameViewModel(state, level).wastePile.cards.at(-1);
+
+    expect(top).toMatchObject({
+      id: cardId(COLORS),
+      wordCount: { current: 1, total: 2 },
+      stackMark: true,
+    });
+  });
+
+  it('shows no count and no mark on the face-down card', () => {
+    const { level, state } = createStuckFixture();
+    const sentBack = play(state, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
+    const moved: GameState = {
+      ...sentBack,
+      tableau: [...sentBack.tableau.slice(0, 1), [cardId(COLORS), ...sentBack.tableau[1]]],
+      drawPile: sentBack.drawPile.slice(1),
+    };
+
+    const card = selectGameViewModel(moved, level).tableauColumns[1].cards[0];
+
+    expect(card).toMatchObject({ id: cardId(COLORS), faceUp: false, stackMark: false });
+    expect(card.wordCount).toBeNull();
+  });
+
+  it('marks no category card without saved words', () => {
+    const { level, state } = createEngineFixture();
+
+    const card = selectGameViewModel(state, level).tableauColumns[0].cards.at(-1);
+
+    expect(card).toMatchObject({ kind: 'category', stackMark: false });
+  });
+
+  it('says when the player is stuck and can send back', () => {
+    const stuck = createStuckFixture();
+    const initial = createFixture(STUCK_SPEC);
+
+    expect(selectGameViewModel(stuck.state, stuck.level)).toMatchObject({
+      isStuck: true,
+      canSendBack: true,
+    });
+    expect(selectGameViewModel(initial.state, initial.level)).toMatchObject({
+      isStuck: false,
+      canSendBack: false,
+    });
   });
 });

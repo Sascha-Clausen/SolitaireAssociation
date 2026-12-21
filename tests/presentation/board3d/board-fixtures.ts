@@ -105,6 +105,8 @@ export function boardViewModel(overrides: Partial<GameViewModel> = {}): GameView
     foundationSlots: [activeSlot(0, 'tools', 'Tools'), emptySlot(1)],
     drawPile: { remainingCount: 7, canDraw: true, canRecycle: false },
     wastePile: { cards: wasteCards, isEmpty: false, topCardId: 'w3' as CardId },
+    isStuck: false,
+    canSendBack: false,
     ...overrides,
   };
 }

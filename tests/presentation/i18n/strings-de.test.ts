@@ -21,6 +21,9 @@ describe('German strings', () => {
     expect(de.feedback.lockNeedsKeys(1)).toBe('Braucht noch 1 Schlüssel.');
     expect(de.feedback.lockNeedsKeys(2)).toBe('Braucht noch 2 Schlüssel.');
     expect(de.feedback.movesGranted(1)).toBe('+1 Zug hinzugefügt.');
+    expect(de.game.sendBack).toBe('Zurücklegen');
+    expect(de.feedback.stuck).toBe('Keine sinnvollen Züge mehr.');
+    expect(de.feedback.sendBackPick).toBe('Tippe auf ein Feld, um seine Kategorie zurückzulegen.');
     expect(de.overlays.completedBody('Leicht')).toBe('Du hast „Leicht“ geschafft.');
     expect(de.overlays.grantMoves).toBe('+5 Züge holen');
   });
