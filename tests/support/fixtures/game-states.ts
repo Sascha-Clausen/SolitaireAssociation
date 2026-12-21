@@ -30,6 +30,7 @@ export type RawGameState = {
   movesRemaining: unknown;
   locks: unknown[];
   collectedKeyIds: unknown[];
+  savedWordIds: Record<string, unknown[]>;
 };
 
 /**
@@ -61,6 +62,7 @@ export function createRawGameState(level: LevelDefinition = createValidLevel()):
     movesRemaining: level.moves,
     locks: (level.locks ?? []).map((lock) => ({ ...lock, keyCardIds: [...lock.keyCardIds] })),
     collectedKeyIds: [],
+    savedWordIds: {},
   };
 }
 

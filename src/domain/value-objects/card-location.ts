@@ -1,4 +1,5 @@
 import { isNonNegativeInteger, isRecord } from '../models/validation';
+import { parseCardId, type CardId } from './card-id';
 
 export type TableauLocation = {
   readonly kind: 'tableau';
@@ -29,6 +30,12 @@ export type FoundationWordLocation = {
   readonly wordIndex: number;
 };
 
+export type SavedWordLocation = {
+  readonly kind: 'saved';
+  readonly categoryCardId: CardId;
+  readonly wordIndex: number;
+};
+
 export type RemovedLocation = {
   readonly kind: 'removed';
 };
@@ -39,6 +46,7 @@ export type CardLocation =
   | WastePileLocation
   | FoundationCategoryLocation
   | FoundationWordLocation
+  | SavedWordLocation
   | RemovedLocation;
 
 export function isCardLocation(value: unknown): value is CardLocation {
@@ -60,6 +68,8 @@ export function isCardLocation(value: unknown): value is CardLocation {
         return true;
       }
       return value.role === 'word' && isNonNegativeInteger(value.wordIndex);
+    case 'saved':
+      return parseCardId(value.categoryCardId).ok && isNonNegativeInteger(value.wordIndex);
     case 'removed':
       return true;
     default:
@@ -87,6 +97,8 @@ export function locationKey(location: CardLocation): string {
       return location.role === 'category'
         ? `foundation:${location.slotIndex}:category`
         : `foundation:${location.slotIndex}:word:${location.wordIndex}`;
+    case 'saved':
+      return `saved:${location.categoryCardId}:${location.wordIndex}`;
     case 'removed':
       return 'removed';
   }

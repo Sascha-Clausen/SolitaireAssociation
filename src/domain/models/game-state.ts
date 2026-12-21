@@ -10,6 +10,8 @@ import type { GameStatus } from '../value-objects/game-status';
 
 export type CardRegistry = Readonly<Record<CardId, Card>>;
 
+export type SavedWordIds = Readonly<Record<CardId, readonly CardId[]>>;
+
 /**
  * The complete mutable game state.
  *
@@ -33,4 +35,6 @@ export type GameState = {
   readonly locks: readonly Lock[];
   /** Keys that have turned face-up at least once. A collected key stays collected. */
   readonly collectedKeyIds: readonly CardId[];
+  /** Words a sent-back category card keeps, by its card ID (docs/game-rules.md §8.6). No entry means none. */
+  readonly savedWordIds: SavedWordIds;
 };

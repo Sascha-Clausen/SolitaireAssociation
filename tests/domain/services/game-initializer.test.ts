@@ -17,6 +17,7 @@ describe('initializeGameState', () => {
     expect(state.wastePile).toEqual([]);
     expect(state.completedCategoryIds).toEqual([]);
     expect(state.removedCardIds).toEqual([]);
+    expect(state.savedWordIds).toEqual({});
     expect(state.foundation).toHaveLength(level.foundationSlots);
     expect(state.foundation).toEqual([
       { categoryCardId: null, assignedWordIds: [] },

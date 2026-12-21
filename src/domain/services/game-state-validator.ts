@@ -8,6 +8,7 @@ import { GAME_STATUS } from '../value-objects/game-status';
 import { validateFoundationInvariants } from './game-state-foundation';
 import { validateLevelAlignment } from './game-state-level-alignment';
 import { validateStateLocks } from './game-state-locks';
+import { validateSavedWords } from './game-state-saved-words';
 import { parseGameStateShape } from './game-state-shape';
 import { validateTableauColumnInvariants } from './validation-helpers';
 
@@ -75,6 +76,16 @@ function validateCardLocations(state: GameState, issues: ValidationIssue[]): Loc
       );
     });
   });
+
+  for (const [ownerId, wordIds] of Object.entries(state.savedWordIds)) {
+    wordIds.forEach((cardId, wordIndex) => {
+      addLocation(
+        cardId,
+        { kind: 'saved', categoryCardId: ownerId as CardId, wordIndex },
+        `savedWordIds.${ownerId}[${wordIndex}]`,
+      );
+    });
+  }
 
   return locations;
 }
@@ -253,6 +264,7 @@ function validateInvariants(state: GameState, level: LevelDefinition): Validatio
   validateRemovedCards(state, locations, issues);
   const completed = validateCompletedCategories(state, locations, issues);
   validateFoundationInvariants(state, issues);
+  validateSavedWords(state, issues);
   validatePileFaceStates(state, issues);
   validateStateLocks(state, issues);
   validateStatusConsistency(state, level, completed, issues);

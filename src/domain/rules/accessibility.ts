@@ -46,6 +46,13 @@ export function findActiveCardLocation(state: GameState, cardId: CardId): CardLo
     }
   }
 
+  for (const [ownerId, wordIds] of Object.entries(state.savedWordIds)) {
+    const wordIndex = wordIds.indexOf(cardId);
+    if (wordIndex !== -1) {
+      return { kind: 'saved', categoryCardId: ownerId as CardId, wordIndex };
+    }
+  }
+
   return null;
 }
 
@@ -120,6 +127,10 @@ export function collectActiveCardIds(state: GameState): CardId[] {
       cardIds.push(slot.categoryCardId);
     }
     cardIds.push(...slot.assignedWordIds);
+  }
+
+  for (const wordIds of Object.values(state.savedWordIds)) {
+    cardIds.push(...wordIds);
   }
 
   return cardIds;
