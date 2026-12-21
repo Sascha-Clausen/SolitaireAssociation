@@ -43,4 +43,13 @@ describe('German strings', () => {
     expect(de.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(de.rules.sections.map((section) => section.heading)).toContain(de.rules.movesHeading);
   });
+
+  it('says a key is uncovered in a column, never drawn', () => {
+    const body = de.rules.sections.find(
+      (section) => section.heading === 'Schlösser und Schlüssel',
+    )?.body;
+
+    expect(body).toContain('in einer Spalte freilegst');
+    expect(body).not.toMatch(/ziehst/);
+  });
 });

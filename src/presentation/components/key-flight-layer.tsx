@@ -5,7 +5,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { SymbolIcon } from '../icons/symbol-icon';
-import { LOCK_SHAPES } from '../layout/lock-mark';
+import { keyLandingPoint, LOCK_SHAPES } from '../layout/lock-mark';
 import { useTheme } from '../themes';
 import { useCardRects } from './card-rects';
 
@@ -15,6 +15,8 @@ export type KeyFlight = {
   readonly keyCardId: CardId;
   readonly lockCardId: CardId;
   readonly color: LockColor;
+  /** The lock is not its column's top, so the key lands on the mark on its strip. */
+  readonly lockBuried: boolean;
 };
 
 export const KEY_FLIGHT_MS = 380;
@@ -48,6 +50,11 @@ const centerOf = (rect: Rect, layer: Rect) => ({
   y: rect.y + rect.height / 2 - layer.y,
 });
 
+const landingOf = (rect: Rect, buried: boolean, layer: Rect) => {
+  const point = keyLandingPoint(rect, buried);
+  return { x: point.x - layer.x, y: point.y - layer.y };
+};
+
 function KeyFlightView({
   flight,
   layerRef,
@@ -76,7 +83,10 @@ function KeyFlightView({
         onDone(flight.id);
         return;
       }
-      setPath({ from: centerOf(keyRect, layerRect), to: centerOf(lockRect, layerRect) });
+      setPath({
+        from: centerOf(keyRect, layerRect),
+        to: landingOf(lockRect, flight.lockBuried, layerRect),
+      });
       Animated.timing(progress, {
         toValue: 1,
         duration: KEY_FLIGHT_MS,

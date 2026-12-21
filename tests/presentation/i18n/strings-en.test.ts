@@ -34,6 +34,15 @@ describe('English strings', () => {
     expect(strings.rules.sections.map((section) => section.heading)).toContain('Locks and keys');
   });
 
+  it('says a key is uncovered in a column, never drawn', () => {
+    const body = strings.rules.sections.find(
+      (section) => section.heading === 'Locks and keys',
+    )?.body;
+
+    expect(body).toContain('uncover it in a column');
+    expect(body).not.toMatch(/draw/i);
+  });
+
   it('explains that a category card caps its words and takes them to a slot', () => {
     const section = (heading: string) =>
       strings.rules.sections.find((candidate) => candidate.heading === heading)?.body;

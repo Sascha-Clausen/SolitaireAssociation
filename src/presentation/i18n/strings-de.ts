@@ -109,7 +109,7 @@ export const de: Strings = {
       },
       {
         heading: 'Schlösser und Schlüssel',
-        body: 'Eine gesperrte Karte bleibt verdeckt, auch oben auf einer Spalte, und kann nicht benutzt werden. Ihre Schlüsselkarten öffnen sie: Ein Schlüssel zählt, sobald er aufgedeckt wurde, indem du ihn in einer Spalte freilegst oder ziehst. Schloss und Schlüssel haben dieselbe Farbe und Form, und ein Schloss oben zeigt, wie viele seiner Schlüssel du hast. Schlüssel sammeln und Schlösser öffnen kosten keine Züge.',
+        body: 'Eine gesperrte Karte bleibt verdeckt, auch oben auf einer Spalte, und kann nicht benutzt werden. Ihre Schlüsselkarten öffnen sie: Ein Schlüssel zählt, sobald du ihn in einer Spalte freilegst, und er liegt nie in der Spalte seines Schlosses. Schloss und Schlüssel haben dieselbe Farbe und Form, und ein Schloss oben zeigt, wie viele seiner Schlüssel du hast. Schlüssel sammeln und Schlösser öffnen kosten keine Züge.',
       },
       {
         heading: 'Züge',

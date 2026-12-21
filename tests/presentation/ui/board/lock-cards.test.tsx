@@ -90,5 +90,24 @@ describe('lock marks and locked cards', () => {
 
     expect(screen.getByText('Opened')).toBeTruthy();
     expect(screen.queryByText('1 / 3')).toBeNull();
+    expect(screen.getByTestId('card-reveal')).toBeTruthy();
+  });
+
+  it('plays no flip when a card covers the locked card again', async () => {
+    const view = await render(<CardView card={lockedCard} width={60} height={84} testID="card" />);
+
+    await act(async () => {
+      view.rerender(
+        <CardView
+          card={{ ...base, kind: 'category', lockMark: { role: 'lock', color: 'red' } }}
+          width={60}
+          height={84}
+          testID="card"
+        />,
+      );
+    });
+
+    expect(screen.getByTestId('card-back-lock-mark')).toBeTruthy();
+    expect(screen.queryByTestId('card-reveal')).toBeNull();
   });
 });

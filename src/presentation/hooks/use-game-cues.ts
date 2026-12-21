@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
+import type { CardId } from '@/domain/value-objects/card-id';
 import { findLockOfKey } from '@/domain/rules/locks';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
@@ -64,6 +65,14 @@ function landedCardIds(before: GameState, after: GameState, columnIndex: number)
   return added > 0 ? column.slice(-added) : [];
 }
 
+/** True when the card lies in a tableau column under another card. */
+function isBuried(state: GameState, cardId: CardId): boolean {
+  return state.tableau.some((column) => {
+    const index = column.indexOf(cardId);
+    return index >= 0 && index < column.length - 1;
+  });
+}
+
 /** The keys an operation collected, each with the lock it opens. */
 function collectedKeyFlights(
   before: GameState,
@@ -77,7 +86,13 @@ function collectedKeyFlights(
     }
     const lock = findLockOfKey(after, keyCardId);
     if (lock !== undefined) {
-      flights.push({ id: nextId(), keyCardId, lockCardId: lock.cardId, color: lock.color });
+      flights.push({
+        id: nextId(),
+        keyCardId,
+        lockCardId: lock.cardId,
+        color: lock.color,
+        lockBuried: isBuried(after, lock.cardId),
+      });
     }
   }
   return flights;

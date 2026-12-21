@@ -10,6 +10,7 @@ const flight: KeyFlight = {
   keyCardId: cardId('key'),
   lockCardId: cardId('lock'),
   color: 'violet',
+  lockBuried: false,
 };
 
 function rectsOf(known: Readonly<Record<string, boolean>>): CardRects {

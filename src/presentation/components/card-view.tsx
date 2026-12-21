@@ -26,14 +26,15 @@ const hiddenStyle = { opacity: 0 } as const;
 const REVEAL_MS = 220;
 
 /**
- * A one-shot flip when a locked card stops being locked: it squeezes shut and opens on its face.
+ * A one-shot flip when a locked card opens: it squeezes shut and opens on its face. A locked card
+ * that stops being the column top (an undo covers it again) is still locked, so it does not flip.
  * Returns the scale to apply, or `null` when nothing is playing.
  */
-function useUnlockReveal(locked: boolean): Animated.Value | null {
+function useUnlockReveal(locked: boolean, faceUp: boolean): Animated.Value | null {
   const wasLocked = useRef(locked);
   const [scaleX, setScaleX] = useState<Animated.Value | null>(null);
   useLayoutEffect(() => {
-    if (wasLocked.current && !locked) {
+    if (wasLocked.current && !locked && faceUp) {
       const value = new Animated.Value(0);
       setScaleX(value);
       Animated.timing(value, { toValue: 1, duration: REVEAL_MS, useNativeDriver: true }).start(() =>
@@ -41,12 +42,24 @@ function useUnlockReveal(locked: boolean): Animated.Value | null {
       );
     }
     wasLocked.current = locked;
-  }, [locked]);
+  }, [locked, faceUp]);
   return scaleX;
 }
 
-function Revealed({ scaleX, children }: { scaleX: Animated.Value; children: ReactNode }) {
-  return <Animated.View style={{ transform: [{ scaleX }] }}>{children}</Animated.View>;
+function Revealed({
+  scaleX,
+  testID,
+  children,
+}: {
+  scaleX: Animated.Value;
+  testID?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Animated.View testID={testID} style={{ transform: [{ scaleX }] }}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /**
@@ -54,9 +67,17 @@ function Revealed({ scaleX, children }: { scaleX: Animated.Value; children: Reac
  * whether a move is legal.
  */
 export function CardView(props: CardViewProps) {
-  const scaleX = useUnlockReveal(props.card.locked === true);
+  const scaleX = useUnlockReveal(props.card.locked === true, props.card.faceUp);
   const face = <CardFace {...props} />;
-  return scaleX === null ? face : <Revealed scaleX={scaleX}>{face}</Revealed>;
+  if (scaleX === null) {
+    return face;
+  }
+  const revealID = props.testID ?? `card-${props.card.id}`;
+  return (
+    <Revealed scaleX={scaleX} testID={`${revealID}-reveal`}>
+      {face}
+    </Revealed>
+  );
 }
 
 function CardFace({

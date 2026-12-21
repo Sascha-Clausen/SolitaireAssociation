@@ -10,7 +10,15 @@ import {
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
-import { CAT, COLORS, FLOWERS, PETS, ROSE, TOP_LOCK_SPEC } from '@tests/support/fixtures/locks';
+import {
+  BURIED_LOCK_SPEC,
+  CAT,
+  COLORS,
+  FLOWERS,
+  PETS,
+  ROSE,
+  TOP_LOCK_SPEC,
+} from '@tests/support/fixtures/locks';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
@@ -103,10 +111,33 @@ describe('useGame key flights', () => {
 
     await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
     const [flight] = result.current.keyFlights;
-    expect(flight).toMatchObject({ keyCardId: ROSE, lockCardId: COLORS, color: 'red' });
+    expect(flight).toMatchObject({
+      keyCardId: ROSE,
+      lockCardId: COLORS,
+      color: 'red',
+      lockBuried: false,
+    });
 
     await act(async () => result.current.onKeyFlightDone(flight?.id ?? -1));
     expect(result.current.keyFlights).toEqual([]);
+  });
+
+  it('flies to the strip of a lock that is still buried', async () => {
+    const level = createLevelFromSpec(BURIED_LOCK_SPEC);
+    const { result } = await renderHook(() => useGame(level.id), {
+      wrapper: makeWrapper(makeServices([level])),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+    await act(async () => result.current.pressCard(cardId(COLORS)));
+    await act(async () => result.current.pressFoundationSlot(0));
+
+    await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
+    expect(result.current.keyFlights[0]).toMatchObject({
+      keyCardId: CAT,
+      lockCardId: PETS,
+      lockBuried: true,
+    });
   });
 
   it('starts no flight when an undo takes the key back', async () => {

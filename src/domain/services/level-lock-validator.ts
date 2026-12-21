@@ -124,7 +124,7 @@ function validateLockCard(
         validationIssue(
           'LOCK_FACE_UP_INVALID',
           `${path}.cardId`,
-          'A lock dealt face-up must be the top of its column, with a face-down card below.',
+          'A lock dealt face-up must be the top of its column, with no face-up card below it.',
         ),
       );
     }

@@ -32,16 +32,22 @@ function measureNode(node: ViewNode): Promise<Rect | null> {
 /** Keeps the views of the cards on the board, so a key can fly from its card to its lock. */
 export function CardRectsProvider({ children }: { readonly children: ReactNode }) {
   const nodes = useRef(new Map<CardId, ViewNode>());
-  const register = useCallback(
-    (cardId: CardId) => (node: ViewNode | null) => {
-      if (node === null) {
-        nodes.current.delete(cardId);
-      } else {
-        nodes.current.set(cardId, node);
-      }
-    },
-    [],
-  );
+  // One callback per card: a new one on each render would make React detach and attach the view.
+  const callbacks = useRef(new Map<CardId, (node: ViewNode | null) => void>());
+  const register = useCallback((cardId: CardId) => {
+    let callback = callbacks.current.get(cardId);
+    if (callback === undefined) {
+      callback = (node: ViewNode | null) => {
+        if (node === null) {
+          nodes.current.delete(cardId);
+        } else {
+          nodes.current.set(cardId, node);
+        }
+      };
+      callbacks.current.set(cardId, callback);
+    }
+    return callback;
+  }, []);
   const measure = useCallback((cardId: CardId): Promise<Rect | null> => {
     const node = nodes.current.get(cardId);
     return node ? measureNode(node) : Promise.resolve(null);

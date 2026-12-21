@@ -113,7 +113,7 @@ export const en = {
       },
       {
         heading: 'Locks and keys',
-        body: 'A locked card stays face-down, even on top of a column, and cannot be used. Its key cards open it: a key counts once it has been turned face-up, by uncovering it in a column or drawing it. Lock and keys share a color and a shape, and a lock on top shows how many of its keys you have. Collecting keys and opening locks cost no moves.',
+        body: 'A locked card stays face-down, even on top of a column, and cannot be used. Its key cards open it: a key counts once you uncover it in a column, and it is never in the column of its own lock. Lock and keys share a color and a shape, and a lock on top shows how many of its keys you have. Collecting keys and opening locks cost no moves.',
       },
       {
         heading: 'Moves',

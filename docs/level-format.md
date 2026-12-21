@@ -190,7 +190,7 @@ The level loader must reject a level that violates any of these rules. Validatio
 ### 5.7 Lock validation
 
 - There are at most 4 locks, with distinct colors, and no card is a lock twice.
-- Every lock card is defined and dealt to the tableau. A lock dealt face-up is the top of its column, with a face-down card below it.
+- Every lock card is defined and dealt to the tableau. A lock dealt face-up is the top of its column, with no face-up card below it (the game turns it face-down).
 - Every key is defined, belongs to exactly one lock, is not a lock, lies in the tableau, and starts face-down. A key is never in the draw pile.
 - A key does not lie in the same column as its own lock.
 - Whether the keys open the locks in some order is not checked here: a generated level proves it by replay (`docs/generation.md` §3.4).
