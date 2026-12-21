@@ -127,6 +127,36 @@ describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
       });
     });
 
+    it('every accepted level has its lock and key count in band, with no key face-up at the deal', () => {
+      const { locks: lockBand, keysPerLock } = DIFFICULTY_CONFIG[difficulty];
+      const problems = accepted.flatMap(({ seed, level }) => {
+        const found: string[] = [];
+        const locks = level.locks ?? [];
+        if (locks.length < lockBand.min || locks.length > lockBand.max) {
+          found.push(`seed ${seed}: ${locks.length} locks`);
+        }
+        for (const lock of locks) {
+          if (
+            lock.keyCardIds.length < keysPerLock.min ||
+            lock.keyCardIds.length > keysPerLock.max
+          ) {
+            found.push(`seed ${seed}: ${lock.keyCardIds.length} keys on ${lock.cardId}`);
+          }
+          for (const keyId of lock.keyCardIds) {
+            if (level.cards.find((card) => card.id === keyId)?.faceUp !== false) {
+              found.push(`seed ${seed}: key ${keyId} is face-up at the deal`);
+            }
+          }
+        }
+        return found;
+      });
+
+      expect({ count: problems.length, first: problems.slice(0, 10) }).toEqual({
+        count: 0,
+        first: [],
+      });
+    });
+
     it(`every accepted level generates in under ${MAX_GENERATION_MS} ms`, () => {
       const slow = accepted
         .filter((level) => level.generationMs >= MAX_GENERATION_MS)

@@ -25,7 +25,7 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
 - `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
-- `locks` and `keysPerLock` are bands. Every preset holds `locks` at `{ min: 0, max: 0 }`, so presets make no locks and build the same levels as without the feature; only the Custom generator makes them (section 3.4).
+- `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
 - `minSolutionLength` is a filter, not steering: a construction whose witness solution is shorter is rejected like any other missed band (the `solutionLength` knob). It is 0 for every preset, so the presets never reject on it.
 - `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
@@ -102,7 +102,7 @@ Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the
 
 ### 3.4 Place locks
 
-Runs in each attempt once every other band passes, before validation and replay. With `locks.max` at 0 it does nothing and draws no random number, so a preset's level stays what it was.
+Runs in each attempt once every other band passes, before validation and replay. With `locks.max` at 0 (Easy) it does nothing and draws no random number, so an Easy level stays what it was.
 
 1. Replay the lock-free witness through `validateGameAction` and `gameReducer` and record, per card, when it first turns face-up (`faceUpAt`; -1 when dealt face-up) and, per tableau card, when the witness first touches it (`touchedAt`): the first action whose stack, card or destination top it is.
 2. Draw the lock count from `locks`, and the colors with `random.shuffle(LOCK_COLORS)`.

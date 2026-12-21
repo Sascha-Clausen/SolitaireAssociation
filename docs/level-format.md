@@ -275,6 +275,8 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | Slack over the solution length | +60% | +35% | +15% |
 | Max extra moves over the lower bound (`maxExtraMoves`) | 0 | 0 | 0 |
 | Minimum solution length (`minSolutionLength`, a filter) | 0 | 0 | 0 |
+| Locks (`locks`) | 0 | 1–2 | 3–4 |
+| Keys per lock (`keysPerLock`) | – | 1–2 | 1–3 |
 
 **Layout.** Column `i` (0-based, left to right) starts with `firstColumnFaceDown + i` face-down cards (2 for every difficulty) and exactly one face-up card on top. With 6 columns, the left-most column holds 2 face-down cards and the right-most holds 7. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
 

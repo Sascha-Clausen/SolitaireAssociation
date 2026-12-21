@@ -658,7 +658,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ## 13. Locked cards
 
-A level can have up to four **locks** (`docs/level-format.md` §4.4). The presets make none yet; the Custom generator makes them (`docs/generation.md` §2.1).
+A level can have up to four **locks** (`docs/level-format.md` §4.4). Easy has none, Medium has 1 to 2 and Hard has 3 to 4, with 1 to 3 keys each (`docs/level-format.md` §9.2); the Custom generator takes the counts from its settings (`docs/generation.md` §2.1).
 
 - **Lock and keys.** A lock is a tableau card with one or more **keys**. A key belongs to exactly one lock and is an ordinary word or category card. A lock is never a key. Locks are never in the draw pile. Keys start face-down, in the tableau or the draw pile, never face-up at the deal. A key may lie under another lock, so one lock can have to open before the key of the next is reachable. A key never lies below its own lock in the same column.
 - **Locked.** A lock is locked while at least one of its keys is not collected. A locked card is face-down and hides its text and kind, whether it lies buried or on top of its column.

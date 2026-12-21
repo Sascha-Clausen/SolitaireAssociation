@@ -187,10 +187,10 @@ describe('generated levels with locks', () => {
   });
 });
 
-describe('presets without locks', () => {
-  it.each(DIFFICULTIES)('build %s levels with no locks property', (difficulty) => {
+describe('presets', () => {
+  it('build Easy levels with no locks property', () => {
     for (let seed = 1; seed <= 10; seed += 1) {
-      const result = generateLevel(seed, difficulty, TEST_WORD_BANK);
+      const result = generateLevel(seed, 'easy', TEST_WORD_BANK);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -199,10 +199,26 @@ describe('presets without locks', () => {
     }
   });
 
-  it('hold the lock bands at zero until a difficulty turns locks on', () => {
-    for (const difficulty of DIFFICULTIES) {
-      expect(DIFFICULTY_CONFIG[difficulty].locks).toEqual({ min: 0, max: 0 });
-      expect(DIFFICULTY_CONFIG[difficulty].keysPerLock).toEqual({ min: 0, max: 0 });
-    }
-  });
+  it.each([
+    ['medium', 1, 2, 2],
+    ['hard', 3, 4, 3],
+  ] as const)(
+    'build %s levels with %i to %i locks and up to %i keys each',
+    (difficulty, min, max, maxKeys) => {
+      for (let seed = 1; seed <= 10; seed += 1) {
+        const result = generateLevel(seed, difficulty, TEST_WORD_BANK);
+
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+          const locks = result.level.locks ?? [];
+          expect(locks.length).toBeGreaterThanOrEqual(min);
+          expect(locks.length).toBeLessThanOrEqual(max);
+          for (const lock of locks) {
+            expect(lock.keyCardIds.length).toBeGreaterThanOrEqual(1);
+            expect(lock.keyCardIds.length).toBeLessThanOrEqual(maxKeys);
+          }
+        }
+      }
+    },
+  );
 });

@@ -17,7 +17,9 @@ SOL-10 adds locks: a card that cannot be seen or used, even on top of a column, 
 - Collection is permanent and part of the state, so undo (state snapshots) un-collects a key and restart closes every lock, with no code of their own.
 - The engine rejects a move of a locked card (`CARD_LOCKED`) and onto one (`DESTINATION_LOCKED`) so the board can hint at the missing keys. Everything else follows from the card being face-down.
 - The generator **places locks from the witness's timing**: replay the lock-free witness, record when each card first turns face-up and when the witness first touches each tableau card, and give a lock only keys that turn face-up before its first touch. The witness then opens every lock in time, and the replay under the lock rules is the proof. A band that cannot be filled fails the attempt (the `locks` knob); the generator never makes fewer locks.
-- The presets hold the lock band at 0 until a later change turns locks on. With a band of 0, placement draws no random number, so every preset builds the same level as before and `GENERATOR_VERSION` stays 5. It goes to 6 when Medium and Hard get locks.
+- Easy holds the lock band at 0 and draws no random number for locks, so an Easy level is what it was. Medium has 1 to 2 locks with 1 to 2 keys, Hard 3 to 4 locks with 1 to 3 keys, and `GENERATOR_VERSION` is 6.
+- The rejection carries `lockedCardId`, so the hint "Needs N more keys." counts the missing keys without a second lookup. A tap on a locked top lock shows the same hint without calling the engine, and costs no move.
+- The view model marks a face-down lock or uncollected key with `lockMark` and a locked top lock with `locked` and `keyCount`; all three are optional fields, so cards of other boards and fixtures need no change. Color and shape always go together.
 - The game save is version 3. A version-2 save is read as a lock-free game. The Custom settings entry grows to twelve values with no version bump, because it is read field by field.
 
 ## Consequences

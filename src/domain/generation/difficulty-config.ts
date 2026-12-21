@@ -61,9 +61,9 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 
-/** No locks: the preset bands until a difficulty turns locks on. */
+/** No locks: Easy's bands. */
 const NO_LOCKS: Band = { min: 0, max: 0 };
 
 export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> = {
@@ -97,8 +97,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     slack: 0.35,
     maxExtraMoves: 0,
     minSolutionLength: 0,
-    locks: NO_LOCKS,
-    keysPerLock: NO_LOCKS,
+    locks: { min: 1, max: 2 },
+    keysPerLock: { min: 1, max: 2 },
     steering: { draw: 0.4 },
   },
   hard: {
@@ -114,8 +114,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     slack: 0.15,
     maxExtraMoves: 0,
     minSolutionLength: 0,
-    locks: NO_LOCKS,
-    keysPerLock: NO_LOCKS,
+    locks: { min: 3, max: 4 },
+    keysPerLock: { min: 1, max: 3 },
     steering: { draw: 0.3 },
   },
 };

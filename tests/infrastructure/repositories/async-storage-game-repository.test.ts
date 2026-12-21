@@ -9,15 +9,15 @@ import { GAME_SAVE_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/s
 import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
-function createGeneratedSave(): GameSaveV2 {
-  const result = generateLevel(7, 'hard', TEST_WORD_BANK);
+function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSaveV2 {
+  const result = generateLevel(7, difficulty, TEST_WORD_BANK);
   if (!result.ok) {
     throw new Error(`Seed 7 no longer generates a level: ${result.reason}`);
   }
 
   return {
     level: result.level,
-    generation: { seed: 7, difficulty: 'hard', generatorVersion: GENERATOR_VERSION },
+    generation: { seed: 7, difficulty, generatorVersion: GENERATOR_VERSION },
     state: initializeGameState(result.level),
   };
 }
@@ -57,8 +57,17 @@ describe('AsyncStorageGameRepository', () => {
     expect(JSON.parse(raw as string).version).toBe(3);
   });
 
-  it('upgrades a version-2 save to a lock-free game', async () => {
+  it('round-trips the locks of a Hard game', async () => {
     const save = createGeneratedSave();
+    expect(save.state.locks.length).toBeGreaterThan(0);
+
+    await repository.save(save);
+
+    await expect(repository.load()).resolves.toEqual(save);
+  });
+
+  it('upgrades a version-2 save to a lock-free game', async () => {
+    const save = createGeneratedSave('easy');
     const { locks: _locks, collectedKeyIds: _collected, ...version2State } = save.state;
     await writeRawSave({ ...save, state: version2State }, 2);
 
