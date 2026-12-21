@@ -6,6 +6,7 @@ import { useDrag } from '../drag/drag-context';
 import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
+import { useCardRects } from './card-rects';
 import { CardView } from './card-view';
 
 export type WastePileProps = {
@@ -32,6 +33,7 @@ export function WastePile({
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { isCarried } = useDrag();
+  const cardRects = useCardRects();
   const stripWidth = wasteStripWidth(cardWidth);
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
@@ -67,6 +69,8 @@ export function WastePile({
             return (
               <View
                 key={card.id}
+                ref={cardRects.register(card.id)}
+                collapsable={false}
                 style={{ marginRight: index === 0 ? 0 : -wasteFanOffset(cardWidth) }}
               >
                 {/* CardEnter sits outside the drag wrapper: the card under a taken top card turns

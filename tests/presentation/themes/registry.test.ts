@@ -35,6 +35,11 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_n
     }
   });
 
+  it('gives each lock color its own color, and the four colors differ', () => {
+    expect(Object.keys(theme.locks).sort()).toEqual(['orange', 'red', 'violet', 'white']);
+    expect(new Set(Object.values(theme.locks)).size).toBe(4);
+  });
+
   it('fills every font role, with system-font fallbacks that need no file', () => {
     for (const role of ['regular', 'medium', 'bold', 'heavy'] as const) {
       expect(theme.fonts[role]).toBeDefined();

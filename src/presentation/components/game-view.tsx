@@ -20,9 +20,11 @@ import { useThemedStyles, type Theme } from '../themes';
 import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
 import { DrawPile } from './draw-pile';
 import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
+import { CardRectsProvider } from './card-rects';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
+import { KeyFlightLayer, type KeyFlight } from './key-flight-layer';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
 
@@ -54,6 +56,10 @@ export type GameViewProps = {
   readonly completeAnimation?: CompleteAnimation;
   /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
   readonly onCompletionDone?: (id: number) => void;
+  /** The keys just collected, each flying to its lock (classic board; `docs/game-rules.md` §13). */
+  readonly keyFlights?: readonly KeyFlight[];
+  /** A key flight has ended or could not start. */
+  readonly onKeyFlightDone?: (id: number) => void;
   /** Shows the 3D board's frame-rate counter (development tools). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
@@ -208,6 +214,8 @@ function ClassicSurface({
   joinAnimation = 'dip',
   completeAnimation = 'dip',
   onCompletionDone,
+  keyFlights = [],
+  onKeyFlightDone,
   ...props
 }: ClassicSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
@@ -241,43 +249,49 @@ function ClassicSurface({
     </View>
   );
 
+  const overlay = (
+    <>
+      {withDragLayer ? <DragLayer /> : null}
+      {keyFlights.length > 0 && onKeyFlightDone ? (
+        <KeyFlightLayer flights={keyFlights} onFlightDone={onKeyFlightDone} />
+      ) : null}
+    </>
+  );
+
   return (
-    <GameChrome
-      {...props}
-      dragging={isDragging}
-      pileRow={pileRow}
-      overlay={withDragLayer ? <DragLayer /> : null}
-    >
-      <ScrollView
-        ref={boardClipRef}
-        testID="board-scroll"
-        scrollEnabled={!isDragging}
-        style={styles.board}
-        contentContainerStyle={styles.boardContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Foundation
-          slots={viewModel.foundationSlots}
-          screenWidth={windowWidth}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onSlotPress={props.onFoundationSlotPress}
-          scrollRef={foundationScrollRef}
-          joinAnimation={joinAnimation}
-          completeAnimation={completeAnimation}
-          onCompletionDone={onCompletionDone}
-        />
-        <Tableau
-          columns={viewModel.tableauColumns}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onCardPress={onCardPress}
-          onColumnPress={props.onColumnPress}
-          scrollRef={tableauScrollRef}
-          joinAnimation={joinAnimation}
-        />
-      </ScrollView>
-    </GameChrome>
+    <CardRectsProvider>
+      <GameChrome {...props} dragging={isDragging} pileRow={pileRow} overlay={overlay}>
+        <ScrollView
+          ref={boardClipRef}
+          testID="board-scroll"
+          scrollEnabled={!isDragging}
+          style={styles.board}
+          contentContainerStyle={styles.boardContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Foundation
+            slots={viewModel.foundationSlots}
+            screenWidth={windowWidth}
+            cardWidth={cardSize.width}
+            cardHeight={cardSize.height}
+            onSlotPress={props.onFoundationSlotPress}
+            scrollRef={foundationScrollRef}
+            joinAnimation={joinAnimation}
+            completeAnimation={completeAnimation}
+            onCompletionDone={onCompletionDone}
+          />
+          <Tableau
+            columns={viewModel.tableauColumns}
+            cardWidth={cardSize.width}
+            cardHeight={cardSize.height}
+            onCardPress={onCardPress}
+            onColumnPress={props.onColumnPress}
+            scrollRef={tableauScrollRef}
+            joinAnimation={joinAnimation}
+          />
+        </ScrollView>
+      </GameChrome>
+    </CardRectsProvider>
   );
 }
 

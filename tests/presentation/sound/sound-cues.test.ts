@@ -1,7 +1,7 @@
 import { pickCue, SOUND_CUES, SOUND_FILES, type SoundCue } from '@/presentation/sound/sound-cues';
 
 describe('SOUND_CUES', () => {
-  it('lists the fourteen cues of the cue table', () => {
+  it('lists the fifteen cues of the cue table', () => {
     expect([...SOUND_CUES].sort()).toEqual(
       [
         'select',
@@ -17,6 +17,7 @@ describe('SOUND_CUES', () => {
         'win',
         'lose',
         'deal',
+        'unlock',
         'tap',
       ].sort(),
     );
@@ -50,6 +51,10 @@ describe('pickCue', () => {
 
   it('prefers win over category', () => {
     expect(pickCue(['category', 'win'])).toBe('win');
+  });
+
+  it('prefers unlock over place', () => {
+    expect(pickCue(['place', 'unlock'])).toBe('unlock');
   });
 
   it('prefers place over draw', () => {

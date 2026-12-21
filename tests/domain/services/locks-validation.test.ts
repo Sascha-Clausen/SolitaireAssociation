@@ -226,7 +226,10 @@ describe('moves that touch a locked card', () => {
         cardId: cardId(COLORS),
         toColumnIndex: 2,
       }),
-    ).toMatchObject({ ok: false, rejection: { code: 'CARD_LOCKED' } });
+    ).toMatchObject({
+      ok: false,
+      rejection: { code: 'CARD_LOCKED', lockedCardId: cardId(COLORS) },
+    });
 
     expect(
       validateGameAction(state, {
@@ -235,7 +238,10 @@ describe('moves that touch a locked card', () => {
         cardId: cardId(RED),
         toColumnIndex: 3,
       }),
-    ).toMatchObject({ ok: false, rejection: { code: 'DESTINATION_LOCKED' } });
+    ).toMatchObject({
+      ok: false,
+      rejection: { code: 'DESTINATION_LOCKED', lockedCardId: cardId(COLORS) },
+    });
   });
 
   it('rejects activating a locked category card as inaccessible', () => {

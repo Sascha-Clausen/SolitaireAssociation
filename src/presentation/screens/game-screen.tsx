@@ -56,6 +56,8 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     cancelDrag,
     celebration,
     onCompletionDone,
+    keyFlights,
+    onKeyFlightDone,
     canCreateNewLevel,
     newLevelPending,
     newLevelError,
@@ -175,6 +177,8 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
         onCompletionDone={onCompletionDone}
+        keyFlights={keyFlights}
+        onKeyFlightDone={onKeyFlightDone}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}

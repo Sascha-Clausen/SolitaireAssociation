@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
+import { findLockOfKey } from '@/domain/rules/locks';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
+import type { KeyFlight } from '../components/key-flight-layer';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
 import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
@@ -17,6 +19,8 @@ const CELEBRATION_MS = 1200;
 const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
 const COLUMN_PULSE_MS = 600;
+/** The longest a key flight stays if its animation never reports back. */
+const KEY_FLIGHT_HOLD_MAX_MS = 1500;
 
 export type GameCues = {
   readonly feedback: FeedbackViewModel | null;
@@ -36,6 +40,10 @@ export type GameCues = {
   readonly begin: () => void;
   /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
+  /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
+  readonly keyFlights: readonly KeyFlight[];
+  /** A key flight ended or could not start. */
+  readonly onKeyFlightDone: (id: number) => void;
   readonly clearFeedback: () => void;
   readonly showFeedback: (message: string) => void;
   readonly clearCelebration: () => void;
@@ -56,6 +64,25 @@ function landedCardIds(before: GameState, after: GameState, columnIndex: number)
   return added > 0 ? column.slice(-added) : [];
 }
 
+/** The keys an operation collected, each with the lock it opens. */
+function collectedKeyFlights(
+  before: GameState,
+  after: GameState,
+  nextId: () => number,
+): readonly KeyFlight[] {
+  const flights: KeyFlight[] = [];
+  for (const keyCardId of after.collectedKeyIds) {
+    if (before.collectedKeyIds.includes(keyCardId)) {
+      continue;
+    }
+    const lock = findLockOfKey(after, keyCardId);
+    if (lock !== undefined) {
+      flights.push({ id: nextId(), keyCardId, lockCardId: lock.cardId, color: lock.color });
+    }
+  }
+  return flights;
+}
+
 /**
  * The transient cues of a game: the hint pill, the category celebration, the foundation pulse and
  * the held completed category, with the sound and haptic that go with a result.
@@ -72,6 +99,8 @@ export function useGameCues(): GameCues {
   const [completing, setCompleting] = useState<SlotCompletion | null>(null);
   const completingIdRef = useRef(0);
   const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
+  const [keyFlights, setKeyFlights] = useState<readonly KeyFlight[]>([]);
+  const keyFlightIdRef = useRef(0);
 
   useEffect(() => {
     if (feedback === null) {
@@ -104,6 +133,14 @@ export function useGameCues(): GameCues {
     const timer = setTimeout(() => setColumnPulse(null), COLUMN_PULSE_MS);
     return () => clearTimeout(timer);
   }, [columnPulse]);
+
+  useEffect(() => {
+    if (keyFlights.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setKeyFlights([]), KEY_FLIGHT_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [keyFlights]);
 
   const applyResult = useCallback(
     (result: GameSessionActionResult, before: GameState, intent: OperationIntent) => {
@@ -154,6 +191,13 @@ export function useGameCues(): GameCues {
         setColumnPulse(null);
       }
 
+      // Only a forward move collects keys; an undo or a restart takes them back and shows nothing.
+      setKeyFlights(
+        result.rejection === null
+          ? collectedKeyFlights(before, result.state, () => (keyFlightIdRef.current += 1))
+          : [],
+      );
+
       for (const haptic of hapticsOf(result, intent.appliedCue)) {
         haptics[haptic]();
       }
@@ -161,6 +205,9 @@ export function useGameCues(): GameCues {
     [services, playSound, strings],
   );
 
+  const onKeyFlightDone = useCallback((id: number) => {
+    setKeyFlights((current) => current.filter((flight) => flight.id !== id));
+  }, []);
   const onCompletionDone = useCallback((id: number) => {
     setCompleting((current) => (current?.id === id ? null : current));
   }, []);
@@ -177,6 +224,7 @@ export function useGameCues(): GameCues {
     setPulse(null);
     setCompleting(null);
     setColumnPulse(null);
+    setKeyFlights([]);
   }, []);
 
   return {
@@ -187,6 +235,8 @@ export function useGameCues(): GameCues {
     onCompletionDone,
     begin,
     columnPulse,
+    keyFlights,
+    onKeyFlightDone,
     clearFeedback,
     showFeedback,
     clearCelebration,

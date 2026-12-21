@@ -75,7 +75,10 @@ describe('a scripted level with a chain of locks', () => {
           cardId: cardId(lock),
           toColumnIndex: 3,
         }),
-      ).toMatchObject({ ok: false, rejection: { code: 'CARD_LOCKED' } });
+      ).toMatchObject({
+        ok: false,
+        rejection: { code: 'CARD_LOCKED', lockedCardId: cardId(lock) },
+      });
     }
   });
 });

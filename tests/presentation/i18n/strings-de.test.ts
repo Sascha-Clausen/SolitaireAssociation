@@ -18,6 +18,8 @@ describe('German strings', () => {
       'Rose gehört nicht zu Haustiere.',
     );
     expect(de.feedback.movesGranted(5)).toBe('+5 Züge hinzugefügt.');
+    expect(de.feedback.lockNeedsKeys(1)).toBe('Braucht noch 1 Schlüssel.');
+    expect(de.feedback.lockNeedsKeys(2)).toBe('Braucht noch 2 Schlüssel.');
     expect(de.feedback.movesGranted(1)).toBe('+1 Zug hinzugefügt.');
     expect(de.overlays.completedBody('Leicht')).toBe('Du hast „Leicht“ geschafft.');
     expect(de.overlays.grantMoves).toBe('+5 Züge holen');

@@ -22,7 +22,8 @@ import { stackCardStep } from '../layout/card-layout';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
 import { aimDrop } from './throw-aim';
 
-export type ViewRef = RefObject<ComponentRef<typeof View> | null>;
+export type ViewNode = ComponentRef<typeof View>;
+export type ViewRef = RefObject<ViewNode | null>;
 /** A scroll view ref; it is also usable wherever a `ViewRef` is expected, for measuring. */
 export type ScrollRef = RefObject<ComponentRef<typeof ScrollView> | null>;
 

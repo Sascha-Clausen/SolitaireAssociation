@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
+import type { LockColor } from '@/domain/entities/lock';
 import type { LetterWidths } from '../layout/card-label';
 
 /**
@@ -22,6 +23,13 @@ export type ThemeColors = {
   readonly selection: string;
   readonly wordCountPill: string;
   readonly wordCountText: string;
+  /** The face and edge of a locked card on top of a column, and the pill that counts its keys. */
+  readonly lockedCard: string;
+  readonly lockedCardBorder: string;
+  readonly lockPill: string;
+  readonly lockPillText: string;
+  /** Darkens the strip behind the lock or key mark on a face-down card, so every color reads. */
+  readonly lockMarkBackdrop: string;
   readonly emptySlotFill: string;
   readonly emptySlotBorder: string;
   readonly emptySlotMark: string;
@@ -135,6 +143,8 @@ export type ThemeShadows = {
 export type Theme = {
   readonly id: string;
   readonly colors: ThemeColors;
+  /** The color of each lock and its keys. Seed-picked per level; a shape tells them apart too. */
+  readonly locks: Readonly<Record<LockColor, string>>;
   readonly fonts: ThemeFonts;
   /** Font files to load before `fonts` apply; until they load, `fallbackFonts` are used. */
   readonly fontAssets: Readonly<Record<string, number>>;

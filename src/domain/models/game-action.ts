@@ -141,6 +141,8 @@ export function isMoveRejection(code: ActionRejectionCode): boolean {
 export type ActionRejection = {
   readonly code: ActionRejectionCode;
   readonly message: string;
+  /** The lock behind `CARD_LOCKED` and `DESTINATION_LOCKED`, so the hint can count its keys. */
+  readonly lockedCardId?: CardId;
 };
 
 export type ActionValidationResult =

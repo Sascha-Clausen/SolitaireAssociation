@@ -1,6 +1,9 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { CategoryCardView } from './category-card-view';
+import { LockedCardView } from './locked-card-view';
 import { WordCardView } from './word-card-view';
 
 export type CardViewProps = {
@@ -19,12 +22,44 @@ export type CardViewProps = {
 };
 
 const hiddenStyle = { opacity: 0 } as const;
+/** The quick flip that shows a card once its lock has opened. */
+const REVEAL_MS = 220;
+
+/**
+ * A one-shot flip when a locked card stops being locked: it squeezes shut and opens on its face.
+ * Returns the scale to apply, or `null` when nothing is playing.
+ */
+function useUnlockReveal(locked: boolean): Animated.Value | null {
+  const wasLocked = useRef(locked);
+  const [scaleX, setScaleX] = useState<Animated.Value | null>(null);
+  useLayoutEffect(() => {
+    if (wasLocked.current && !locked) {
+      const value = new Animated.Value(0);
+      setScaleX(value);
+      Animated.timing(value, { toValue: 1, duration: REVEAL_MS, useNativeDriver: true }).start(() =>
+        setScaleX(null),
+      );
+    }
+    wasLocked.current = locked;
+  }, [locked]);
+  return scaleX;
+}
+
+function Revealed({ scaleX, children }: { scaleX: Animated.Value; children: ReactNode }) {
+  return <Animated.View style={{ transform: [{ scaleX }] }}>{children}</Animated.View>;
+}
 
 /**
  * Renders the right card face for a view-model card. It only forwards taps; it never decides
  * whether a move is legal.
  */
-export function CardView({
+export function CardView(props: CardViewProps) {
+  const scaleX = useUnlockReveal(props.card.locked === true);
+  const face = <CardFace {...props} />;
+  return scaleX === null ? face : <Revealed scaleX={scaleX}>{face}</Revealed>;
+}
+
+function CardFace({
   card,
   width,
   height,
@@ -37,6 +72,20 @@ export function CardView({
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
+
+  if (card.locked && card.lockMark) {
+    return (
+      <LockedCardView
+        lockMark={card.lockMark}
+        keyCount={card.keyCount ?? null}
+        width={width}
+        height={height}
+        onPress={handlePress}
+        testID={testID ?? `card-${card.id}`}
+        style={style}
+      />
+    );
+  }
 
   if (card.kind === 'category') {
     return (
@@ -52,6 +101,7 @@ export function CardView({
         style={style}
         labelHidden={labelHidden}
         topStripHeight={topStripHeight}
+        lockMark={card.lockMark}
         wordCount={card.wordCount}
       />
     );
@@ -70,6 +120,7 @@ export function CardView({
       style={style}
       labelHidden={labelHidden}
       topStripHeight={topStripHeight}
+      lockMark={card.lockMark}
     />
   );
 }

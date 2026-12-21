@@ -108,6 +108,10 @@ export const de: Strings = {
         body: 'Tippe auf die oberste Karte einer Spalte oder des Ablagestapels und dann auf ein Zielfeld. Kategoriekarten eröffnen eine Kategorie, und Wörter werden einer Kategorie nur in einem Zielfeld zugeordnet. Eine Kategoriekarte auf ihren eigenen Wörtern bringt alle mit einem Zug in ein leeres Zielfeld.',
       },
       {
+        heading: 'Schlösser und Schlüssel',
+        body: 'Eine gesperrte Karte bleibt verdeckt, auch oben auf einer Spalte, und kann nicht benutzt werden. Ihre Schlüsselkarten öffnen sie: Ein Schlüssel zählt, sobald er aufgedeckt wurde, indem du ihn in einer Spalte freilegst oder ziehst. Schloss und Schlüssel haben dieselbe Farbe und Form, und ein Schloss oben zeigt, wie viele seiner Schlüssel du hast. Schlüssel sammeln und Schlösser öffnen kosten keine Züge.',
+      },
+      {
         heading: 'Züge',
         body: 'Jeder gültige Zug kostet einen Zug. Ungültige Züge sind kostenlos. Eine falsche Zuordnung kostet trotzdem einen Zug, also überlege genau.',
       },
@@ -127,6 +131,7 @@ export const de: Strings = {
     categoryCompleteKicker: 'Kategorie abgeschlossen',
     invalidMove: 'Dieser Zug ist nicht erlaubt.',
     categoryCapped: 'Wörter werden einer Kategorie nur in einem Zielfeld zugeordnet.',
+    lockNeedsKeys: (count: number) => `Braucht noch ${countOf(count, 'Schlüssel', 'Schlüssel')}.`,
     levelCompleted: 'Level geschafft!',
   },
   overlays: {

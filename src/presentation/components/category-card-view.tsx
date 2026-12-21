@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { useStrings } from '../i18n/strings-context';
 import { CARD_LABEL_MIN_SCALE, CATEGORY_LABEL_MAX_LINES, fitCardLabel } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
-import type { WordCount } from '../selectors/game-view-model';
+import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
@@ -22,6 +22,8 @@ export type CategoryCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** The icon a face-down card shows when it is a buried lock or a key. */
+  readonly lockMark?: LockMark | null;
   /** The `current / total` pill, drawn only while the full face shows. */
   readonly wordCount?: WordCount | null;
   /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
@@ -45,6 +47,7 @@ export function CategoryCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  lockMark = null,
   wordCount,
   wordCountPopKey,
 }: CategoryCardViewProps) {
@@ -60,6 +63,7 @@ export function CategoryCardView({
         onPress={onPress}
         testID={testID}
         style={style}
+        lockMark={lockMark}
       />
     );
   }

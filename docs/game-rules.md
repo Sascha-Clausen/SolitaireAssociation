@@ -613,7 +613,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 | Priority | Sound | When |
 |---|---|---|
 | 1 | Win / Lose | the level is completed / the status becomes out of moves |
-| 2 | Category | a category is completed and the level is not |
+| 2 | Category / Unlock | a category is completed and the level is not / a lock opens (its last key is collected) |
 | 3 | Place | a tableau move, category activation or word assignment is applied |
 | 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
 | 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds |
@@ -628,7 +628,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
 - **Board** (the development option of section 12.4): **Classic** (default) shows the classic board, **3D** the 3D board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
 - **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
-- **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card.
+- **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card. Locks and keys show as plain face-down cards.
 - **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
 - **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release, throws and near misses work as in section 5.6, and a redirected card flies on with the board's usual flight.
 - **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
@@ -667,4 +667,7 @@ A level can have up to four **locks** (`docs/level-format.md` §4.4). The preset
 - **Unlocking.** When the last key is collected, a lock that is a column top flips face-up at once. A buried lock becomes an ordinary face-down card and flips, like any card, when it is exposed. Opening a lock costs no move.
 - **After a move.** Collecting and unlocking happen after the action's flip and before the status is resolved, so a key flipped by a move counts in the same action.
 - **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
+- **On the board.** The classic board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
+- **Hint.** A tap on a locked top lock, or a move that the engine rejects as `CARD_LOCKED` or `DESTINATION_LOCKED`, shows "Needs N more keys." (N is the number of keys not collected). A tap costs no move and keeps the selection.
+- **Motion.** A collected key flies from its card to its lock, the pill counts up, and a lock that opens flips to its face with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
 - **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).
