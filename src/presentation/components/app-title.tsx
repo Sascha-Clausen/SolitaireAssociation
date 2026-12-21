@@ -91,8 +91,8 @@ const makeStyles = (theme: Theme) =>
     word: {
       alignSelf: 'stretch',
       textAlign: 'center',
-      color: theme.colors.accentOnBackground,
+      color: theme.colors.titleOnBackground,
       ...theme.fonts.heavy,
-      ...theme.backgroundTextShadow,
+      ...theme.titleTextShadow,
     },
   });

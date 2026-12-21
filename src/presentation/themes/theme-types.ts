@@ -91,6 +91,8 @@ export type ThemeColors = {
   readonly accent: string;
   /** The accent for text drawn straight on the background art (eyebrows, section titles, Back). */
   readonly accentOnBackground: string;
+  /** The app's name on the start screen, drawn straight on the background art, clouds included. */
+  readonly titleOnBackground: string;
   /** The fill of an outlined button drawn straight on the background art. */
   readonly backgroundButton: string;
   readonly banner: string;
@@ -158,6 +160,8 @@ export type Theme = {
    * art; empty for a plain background.
    */
   readonly backgroundTextShadow: TextStyle;
+  /** The halo of the text in `titleOnBackground`; empty for a plain background. */
+  readonly titleTextShadow: TextStyle;
   readonly statusBar: 'light' | 'dark';
   /** Drawn behind every screen, full size; it ignores touches. */
   readonly Background: ComponentType;
