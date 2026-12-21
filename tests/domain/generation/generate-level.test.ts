@@ -45,6 +45,19 @@ describe('TEST_WORD_BANK', () => {
 });
 
 describe('measureLevel', () => {
+  it('counts the locks of a level', () => {
+    const { level } = createEngineFixture();
+    const locked = {
+      ...level,
+      locks: [
+        { cardId: level.tableau[0][1], color: 'red' as const, keyCardIds: [level.tableau[1][0]] },
+      ],
+    };
+
+    expect(measureLevel(level, engineSolution()).locks).toBe(0);
+    expect(measureLevel(locked, engineSolution()).locks).toBe(1);
+  });
+
   it('measures the knobs of a level and its solution', () => {
     const { level } = createEngineFixture();
 
@@ -55,6 +68,7 @@ describe('measureLevel', () => {
       drawPile: 1,
       recycles: 0,
       draws: 1,
+      locks: 0,
       // Of the 4 adjacent pairs, only Cat under Red mixes categories.
       mixing: 0.25,
       solutionLength: 11,
@@ -95,11 +109,20 @@ describe('findOutOfBand', () => {
     drawPile: 50,
     recycles: 0,
     draws: 50,
+    locks: 0,
     mixing: 0.45,
     solutionLength: 20,
     lowerBound: 20,
     extraMoves: 0,
   };
+
+  it('names the locks knob when the lock count is outside the band', () => {
+    const config = { ...DIFFICULTY_CONFIG.easy, locks: { min: 1, max: 2 } };
+
+    expect(findOutOfBand(inBand, config)).toEqual(['locks']);
+    expect(findOutOfBand({ ...inBand, locks: 2 }, config)).toEqual([]);
+    expect(findOutOfBand({ ...inBand, locks: 3 }, config)).toEqual(['locks']);
+  });
 
   it('accepts measurements inside every band', () => {
     expect(findOutOfBand(inBand, DIFFICULTY_CONFIG.easy)).toEqual([]);

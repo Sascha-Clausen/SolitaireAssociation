@@ -28,6 +28,8 @@ export type RawGameState = {
   completedCategoryIds: unknown[];
   removedCardIds: unknown[];
   movesRemaining: unknown;
+  locks: unknown[];
+  collectedKeyIds: unknown[];
 };
 
 /**
@@ -57,6 +59,8 @@ export function createRawGameState(level: LevelDefinition = createValidLevel()):
     completedCategoryIds: [],
     removedCardIds: [],
     movesRemaining: level.moves,
+    locks: (level.locks ?? []).map((lock) => ({ ...lock, keyCardIds: [...lock.keyCardIds] })),
+    collectedKeyIds: [],
   };
 }
 

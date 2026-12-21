@@ -58,6 +58,13 @@ type LevelDefinition = {
   cards: CardDefinition[];
   tableau: CardId[][];
   drawPile: CardId[];
+  locks?: LockDefinition[];
+};
+
+type LockDefinition = {
+  cardId: CardId;
+  color: 'red' | 'orange' | 'violet' | 'white';
+  keyCardIds: CardId[];
 };
 ```
 
@@ -87,6 +94,7 @@ The number of tableau columns is `tableau.length`. There is no separate `columns
 | `cards` | array | At least one card. Every card is defined here exactly once. |
 | `tableau` | array of arrays | At least one column. Each entry is an array of card IDs ordered bottom to top. Columns may be empty. |
 | `drawPile` | array | At least one card. Ordered bottom to next drawable. |
+| `locks` | array | Optional; absent means no locks. At most 4 (section 4.4). |
 
 ### 4.2 Category fields
 
@@ -106,6 +114,16 @@ The number of tableau columns is `tableau.length`. There is no separate `columns
 | `text` | string | Required for word cards. Non-empty. |
 | `name` | string | Required for category cards. Non-empty and must equal the category's `name`. |
 | `faceUp` | boolean | Initial face state. See section 5.4. |
+
+### 4.4 Lock fields
+
+| Field | Type | Rules |
+|---|---|---|
+| `cardId` | string | The lock card, in the tableau. Its ID is the lock's identity. |
+| `color` | `"red"`, `"orange"`, `"violet"` or `"white"` | Distinct across the level's locks. The lock and its keys show this color. |
+| `keyCardIds` | array of strings | At least one key. Each key belongs to exactly one lock. |
+
+A lock dealt as a column top keeps `faceUp: true` here; the game state turns it face-down (section 7). The rules are in `docs/game-rules.md` §13.
 
 ---
 
@@ -169,6 +187,14 @@ The level loader must reject a level that violates any of these rules. Validatio
 - The generator validates every level it makes before accepting it (section 9.3).
 - The app shows a clear error state if a level cannot be loaded at runtime.
 
+### 5.7 Lock validation
+
+- There are at most 4 locks, with distinct colors, and no card is a lock twice.
+- Every lock card is defined and dealt to the tableau. A lock dealt face-up is the top of its column, with a face-down card below it.
+- Every key is defined, belongs to exactly one lock, is not a lock, and starts face-down.
+- A key does not lie below its own lock in the same column.
+- Whether the keys open the locks in some order is not checked here: a generated level proves it by replay (`docs/generation.md` §3.4).
+
 ---
 
 ## 6. ID and naming conventions
@@ -196,6 +222,8 @@ The level definition is an immutable initial configuration. The runtime `GameSta
 - Removed card IDs.
 - Remaining moves.
 - Game status.
+- `locks`, copied from the level's `locks` (empty when it has none), so the engine works from the state alone. The initializer turns every lock card face-down, also one the level deals face-up.
+- `collectedKeyIds`: the keys that have turned face-up at least once. Empty at the start.
 
 Never repair a save. A saved game that does not validate against its saved definition is discarded (section 8).
 
@@ -205,8 +233,8 @@ Never repair a save. A saved game that does not validate against its saved defin
 
 Save files use their own versioned envelopes. Autosave and restore are described in [AGENTS.md](../AGENTS.md), "Persistence".
 
-- **Game save** (version 2): the full `LevelDefinition`, the `GameState`, and the generation metadata: the seed, `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save counts as absent. Version-1 saves are discarded, and so is a save with no generation metadata (a shipped level's, from an older build). A generated level cannot be reloaded from a file, and a later generator or word-bank update must not change a game in progress (`docs/adr/0005-save-the-full-level-definition.md`).
-- **Custom settings**: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the ten values of `docs/generation.md` §2.1. A missing, corrupt, other-version or invalid entry reads as the starting values.
+- **Game save** (version 3): the full `LevelDefinition`, the `GameState`, and the generation metadata: the seed, `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save counts as absent. A version-2 save is read as a lock-free game: its state gets empty `locks` and `collectedKeyIds` before it is validated, and the next autosave writes version 3. Version-1 saves are discarded, and so is a save with no generation metadata (a shipped level's, from an older build). A generated level cannot be reloaded from a file, and a later generator or word-bank update must not change a game in progress (`docs/adr/0005-save-the-full-level-definition.md`).
+- **Custom settings**: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the twelve values of `docs/generation.md` §2.1, read field by field: a missing or invalid field takes its starting value and the others are kept, so a new setting needs no version bump. A missing, corrupt or other-version entry reads as the starting values.
 - **Development options**: key `@solitaire-associations/options`, a version-1 envelope with one value per option (`docs/game-rules.md` §12.4), the Board (`classic` or `3d`, default `classic`) among them; it holds no player setting, and a stored `wordBank` in it is ignored. It is read field by field: a missing, wrong-typed or out-of-range field takes its default and the other fields are kept, so a new option needs no version bump. A missing, corrupt or other-version entry reads as all defaults. A build without development tools never reads it (`docs/game-rules.md` §12).
 - **Player settings** (Sound, Drag help, Language, Word bank and Theme): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, `dragHelpEnabled`, `language` (`de` or `en`), `wordBank` (`german` or `english`, a bank id of section 10) and `themeId` (a theme id of at most 64 characters, or `null`), read field by field: a missing or invalid field takes its default (sound on, drag help on, `de`, `german`, `null` for the default theme). A `wordBank` that is not a bank of the stored `language` reads as that language's default bank, so the bank always matches the language (ADR-0031). The application keeps `themeId` as it is; the presentation shows the default theme for an id it does not ship. A missing, corrupt or other-version entry reads as all defaults. A release build reads and writes it. A `boardStyle` that an older build saved in it is ignored, and nothing carries over into the Board development option (ADR-0034).
 - **Retired progress entry**: key `@solitaire-associations/progress` once held completed-level progress. Nothing reads or writes it now; an old entry on a phone is harmless (`docs/adr/0026-generated-levels-are-the-only-levels.md`).

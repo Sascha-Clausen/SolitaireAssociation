@@ -86,3 +86,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
 | [0034](0034-3d-board-is-shelved.md) | Accepted | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
 | [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
+| [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |

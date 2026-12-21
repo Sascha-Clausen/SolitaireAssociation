@@ -2,6 +2,8 @@ import type { Card } from '../entities/card';
 import type { LevelDefinition } from '../models/level-definition';
 import { isRecord, validationIssue, type ValidationIssue } from '../models/validation';
 import type { CardId } from '../value-objects/card-id';
+import { validateLevelLocks } from './level-lock-validator';
+import { parseLocks } from './lock-parsing';
 import {
   parseCategories,
   parseCards,
@@ -78,6 +80,12 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
 
   validateTableauColumnInvariants(tableau, (cardId) => cardById.get(cardId), issues);
 
+  const locks =
+    input.locks === undefined
+      ? []
+      : parseLocks(input.locks, 'locks', 'LEVEL_LOCKS_INVALID', issues);
+  validateLevelLocks(locks, cardById, tableau, issues);
+
   if (issues.length > 0) {
     return { ok: false, issues };
   }
@@ -93,6 +101,7 @@ export function validateLevelDefinition(input: unknown): LevelValidationResult {
       cards,
       tableau,
       drawPile,
+      ...(locks.length > 0 ? { locks } : {}),
     },
   };
 }

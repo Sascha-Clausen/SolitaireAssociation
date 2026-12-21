@@ -1,11 +1,13 @@
 import type { GameState } from '../models/game-state';
 import type { LevelDefinition } from '../models/level-definition';
+import { isLocked } from '../rules/locks';
 import { validationIssue, type ValidationIssue } from '../models/validation';
 import type { CardId } from '../value-objects/card-id';
 import type { CardLocation } from '../value-objects/card-location';
 import { GAME_STATUS } from '../value-objects/game-status';
 import { validateFoundationInvariants } from './game-state-foundation';
 import { validateLevelAlignment } from './game-state-level-alignment';
+import { validateStateLocks } from './game-state-locks';
 import { parseGameStateShape } from './game-state-shape';
 import { validateTableauColumnInvariants } from './validation-helpers';
 
@@ -211,7 +213,12 @@ function validatePileFaceStates(state: GameState, issues: ValidationIssue[]): vo
     }
   });
 
-  validateTableauColumnInvariants(state.tableau, (cardId) => state.cards[cardId], issues);
+  validateTableauColumnInvariants(
+    state.tableau,
+    (cardId) => state.cards[cardId],
+    issues,
+    (cardId) => isLocked(state, cardId),
+  );
 }
 
 function validateStatusConsistency(
@@ -247,6 +254,7 @@ function validateInvariants(state: GameState, level: LevelDefinition): Validatio
   const completed = validateCompletedCategories(state, locations, issues);
   validateFoundationInvariants(state, issues);
   validatePileFaceStates(state, issues);
+  validateStateLocks(state, issues);
   validateStatusConsistency(state, level, completed, issues);
 
   return issues;

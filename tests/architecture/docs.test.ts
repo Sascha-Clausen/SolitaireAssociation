@@ -19,7 +19,7 @@ const LINE_BUDGETS: Record<string, number> = {
   'README.md': 150,
   [ADR_INDEX]: 90,
   'docs/architecture.md': 100,
-  'docs/game-rules.md': 650,
+  'docs/game-rules.md': 700,
   'docs/level-format.md': 420,
   'docs/generation.md': 230,
   'docs/ui.md': 170,

@@ -96,6 +96,8 @@ export function createSolvedState(input: SolvedStateInput): GameState {
       input.cards.filter((card) => card.categoryId === category.id).map((card) => card.id),
     ),
     movesRemaining: 0,
+    locks: [],
+    collectedKeyIds: [],
   });
 }
 

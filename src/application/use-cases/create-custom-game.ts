@@ -40,6 +40,7 @@ const CHECK_ORDER: readonly CustomCheck[] = [
   'mixing',
   'extraMoves',
   'solutionLength',
+  'locks',
 ];
 
 /** Counts attempts, and for each check how many attempts missed it. */

@@ -36,6 +36,8 @@ export const CUSTOM_SETTING_KEYS: readonly CustomSettingKey[] = [
   'minSolutionLength',
   'slack',
   'drawChance',
+  'locks',
+  'maxKeysPerLock',
 ];
 
 const valueTextOf: Record<CustomSettingKey, (value: number) => string> = {
@@ -49,6 +51,8 @@ const valueTextOf: Record<CustomSettingKey, (value: number) => string> = {
   minSolutionLength: devStrings.custom.value.moves,
   slack: devStrings.custom.value.percent,
   drawChance: devStrings.custom.value.percent,
+  locks: devStrings.custom.value.locks,
+  maxKeysPerLock: devStrings.custom.value.keys,
 };
 
 /** The rows the Custom screen shows, and which of each row's steppers can still move. */

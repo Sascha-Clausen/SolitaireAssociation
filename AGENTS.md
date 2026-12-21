@@ -95,6 +95,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
 - Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0015-development-tools-in-preview-bundles.md`).
+- Locks and collected keys live in `GameState` (`locks`, `collectedKeyIds`), so the reducer, validator and selectors work from the state alone; a lock is a face-down card, and the initializer, not the level definition, turns a lock face-down (`docs/adr/0036-locked-cards-and-key-cards.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - A level loads only by its generated ID (`gen-<mode>-<seed>`): from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 - Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
@@ -113,7 +114,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Development options (time limits, selection knobs, undo rule, drag, the Board) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
 - Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
-- The game save is version 2: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. Version-1 saves, and saves with no generation metadata, are discarded quietly.
+- The game save is version 3: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-2 save is upgraded on load as a lock-free game. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 
 ## UI and navigation
 

@@ -15,7 +15,7 @@ import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { createEnvelopeRepository } from './envelope-repository';
-import { GAME_SAVE_VERSION, STORAGE_KEYS } from './save-envelope';
+import { GAME_SAVE_VERSION, READABLE_GAME_SAVE_VERSIONS, STORAGE_KEYS } from './save-envelope';
 
 /** `undefined` means the stored metadata is unusable. */
 function parseGeneration(value: unknown): GenerationMetadata | undefined {
@@ -39,6 +39,18 @@ function parseGeneration(value: unknown): GenerationMetadata | undefined {
 /** A generated level's ID is made from its metadata. */
 function matchesLevelId(levelId: string, generation: GenerationMetadata): boolean {
   return levelId === generatedLevelId(generation.difficulty, generation.seed);
+}
+
+/**
+ * Reads a version-2 save as a lock-free game: the state gets the lock fields it lacks. Any other
+ * version is read as it is.
+ */
+function upgradeToCurrentVersion(data: unknown, version: number): unknown {
+  if (version >= 3 || !isRecord(data) || !isRecord(data.state)) {
+    return data;
+  }
+
+  return { ...data, state: { ...data.state, locks: [], collectedKeyIds: [] } };
 }
 
 type SaveParse =
@@ -75,7 +87,7 @@ function parseGameSave(data: unknown): SaveParse {
 /**
  * Stores the single active game save in AsyncStorage behind a versioned envelope.
  *
- * Missing, malformed, and version-mismatched saves read as `null`, as does a save whose level
+ * Missing, malformed, and unreadable-version saves read as `null` (version 2 is upgraded, version 1 is not), as does a save whose level
  * definition, generation metadata, or state fails validation. The application then treats the
  * player as having no save. Only the last case is logged: an old version is expected after an
  * update, and so is a shipped level's save with no generation metadata, but a current save that
@@ -89,7 +101,9 @@ export class AsyncStorageGameRepository implements GameRepository {
       storage,
       key: STORAGE_KEYS.game,
       version: GAME_SAVE_VERSION,
-      decode: (data) => {
+      readableVersions: READABLE_GAME_SAVE_VERSIONS,
+      decode: (stored, version) => {
+        const data = upgradeToCurrentVersion(stored, version);
         // A shipped level's save from an older build has no generation metadata. It is expected
         // after an update, like a version-1 save, so it is discarded without a warning.
         if (isRecord(data) && data.generation === null) {

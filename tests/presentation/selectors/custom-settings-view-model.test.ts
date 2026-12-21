@@ -27,7 +27,7 @@ function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRo
 }
 
 describe('selectCustomSettingsViewModel', () => {
-  it('lists the ten settings in plan order, each with its label and value text', () => {
+  it('lists the twelve settings in plan order, each with its label and value text', () => {
     const { rows } = selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, {
       inProgressName: null,
     });
@@ -43,6 +43,8 @@ describe('selectCustomSettingsViewModel', () => {
       ['minSolutionLength', 'Minimum solution length', '0 moves'],
       ['slack', 'Slack', '35%'],
       ['drawChance', 'Draw chance', '40%'],
+      ['locks', 'Locks', '0 locks'],
+      ['maxKeysPerLock', 'Most keys per lock', '2 keys'],
     ]);
   });
 

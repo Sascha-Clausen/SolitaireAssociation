@@ -50,11 +50,48 @@ describe('AsyncStorageGameRepository', () => {
     await AsyncStorage.clear();
   });
 
-  it('uses save envelope version 2', async () => {
+  it('uses save envelope version 3', async () => {
     await repository.save(createGeneratedSave());
 
     const raw = await AsyncStorage.getItem(STORAGE_KEYS.game);
-    expect(JSON.parse(raw as string).version).toBe(2);
+    expect(JSON.parse(raw as string).version).toBe(3);
+  });
+
+  it('upgrades a version-2 save to a lock-free game', async () => {
+    const save = createGeneratedSave();
+    const { locks: _locks, collectedKeyIds: _collected, ...version2State } = save.state;
+    await writeRawSave({ ...save, state: version2State }, 2);
+
+    await expect(repository.load()).resolves.toEqual(save);
+  });
+
+  it('still discards a version-2 save whose state is invalid', async () => {
+    const save = createGeneratedSave();
+    const { locks: _locks, collectedKeyIds: _collected, ...version2State } = save.state;
+    await writeRawSave({ ...save, state: { ...version2State, movesRemaining: -1 } }, 2);
+
+    await expect(repository.load()).resolves.toBeNull();
+  });
+
+  it('round-trips a game with locks and collected keys', async () => {
+    const result = generateLevel(3, 'custom', TEST_WORD_BANK, {
+      config: customConfig({ ...DEFAULT_CUSTOM_SETTINGS, locks: 2 }),
+    });
+    if (!result.ok) {
+      throw new Error(`Seed 3 failed: ${result.reason}`);
+    }
+    const save: GameSaveV2 = {
+      level: result.level,
+      generation: { seed: 3, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+      state: initializeGameState(result.level),
+    };
+
+    await repository.save(save);
+
+    const loaded = await repository.load();
+    expect(loaded).toEqual(save);
+    expect(loaded?.level.locks).toHaveLength(2);
+    expect(loaded?.state.locks).toHaveLength(2);
   });
 
   it('returns null for a save of a shipped level from an earlier build', async () => {

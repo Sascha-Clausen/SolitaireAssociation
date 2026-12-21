@@ -15,6 +15,10 @@ export function initializeGameState(level: LevelDefinition): GameState {
   for (const card of level.cards) {
     cards[card.id] = { ...card };
   }
+  // A lock is face-down until its keys are collected, even when it is dealt as a column top.
+  for (const lock of level.locks ?? []) {
+    cards[lock.cardId] = { ...cards[lock.cardId], faceUp: false };
+  }
 
   return {
     levelId: level.id,
@@ -28,5 +32,7 @@ export function initializeGameState(level: LevelDefinition): GameState {
     completedCategoryIds: [],
     removedCardIds: [],
     movesRemaining: level.moves,
+    locks: (level.locks ?? []).map((lock) => ({ ...lock, keyCardIds: [...lock.keyCardIds] })),
+    collectedKeyIds: [],
   };
 }

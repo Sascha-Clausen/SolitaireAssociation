@@ -2,6 +2,8 @@ import {
   decodeSaveEnvelope,
   encodeSaveEnvelope,
   GAME_SAVE_VERSION,
+  readSaveEnvelope,
+  READABLE_GAME_SAVE_VERSIONS,
   STORAGE_KEYS,
 } from '@/infrastructure/repositories/save-envelope';
 
@@ -48,5 +50,31 @@ describe('save envelope', () => {
     const encoded = JSON.stringify({ version: GAME_SAVE_VERSION });
 
     expect(decodeSaveEnvelope(encoded, GAME_SAVE_VERSION)).toBeNull();
+  });
+});
+
+describe('readSaveEnvelope', () => {
+  it('reads the version an envelope was written in, when it is accepted', () => {
+    const encoded = encodeSaveEnvelope(2, { levelId: 'level-001' });
+
+    expect(readSaveEnvelope(encoded, READABLE_GAME_SAVE_VERSIONS)).toEqual({
+      version: 2,
+      data: { levelId: 'level-001' },
+    });
+  });
+
+  it('reads the current game save version and nothing newer', () => {
+    expect(READABLE_GAME_SAVE_VERSIONS).toEqual([2, GAME_SAVE_VERSION]);
+    expect(GAME_SAVE_VERSION).toBe(3);
+    expect(
+      readSaveEnvelope(encodeSaveEnvelope(GAME_SAVE_VERSION + 1, {}), READABLE_GAME_SAVE_VERSIONS),
+    ).toBeNull();
+    expect(readSaveEnvelope(encodeSaveEnvelope(1, {}), READABLE_GAME_SAVE_VERSIONS)).toBeNull();
+  });
+
+  it('returns null for a version that is not a number', () => {
+    const raw = JSON.stringify({ version: '3', data: {} });
+
+    expect(readSaveEnvelope(raw, READABLE_GAME_SAVE_VERSIONS)).toBeNull();
   });
 });

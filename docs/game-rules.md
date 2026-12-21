@@ -29,6 +29,7 @@ The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-f
 | **Cap** | A face-up category card in a tableau column. Nothing can be placed on it (section 6.3). |
 | **Face-up** | The card's face is visible and the card can participate in moves. |
 | **Face-down** | The card's face is hidden and the card cannot be selected. |
+| **Lock, key** | A lock is a face-down card that opens only when all its keys are collected; a key is an ordinary card that opens one lock (section 13). |
 | **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
 | **Invalid action** | An action rejected by the engine. Invalid actions cost zero moves. |
 | **Incorrect association** | A valid word-assignment attempt where the word does not belong to the target category. It costs one move, or none when the **Wrong association** option is `free` (section 9), and the word stays where it was. |
@@ -128,6 +129,8 @@ Example: `Flowers`, category `flowers`.
 
 Face-down cards can never be selected or moved.
 
+A lock that still misses a key is face-down for as long as it misses one, even as a column top (section 13).
+
 Word cards and category cards follow the same face-down rules. A face-down category card shows the shared card back, not its name, so a buried category is hidden until the card becomes the top of its column and flips face-up (section 5.5).
 
 ### 5.2 Tableau stack access
@@ -163,7 +166,7 @@ Foundation cards are display-only in the MVP. They cannot be selected, moved bac
 
 Whenever one or more cards leave the top of a tableau column — by a tableau move, category activation, or word assignment — and the column's new top card is face-down, flip that card face-up. This flip costs no move.
 
-The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment.
+The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment. A lock that still misses a key does not flip (section 13).
 
 ### 5.6 Input
 
@@ -429,6 +432,7 @@ The board shows a word count `current / total` on every face-up category card, w
 | Restart the level | 0 |
 | Select or deselect a card | 0 |
 | Flip a newly exposed tableau card | 0 |
+| Collect a key, open a lock | 0 |
 | Invalid or rejected action | 0 |
 
 Only valid actions consume moves. An incorrect association is a valid attempt. The **Wrong association** option (section 12.4; default `charge`) decides its cost: `charge` deducts one move, `free` deducts none. It is read at each action, so a change applies at once, also mid-game. A free association still returns its outcome and feedback, and the board and counter stay as they were.
@@ -513,11 +517,14 @@ The game-state validator must enforce these invariants after initialization and 
 9. `movesRemaining` is never negative.
 10. Completed categories have no cards in any active location.
 11. A tableau column, ordered bottom to top, contains zero or more face-down cards followed by face-up cards. No face-up card is below a face-down card.
-12. Every non-empty tableau column has a face-up top card.
+12. Every non-empty tableau column has a face-up top card, except a lock that still misses a key (section 13).
 13. Draw pile cards are face-down. Waste pile and foundation cards are face-up.
 14. The status is consistent with the category completion and move-budget rules in section 10.2.
 15. The foundation contains exactly the configured number of slots.
 16. In a tableau column, a face-up category card is the top card.
+17. A lock that misses a key is face-down. The state's locks are the level's locks.
+18. Every collected key is a key of a lock, and is listed once.
+19. A key that is face-up, or has left the board, is collected.
 
 ---
 
@@ -556,7 +563,7 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 
 - Reached only from the **Custom game options** row, which needs development tools on. Without them `/custom` redirects to the start screen.
 - **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
-- Ten settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack and draw chance. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Generate keeps the last saved values.
 - **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
@@ -646,3 +653,18 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 - Opening a screen from another (start screen to a game, to Settings, to Custom game options or to Developer options) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
 - The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Generate (Custom to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
 - Classic Felt has a flat background, so only the screens move. The pan has no Developer option and no Reduce Motion handling (ADR-0025).
+
+---
+
+## 13. Locked cards
+
+A level can have up to four **locks** (`docs/level-format.md` §4.4). The presets make none yet; the Custom generator makes them (`docs/generation.md` §2.1).
+
+- **Lock and keys.** A lock is a tableau card with one or more **keys**. A key belongs to exactly one lock and is an ordinary word or category card. A lock is never a key. Locks are never in the draw pile. Keys start face-down, in the tableau or the draw pile, never face-up at the deal. A key may lie under another lock, so one lock can have to open before the key of the next is reachable. A key never lies below its own lock in the same column.
+- **Locked.** A lock is locked while at least one of its keys is not collected. A locked card is face-down and hides its text and kind, whether it lies buried or on top of its column.
+- **Inert.** A locked lock on a column top cannot be selected, lifted, activated, assigned, moved or dropped on, so its column is blocked. The engine rejects such a move with `CARD_LOCKED` (the lock is the moved card) or `DESTINATION_LOCKED` (the lock is the destination top), at no cost.
+- **Collecting.** A key is collected the first time it turns face-up: flipped as a new column top (section 5.5), or drawn to the waste. Collection is permanent: a recycle or a later move does not undo it. Collecting costs no move.
+- **Unlocking.** When the last key is collected, a lock that is a column top flips face-up at once. A buried lock becomes an ordinary face-down card and flips, like any card, when it is exposed. Opening a lock costs no move.
+- **After a move.** Collecting and unlocking happen after the action's flip and before the status is resolved, so a key flipped by a move counts in the same action.
+- **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
+- **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).

@@ -65,32 +65,54 @@ describe('AsyncStorageCustomSettingsRepository', () => {
       minSolutionLength: 400,
       slack: 200,
       drawChance: 0,
+      locks: 4,
+      maxKeysPerLock: 3,
     };
     await repository.save(edges);
 
     await expect(repository.load()).resolves.toEqual(edges);
   });
 
-  it.each<[string, unknown]>([
-    ['a column count above its range', { ...SAVED, columns: 9 }],
-    ['a mixing share above 100', { ...SAVED, mixing: 101 }],
-    ['a draw pile minimum of zero', { ...SAVED, drawPileMin: 0 }],
-    ['a draw pile minimum off its step', { ...SAVED, drawPileMin: 52 }],
-    ['a fractional slack', { ...SAVED, slack: 35.5 }],
-    ['a setting stored as text', { ...SAVED, foundationSlots: '3' }],
-    [
-      'a missing setting',
-      Object.fromEntries(Object.entries(SAVED).filter(([key]) => key !== 'recycles')),
-    ],
-    ['data that is not an object', 42],
-    ['data that is a list', []],
-  ])('returns null when the stored settings have %s', async (_label, data) => {
+  async function loadStored(data: unknown): Promise<CustomSettings | null> {
     await AsyncStorage.setItem(
       STORAGE_KEYS.customSettings,
       JSON.stringify({ version: CUSTOM_SETTINGS_VERSION, data }),
     );
+    return repository.load();
+  }
 
-    await expect(repository.load()).resolves.toBeNull();
+  it.each<[string, Partial<Record<keyof CustomSettings, unknown>>, Partial<CustomSettings>]>([
+    ['a column count above its range', { columns: 9 }, { columns: 5 }],
+    ['a mixing share above 100', { mixing: 101 }, { mixing: 55 }],
+    ['a draw pile minimum of zero', { drawPileMin: 0 }, { drawPileMin: 50 }],
+    ['a draw pile minimum off its step', { drawPileMin: 52 }, { drawPileMin: 50 }],
+    ['a fractional slack', { slack: 35.5 }, { slack: 35 }],
+    ['a setting stored as text', { foundationSlots: '3' }, { foundationSlots: 3 }],
+    ['more than four locks', { locks: 5 }, { locks: 0 }],
+    ['a lock with no key', { maxKeysPerLock: 0 }, { maxKeysPerLock: 2 }],
+    ['a missing setting', { recycles: undefined }, { recycles: 1 }],
+  ])(
+    'gives a stored field with %s its starting value and keeps the rest',
+    async (_label, bad, fixed) => {
+      await expect(loadStored({ ...SAVED, ...bad })).resolves.toEqual({ ...SAVED, ...fixed });
+    },
+  );
+
+  it('keeps the ten values of an entry from before locks and adds the lock settings', async () => {
+    const { locks: _locks, maxKeysPerLock: _maxKeys, ...tenValues } = SAVED;
+
+    await expect(loadStored(tenValues)).resolves.toEqual({
+      ...SAVED,
+      locks: 0,
+      maxKeysPerLock: 2,
+    });
+  });
+
+  it.each<[string, unknown]>([
+    ['data that is not an object', 42],
+    ['data that is a list', []],
+  ])('returns null when the stored settings are %s', async (_label, data) => {
+    await expect(loadStored(data)).resolves.toBeNull();
   });
 
   it('never touches the game or progress keys', async () => {

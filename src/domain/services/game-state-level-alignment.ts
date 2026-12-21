@@ -3,6 +3,7 @@ import type { Category } from '../entities/category';
 import type { CardRegistry, GameState } from '../models/game-state';
 import type { LevelDefinition } from '../models/level-definition';
 import { validationIssue, type ValidationIssue } from '../models/validation';
+import { locksMatch } from './game-state-locks';
 
 function categoriesMatch(
   stateCategories: readonly Category[],
@@ -79,6 +80,16 @@ export function validateLevelAlignment(
         'CARDS_MISMATCH',
         'cards',
         'Game state card definitions do not match the level definition.',
+      ),
+    );
+  }
+
+  if (!locksMatch(state.locks, level.locks ?? [])) {
+    issues.push(
+      validationIssue(
+        'LOCKS_MISMATCH',
+        'locks',
+        'Game state locks do not match the level definition.',
       ),
     );
   }
