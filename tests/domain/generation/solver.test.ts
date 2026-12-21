@@ -8,6 +8,7 @@ import {
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
 import { generatedLevel } from '@tests/support/fixtures/generation';
+import { CHAIN_SPEC, TOP_LOCK_SPEC } from '@tests/support/fixtures/locks';
 
 const PROGRESS_TYPES = ['ASSIGN_WORD', 'ACTIVATE_CATEGORY', 'DRAW_CARD', 'RECYCLE_WASTE'];
 
@@ -135,5 +136,20 @@ describe('solveLevel, one branch', () => {
     const level = createLevelFromSpec(NEEDS_TABLEAU_MOVE_SPEC);
 
     expect(solveLevel(level, { seed: 1, maxBranches: 1 }).solvedCount).toBe(0);
+  });
+});
+
+describe('solveLevel on levels with locks', () => {
+  it.each([
+    ['a lock whose keys lie under category cards', TOP_LOCK_SPEC],
+    ['a chain of two locks', CHAIN_SPEC],
+  ])('solves %s without calling it a dead end', (_name, spec) => {
+    const level = createLevelFromSpec(spec);
+
+    const result = solveLevel(level, { seed: 1, maxBranches: 20 });
+
+    expect(result.solvedCount).toBeGreaterThan(0);
+    expect(result.solution).not.toBeNull();
+    expect(replaySolution(level, result.solution ?? []).ok).toBe(true);
   });
 });

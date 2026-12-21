@@ -1,7 +1,7 @@
 import type { DifficultyConfig } from './difficulty-config';
 
 /**
- * The ten values of the Custom generator (`docs/generation.md` §2.1). They are whole numbers: a
+ * The twelve values of the Custom generator (`docs/generation.md` §2.1). They are whole numbers: a
  * percentage is stored as percent (55 is 55%), and `customConfig` converts it to a fraction.
  */
 export type CustomSettings = {
@@ -21,6 +21,10 @@ export type CustomSettings = {
   readonly slack: number;
   /** Chance that a construction step draws, in percent. */
   readonly drawChance: number;
+  /** How many locks the level has. */
+  readonly locks: number;
+  /** The most keys one lock has; each lock draws from 1 up to this. */
+  readonly maxKeysPerLock: number;
 };
 
 export type CustomSettingKey = keyof CustomSettings;
@@ -44,11 +48,13 @@ export const CUSTOM_SETTING_RANGES: Readonly<Record<CustomSettingKey, CustomSett
   minSolutionLength: { min: 0, max: 400, step: 10, start: 0 },
   slack: { min: 0, max: 200, step: 5, start: 35 },
   drawChance: { min: 0, max: 100, step: 5, start: 40 },
+  locks: { min: 0, max: 4, step: 1, start: 0 },
+  maxKeysPerLock: { min: 1, max: 3, step: 1, start: 2 },
 };
 
 /**
  * Whether `value` holds every setting as a whole number inside its range and on its step. Keys
- * outside the ten settings are ignored.
+ * outside the twelve settings are ignored.
  */
 export function isValidCustomSettings(value: unknown): value is CustomSettings {
   if (typeof value !== 'object' || value === null) {
@@ -80,6 +86,8 @@ export const DEFAULT_CUSTOM_SETTINGS: CustomSettings = {
   minSolutionLength: CUSTOM_SETTING_RANGES.minSolutionLength.start,
   slack: CUSTOM_SETTING_RANGES.slack.start,
   drawChance: CUSTOM_SETTING_RANGES.drawChance.start,
+  locks: CUSTOM_SETTING_RANGES.locks.start,
+  maxKeysPerLock: CUSTOM_SETTING_RANGES.maxKeysPerLock.start,
 };
 
 /** The generator config of a custom level, named Custom. Percentages become fractions. */
@@ -97,6 +105,8 @@ export function customConfig(settings: CustomSettings): DifficultyConfig {
     slack: settings.slack / 100,
     maxExtraMoves: 0,
     minSolutionLength: settings.minSolutionLength,
+    locks: { min: settings.locks, max: settings.locks },
+    keysPerLock: { min: 1, max: settings.maxKeysPerLock },
     steering: { draw: settings.drawChance / 100 },
   };
 }

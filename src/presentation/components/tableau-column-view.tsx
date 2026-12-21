@@ -9,6 +9,7 @@ import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/ca
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
+import { useCardRects } from './card-rects';
 import { CardView } from './card-view';
 import { DIP_MS, GLOW_MS } from './foundation-motion/pulse';
 import { LandedCardPulse } from './landed-card-pulse';
@@ -43,6 +44,7 @@ export function TableauColumnView({
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { isCarried, isLanded } = useDrag();
+  const cardRects = useCardRects();
   const offset = stackCardOffset(cardWidth, cardHeight);
   const stripHeight = tableauStripHeight(cardWidth);
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
@@ -88,7 +90,7 @@ export function TableauColumnView({
               card={card}
               width={cardWidth}
               height={cardHeight}
-              disabled={!card.faceUp}
+              disabled={!card.faceUp && !card.locked}
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
               hidden={isCarried(card.id)}
@@ -114,6 +116,8 @@ export function TableauColumnView({
         return (
           <View
             key={card.id}
+            ref={cardRects.register(card.id)}
+            collapsable={false}
             style={{
               marginTop: index === 0 ? 0 : -offset,
             }}

@@ -1,9 +1,11 @@
 import type { GameState } from '../models/game-state';
 import type { CategoryId } from '../value-objects/category-id';
+import { isLocked } from './locks';
 
 export type TableauDestinationRejectionCode =
   | 'COLUMN_NOT_FOUND'
   | 'SAME_COLUMN'
+  | 'DESTINATION_LOCKED'
   | 'DESTINATION_TOP_FACE_DOWN'
   | 'DESTINATION_CATEGORY_MISMATCH'
   | 'DESTINATION_TOP_IS_CATEGORY'
@@ -51,6 +53,13 @@ export function validateTableauDestination(
   const topCard = state.cards[topCardId];
   if (!topCard) {
     return reject('CARD_UNKNOWN', 'The destination top card is not in the card registry.');
+  }
+
+  if (isLocked(state, topCardId)) {
+    return reject(
+      'DESTINATION_LOCKED',
+      'The destination top card is locked until all its keys are collected.',
+    );
   }
 
   if (!topCard.faceUp) {

@@ -15,6 +15,7 @@ export type SoundCue =
   | 'win'
   | 'lose'
   | 'deal'
+  | 'unlock'
   | 'tap';
 
 export const SOUND_CUES: readonly SoundCue[] = [
@@ -31,6 +32,7 @@ export const SOUND_CUES: readonly SoundCue[] = [
   'win',
   'lose',
   'deal',
+  'unlock',
   'tap',
 ];
 
@@ -65,6 +67,7 @@ export const SOUND_FILES: Readonly<Record<SoundCue, AudioSource | null>> = {
   win: JINGLES_SAX10,
   lose: JINGLES_SAX07,
   deal: CARD_FAN_1,
+  unlock: CARD_PACK_OPEN_2,
   tap: CLICK3,
 };
 
@@ -73,6 +76,7 @@ const CUE_RANK: Readonly<Record<SoundCue, number>> = {
   win: 6,
   lose: 6,
   category: 5,
+  unlock: 5,
   place: 4,
   error: 4,
   thud: 4,

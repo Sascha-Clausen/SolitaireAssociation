@@ -10,10 +10,24 @@ import { isCategoryComplete } from '../rules/completion';
 import { getActiveCategoryId, isFoundationSlotEmpty } from '../rules/foundation';
 import { getMovableTableauStack, getStackSource } from '../rules/stack';
 import { validateTableauDestination } from '../rules/tableau';
+import type { CardId } from '../value-objects/card-id';
 import { GAME_STATUS } from '../value-objects/game-status';
 
-function reject(code: ActionRejection['code'], message: string): ActionValidationResult {
-  return { ok: false, rejection: { code, message } };
+function reject(
+  code: ActionRejection['code'],
+  message: string,
+  lockedCardId?: CardId,
+): ActionValidationResult {
+  return {
+    ok: false,
+    rejection: lockedCardId === undefined ? { code, message } : { code, message, lockedCardId },
+  };
+}
+
+/** The card a locked-destination rejection names: the top of the destination column. */
+function topOf(state: GameState, columnIndex: number): CardId | undefined {
+  const column = state.tableau[columnIndex];
+  return column?.[column.length - 1];
 }
 
 function accept(action: ValidatedGameAction): ActionValidationResult {
@@ -63,7 +77,11 @@ function validateMoveTableauStack(
 
   const stack = getMovableTableauStack(state, action.fromColumnIndex, action.cardId);
   if (!stack.ok) {
-    return reject(stack.code, stack.message);
+    return reject(
+      stack.code,
+      stack.message,
+      stack.code === 'CARD_LOCKED' ? action.cardId : undefined,
+    );
   }
 
   const destination = validateTableauDestination(
@@ -73,7 +91,11 @@ function validateMoveTableauStack(
     action.fromColumnIndex,
   );
   if (!destination.ok) {
-    return reject(destination.code, destination.message);
+    return reject(
+      destination.code,
+      destination.message,
+      destination.code === 'DESTINATION_LOCKED' ? topOf(state, action.toColumnIndex) : undefined,
+    );
   }
 
   return accept({
@@ -111,7 +133,11 @@ function validateMoveWasteToTableau(
     null,
   );
   if (!destination.ok) {
-    return reject(destination.code, destination.message);
+    return reject(
+      destination.code,
+      destination.message,
+      destination.code === 'DESTINATION_LOCKED' ? topOf(state, action.toColumnIndex) : undefined,
+    );
   }
 
   return accept({

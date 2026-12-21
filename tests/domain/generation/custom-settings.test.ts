@@ -17,10 +17,12 @@ const EXPECTED_RANGES = {
   minSolutionLength: { min: 0, max: 400, step: 10, start: 0 },
   slack: { min: 0, max: 200, step: 5, start: 35 },
   drawChance: { min: 0, max: 100, step: 5, start: 40 },
+  locks: { min: 0, max: 4, step: 1, start: 0 },
+  maxKeysPerLock: { min: 1, max: 3, step: 1, start: 2 },
 };
 
 describe('CUSTOM_SETTING_RANGES', () => {
-  it('gives each of the ten settings its range, step and starting value', () => {
+  it('gives each of the twelve settings its range, step and starting value', () => {
     expect(CUSTOM_SETTING_RANGES).toEqual(EXPECTED_RANGES);
   });
 });
@@ -38,6 +40,8 @@ describe('DEFAULT_CUSTOM_SETTINGS', () => {
       minSolutionLength: 0,
       slack: 35,
       drawChance: 40,
+      locks: 0,
+      maxKeysPerLock: 2,
     });
   });
 });
@@ -61,6 +65,8 @@ describe('isValidCustomSettings', () => {
         minSolutionLength: 400,
         slack: 200,
         drawChance: 0,
+        locks: 4,
+        maxKeysPerLock: 3,
       }),
     ).toBe(true);
   });
@@ -71,6 +77,9 @@ describe('isValidCustomSettings', () => {
     ['a draw pile minimum of zero', { drawPileMin: 0 }],
     ['a value off its step', { mixing: 57 }],
     ['a value off its step at a large step', { minSolutionLength: 5 }],
+    ['more than four locks', { locks: 5 }],
+    ['a lock with no key', { maxKeysPerLock: 0 }],
+    ['more than three keys', { maxKeysPerLock: 4 }],
     ['a fractional value', { columns: 4.5 }],
     ['NaN', { foundationSlots: Number.NaN }],
     ['a string', { columns: '5' }],
@@ -109,6 +118,8 @@ describe('customConfig', () => {
       slack: 0.35,
       minSolutionLength: 0,
       steering: { draw: 0.4 },
+      locks: { min: 0, max: 0 },
+      keysPerLock: { min: 1, max: 2 },
     });
   });
 
@@ -123,6 +134,8 @@ describe('customConfig', () => {
     ['minSolutionLength', 120, { minSolutionLength: 120 }],
     ['slack', 150, { slack: 1.5 }],
     ['drawChance', 25, { steering: { draw: 0.25 } }],
+    ['locks', 3, { locks: { min: 3, max: 3 } }],
+    ['maxKeysPerLock', 3, { keysPerLock: { min: 1, max: 3 } }],
   ])('maps %s to its config field', (setting, value, expected) => {
     expect(customConfig({ ...DEFAULT_CUSTOM_SETTINGS, [setting]: value })).toMatchObject(expected);
   });

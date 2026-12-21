@@ -1,17 +1,21 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { LockMark } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
+import { LockMarkView } from './lock-mark-view';
 
 export type CardBackProps = {
   readonly width: number;
   readonly height: number;
   readonly testID?: string;
+  /** A lock or key icon along the top strip, for a buried lock or key. */
+  readonly lockMark?: LockMark | null;
 };
 
 /**
  * The blue patterned card back. It draws its pattern with plain views so it needs no asset and
  * scales cleanly to the small 7-column layout.
  */
-export function CardBack({ width, height, testID }: CardBackProps) {
+export function CardBack({ width, height, testID, lockMark = null }: CardBackProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const radius = cardRadius(width, theme);
@@ -42,6 +46,13 @@ export function CardBack({ width, height, testID }: CardBackProps) {
           }}
         />
       </View>
+      {lockMark ? (
+        <LockMarkView
+          mark={lockMark}
+          cardWidth={width}
+          testID={testID ? `${testID}-lock-mark` : undefined}
+        />
+      ) : null}
     </View>
   );
 }
@@ -69,6 +80,7 @@ export type FaceDownCardViewProps = {
   readonly onPress?: () => void;
   readonly testID?: string;
   readonly style?: StyleProp<ViewStyle>;
+  readonly lockMark?: LockMark | null;
 };
 
 /**
@@ -82,6 +94,7 @@ export function FaceDownCardView({
   onPress,
   testID,
   style,
+  lockMark = null,
 }: FaceDownCardViewProps) {
   return (
     <Pressable
@@ -90,7 +103,12 @@ export function FaceDownCardView({
       onPress={onPress}
       style={[{ width, height }, style]}
     >
-      <CardBack width={width} height={height} />
+      <CardBack
+        width={width}
+        height={height}
+        testID={testID ? `${testID}-back` : undefined}
+        lockMark={lockMark}
+      />
     </Pressable>
   );
 }

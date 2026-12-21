@@ -23,6 +23,8 @@ const state = {
   status: GAME_STATUS.PLAYING,
   cards: { [card]: { id: card, type: 'word', text: 'Rose', faceUp: true, categoryId: category } },
   categories: [{ id: category, name: 'Flowers' }],
+  locks: [],
+  collectedKeyIds: [],
 } as unknown as GameState;
 
 function rejected(code: ActionRejectionCode): GameSessionActionResult {
@@ -45,7 +47,37 @@ const completed = (levelCompleted: boolean) =>
 const draw: GameAction = { type: 'DRAW_CARD' };
 const move: GameAction = { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 0 };
 
+const lockCard = unsafeCardId('word-lock');
+const keyOne = unsafeCardId('word-key-one');
+const keyTwo = unsafeCardId('word-key-two');
+const lockedState = {
+  ...state,
+  locks: [{ cardId: lockCard, color: 'red', keyCardIds: [keyOne, keyTwo] }],
+  collectedKeyIds: [keyOne],
+} as unknown as GameState;
+const openedState = { ...lockedState, collectedKeyIds: [keyOne, keyTwo] } as GameState;
+
+function lockRejected(code: ActionRejectionCode): GameSessionActionResult {
+  return {
+    state: lockedState,
+    outcome: null,
+    rejection: { code, message: code, lockedCardId: lockCard },
+  };
+}
+
 describe('toFeedback', () => {
+  it('tells how many keys a locked card still needs', () => {
+    expect(toFeedback(lockRejected('CARD_LOCKED'), strings)).toEqual({
+      message: 'Needs 1 more key.',
+    });
+    expect(toFeedback(lockRejected('DESTINATION_LOCKED'), strings)).toEqual({
+      message: 'Needs 1 more key.',
+    });
+    expect(toFeedback(lockRejected('CARD_LOCKED'), de)).toEqual({
+      message: 'Braucht noch 1 Schlüssel.',
+    });
+  });
+
   it('hints at a move rejection', () => {
     expect(toFeedback(rejected('SAME_COLUMN'), strings)).toEqual({
       message: strings.feedback.invalidMove,
@@ -168,6 +200,20 @@ describe('soundCuesOf', () => {
     expect(soundCuesOf(lost, state, 'place', 'charge')).toEqual(['place', 'lose']);
     expect(soundCuesOf(applied, state, 'place', 'charge')).toEqual(['place']);
     expect(soundCuesOf(applied, state, null, 'charge')).toEqual([]);
+  });
+});
+
+describe('soundCuesOf with locks', () => {
+  it('adds unlock when a move collects the last key of a lock', () => {
+    const opened: GameSessionActionResult = { ...applied, state: openedState };
+    expect(soundCuesOf(opened, lockedState, 'place', 'charge')).toEqual(['place', 'unlock']);
+  });
+
+  it('adds no unlock while a key is still missing, or for a lock that was open before', () => {
+    const collectedOne: GameSessionActionResult = { ...applied, state: lockedState };
+    expect(soundCuesOf(collectedOne, state, 'place', 'charge')).toEqual(['place']);
+    const after: GameSessionActionResult = { ...applied, state: openedState };
+    expect(soundCuesOf(after, openedState, 'place', 'charge')).toEqual(['place']);
   });
 });
 

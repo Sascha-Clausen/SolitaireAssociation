@@ -33,6 +33,8 @@ export const devStrings = {
       minSolutionLength: 'Minimum solution length',
       slack: 'Slack',
       drawChance: 'Draw chance',
+      locks: 'Locks',
+      maxKeysPerLock: 'Most keys per lock',
     },
     value: {
       slots: (count: number) => countOf(count, 'slot', 'slots'),
@@ -40,6 +42,8 @@ export const devStrings = {
       cards: (count: number) => countOf(count, 'card', 'cards'),
       recycles: (count: number) => countOf(count, 'recycle', 'recycles'),
       moves: (count: number) => countOf(count, 'move', 'moves'),
+      locks: (count: number) => countOf(count, 'lock', 'locks'),
+      keys: (count: number) => countOf(count, 'key', 'keys'),
       percent: (value: number) => `${value}%`,
       points: (value: number) => `±${value} points`,
     },
@@ -53,6 +57,7 @@ export const devStrings = {
       mixing: 'Category mixing',
       extraMoves: 'Extra moves',
       solutionLength: 'Solution length',
+      locks: 'Lock count',
     },
     timedOut: (limitSeconds: number, check: string, missed: number, total: number) =>
       `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}. ${check} missed ${missed} of ${countOf(total, 'attempt', 'attempts')}.`,

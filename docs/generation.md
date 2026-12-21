@@ -25,6 +25,7 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
 - `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
+- `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
 - `minSolutionLength` is a filter, not steering: a construction whose witness solution is shorter is rejected like any other missed band (the `solutionLength` knob). It is 0 for every preset, so the presets never reject on it.
 - `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
@@ -47,6 +48,8 @@ Changing a knob means changing the table and the tests in the same commit.
 | `minSolutionLength` | `minSolutionLength` | 0 to 400 | 10 | 0 |
 | `slack` | `slack` (%) | 0 to 200 | 5 | 35 |
 | `drawChance` | `steering.draw` (%) | 0 to 100 | 5 | 40 |
+| `locks` | `locks`, exact: `{ min: n, max: n }` | 0 to 4 | 1 | 0 |
+| `maxKeysPerLock` | `keysPerLock`: `{ min: 1, max: n }` | 1 to 3 | 1 | 2 |
 
 Words per category stay 3 to 9 and `maxExtraMoves` stays 0. A combination that makes no level within the time limit fails with a timeout (section 4); `isValidCustomSettings` does not reject it up front.
 
@@ -91,13 +94,24 @@ The forward solution flips each face-down card when the card above it leaves, at
 
 1. `moves = ceil(solutionLength × (1 + slack))`.
 2. `measureLevel` reports columns, `faceDownPerColumn`, `faceUpPerColumn`, draw pile size, recycles, mixing and extra moves.
-3. `findOutOfBand` rejects a level that misses a band. Its knob order is `columns`, `layout`, `drawPile`, `recycles`, `mixing`, `extraMoves`, `solutionLength`.
+3. `findOutOfBand` rejects a level that misses a band. Its knob order is `columns`, `layout`, `drawPile`, `recycles`, `mixing`, `extraMoves`, `solutionLength`, `locks`. `measureLevel` also reports the lock count.
 
 The lower bound is `Σ (1 + requiredCount) + draws + recycles`: the level's card count plus draws and recycles.
 
 Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the bound holds: a generated deal has one face-up card per column, and each move puts at most one face-up card onto another, so a stack of n words took at least n moves to build.
 
-### 3.4 Accept or retry
+### 3.4 Place locks
+
+Runs in each attempt once every other band passes, before validation and replay. With `locks.max` at 0 (Easy) it does nothing and draws no random number, so an Easy level stays what it was.
+
+1. Replay the lock-free witness through `validateGameAction` and `gameReducer` and record, per card, when it first turns face-up (`faceUpAt`; -1 when dealt face-up) and, per tableau card, when the witness first touches it (`touchedAt`): the first action whose stack, card or destination top it is.
+2. Draw the lock count from `locks`, and the colors with `random.shuffle(LOCK_COLORS)`.
+3. Go through the tableau cards in shuffled order. For each candidate, its keys come from the tableau cards in other columns than the candidate that are not face-up at the deal, turn face-up before `touchedAt` of the candidate, and are not already a lock or a key; the key count is drawn from `keysPerLock`. A candidate without enough such cards is skipped.
+4. If fewer locks than drawn can be placed, the attempt fails with the `locks` knob and the next attempt tries again. The generator never makes fewer locks than its band.
+
+Every key turns face-up before its lock is first touched, so the witness opens every lock in time. A key may lie under another lock (a chain); a cycle cannot arise, because the witness order is one key order that works. `replaySolution` through the lock rules (`docs/game-rules.md` §13) is the proof. Locks add no witness moves, so the move budget is unchanged. The selection solver plays through the engine and so respects locks; the lock count does not change the ranking.
+
+### 3.5 Accept or retry
 
 1. `validateLevelDefinition(level)` must pass.
 2. `replaySolution` runs the solution from `initializeGameState(level)`: every action must validate and the final status must be `LEVEL_COMPLETED` with `movesUsed <= moves`.
@@ -126,7 +140,7 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 
 `GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID without a matching save, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
-The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
+The save envelope is version 3 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
 
 ### 4.1 Solver
 

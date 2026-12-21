@@ -108,6 +108,8 @@ function board(layout: Layout): GameState {
     completedCategoryIds: completed.map((code) => unsafeCategoryId(CATEGORY_IDS[code])),
     removedCardIds: completed.flatMap((code) => categoryCodes(code).map(id)),
     movesRemaining: layout.movesRemaining ?? 10,
+    locks: [],
+    collectedKeyIds: [],
   };
 
   return { ...state, status: resolveGameStatus(state) };

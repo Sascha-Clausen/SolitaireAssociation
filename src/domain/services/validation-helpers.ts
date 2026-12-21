@@ -96,18 +96,20 @@ export function parseCardIdList(
 /**
  * The tableau column rules shared by levels and game states: a non-empty column has a face-up
  * top card, no face-up card sits below a face-down one, and a face-up category card is on top.
- * Cards the lookup cannot find are skipped; other rules report them.
+ * Cards the lookup cannot find are skipped; other rules report them. A card `isLocked` accepts
+ * is the one exception to the face-up top: a lock that still misses a key (game-rules §11).
  */
 export function validateTableauColumnInvariants(
   tableau: readonly (readonly CardId[])[],
   lookupCard: (cardId: CardId) => Card | undefined,
   issues: ValidationIssue[],
+  isLocked: (cardId: CardId) => boolean = () => false,
 ): void {
   tableau.forEach((column, columnIndex) => {
     if (column.length > 0) {
       const topIndex = column.length - 1;
       const topCard = lookupCard(column[topIndex]);
-      if (topCard && !topCard.faceUp) {
+      if (topCard && !topCard.faceUp && !isLocked(column[topIndex])) {
         issues.push(
           validationIssue(
             'TABLEAU_TOP_CARD_FACE_DOWN',

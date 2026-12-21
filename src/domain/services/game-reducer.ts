@@ -3,6 +3,7 @@ import type { CardSource, GameActionOutcome, ValidatedGameAction } from '../mode
 import type { CardRegistry, GameState } from '../models/game-state';
 import { DEFAULT_MOVE_RULES, type MoveRules } from '../models/move-rules';
 import { resolveGameStatus } from '../rules/completion';
+import { isLocked, settleLocks } from '../rules/locks';
 import { GAME_STATUS } from '../value-objects/game-status';
 import type { CardId } from '../value-objects/card-id';
 import type { CategoryId } from '../value-objects/category-id';
@@ -23,17 +24,24 @@ function setCardFaceUp(cards: CardRegistry, cardId: CardId, faceUp: boolean): Ca
 
 /**
  * Flips a newly exposed tableau top card face-up. This is free and happens after cards leave a
- * column, before the game status is resolved.
+ * column, before the game status is resolved. A lock that still misses a key stays face-down.
  */
-function flipExposedTopCard(cards: CardRegistry, column: readonly CardId[]): CardRegistry {
+function flipExposedTopCard(
+  state: GameState,
+  cards: CardRegistry,
+  column: readonly CardId[],
+): CardRegistry {
   if (column.length === 0) {
     return cards;
   }
 
-  return setCardFaceUp(cards, column[column.length - 1], true);
+  const topId = column[column.length - 1];
+  return isLocked(state, topId) ? cards : setCardFaceUp(cards, topId, true);
 }
 
-function withResolvedStatus(state: GameState): GameState {
+/** Settles the free lock consequences (docs/game-rules.md §13), then resolves the status. */
+function withResolvedStatus(settling: GameState): GameState {
+  const state = settleLocks(settling);
   const status = resolveGameStatus(state);
   return status === state.status ? state : { ...state, status };
 }
@@ -89,7 +97,7 @@ function removeFromSource(state: GameState, source: CardSource): SourceRemoval {
   return {
     tableau,
     wastePile: state.wastePile,
-    cards: flipExposedTopCard(state.cards, remaining),
+    cards: flipExposedTopCard(state, state.cards, remaining),
   };
 }
 
@@ -212,7 +220,7 @@ export function gameReducer(
         }
         return column;
       });
-      const cards = flipExposedTopCard(state.cards, remaining);
+      const cards = flipExposedTopCard(state, state.cards, remaining);
       const next = withResolvedStatus({
         ...state,
         cards,

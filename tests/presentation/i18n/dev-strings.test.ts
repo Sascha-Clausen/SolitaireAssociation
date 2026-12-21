@@ -13,6 +13,8 @@ describe('development strings', () => {
     expect(devStrings.custom.value.points(15)).toBe('±15 points');
     expect(devStrings.custom.value.moves(0)).toBe('0 moves');
     expect(devStrings.custom.value.moves(1)).toBe('1 move');
+    expect(devStrings.custom.value.locks(1)).toBe('1 lock');
+    expect(devStrings.custom.value.keys(3)).toBe('3 keys');
   });
 
   it('names each Custom check the way a tester reads it', () => {
@@ -25,6 +27,7 @@ describe('development strings', () => {
       mixing: 'Category mixing',
       extraMoves: 'Extra moves',
       solutionLength: 'Solution length',
+      locks: 'Lock count',
     });
   });
 

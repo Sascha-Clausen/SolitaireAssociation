@@ -2,6 +2,7 @@ import type { AssociationCost } from '@/application/association-cost';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import { isMoveRejection, type GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
+import { missingKeyCount } from '@/domain/rules/locks';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { FeedbackViewModel } from './components/feedback-banner';
 import type { SoundCue } from './sound/sound-cues';
@@ -21,6 +22,12 @@ export function toFeedback(
   if (result.rejection !== null) {
     if (result.rejection.code === 'DESTINATION_TOP_IS_CATEGORY') {
       return { message: strings.feedback.categoryCapped };
+    }
+    const { code, lockedCardId } = result.rejection;
+    if ((code === 'CARD_LOCKED' || code === 'DESTINATION_LOCKED') && lockedCardId !== undefined) {
+      return {
+        message: strings.feedback.lockNeedsKeys(missingKeyCount(result.state, lockedCardId)),
+      };
     }
     return isMoveRejection(result.rejection.code)
       ? { message: strings.feedback.invalidMove }
@@ -83,6 +90,13 @@ export function soundCueOf(action: GameAction): SoundCue {
   }
 }
 
+/** True when a lock lost its last missing key in this operation. */
+function openedALock(before: GameState, after: GameState): boolean {
+  return after.locks.some(
+    (lock) => missingKeyCount(before, lock.cardId) > 0 && missingKeyCount(after, lock.cardId) === 0,
+  );
+}
+
 /**
  * The sound candidates of one operation; `pickCue` keeps the single one that plays. A rejected
  * move thuds, a status rejection (game over) stays silent, and the lose transition is a candidate
@@ -107,6 +121,9 @@ export function soundCuesOf(
   }
 
   const cues: SoundCue[] = successCue === null ? [] : [successCue];
+  if (openedALock(before, result.state)) {
+    cues.push('unlock');
+  }
   if (
     before.status !== GAME_STATUS.OUT_OF_MOVES &&
     result.state.status === GAME_STATUS.OUT_OF_MOVES

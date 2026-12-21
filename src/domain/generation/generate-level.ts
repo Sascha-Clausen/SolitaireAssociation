@@ -11,6 +11,7 @@ import {
   type DifficultyConfig,
 } from './difficulty-config';
 import { generatedLevelId, type GeneratedMode } from './generated-level-id';
+import { placeLocks } from './place-locks';
 import { createRandom, type Random } from './random';
 import { replaySolution } from './replay-solution';
 import {
@@ -63,6 +64,8 @@ export type LevelMeasurements = {
   readonly drawPile: number;
   readonly recycles: number;
   readonly draws: number;
+  /** How many locks the level has. */
+  readonly locks: number;
   /** Share of vertically adjacent tableau pairs whose cards have different categories. */
   readonly mixing: number;
   readonly solutionLength: number;
@@ -72,7 +75,14 @@ export type LevelMeasurements = {
 };
 
 export type Knob =
-  'columns' | 'layout' | 'drawPile' | 'recycles' | 'mixing' | 'extraMoves' | 'solutionLength';
+  | 'columns'
+  | 'layout'
+  | 'drawPile'
+  | 'recycles'
+  | 'mixing'
+  | 'extraMoves'
+  | 'solutionLength'
+  | 'locks';
 
 /** Floating-point noise allowed when comparing shares and budgets. */
 const EPSILON = 1e-9;
@@ -158,15 +168,24 @@ function attemptLevel(
     drawPile: state.drawPile,
   };
 
-  const measurements = measureLevel(level, solution);
-  const outOfBand = findOutOfBand(measurements, config);
+  // The locks come last: they need a level that passes every other band, and they are checked
+  // on the level they were placed on.
+  let finalLevel = level;
+  let measurements = measureLevel(level, solution);
+  let outOfBand: Knob[] = findOutOfBand(measurements, config).filter((knob) => knob !== 'locks');
+  if (outOfBand.length === 0) {
+    const locks = placeLocks(level, solution, config, random);
+    finalLevel = locks !== null && locks.length > 0 ? { ...level, locks } : level;
+    measurements = measureLevel(finalLevel, solution);
+    outOfBand = findOutOfBand(measurements, config);
+  }
   onMeasured(measurements, outOfBand);
   if (outOfBand.length > 0) {
     return { ok: false, reason: 'KNOBS_OUT_OF_BAND', knobs: outOfBand };
   }
 
   // The inverse steps make both checks pass by construction; they guard against a generator bug.
-  const validated = validateLevelDefinition(level);
+  const validated = validateLevelDefinition(finalLevel);
   /* istanbul ignore if */
   if (!validated.ok) {
     return { ok: false, reason: 'LEVEL_INVALID' };
@@ -205,6 +224,7 @@ export function measureLevel(
     drawPile: level.drawPile.length,
     recycles,
     draws,
+    locks: level.locks?.length ?? 0,
     mixing: pairs.total === 0 ? 0 : pairs.mixed / pairs.total,
     solutionLength: solution.length,
     lowerBound,
@@ -243,6 +263,7 @@ export function findOutOfBand(measured: LevelMeasurements, config: DifficultyCon
     ],
     ['extraMoves', measured.extraMoves <= config.maxExtraMoves],
     ['solutionLength', measured.solutionLength >= config.minSolutionLength],
+    ['locks', within(measured.locks, config.locks.min, config.locks.max)],
   ];
 
   return checks.filter(([, passes]) => !passes).map(([knob]) => knob);

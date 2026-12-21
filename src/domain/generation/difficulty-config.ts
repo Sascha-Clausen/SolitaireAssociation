@@ -37,6 +37,10 @@ export type DifficultyConfig = {
   readonly maxExtraMoves: number;
   /** The fewest moves the witness solution may take. A filter: a shorter one is rejected. */
   readonly minSolutionLength: number;
+  /** Locks in the level (`docs/generation.md` §3.4). The most is `MAX_LOCKS`. */
+  readonly locks: Band;
+  /** Each lock draws its key count from this band. */
+  readonly keysPerLock: Band;
   /** Chances that steer the reverse construction's random choices. Not measured on the level. */
   readonly steering: Steering;
 };
@@ -57,7 +61,10 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
+
+/** No locks: Easy's bands. */
+const NO_LOCKS: Band = { min: 0, max: 0 };
 
 export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> = {
   easy: {
@@ -73,6 +80,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     slack: 0.6,
     maxExtraMoves: 0,
     minSolutionLength: 0,
+    locks: NO_LOCKS,
+    keysPerLock: NO_LOCKS,
     steering: { draw: 0.5 },
   },
   medium: {
@@ -88,6 +97,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     slack: 0.35,
     maxExtraMoves: 0,
     minSolutionLength: 0,
+    locks: { min: 1, max: 2 },
+    keysPerLock: { min: 1, max: 2 },
     steering: { draw: 0.4 },
   },
   hard: {
@@ -103,6 +114,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     slack: 0.15,
     maxExtraMoves: 0,
     minSolutionLength: 0,
+    locks: { min: 3, max: 4 },
+    keysPerLock: { min: 1, max: 3 },
     steering: { draw: 0.3 },
   },
 };

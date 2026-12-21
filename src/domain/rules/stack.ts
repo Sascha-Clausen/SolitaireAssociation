@@ -5,9 +5,11 @@ import {
   getAccessibleCardSource,
   type AccessibleCardSource,
 } from './accessibility';
+import { isLocked } from './locks';
 
 export type StackRejectionCode =
   | 'CARD_NOT_IN_COLUMN'
+  | 'CARD_LOCKED'
   | 'CARD_NOT_FACE_UP'
   | 'STACK_HAS_FACE_DOWN_CARD'
   | 'STACK_MIXED_CATEGORIES'
@@ -77,6 +79,10 @@ export function getMovableTableauStack(
   const cardIndex = column.indexOf(cardId);
   if (cardIndex === -1) {
     return reject('CARD_NOT_IN_COLUMN', 'The selected card is not in that column.');
+  }
+
+  if (isLocked(state, cardId)) {
+    return reject('CARD_LOCKED', 'The selected card is locked until all its keys are collected.');
   }
 
   if (!selected.faceUp) {

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
+import { isLocked, missingKeyCount } from '@/domain/rules/locks';
 import { getMovableTableauStack } from '@/domain/rules/stack';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
@@ -79,6 +80,8 @@ export function useGameInteraction(
   { sessionRef, isBusy, runAction }: GameSessionHandle,
   { selectionRef, setSelection }: SelectionState,
   playSound: (cue: 'select' | 'thud') => void,
+  showFeedback: (message: string) => void,
+  lockNeedsKeys: (missing: number) => string,
 ): GameInteraction {
   const pressCard = useCallback(
     (cardId: CardId) => {
@@ -95,6 +98,11 @@ export function useGameInteraction(
       }
 
       const card = state.cards[cardId];
+      // A locked lock on top of a column answers with a hint; it costs no move and keeps the selection.
+      if (card && !card.faceUp && isLocked(state, cardId)) {
+        showFeedback(lockNeedsKeys(missingKeyCount(state, cardId)));
+        return;
+      }
       if (!card || !card.faceUp) {
         return;
       }
@@ -132,7 +140,16 @@ export function useGameInteraction(
         void runAction(action);
       }
     },
-    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction],
+    [
+      sessionRef,
+      isBusy,
+      selectionRef,
+      setSelection,
+      playSound,
+      runAction,
+      showFeedback,
+      lockNeedsKeys,
+    ],
   );
 
   const pressColumn = useCallback(

@@ -14,6 +14,7 @@ import {
 import { parseCardId, type CardId } from '../value-objects/card-id';
 import { parseCategoryId, type CategoryId } from '../value-objects/category-id';
 import { GAME_STATUS, parseGameStatus, type GameStatus } from '../value-objects/game-status';
+import { parseLocks } from './lock-parsing';
 import { parseCardIdList, parseCardIds } from './validation-helpers';
 
 export type GameStateShapeResult =
@@ -342,6 +343,14 @@ export function parseGameStateShape(input: unknown): GameStateShapeResult {
     issues,
   );
 
+  const locks = parseLocks(input.locks, 'locks', 'STATE_LOCKS_INVALID', issues);
+  const collectedKeyIds = parseCardIdList(
+    input.collectedKeyIds,
+    'collectedKeyIds',
+    'STATE_COLLECTED_KEYS_INVALID',
+    issues,
+  );
+
   if (issues.length > 0) {
     return { ok: false, issues };
   }
@@ -362,6 +371,8 @@ export function parseGameStateShape(input: unknown): GameStateShapeResult {
       completedCategoryIds,
       removedCardIds,
       movesRemaining: movesRemaining as number,
+      locks,
+      collectedKeyIds,
     },
   };
 }

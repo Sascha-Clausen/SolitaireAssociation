@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { CARD_LABEL_MIN_SCALE, fitCardLabel, WORD_LABEL_MAX_LINES } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
+import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 
@@ -19,6 +20,8 @@ export type WordCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** The icon a face-down card shows when it is a buried lock or a key. */
+  readonly lockMark?: LockMark | null;
 };
 
 /**
@@ -36,6 +39,7 @@ export function WordCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  lockMark = null,
 }: WordCardViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -50,6 +54,7 @@ export function WordCardView({
         onPress={onPress}
         testID={testID}
         style={style}
+        lockMark={lockMark}
       />
     );
   }

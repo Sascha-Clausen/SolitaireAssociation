@@ -18,6 +18,8 @@ describe('English strings', () => {
       'Rose does not belong to Pets.',
     );
     expect(strings.feedback.movesGranted(5)).toBe('+5 moves added.');
+    expect(strings.feedback.lockNeedsKeys(1)).toBe('Needs 1 more key.');
+    expect(strings.feedback.lockNeedsKeys(3)).toBe('Needs 3 more keys.');
     expect(strings.overlays.completedBody('First Bloom')).toBe('You finished First Bloom.');
   });
 
@@ -26,6 +28,19 @@ describe('English strings', () => {
     expect(strings.rules.sections.map((section) => section.heading)).toEqual(
       expect.arrayContaining(['The goal', 'Moving cards', 'Drawing', 'The foundation', 'Moves']),
     );
+  });
+
+  it('explains locks and keys in the rules reference', () => {
+    expect(strings.rules.sections.map((section) => section.heading)).toContain('Locks and keys');
+  });
+
+  it('says a key is uncovered in a column, never drawn', () => {
+    const body = strings.rules.sections.find(
+      (section) => section.heading === 'Locks and keys',
+    )?.body;
+
+    expect(body).toContain('uncover it in a column');
+    expect(body).not.toMatch(/draw/i);
   });
 
   it('explains that a category card caps its words and takes them to a slot', () => {

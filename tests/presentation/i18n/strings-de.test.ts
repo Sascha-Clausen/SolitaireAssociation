@@ -18,6 +18,8 @@ describe('German strings', () => {
       'Rose gehört nicht zu Haustiere.',
     );
     expect(de.feedback.movesGranted(5)).toBe('+5 Züge hinzugefügt.');
+    expect(de.feedback.lockNeedsKeys(1)).toBe('Braucht noch 1 Schlüssel.');
+    expect(de.feedback.lockNeedsKeys(2)).toBe('Braucht noch 2 Schlüssel.');
     expect(de.feedback.movesGranted(1)).toBe('+1 Zug hinzugefügt.');
     expect(de.overlays.completedBody('Leicht')).toBe('Du hast „Leicht“ geschafft.');
     expect(de.overlays.grantMoves).toBe('+5 Züge holen');
@@ -40,5 +42,14 @@ describe('German strings', () => {
   it('keeps the rules reference complete, with the Moves section findable by its heading', () => {
     expect(de.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(de.rules.sections.map((section) => section.heading)).toContain(de.rules.movesHeading);
+  });
+
+  it('says a key is uncovered in a column, never drawn', () => {
+    const body = de.rules.sections.find(
+      (section) => section.heading === 'Schlösser und Schlüssel',
+    )?.body;
+
+    expect(body).toContain('in einer Spalte freilegst');
+    expect(body).not.toMatch(/ziehst/);
   });
 });

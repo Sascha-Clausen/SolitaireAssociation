@@ -4,6 +4,7 @@ import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
+import type { KeyFlight } from '../components/key-flight-layer';
 import { silentIntent } from '../game-feedback';
 import {
   selectGameViewModel,
@@ -48,6 +49,10 @@ export type UseGameResult = {
   readonly onCompletionDone: (id: number) => void;
   /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
+  /** The keys just collected, each flying to its lock. */
+  readonly keyFlights: readonly KeyFlight[];
+  /** A key flight ended or could not start. */
+  readonly onKeyFlightDone: (id: number) => void;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly draw: () => void;
@@ -114,7 +119,14 @@ export function useGame(levelId: string): UseGameResult {
   }, [session.sessionKey, clearSelectionRef]);
 
   const { sessionRef, isBusy, runOperation, runAction, setBusy, loaded, isCurrentLevel } = session;
-  const interaction = useGameInteraction(session, selectionState, playSound);
+  const { clearCelebration, showFeedback } = cues;
+  const interaction = useGameInteraction(
+    session,
+    selectionState,
+    playSound,
+    showFeedback,
+    strings.feedback.lockNeedsKeys,
+  );
   const difficulty = loaded?.difficulty ?? null;
 
   const draw = useCallback(() => void runAction({ type: 'DRAW_CARD' }), [runAction]);
@@ -123,7 +135,6 @@ export function useGame(levelId: string): UseGameResult {
     void runOperation((current) => current.grantAdditionalMoves(5), silentIntent('grant'));
   }, [runOperation]);
 
-  const { clearCelebration, showFeedback } = cues;
   const undo = useCallback(() => {
     const current = sessionRef.current;
     if (!current || isBusy() || !current.canUndo()) {
@@ -203,6 +214,8 @@ export function useGame(levelId: string): UseGameResult {
     completing,
     onCompletionDone: cues.onCompletionDone,
     columnPulse,
+    keyFlights: cues.keyFlights,
+    onKeyFlightDone: cues.onKeyFlightDone,
     busy: session.busy,
     draw,
     recycle,

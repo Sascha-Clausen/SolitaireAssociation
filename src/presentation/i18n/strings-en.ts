@@ -112,6 +112,10 @@ export const en = {
         body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category, and words join a category only in a foundation slot. A category card on top of its own words takes them all to an empty slot in one move.',
       },
       {
+        heading: 'Locks and keys',
+        body: 'A locked card stays face-down, even on top of a column, and cannot be used. Its key cards open it: a key counts once you uncover it in a column, and it is never in the column of its own lock. Lock and keys share a color and a shape, and a lock on top shows how many of its keys you have. Collecting keys and opening locks cost no moves.',
+      },
+      {
         heading: 'Moves',
         body: 'Every valid move costs one move. Invalid moves are free. An incorrect association still costs a move, so choose carefully.',
       },
@@ -132,6 +136,7 @@ export const en = {
     categoryCompleteKicker: 'Category complete',
     invalidMove: 'That move is not allowed.',
     categoryCapped: 'Words join a category only in a foundation slot.',
+    lockNeedsKeys: (count: number) => `Needs ${countOf(count, 'more key', 'more keys')}.`,
     levelCompleted: 'Level complete!',
   },
   overlays: {

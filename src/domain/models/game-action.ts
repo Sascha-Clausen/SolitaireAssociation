@@ -77,10 +77,12 @@ export type ActionRejectionCode =
   | 'COLUMN_NOT_FOUND'
   | 'CARD_UNKNOWN'
   | 'CARD_NOT_IN_COLUMN'
+  | 'CARD_LOCKED'
   | 'CARD_NOT_FACE_UP'
   | 'STACK_HAS_FACE_DOWN_CARD'
   | 'STACK_MIXED_CATEGORIES'
   | 'SAME_COLUMN'
+  | 'DESTINATION_LOCKED'
   | 'DESTINATION_TOP_FACE_DOWN'
   | 'DESTINATION_CATEGORY_MISMATCH'
   | 'DESTINATION_TOP_IS_CATEGORY'
@@ -112,10 +114,12 @@ export function isMoveRejection(code: ActionRejectionCode): boolean {
     case 'COLUMN_NOT_FOUND':
     case 'CARD_UNKNOWN':
     case 'CARD_NOT_IN_COLUMN':
+    case 'CARD_LOCKED':
     case 'CARD_NOT_FACE_UP':
     case 'STACK_HAS_FACE_DOWN_CARD':
     case 'STACK_MIXED_CATEGORIES':
     case 'SAME_COLUMN':
+    case 'DESTINATION_LOCKED':
     case 'DESTINATION_TOP_FACE_DOWN':
     case 'DESTINATION_CATEGORY_MISMATCH':
     case 'DESTINATION_TOP_IS_CATEGORY':
@@ -137,6 +141,8 @@ export function isMoveRejection(code: ActionRejectionCode): boolean {
 export type ActionRejection = {
   readonly code: ActionRejectionCode;
   readonly message: string;
+  /** The lock behind `CARD_LOCKED` and `DESTINATION_LOCKED`, so the hint can count its keys. */
+  readonly lockedCardId?: CardId;
 };
 
 export type ActionValidationResult =

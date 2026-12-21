@@ -81,8 +81,23 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('has the Phase 12 generator version', () => {
-    expect(GENERATOR_VERSION).toBe(5);
+  it('has the generator version that came with locks on Medium and Hard', () => {
+    expect(GENERATOR_VERSION).toBe(6);
+  });
+
+  it('matches the lock rows of docs/level-format.md section 9.2', () => {
+    expect(DIFFICULTY_CONFIG.easy).toMatchObject({
+      locks: { min: 0, max: 0 },
+      keysPerLock: { min: 0, max: 0 },
+    });
+    expect(DIFFICULTY_CONFIG.medium).toMatchObject({
+      locks: { min: 1, max: 2 },
+      keysPerLock: { min: 1, max: 2 },
+    });
+    expect(DIFFICULTY_CONFIG.hard).toMatchObject({
+      locks: { min: 3, max: 4 },
+      keysPerLock: { min: 1, max: 3 },
+    });
   });
 
   it('has no per-column face-down limit, because the layout is fixed', () => {

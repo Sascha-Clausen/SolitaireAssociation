@@ -1,4 +1,5 @@
 import type { Card } from '@/domain/entities/card';
+import type { LockColor } from '@/domain/entities/lock';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -13,6 +14,12 @@ export type CategorySpec = {
   readonly words: readonly string[];
 };
 
+export type LockSpec = {
+  readonly card: string;
+  readonly color: LockColor;
+  readonly keys: readonly string[];
+};
+
 export type LevelSpec = {
   readonly id?: string;
   readonly name?: string;
@@ -23,6 +30,8 @@ export type LevelSpec = {
   readonly drawPile: readonly string[];
   /** Explicit face-state overrides. Unlisted tableau tops default to face-up. */
   readonly faceUp?: Readonly<Record<string, boolean>>;
+  /** Locks by card ID. A lock dealt as a column top stays face-up in the level. */
+  readonly locks?: readonly LockSpec[];
 };
 
 export function slugify(value: string): string {
@@ -112,6 +121,15 @@ export function createLevelFromSpec(spec: LevelSpec): LevelDefinition {
     cards,
     tableau,
     drawPile,
+    ...(spec.locks
+      ? {
+          locks: spec.locks.map((lock) => ({
+            cardId: lock.card,
+            color: lock.color,
+            keyCardIds: lock.keys,
+          })),
+        }
+      : {}),
   });
 
   if (!result.ok) {

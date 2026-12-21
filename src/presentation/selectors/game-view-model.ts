@@ -1,8 +1,10 @@
 import type { Card } from '@/domain/entities/card';
+import type { LockColor } from '@/domain/entities/lock';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CategoryId } from '@/domain/value-objects/category-id';
+import { findLock, findLockOfKey, isLocked } from '@/domain/rules/locks';
 import { getMovableTableauStack } from '@/domain/rules/stack';
 import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
@@ -20,6 +22,15 @@ export type WordCount = {
   readonly total: number;
 };
 
+/**
+ * The lock or key icon on a face-down card (`docs/game-rules.md` §13): a locked lock, or a key
+ * that is not collected yet. Never set on a face-up card.
+ */
+export type LockMark = {
+  readonly role: 'lock' | 'key';
+  readonly color: LockColor;
+};
+
 export type CardViewModel = {
   readonly id: CardId;
   readonly kind: CardKind;
@@ -31,6 +42,15 @@ export type CardViewModel = {
   readonly dragStackCardIds: readonly CardId[];
   /** Set on a face-up category card; null on word cards and face-down cards. */
   readonly wordCount?: WordCount | null;
+  /** The icon a face-down card shows in its strip; `null` for an ordinary card. */
+  readonly lockMark?: LockMark | null;
+  /**
+   * True for a locked lock on top of its column: it is pressable (for the hint) but never
+   * draggable, and the board draws it as a locked card instead of a card back.
+   */
+  readonly locked?: boolean;
+  /** The keys of a locked top lock: collected and total, for its pill. */
+  readonly keyCount?: WordCount | null;
 };
 
 export type TableauColumnViewModel = {
@@ -184,18 +204,49 @@ function wordsBelow(state: GameState, column: readonly CardId[], cardIndex: numb
   return count;
 }
 
+/** The lock facts of a card: its mark, and for a locked column top the lock look and key count. */
+function lockInfoOf(
+  state: GameState,
+  card: Card,
+  isColumnTop: boolean,
+): Pick<CardViewModel, 'lockMark' | 'locked' | 'keyCount'> {
+  if (card.faceUp) {
+    return { lockMark: null };
+  }
+
+  const lock = findLock(state, card.id);
+  if (lock !== undefined && isLocked(state, card.id)) {
+    const collected = lock.keyCardIds.filter((keyId) => state.collectedKeyIds.includes(keyId));
+    return {
+      lockMark: { role: 'lock', color: lock.color },
+      ...(isColumnTop
+        ? { locked: true, keyCount: { current: collected.length, total: lock.keyCardIds.length } }
+        : {}),
+    };
+  }
+
+  const keyOf = findLockOfKey(state, card.id);
+  if (keyOf !== undefined && !state.collectedKeyIds.includes(card.id)) {
+    return { lockMark: { role: 'key', color: keyOf.color } };
+  }
+
+  return { lockMark: null };
+}
+
 function cardToViewModel(
   state: GameState,
   card: Card | undefined,
   selectedCardId: CardId | null,
   dragStackCardIds: readonly CardId[] = [],
   wordsUnder = 0,
+  isColumnTop = false,
 ): CardViewModel | null {
   if (!card) {
     return null;
   }
 
   return {
+    ...lockInfoOf(state, card, isColumnTop),
     id: card.id,
     kind: card.type,
     label: card.type === 'word' ? card.text : card.name,
@@ -292,6 +343,7 @@ export function selectGameViewModel(
           selectedCardId,
           stack?.ok ? stack.stack : NO_IDS,
           wordsBelow(state, column, cardIndex),
+          cardIndex === column.length - 1,
         );
       })
       .filter((card): card is CardViewModel => card !== null);

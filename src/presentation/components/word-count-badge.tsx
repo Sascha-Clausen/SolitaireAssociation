@@ -10,13 +10,20 @@ export type WordCountBadgeProps = {
   readonly testID?: string;
   /** A new value pops the pill to 1.3× and back (`docs/game-rules.md` §8.2). */
   readonly popKey?: number | null;
+  /** `lock` is the dark pill on a locked card; `gold` is the category word count. */
+  readonly tone?: 'gold' | 'lock';
 };
 
 /**
  * The gold `current / total` pill at the bottom of a category card, in a foundation slot or on
  * the board.
  */
-export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBadgeProps) {
+export function WordCountBadge({
+  wordCount,
+  testID,
+  popKey = null,
+  tone = 'gold',
+}: WordCountBadgeProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   const progress = usePulse(popKey, 300);
@@ -25,9 +32,11 @@ export function WordCountBadge({ wordCount, testID, popKey = null }: WordCountBa
     <Animated.View
       testID={testID}
       pointerEvents="none"
-      style={[styles.badge, { transform: [{ scale }] }]}
+      style={[styles.badge, tone === 'lock' ? styles.lockBadge : null, { transform: [{ scale }] }]}
     >
-      <Text style={styles.text}>{strings.game.wordCount(wordCount.current, wordCount.total)}</Text>
+      <Text style={[styles.text, tone === 'lock' ? styles.lockText : null]}>
+        {strings.game.wordCount(wordCount.current, wordCount.total)}
+      </Text>
     </Animated.View>
   );
 }
@@ -42,6 +51,12 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.wordCountPill,
       paddingHorizontal: spacing.sm,
       paddingVertical: 1,
+    },
+    lockBadge: {
+      backgroundColor: theme.colors.lockPill,
+    },
+    lockText: {
+      color: theme.colors.lockPillText,
     },
     text: {
       color: theme.colors.wordCountText,
