@@ -1,4 +1,9 @@
-import type { GameAction, ValidatedGameAction } from '@/domain/models/game-action';
+import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
+import {
+  isMoveRejection,
+  type GameAction,
+  type ValidatedGameAction,
+} from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { isGameActionValid, validateGameAction } from '@/domain/services/move-validator';
@@ -7,13 +12,11 @@ import {
   categoryCardId,
   cardId,
   categoryId,
+  createEngineFixture,
   createFixture,
   setCardFaceUp,
   wordCardId,
 } from '@tests/support/fixtures/engine';
-import { isMoveRejection } from '@/domain/models/game-action';
-import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
-import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { withSavedWords } from '@tests/support/fixtures/saved-words';
 import { BLUE, COLORS, createStuckFixture, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 

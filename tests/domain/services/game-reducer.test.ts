@@ -8,12 +8,12 @@ import {
   categoryCardId,
   cardId,
   categoryId,
+  createEngineFixture,
   createFixture,
   setCardFaceUp,
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { deepFreeze } from '@tests/support/fixtures/deep-freeze';
 import { play } from '@tests/support/fixtures/locks';
 import { withSavedWords } from '@tests/support/fixtures/saved-words';
