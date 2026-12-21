@@ -4,11 +4,12 @@ import {
   type AudioPlayer,
   type AudioSource,
 } from 'expo-audio';
-import { SOUND_FILES, type SoundCue } from './sound-cues';
+import { SOUND_CUES, SOUND_FILES, type SoundCue } from './sound-cues';
+import { reportSoundError } from './sound-errors';
 
 /**
- * Sound playback. Failures are ignored, as in haptics: sound is optional polish and must never
- * interrupt a move.
+ * Sound playback. A failure never interrupts a move: it is reported (`sound-errors.ts`), and the
+ * sound is loaded again at its next play.
  */
 
 function ignoreFailure(promise: Promise<unknown>): void {
@@ -32,12 +33,22 @@ export function configureAudio(): void {
 
 // One player per distinct file, created on first use.
 const players = new Map<AudioSource, AudioPlayer>();
+/** Files whose player failed. A failed player stays silent until its source is loaded again. */
+const failed = new Set<AudioSource>();
 
-function playerFor(source: AudioSource): AudioPlayer {
+function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
   let player = players.get(source);
   if (player === undefined) {
-    player = createAudioPlayer(source);
+    // `downloadFirst` plays from a local file. The development server's address would be fetched
+    // again for each replay.
+    player = createAudioPlayer(source, { downloadFirst: true });
     players.set(source, player);
+    player.addListener('playbackStatusUpdate', ({ error }) => {
+      if (error) {
+        failed.add(source);
+        reportSoundError(cue, error);
+      }
+    });
   }
   return player;
 }
@@ -54,22 +65,30 @@ export const soundPlayer: SoundPlayer = {
       return;
     }
     try {
-      const player = playerFor(source);
-      ignoreFailure(player.seekTo(0));
+      const player = playerFor(source, cue);
+      if (failed.delete(source)) {
+        player.replace(source);
+      } else {
+        ignoreFailure(player.seekTo(0));
+      }
       player.play();
-    } catch {
+    } catch (cause: unknown) {
       // A missing or broken player must not interrupt the game.
+      reportSoundError(cue, cause);
     }
   },
   preload(): void {
-    try {
-      for (const source of new Set(Object.values(SOUND_FILES))) {
-        if (source !== null) {
-          playerFor(source);
-        }
+    for (const cue of SOUND_CUES) {
+      const source = SOUND_FILES[cue];
+      if (source === null) {
+        continue;
       }
-    } catch {
-      // Preloading is an optimisation; play() creates players on demand.
+      try {
+        playerFor(source, cue);
+      } catch (cause: unknown) {
+        // Preloading is an optimisation; play() creates players on demand.
+        reportSoundError(cue, cause);
+      }
     }
   },
 };

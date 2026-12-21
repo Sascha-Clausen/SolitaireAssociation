@@ -124,5 +124,6 @@ export const devStrings = {
     resetBody: 'Every developer option goes back to its default value. Settings stay as they are.',
     resetConfirm: 'Reset',
     resetCancel: 'Cancel',
+    lastSoundError: (error: string | null) => `Last sound error: ${error ?? 'none'}`,
   },
 } as const;

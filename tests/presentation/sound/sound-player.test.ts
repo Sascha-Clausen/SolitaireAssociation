@@ -14,6 +14,14 @@ function loadPlayer() {
 // Lets pending promise callbacks (seekTo, setAudioModeAsync) run.
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+// The failure tests report on purpose; keep their warnings out of the output.
+beforeEach(() => {
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('configureAudio', () => {
   it('sets the audio mode once: plays in silent mode, mixed with other audio, no background play', () => {
     const { player, audio } = loadPlayer();
@@ -46,7 +54,7 @@ describe('soundPlayer', () => {
     player.soundPlayer.preload();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_FILES.draw);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_FILES.draw, { downloadFirst: true });
   });
 
   it('creates a player on the first play when not preloaded', () => {
@@ -106,6 +114,8 @@ describe('soundPlayer', () => {
       }),
       pause: jest.fn(),
       seekTo: jest.fn(async () => undefined),
+      replace: jest.fn(),
+      addListener: jest.fn(),
       remove: jest.fn(),
     }));
 
@@ -120,11 +130,65 @@ describe('soundPlayer', () => {
       seekTo: jest.fn(async () => {
         throw new Error('seek failed');
       }),
+      replace: jest.fn(),
+      addListener: jest.fn(),
       remove: jest.fn(),
     }));
 
     expect(() => player.soundPlayer.play('tap')).not.toThrow();
     await flush();
+  });
+});
+
+describe('soundPlayer after a playback error', () => {
+  // Plays `place` once, then reports a status the way the native player does.
+  async function playThenReport(error: string | null) {
+    const { player, audio } = loadPlayer();
+    player.soundPlayer.play('place');
+    await flush();
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    const [event, listener] = created.addListener.mock.calls[0];
+    expect(event).toBe('playbackStatusUpdate');
+    listener({ error });
+    return { player, created };
+  }
+
+  it('reloads the sound at its next play, because a failed player never recovers alone', async () => {
+    const { player, created } = await playThenReport('Source error');
+    expect(created.replace).not.toHaveBeenCalled();
+
+    player.soundPlayer.play('place');
+
+    expect(created.replace).toHaveBeenCalledTimes(1);
+    expect(created.replace).toHaveBeenCalledWith(SOUND_FILES.place);
+    expect(created.play).toHaveBeenCalledTimes(2);
+    expect(created.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      created.play.mock.invocationCallOrder[1],
+    );
+  });
+
+  it('reloads once per error', async () => {
+    const { player, created } = await playThenReport('Source error');
+
+    player.soundPlayer.play('place');
+    player.soundPlayer.play('place');
+
+    expect(created.replace).toHaveBeenCalledTimes(1);
+    expect(created.play).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not reload after a status without an error', async () => {
+    const { player, created } = await playThenReport(null);
+
+    player.soundPlayer.play('place');
+
+    expect(created.replace).not.toHaveBeenCalled();
+  });
+
+  it('logs the error in a development build', async () => {
+    await playThenReport('Source error');
+
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('place'), 'Source error');
   });
 });
 
@@ -164,7 +228,7 @@ describe('soundPlayer with a silenced cue', () => {
     await flush();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
     const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
     expect(created.play).toHaveBeenCalledTimes(1);
   });
@@ -176,6 +240,6 @@ describe('soundPlayer with a silenced cue', () => {
     player.soundPlayer.preload();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
   });
 });
