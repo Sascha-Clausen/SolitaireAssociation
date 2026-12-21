@@ -162,17 +162,12 @@ function validateKeyCard(
   }
 
   const lockPlace = placeOf.get(lock.cardId);
-  if (
-    keyPlace &&
-    lockPlace &&
-    keyPlace.columnIndex === lockPlace.columnIndex &&
-    keyPlace.cardIndex < lockPlace.cardIndex
-  ) {
+  if (keyPlace && lockPlace && keyPlace.columnIndex === lockPlace.columnIndex) {
     issues.push(
       validationIssue(
-        'KEY_BELOW_OWN_LOCK',
+        'KEY_IN_LOCK_COLUMN',
         path,
-        `Key "${keyId}" lies below its own lock "${lock.cardId}" in the same column.`,
+        `Key "${keyId}" lies in the column of its own lock "${lock.cardId}".`,
       ),
     );
   }

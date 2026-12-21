@@ -150,15 +150,11 @@ function pickKeys(
     return null;
   }
 
-  const candidates = level.tableau.flat().filter((cardId) => {
+  // Keys come from other columns than the lock's own (`docs/game-rules.md` §13).
+  const otherColumns = level.tableau.filter((column) => !column.includes(lockCardId));
+  const candidates = otherColumns.flat().filter((cardId) => {
     const turnedUp = timeline.faceUpAt.get(cardId);
-    return (
-      cardId !== lockCardId &&
-      !used.has(cardId) &&
-      turnedUp !== undefined &&
-      turnedUp > -1 &&
-      turnedUp < touched
-    );
+    return !used.has(cardId) && turnedUp !== undefined && turnedUp > -1 && turnedUp < touched;
   });
 
   const wanted = random.nextInt(config.keysPerLock.min, config.keysPerLock.max);

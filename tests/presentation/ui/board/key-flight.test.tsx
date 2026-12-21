@@ -26,7 +26,7 @@ const withRects = (rects: CardRects, children: ReactNode) => (
 );
 
 describe('KeyFlightLayer', () => {
-  it('flies a key between its card and its lock, and never takes a touch', async () => {
+  it('flies a key between its card and its lock, then reports it landed', async () => {
     const onFlightDone = jest.fn();
     await render(
       withRects(
@@ -36,7 +36,7 @@ describe('KeyFlightLayer', () => {
     );
 
     expect(await screen.findByTestId('key-flight-key')).toBeTruthy();
-    expect(onFlightDone).not.toHaveBeenCalled();
+    await waitFor(() => expect(onFlightDone).toHaveBeenCalledWith(1));
   });
 
   it('drops a flight whose lock is not on the board, without drawing anything', async () => {

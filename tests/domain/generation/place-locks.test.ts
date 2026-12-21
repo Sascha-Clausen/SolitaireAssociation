@@ -217,7 +217,9 @@ describe('presets', () => {
             expect(lock.keyCardIds.length).toBeGreaterThanOrEqual(1);
             expect(lock.keyCardIds.length).toBeLessThanOrEqual(maxKeys);
             for (const keyId of lock.keyCardIds) {
-              expect(result.level.tableau.some((column) => column.includes(keyId))).toBe(true);
+              const column = result.level.tableau.find((candidate) => candidate.includes(keyId));
+              expect(column).toBeDefined();
+              expect(column).not.toContain(lock.cardId);
             }
           }
         }

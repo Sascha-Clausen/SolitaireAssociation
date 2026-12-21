@@ -196,23 +196,29 @@ describe('level lock validation', () => {
     const raw = rawLevel();
     raw.locks = [{ cardId: COLORS, color: 'red', keyCardIds: [wordKey(raw)] }];
 
-    expectLevelIssue(raw, 'KEY_BELOW_OWN_LOCK');
+    expectLevelIssue(raw, 'KEY_IN_LOCK_COLUMN');
   });
 
-  it('accepts a key above its lock in the same column', () => {
+  it('rejects a key above its own lock in the same column', () => {
     const raw = rawLevel();
-    // Column 3 is [Blue, Colors]; make Colors a key's lock by reordering it below Blue.
-    raw.tableau[3] = [COLORS, 'word-colors-blue'];
+    // Column 3 is [Blue, Colors]; put the lock below Blue, which is then its key.
+    raw.tableau[3] = [COLORS, wordKey(raw)];
     raw.cards.find((card) => card.id === COLORS)!.faceUp = false;
-    raw.cards.find((card) => card.id === 'word-colors-blue')!.faceUp = true;
-    raw.locks = [{ cardId: COLORS, color: 'red', keyCardIds: [CAT] }];
+    raw.cards.find((card) => card.id === wordKey(raw))!.faceUp = false;
+    raw.locks = [{ cardId: COLORS, color: 'red', keyCardIds: [raw.tableau[3][1]] }];
+
+    expectLevelIssue(raw, 'KEY_IN_LOCK_COLUMN');
+  });
+
+  it('accepts a key in another column than its lock', () => {
+    const raw = rawLevel();
 
     expect(validateLevelDefinition(raw).ok).toBe(true);
   });
 });
 
 function wordKey(raw: RawLevel): string {
-  // The key below the lock in column 3 is Blue.
+  // The card below the lock in column 3 is Blue.
   return raw.tableau[3][0];
 }
 

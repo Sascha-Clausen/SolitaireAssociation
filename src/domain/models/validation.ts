@@ -61,7 +61,7 @@ export type LevelValidationIssueCode =
   | 'KEY_IS_LOCK'
   | 'KEY_FACE_UP'
   | 'KEY_NOT_IN_TABLEAU'
-  | 'KEY_BELOW_OWN_LOCK';
+  | 'KEY_IN_LOCK_COLUMN';
 
 /** Codes raised only by the game state validator. */
 export type GameStateValidationIssueCode =

@@ -127,7 +127,7 @@ describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
       });
     });
 
-    it('every accepted level has its lock and key count in band, with no key face-up at the deal and every key in the tableau', () => {
+    it('every accepted level has its lock and key count in band, with no key face-up at the deal and every key in the tableau outside the column of its lock', () => {
       const { locks: lockBand, keysPerLock } = DIFFICULTY_CONFIG[difficulty];
       const problems = accepted.flatMap(({ seed, level }) => {
         const found: string[] = [];
@@ -146,8 +146,11 @@ describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
             if (level.cards.find((card) => card.id === keyId)?.faceUp !== false) {
               found.push(`seed ${seed}: key ${keyId} is face-up at the deal`);
             }
-            if (!level.tableau.some((column) => column.includes(keyId))) {
+            const keyColumn = level.tableau.findIndex((column) => column.includes(keyId));
+            if (keyColumn === -1) {
               found.push(`seed ${seed}: key ${keyId} is not in the tableau`);
+            } else if (level.tableau[keyColumn].includes(lock.cardId)) {
+              found.push(`seed ${seed}: key ${keyId} lies in the column of its lock`);
             }
           }
         }
