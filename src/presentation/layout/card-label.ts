@@ -205,6 +205,8 @@ function linesWithin(
  * more than `maxLines` lines shrinks first, because a smaller size lets more words share a line.
  * When no size down to the minimum gives so few lines, a word with a split point stays whole
  * instead (one more line is saved), and the label may shrink down to `CARD_LABEL_FLOOR_SCALE`.
+ * Only a label that fits the limit at no size down to that floor gets more lines than `maxLines`
+ * (no bank label does; the bank sweep in `word-splits.test.ts` checks it).
  * The text is returned as drawn, with `\n` at every break. `widths` measures the font the label
  * is drawn in.
  */

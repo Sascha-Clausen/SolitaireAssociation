@@ -60,11 +60,11 @@ describe('fitCardLabel', () => {
   });
 
   it('puts several words on a line while they fit', () => {
-    // 'Big Cat' fits 37 points at 7 but not at 11; three words, two lines.
-    const fit = fitCardLabel('Big Cat Fish', 90, FONT);
-
-    expect(fit.text.split('\n').length).toBeLessThanOrEqual(2);
-    expect(fit.text.replace(/\n/g, ' ')).toBe('Big Cat Fish');
+    // A 60-point card leaves 46 points: 'Big Cat' (about 38 at 11) fits, 'Big Cat Fish' (62) not.
+    expect(fitCardLabel('Big Cat Fish', 60, FONT)).toEqual({
+      text: 'Big Cat\nFish',
+      fontSize: FONT,
+    });
   });
 
   it('never shrinks below 70% of the font size, even when the word still does not fit', () => {
@@ -139,6 +139,14 @@ describe('fitCardLabel line limit', () => {
     for (const line of lines) {
       expect(textWidth(line, fit.fontSize)).toBeLessThanOrEqual(LABEL_WIDTH + 1e-9);
     }
+  });
+
+  it('keeps every word whole when no size down to 60% fits the limit', () => {
+    // Four words, each about as wide as the label: two lines would need far below 60%.
+    const fit = fitCardLabel('Alpha Beta Gamma Delta', CARD_WIDTH, FONT, SYSTEM_BOLD_WIDTHS, 2);
+
+    expect(fit.text).toBe('Alpha\nBeta\nGamma\nDelta');
+    expect(fit.fontSize).toBeGreaterThanOrEqual(FONT * 0.7);
   });
 
   it('does not change a label that already fits the limit', () => {
