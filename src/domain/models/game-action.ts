@@ -18,6 +18,7 @@ export type GameAction =
   | { readonly type: 'RECYCLE_WASTE' }
   | { readonly type: 'ACTIVATE_CATEGORY'; readonly cardId: CardId; readonly slotIndex: number }
   | { readonly type: 'ASSIGN_WORD'; readonly cardId: CardId; readonly slotIndex: number }
+  | { readonly type: 'SEND_BACK_CATEGORY'; readonly slotIndex: number }
   | { readonly type: 'GRANT_MOVES'; readonly amount: number };
 
 /**
@@ -56,6 +57,16 @@ export type ValidatedGameAction =
       readonly slotIndex: number;
       readonly source: CardSource;
       readonly stackWordIds?: readonly CardId[];
+      /** Words the card kept when it was sent back; they join the slot first. */
+      readonly savedWordIds?: readonly CardId[];
+    }
+  | {
+      readonly type: 'SEND_BACK_CATEGORY';
+      readonly slotIndex: number;
+      /** The slot's category card. */
+      readonly cardId: CardId;
+      /** The slot's words, which the card keeps as saved words. */
+      readonly wordIds: readonly CardId[];
     }
   | {
       readonly type: 'ASSIGN_WORD';
@@ -96,7 +107,8 @@ export type ActionRejectionCode =
   | 'SLOT_OCCUPIED'
   | 'SLOT_EMPTY'
   | 'CATEGORY_ALREADY_COMPLETED'
-  | 'CATEGORY_ALREADY_FULL';
+  | 'CATEGORY_ALREADY_FULL'
+  | 'NOT_STUCK';
 
 /**
  * Whether a rejection is a move or rule rejection the player should be told about
@@ -134,6 +146,7 @@ export function isMoveRejection(code: ActionRejectionCode): boolean {
     case 'SLOT_EMPTY':
     case 'CATEGORY_ALREADY_COMPLETED':
     case 'CATEGORY_ALREADY_FULL':
+    case 'NOT_STUCK':
       return true;
   }
 }
