@@ -34,5 +34,6 @@ export function initializeGameState(level: LevelDefinition): GameState {
     movesRemaining: level.moves,
     locks: (level.locks ?? []).map((lock) => ({ ...lock, keyCardIds: [...lock.keyCardIds] })),
     collectedKeyIds: [],
+    savedWordIds: {},
   };
 }

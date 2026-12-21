@@ -17,6 +17,7 @@ import {
 } from '@tests/support/fixtures/engine';
 import { freshSave } from '@tests/support/fixtures/generation';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
 jest.mock('@/presentation/sound/sound-player', () => ({
   soundPlayer: { play: jest.fn(), preload: jest.fn() },
@@ -440,5 +441,23 @@ describe('useGame sound', () => {
     });
 
     expect(play).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGame Send back sound', () => {
+  it('plays recycle for a Send back', async () => {
+    const { result } = await renderGame(createLevelFromSpec(STUCK_SPEC));
+    await act(async () => result.current.pressCard(cardId(COLORS)));
+    await act(async () => result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.viewModel?.canSendBack).toBe(true));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.toggleSendBack());
+    play.mockClear();
+
+    await act(async () => result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(4));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expectOnly('recycle');
   });
 });

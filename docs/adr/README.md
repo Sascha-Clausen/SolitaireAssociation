@@ -87,3 +87,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0034](0034-3d-board-is-shelved.md) | Accepted | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
 | [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
+| [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |

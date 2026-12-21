@@ -6,7 +6,10 @@ import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-storage-game-repository';
 import { GAME_SAVE_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
-import { createEngineFixture } from '@tests/support/fixtures/engine';
+import { cardId, createEngineFixture } from '@tests/support/fixtures/engine';
+import { asGeneratedLevel } from '@tests/support/fixtures/generation';
+import { play } from '@tests/support/fixtures/locks';
+import { BLUE, COLORS, createStuckFixture, DOG } from '@tests/support/fixtures/stuck';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSaveV2 {
@@ -39,6 +42,22 @@ function createCustomSave(): GameSaveV2 {
   throw new Error('No seed from 1 to 100 makes a Custom level from the starting settings.');
 }
 
+/** A Custom game right after a Send back: Colors keeps Blue. */
+function createSentBackSave(): GameSaveV2 {
+  const fixture = createStuckFixture();
+  const level = asGeneratedLevel(fixture.level);
+  const state = play(
+    { ...fixture.state, levelId: level.id },
+    { type: 'SEND_BACK_CATEGORY', slotIndex: 0 },
+  );
+
+  return {
+    level,
+    generation: { seed: 1, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+    state,
+  };
+}
+
 async function writeRawSave(data: unknown, version: number = GAME_SAVE_VERSION): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.game, JSON.stringify({ version, data }));
 }
@@ -50,11 +69,11 @@ describe('AsyncStorageGameRepository', () => {
     await AsyncStorage.clear();
   });
 
-  it('uses save envelope version 3', async () => {
+  it('uses save envelope version 4', async () => {
     await repository.save(createGeneratedSave());
 
     const raw = await AsyncStorage.getItem(STORAGE_KEYS.game);
-    expect(JSON.parse(raw as string).version).toBe(3);
+    expect(JSON.parse(raw as string).version).toBe(4);
   });
 
   it('round-trips the locks of a Hard game', async () => {
@@ -68,15 +87,46 @@ describe('AsyncStorageGameRepository', () => {
 
   it('upgrades a version-2 save to a lock-free game', async () => {
     const save = createGeneratedSave('easy');
-    const { locks: _locks, collectedKeyIds: _collected, ...version2State } = save.state;
+    const {
+      locks: _locks,
+      collectedKeyIds: _collected,
+      savedWordIds: _saved,
+      ...version2State
+    } = save.state;
     await writeRawSave({ ...save, state: version2State }, 2);
+
+    await expect(repository.load()).resolves.toEqual(save);
+  });
+
+  it('upgrades a version-3 save with no saved words and keeps its locks', async () => {
+    const save = createGeneratedSave();
+    const { savedWordIds: _saved, ...version3State } = save.state;
+    await writeRawSave({ ...save, state: version3State }, 3);
+
+    const loaded = await repository.load();
+
+    expect(loaded).toEqual(save);
+    expect(loaded?.state.savedWordIds).toEqual({});
+    expect(loaded?.state.locks.length).toBeGreaterThan(0);
+  });
+
+  it('keeps saved words through a save and load', async () => {
+    const save = createSentBackSave();
+    expect(Object.keys(save.state.savedWordIds)).toEqual([COLORS]);
+
+    await repository.save(save);
 
     await expect(repository.load()).resolves.toEqual(save);
   });
 
   it('still discards a version-2 save whose state is invalid', async () => {
     const save = createGeneratedSave();
-    const { locks: _locks, collectedKeyIds: _collected, ...version2State } = save.state;
+    const {
+      locks: _locks,
+      collectedKeyIds: _collected,
+      savedWordIds: _saved,
+      ...version2State
+    } = save.state;
     await writeRawSave({ ...save, state: { ...version2State, movesRemaining: -1 } }, 2);
 
     await expect(repository.load()).resolves.toBeNull();
@@ -245,6 +295,24 @@ describe('AsyncStorageGameRepository', () => {
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith('Discarded an invalid saved game.', expect.anything());
+    });
+
+    it('discards a version-4 save whose saved words are invalid, with a warning', async () => {
+      const save = createSentBackSave();
+      // Dog, a Pets word, takes Blue's place among the saved words of the Colors card.
+      const [pets, ...rest] = save.state.tableau;
+      const tableau = [[...pets.slice(0, -1), cardId(BLUE)], ...rest];
+      await writeRawSave({
+        ...save,
+        state: { ...save.state, tableau, savedWordIds: { [COLORS]: [DOG] } },
+      });
+
+      await expect(logged.load()).resolves.toBeNull();
+
+      expect(warn).toHaveBeenCalledWith(
+        'Discarded an invalid saved game.',
+        expect.arrayContaining([expect.objectContaining({ code: 'SAVED_WORD_CATEGORY_MISMATCH' })]),
+      );
     });
 
     it('stays quiet for a missing save and a version-1 save', async () => {

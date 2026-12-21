@@ -8,11 +8,16 @@ import {
   categoryCardId,
   cardId,
   categoryId,
+  createEngineFixture,
   createFixture,
   setCardFaceUp,
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
+import { deepFreeze } from '@tests/support/fixtures/deep-freeze';
+import { play } from '@tests/support/fixtures/locks';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
+import { BLUE, COLORS, createStuckFixture } from '@tests/support/fixtures/stuck';
 
 const REDUCER_SPEC: LevelSpec = {
   id: 'level-reducer',
@@ -731,5 +736,102 @@ describe('gameReducer', () => {
 
     expect(next.cards[tulip].faceUp).toBe(true);
     expect(next.tableau[0]).toEqual([]);
+  });
+});
+
+describe('Send back (docs/game-rules.md §8.6)', () => {
+  const sendBack: GameAction = { type: 'SEND_BACK_CATEGORY', slotIndex: 0 };
+
+  function apply(state: GameState, action: GameAction) {
+    const validated = validateGameAction(state, action);
+    if (!validated.ok) {
+      throw new Error(validated.rejection.code);
+    }
+    return gameReducer(state, validated.action);
+  }
+
+  it('sends the card face-down to the bottom of the draw pile and keeps its words', () => {
+    const { level, state } = createStuckFixture();
+
+    const { state: next, outcome } = apply(deepFreeze(state), sendBack);
+
+    expect(outcome).toEqual({ kind: 'APPLIED' });
+    expect(next.foundation).toEqual([{ categoryCardId: null, assignedWordIds: [] }]);
+    expect(next.drawPile).toEqual([cardId(COLORS), ...state.drawPile]);
+    expect(next.cards[cardId(COLORS)].faceUp).toBe(false);
+    expect(next.savedWordIds).toEqual({ [COLORS]: [BLUE] });
+    expect(next.cards[cardId(BLUE)].faceUp).toBe(true);
+    expect(next.movesRemaining).toBe(state.movesRemaining - 1);
+    expect(validateGameState(next, level).ok).toBe(true);
+  });
+
+  it('runs out of moves when it takes the last one', () => {
+    const { state } = createStuckFixture();
+
+    const { state: next } = apply({ ...state, movesRemaining: 1 }, sendBack);
+
+    expect(next.status).toBe(GAME_STATUS.OUT_OF_MOVES);
+  });
+
+  it('keeps no saved words for a slot without words', () => {
+    const { state } = createStuckFixture();
+    const bare: GameState = {
+      ...state,
+      tableau: state.tableau.map((column) => column.slice(-1)),
+      drawPile: [],
+      foundation: [{ categoryCardId: cardId(COLORS), assignedWordIds: [] }],
+    };
+
+    const { state: next } = apply(bare, sendBack);
+
+    expect(next.savedWordIds).toEqual({});
+  });
+
+  it('completes the category when the saved words and the stack fill the slot', () => {
+    const flowers = cardId(categoryCardId('flowers'));
+    const tulip = cardId(wordCardId('flowers', 'Tulip'));
+    const rose = cardId(wordCardId('flowers', 'Rose'));
+    const { level, state } = createEngineFixture();
+
+    // Tulip turns face-up, so it is a category stack with the Flowers card.
+    const stacked = withSavedWords(setCardFaceUp(state, tulip, true), flowers, [rose]);
+
+    const { state: next, outcome } = apply(stacked, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: flowers,
+      slotIndex: 0,
+    });
+
+    expect(outcome).toMatchObject({ kind: 'CATEGORY_COMPLETED' });
+    expect(next.removedCardIds).toEqual(expect.arrayContaining([flowers, rose, tulip]));
+    expect(next.savedWordIds).toEqual({});
+    expect(validateGameState(next, level).ok).toBe(true);
+  });
+
+  it('puts the saved words in the slot first, then the stack words', () => {
+    const flowers = cardId(categoryCardId('flowers'));
+    const tulip = cardId(wordCardId('flowers', 'Tulip'));
+    const rose = cardId(wordCardId('flowers', 'Rose'));
+    const daisy = cardId(wordCardId('flowers', 'Daisy'));
+    const fixture = createFixture({
+      categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] }],
+      tableau: [[wordCardId('flowers', 'Tulip'), categoryCardId('flowers')]],
+      drawPile: [wordCardId('flowers', 'Rose'), wordCardId('flowers', 'Daisy')],
+      faceUp: { [wordCardId('flowers', 'Tulip')]: true },
+    });
+
+    const next = play(withSavedWords(fixture.state, flowers, [rose]), {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: flowers,
+      slotIndex: 0,
+    });
+
+    expect(next.foundation[0]).toEqual({
+      categoryCardId: flowers,
+      assignedWordIds: [rose, tulip],
+    });
+    expect(next.drawPile).toEqual([daisy]);
+    expect(next.savedWordIds).toEqual({});
+    expect(validateGameState(next, fixture.level).ok).toBe(true);
   });
 });

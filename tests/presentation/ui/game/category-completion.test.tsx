@@ -122,6 +122,32 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     });
   });
 
+  it('holds a category that an activation completes', async () => {
+    const { level } = createFixture({
+      categories: [
+        { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
+        { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
+      ],
+      tableau: [
+        [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
+        [categoryCardId('pets')],
+      ],
+      drawPile: [wordCardId('pets', 'Dog'), wordCardId('pets', 'Cat')],
+      faceUp: { [wordCardId('flowers', 'Tulip')]: true, [wordCardId('flowers', 'Rose')]: true },
+    });
+    const { result } = await renderGame(level);
+
+    await tapMove(result, FLOWERS, 0);
+
+    expect(result.current.state?.completedCategoryIds).toEqual([flowersId(level)]);
+    expect(result.current.completing).toEqual({
+      id: expect.any(Number),
+      slotIndex: 0,
+      categoryId: flowersId(level),
+    });
+    expect(result.current.pulse).toBeNull();
+  });
+
   it('does not hold when the word also completes the level', async () => {
     const { level } = createFixture({
       categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],

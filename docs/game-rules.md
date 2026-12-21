@@ -20,7 +20,7 @@ The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-f
 
 | Term | Meaning |
 |---|---|
-| **Active location** | A tableau column, the draw pile, the waste pile, or a foundation slot. |
+| **Active location** | A tableau column, the draw pile, the waste pile, a foundation slot, or the saved words of a category card. |
 | **Removed** | A card that has left the board because its category was completed. Removed cards are no longer in any active location. |
 | **Stack** | The cards a tableau move carries: the stack start and every card above it in the same column (section 5.2). |
 | **Stack start** | The lowest card of a stack. Any card of a same-category run selects the whole run. |
@@ -29,6 +29,7 @@ The player plays **generated levels** at Easy, Medium or Hard (see `docs/level-f
 | **Cap** | A face-up category card in a tableau column. Nothing can be placed on it (section 6.3). |
 | **Face-up** | The card's face is visible and the card can participate in moves. |
 | **Face-down** | The card's face is hidden and the card cannot be selected. |
+| **Saved words** | The words a sent-back category card keeps (section 8.6). |
 | **Lock, key** | A lock is a face-down card that opens only when all its keys are collected; a key is an ordinary card that opens one lock (section 13). |
 | **Valid action** | An action accepted by the engine. A valid action costs one move unless stated otherwise. |
 | **Invalid action** | An action rejected by the engine. Invalid actions cost zero moves. |
@@ -160,7 +161,7 @@ A card that is covered by another card in a tableau column cannot be activated o
 
 ### 5.4 Foundation access
 
-Foundation cards are display-only in the MVP. They cannot be selected, moved back to the tableau, or reassigned.
+Foundation cards are display-only in the MVP. They cannot be selected, moved back to the tableau, or reassigned. The one exception is Send back, which empties a whole slot while the player is stuck (section 8.6).
 
 ### 5.5 Exposing a face-down card
 
@@ -337,7 +338,7 @@ Execution:
 2. If the card came from a tableau column, apply section 5.5.
 3. Place its card ID in the target slot's `categoryCardId`.
 4. Ensure the card is face-up.
-5. For a category stack, append its word card IDs to the slot's assigned words, bottom to top.
+5. Append the card's saved words (section 8.6) to the slot's assigned words, then, for a category stack, its word card IDs, bottom to top. The card has no saved words after this.
 6. Deduct one move, also for a category stack.
 7. Check for category completion (section 8.3).
 
@@ -390,7 +391,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. When the word also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
 
 If every category is complete, the level is complete.
 
@@ -409,9 +410,25 @@ Progress is not stored as a separate mutable field.
 The board shows a word count `current / total` on every face-up category card, where `total` is `category.requiredCount`:
 
 - In a foundation slot, `current` is the number of assigned words.
-- In a tableau column, `current` is the number of face-up words of its own category directly below it (its category stack, section 6.3); on face-down cards or alone, it is 0.
-- On the waste pile, `current` is 0. A covered waste card whose full face is hidden (its word is written in its visible strip) shows no count; while the card above it is dragged, its full face and count show.
+- In a tableau column, `current` is the card's saved words plus the face-up words of its own category directly below it (its category stack, section 6.3).
+- On the waste pile, `current` is the card's saved words (0 for a card never sent back). A covered waste card whose full face is hidden (its word is written in its visible strip) shows no count; while the card above it is dragged, its full face and count show.
 - A face-down category card shows no count.
+- A face-up category card with saved words also shows a stack mark: a thin card edge behind it. Example: 3 saved words and 2 words below show `5 / 8`. In the draw pile it is a plain card back.
+
+### 8.6 Stuck and Send back
+
+The player is **stuck** when all of these hold. The game checks it from the state after every action; it is not stored or saved. It is a fast rule, not a search, and when in doubt it says stuck. Only a `PLAYING` game can be stuck.
+
+1. No column top, waste card or draw pile card can be activated (a slot is empty) or assigned (a slot holds its category). The whole draw pile and waste pile count, because the draw pile can be cycled. A locked lock counts as no card.
+2. No legal tableau move exposes a face-down card (a locked lock does not count, because it does not flip), empties a column, or uncovers a face-up card that can then be activated or assigned. Moving a whole column (no face-down cards left) into an empty column does not count.
+3. No draw pile or waste card fits a column top (section 6.1). An empty column fits every card, so with an empty column the player is not stuck until both piles are empty.
+
+While stuck, **Send back** empties one occupied slot:
+
+- Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty.
+- The slot's words stay with the card as its **saved words**. They are not removed and do not count as completed.
+- It costs one move (Lose plays if it is the last). There is no limit, but each Send back needs a stuck game. When the game is not stuck the engine rejects it with `NOT_STUCK`, at no cost. An empty slot is rejected with `SLOT_EMPTY`.
+- Activating a card with saved words puts them in the slot first (section 8.1). If that reaches `requiredCount`, the category completes at once (section 8.3).
 
 ---
 
@@ -426,6 +443,7 @@ The board shows a word count `current / total` on every face-up category card, w
 | Activate a category card | 1 |
 | Activate a category stack (category card and its words) | 1 |
 | Correct word assignment | 1 |
+| Send back a category (only while stuck, section 8.6) | 1 |
 | Incorrect word association | 1, or 0 when the **Wrong association** option is `free` |
 | Grant additional moves | 0 |
 | Undo the last card movement | 0 (the budget rule is in section 10.6) |
@@ -486,7 +504,7 @@ This guarantees that a winning move which uses the last move completes the level
 
 Undo takes back the last **card movement**. It is an application-level operation on an in-memory history, not a reducer action.
 
-- Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
+- Undoable: draw, recycle, tableau move, waste move to the tableau, activating a category card or stack, a Send back, and a correct word assignment (a completing one included: its cards, the slot, `removedCardIds` and `completedCategoryIds` all return).
 - Not undoable: an incorrect word association and granting moves. They add nothing to the history, so Undo skips them and takes back the last card movement before them. A charged association stays spent. With `refund` undo and `free` associations, no move is lost for good.
 - The board comes from the snapshot taken before that card movement. `movesRemaining` never does; it is computed from the current value, then the status is resolved (section 10.2).
 - The **Undo** option (section 12.4; default `charge`) picks the budget rule. It is read at each undo, so a change applies at once, also mid-game:
@@ -506,16 +524,16 @@ Undo takes back the last **card movement**. It is an application-level operation
 
 The game-state validator must enforce these invariants after initialization and after every applied action.
 
-1. Every card in the card registry has exactly one active location, or is explicitly removed, but never both.
-2. No card ID appears more than once across all active locations.
+1. Every card in the card registry has exactly one active location (a tableau column, the draw pile, the waste pile, a foundation slot, or the saved words of a category card), or is explicitly removed, but never both.
+2. No card ID appears more than once across all active locations, saved words included.
 3. Every card references an existing category.
 4. Each category has exactly one category card and exactly `requiredCount` word cards in the level definition.
 5. A foundation slot contains at most one category card.
-6. Every assigned word in a foundation slot matches that slot's category, and a slot never contains more than its category's `requiredCount` words.
-7. Assigned word cards do not appear in the tableau, draw pile, or waste pile.
+6. Every assigned word in a foundation slot matches that slot's category, and a slot never contains more than its category's `requiredCount` words. A category card's saved words are fewer than its category's `requiredCount`.
+7. Assigned and saved word cards do not appear in the tableau, draw pile, or waste pile.
 8. Only valid face-up stacks can be moved.
 9. `movesRemaining` is never negative.
-10. Completed categories have no cards in any active location.
+10. Completed categories have no cards in any active location, saved words included.
 11. A tableau column, ordered bottom to top, contains zero or more face-down cards followed by face-up cards. No face-up card is below a face-down card.
 12. Every non-empty tableau column has a face-up top card, except a lock that still misses a key (section 13).
 13. Draw pile cards are face-down. Waste pile and foundation cards are face-up.
@@ -525,6 +543,7 @@ The game-state validator must enforce these invariants after initialization and 
 17. A lock that misses a key is face-down. The state's locks are the level's locks.
 18. Every collected key is a key of a lock, and is listed once.
 19. A key that is face-up, or has left the board, is collected.
+20. Saved words are face-up word cards of their category card's category. A category card with saved words is never in a foundation slot.
 
 ---
 
@@ -552,6 +571,8 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
+- While the player is stuck (section 8.6) the hint "No useful moves left." stays on. A brief hint can cover it; it returns afterwards.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
@@ -616,7 +637,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 | 2 | Category / Unlock | a category is completed and the level is not / a lock opens (its last key is collected) |
 | 3 | Place | a tableau move, category activation or word assignment is applied |
 | 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
-| 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds |
+| 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds; a Send back plays Recycle |
 | 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
 
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.

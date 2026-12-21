@@ -2,6 +2,8 @@ import { GameSessionNotLoadedError } from '@/application/errors';
 import { createGameSession } from '@/application/game-session';
 import type { UndoMode } from '@/application/undo-mode';
 import type { GameAction } from '@/domain/models/game-action';
+import type { GameState } from '@/domain/models/game-state';
+import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import {
@@ -16,6 +18,8 @@ import {
   InMemoryGameRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
+import { createStuckFixture } from '@tests/support/fixtures/stuck';
 
 const ACTIVATE_FLOWERS: GameAction = {
   type: 'ACTIVATE_CATEGORY',
@@ -198,5 +202,44 @@ describe('GameSession undo', () => {
     await session.undo();
 
     expect(session.canUndo()).toBe(false);
+  });
+});
+
+describe('GameSession undo and saved words (docs/game-rules.md §10.6)', () => {
+  async function sessionOn(level: LevelDefinition, state: GameState, mode: UndoMode) {
+    const session = createGameSession({
+      games: new InMemoryGameRepository(savedGame(level, state)),
+      wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+      getUndoMode: () => mode,
+    });
+    await session.load(level.id);
+    return session;
+  }
+
+  it.each([
+    ['charge', 38],
+    ['refund', 39],
+  ] as const)('undoes a Send back in %s mode', async (mode, moves) => {
+    const { level, state } = createStuckFixture();
+    const session = await sessionOn(level, state, mode);
+    await session.dispatch({ type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
+
+    const result = await session.undo();
+
+    expect(result.state).toEqual({ ...state, movesRemaining: moves });
+  });
+
+  it('puts the saved words back on the card when its activation is undone', async () => {
+    const fixture = createEngineFixture();
+    const flowers = cardId(categoryCardId('flowers'));
+    const rose = cardId(wordCardId('flowers', 'Rose'));
+    const state = withSavedWords(fixture.state, flowers, [rose]);
+    const session = await sessionOn(fixture.level, state, 'refund');
+    await session.dispatch(ACTIVATE_FLOWERS);
+
+    const result = await session.undo();
+
+    expect(result.state).toEqual(state);
+    expect(result.state.savedWordIds).toEqual({ [flowers]: [rose] });
   });
 });

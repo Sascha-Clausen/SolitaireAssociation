@@ -10,8 +10,10 @@ import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
+import { BLUE, COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
+  cardId,
   categoryCardId,
   createLevelFromSpec,
   wordCardId,
@@ -290,5 +292,38 @@ describe('GameScreen resume', () => {
     expect(screen.getAllByTestId(/^waste-card-/).map((node) => node.props.testID)).toEqual(
       wasteCards,
     );
+  });
+});
+
+describe('useGame Send back autosave', () => {
+  it('saves the saved words, which a remount shows again on the drawn card', async () => {
+    const level = createLevelFromSpec(STUCK_SPEC);
+    const services = makeServices([level]);
+    const wrapper = makeWrapper(services);
+    const first = await renderHook(() => useGame(level.id), { wrapper });
+    await waitFor(() => expect(first.result.current.phase).toBe('ready'));
+    await settle(first.result, () => first.result.current.pressCard(cardId(COLORS)));
+    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+
+    await settle(first.result, () => first.result.current.toggleSendBack());
+    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+
+    const games = services.games as InMemoryGameRepository;
+    await waitFor(async () =>
+      expect((await games.load())?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }),
+    );
+    await first.unmount();
+
+    const second = await renderHook(() => useGame(level.id), { wrapper });
+    await waitFor(() => expect(second.result.current.phase).toBe('ready'));
+    for (let draw = 0; draw < 4; draw += 1) {
+      await settle(second.result, () => second.result.current.draw());
+    }
+
+    expect(second.result.current.viewModel?.wastePile.cards.at(-1)).toMatchObject({
+      id: COLORS,
+      wordCount: { current: 1, total: 2 },
+      stackMark: true,
+    });
   });
 });

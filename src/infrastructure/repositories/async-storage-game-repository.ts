@@ -42,15 +42,16 @@ function matchesLevelId(levelId: string, generation: GenerationMetadata): boolea
 }
 
 /**
- * Reads a version-2 save as a lock-free game: the state gets the lock fields it lacks. Any other
- * version is read as it is.
+ * Gives the state of an older save the fields it lacks: no saved words, and for version 2 also no
+ * locks. A current save is read as it is.
  */
 function upgradeToCurrentVersion(data: unknown, version: number): unknown {
-  if (version >= 3 || !isRecord(data) || !isRecord(data.state)) {
+  if (version >= GAME_SAVE_VERSION || !isRecord(data) || !isRecord(data.state)) {
     return data;
   }
 
-  return { ...data, state: { ...data.state, locks: [], collectedKeyIds: [] } };
+  const lockFields = version < 3 ? { locks: [], collectedKeyIds: [] } : {};
+  return { ...data, state: { ...data.state, ...lockFields, savedWordIds: {} } };
 }
 
 type SaveParse =
@@ -87,9 +88,9 @@ function parseGameSave(data: unknown): SaveParse {
 /**
  * Stores the single active game save in AsyncStorage behind a versioned envelope.
  *
- * Missing, malformed, and unreadable-version saves read as `null` (version 2 is upgraded, version 1 is not), as does a save whose level
- * definition, generation metadata, or state fails validation. The application then treats the
- * player as having no save. Only the last case is logged: an old version is expected after an
+ * Missing, malformed, and unreadable-version saves read as `null` (versions 2 and 3 are upgraded,
+ * version 1 is not), as does a save whose level definition, generation metadata, or state fails
+ * validation. The application then treats the player as having no save. Only the last case is logged: an old version is expected after an
  * update, and so is a shipped level's save with no generation metadata, but a current save that
  * fails validation points to a bug.
  */

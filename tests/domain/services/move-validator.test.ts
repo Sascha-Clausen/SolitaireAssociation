@@ -1,4 +1,9 @@
-import type { GameAction, ValidatedGameAction } from '@/domain/models/game-action';
+import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
+import {
+  isMoveRejection,
+  type GameAction,
+  type ValidatedGameAction,
+} from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { isGameActionValid, validateGameAction } from '@/domain/services/move-validator';
@@ -7,10 +12,13 @@ import {
   categoryCardId,
   cardId,
   categoryId,
+  createEngineFixture,
   createFixture,
   setCardFaceUp,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
+import { BLUE, COLORS, createStuckFixture, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
 const SPEC = {
   id: 'level-validator',
@@ -829,5 +837,89 @@ describe('validateGameAction', () => {
     it('reports false for a rejected action', () => {
       expect(isGameActionValid({ ...state, drawPile: [] }, { type: 'DRAW_CARD' })).toBe(false);
     });
+  });
+});
+
+describe('SEND_BACK_CATEGORY (docs/game-rules.md §8.6)', () => {
+  const sendBack: GameAction = { type: 'SEND_BACK_CATEGORY', slotIndex: 0 };
+
+  function expectRejection(state: GameState, action: GameAction, code: string): void {
+    const result = validateGameAction(state, action);
+    expect(result.ok ? 'accepted' : result.rejection.code).toBe(code);
+  }
+
+  it('accepts an occupied slot of a stuck game, with its card and words', () => {
+    const { state } = createStuckFixture();
+
+    expect(validateGameAction(state, sendBack)).toEqual({
+      ok: true,
+      action: {
+        type: 'SEND_BACK_CATEGORY',
+        slotIndex: 0,
+        cardId: cardId(COLORS),
+        wordIds: [cardId(BLUE)],
+      },
+    });
+  });
+
+  it('rejects while the game is not stuck', () => {
+    expectRejection(createFixture(STUCK_SPEC).state, sendBack, 'NOT_STUCK');
+    expect(isMoveRejection('NOT_STUCK')).toBe(true);
+  });
+
+  it('rejects a slot that does not exist', () => {
+    expectRejection(
+      createStuckFixture().state,
+      { type: 'SEND_BACK_CATEGORY', slotIndex: 5 },
+      'SLOT_NOT_FOUND',
+    );
+  });
+
+  it('rejects an empty slot', () => {
+    // A second, empty slot; no category card can be reached to fill it.
+    const { state } = createStuckFixture();
+    const stuck: GameState = {
+      ...state,
+      tableau: state.tableau.map((column) => column.slice(-1)),
+      drawPile: [],
+      foundation: [...state.foundation, createEmptyFoundationSlot()],
+    };
+
+    expectRejection(stuck, { type: 'SEND_BACK_CATEGORY', slotIndex: 1 }, 'SLOT_EMPTY');
+  });
+
+  it('rejects when no moves remain', () => {
+    const { state } = createStuckFixture();
+
+    expectRejection(
+      { ...state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
+      sendBack,
+      'OUT_OF_MOVES',
+    );
+  });
+
+  it('gives an activation the saved words of its card', () => {
+    const flowers = cardId(categoryCardId('flowers'));
+    const rose = cardId(wordCardId('flowers', 'Rose'));
+    const state = withSavedWords(createEngineFixture().state, flowers, [rose]);
+
+    const result = validateGameAction(state, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: flowers,
+      slotIndex: 0,
+    });
+
+    expect(result.ok && result.action).toMatchObject({ savedWordIds: [rose] });
+  });
+
+  it('gives an activation no saved words for a card without any', () => {
+    const result = validateGameAction(createEngineFixture().state, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: cardId(categoryCardId('flowers')),
+      slotIndex: 0,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.action).not.toHaveProperty('savedWordIds');
   });
 });

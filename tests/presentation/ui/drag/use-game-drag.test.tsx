@@ -5,7 +5,8 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { Destination } from '@/presentation/models/destination';
 import { useGame, type DropResult } from '@/presentation/hooks/use-game';
-import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engine';
+import { RECYCLE_SPEC, cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
+import { COLORS, STUCK_SPEC, TULIP } from '@tests/support/fixtures/stuck';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
@@ -110,6 +111,19 @@ describe('useGame drag', () => {
 
       expect(stack).toEqual([TEST_CARD_IDS.categoryPets]);
       expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.categoryPets);
+    });
+
+    it('ends the Send back pick and lifts nothing', async () => {
+      const { result } = await renderGame(createLevelFromSpec(STUCK_SPEC));
+      await drag(result, cardId(COLORS), SLOT_0);
+      await act(async () => result.current.toggleSendBack());
+      expect(result.current.sendBackPicking).toBe(true);
+
+      expect(await begin(result, cardId(TULIP))).toBeNull();
+
+      expect(result.current.sendBackPicking).toBe(false);
+      expect(result.current.selectedCardId).toBeNull();
+      expect(currentState(result).movesRemaining).toBe(39);
     });
 
     it('refuses when the game is out of moves', async () => {

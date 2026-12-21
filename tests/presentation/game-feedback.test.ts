@@ -6,6 +6,7 @@ import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { unsafeCategoryId } from '@/domain/value-objects/category-id';
 import {
   appliedCueOf,
+  completionSlotOf,
   hapticsOf,
   pulseColumnOf,
   pulseSlotOf,
@@ -15,6 +16,7 @@ import {
 } from '@/presentation/game-feedback';
 import { de } from '@/presentation/i18n/strings-de';
 import { en as strings } from '@/presentation/i18n/strings-en';
+import { pickCue } from '@/presentation/sound/sound-cues';
 
 const card = unsafeCardId('word-rose');
 const category = unsafeCategoryId('flowers');
@@ -157,6 +159,15 @@ describe('action cues', () => {
   });
 });
 
+describe('completionSlotOf', () => {
+  it('targets the slot of an assignment and of an activation, which can both complete it', () => {
+    expect(completionSlotOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBe(2);
+    expect(completionSlotOf({ type: 'ACTIVATE_CATEGORY', cardId: card, slotIndex: 1 })).toBe(1);
+    expect(completionSlotOf({ type: 'SEND_BACK_CATEGORY', slotIndex: 1 })).toBeNull();
+    expect(completionSlotOf(draw)).toBeNull();
+  });
+});
+
 describe('pulseColumnOf', () => {
   it('targets the destination column of a tableau placement', () => {
     expect(
@@ -235,5 +246,29 @@ describe('hapticsOf', () => {
 
   it('gives a completed category only the success cue', () => {
     expect(hapticsOf(completed(false), 'move')).toEqual(['success']);
+  });
+});
+
+describe('Send back feedback (docs/game-rules.md §12.5)', () => {
+  const sendBack: GameAction = { type: 'SEND_BACK_CATEGORY', slotIndex: 0 };
+
+  it('plays the Recycle sound', () => {
+    expect(soundCuesOf(applied, state, soundCueOf(sendBack), 'charge')).toEqual(['recycle']);
+  });
+
+  it('plays Lose when it takes the last move', () => {
+    const lost: GameSessionActionResult = {
+      ...applied,
+      state: { ...state, status: GAME_STATUS.OUT_OF_MOVES },
+    };
+
+    expect(pickCue(soundCuesOf(lost, state, soundCueOf(sendBack), 'charge'))).toBe('lose');
+  });
+
+  it('thuds and says so when the game is not stuck', () => {
+    expect(soundCuesOf(rejected('NOT_STUCK'), state, 'recycle', 'charge')).toEqual(['thud']);
+    expect(toFeedback(rejected('NOT_STUCK'), strings)).toEqual({
+      message: 'That move is not allowed.',
+    });
   });
 });

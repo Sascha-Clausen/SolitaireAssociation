@@ -28,6 +28,8 @@ export type CategoryCardViewProps = {
   readonly wordCount?: WordCount | null;
   /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
   readonly wordCountPopKey?: number | null;
+  /** A thin card edge behind the card, for saved words; drawn only while the full face shows. */
+  readonly stackMark?: boolean;
 };
 
 /**
@@ -50,6 +52,7 @@ export function CategoryCardView({
   lockMark = null,
   wordCount,
   wordCountPopKey,
+  stackMark = false,
 }: CategoryCardViewProps) {
   const strings = useStrings();
   const theme = useTheme();
@@ -78,7 +81,7 @@ export function CategoryCardView({
     CATEGORY_LABEL_MAX_LINES,
   );
 
-  return (
+  const card = (
     <Pressable
       testID={testID}
       disabled={disabled || !onPress}
@@ -135,6 +138,22 @@ export function CategoryCardView({
       ) : null}
     </Pressable>
   );
+
+  if (!stackMark || labelHidden || topStripHeight !== undefined) {
+    return card;
+  }
+
+  return (
+    // `style` also goes on the wrapper, so a hidden (dragged) card hides its edge too.
+    <View style={[{ width, height }, style]}>
+      <View
+        testID={testID ? `${testID}-stack-mark` : undefined}
+        pointerEvents="none"
+        style={[styles.stackMark, { width, height, borderRadius: radius }]}
+      />
+      {card}
+    </View>
+  );
 }
 
 const makeStyles = (theme: Theme) =>
@@ -144,6 +163,14 @@ const makeStyles = (theme: Theme) =>
     },
     selected: {
       transform: [{ scale: 1.04 }],
+    },
+    stackMark: {
+      position: 'absolute',
+      top: 3,
+      left: 3,
+      backgroundColor: theme.colors.categoryCard,
+      borderWidth: 1,
+      borderColor: theme.colors.categoryCardBorder,
     },
     content: {
       flex: 1,

@@ -11,6 +11,8 @@ export type GameActionBarItem = {
   readonly label: string;
   readonly icon?: ControlIcon;
   readonly disabled?: boolean;
+  /** Drawn pressed while true. */
+  readonly active?: boolean;
   readonly onPress: () => void;
   readonly testID: string;
 };
@@ -43,9 +45,10 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
             testID={item.testID}
             disabled={inert}
             onPress={item.onPress}
+            accessibilityState={{ disabled: inert, selected: !!item.active }}
             style={({ pressed }) => [
               styles.pill,
-              pressed ? styles.pressed : null,
+              pressed || item.active ? styles.pressed : null,
               itemDisabled ? styles.disabled : null,
             ]}
           >

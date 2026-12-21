@@ -110,6 +110,7 @@ function board(layout: Layout): GameState {
     movesRemaining: layout.movesRemaining ?? 10,
     locks: [],
     collectedKeyIds: [],
+    savedWordIds: {},
   };
 
   return { ...state, status: resolveGameStatus(state) };

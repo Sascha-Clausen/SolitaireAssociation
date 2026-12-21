@@ -47,6 +47,7 @@ function touchedCards(
     case 'DRAW_CARD':
     case 'RECYCLE_WASTE':
     case 'GRANT_MOVES':
+    case 'SEND_BACK_CATEGORY': // the witness never sends back
       return [];
   }
 }

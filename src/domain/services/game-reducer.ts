@@ -1,6 +1,6 @@
-import type { FoundationSlot } from '../entities/foundation-slot';
+import { createEmptyFoundationSlot, type FoundationSlot } from '../entities/foundation-slot';
 import type { CardSource, GameActionOutcome, ValidatedGameAction } from '../models/game-action';
-import type { CardRegistry, GameState } from '../models/game-state';
+import type { CardRegistry, GameState, SavedWordIds } from '../models/game-state';
 import { DEFAULT_MOVE_RULES, type MoveRules } from '../models/move-rules';
 import { resolveGameStatus } from '../rules/completion';
 import { isLocked, settleLocks } from '../rules/locks';
@@ -37,6 +37,12 @@ function flipExposedTopCard(
 
   const topId = column[column.length - 1];
   return isLocked(state, topId) ? cards : setCardFaceUp(cards, topId, true);
+}
+
+function withoutSavedWords(savedWordIds: SavedWordIds, ownerId: CardId): SavedWordIds {
+  const rest = { ...savedWordIds };
+  delete rest[ownerId];
+  return rest;
 }
 
 /** Settles the free lock consequences (docs/game-rules.md §13), then resolves the status. */
@@ -254,11 +260,14 @@ export function gameReducer(
         action.slotIndex,
         () => ({
           categoryCardId: action.cardId,
-          assignedWordIds: [...(action.stackWordIds ?? [])],
+          assignedWordIds: [...(action.savedWordIds ?? []), ...(action.stackWordIds ?? [])],
         }),
       );
+      const activated = action.savedWordIds
+        ? { ...moved, savedWordIds: withoutSavedWords(moved.savedWordIds, action.cardId) }
+        : moved;
 
-      return completeCategoryIfFull(moved, action.slotIndex, action.categoryId);
+      return completeCategoryIfFull(activated, action.slotIndex, action.categoryId);
     }
 
     case 'ASSIGN_WORD': {
@@ -294,6 +303,26 @@ export function gameReducer(
       );
 
       return completeCategoryIfFull(moved, action.slotIndex, action.slotCategoryId);
+    }
+
+    case 'SEND_BACK_CATEGORY': {
+      const foundation = state.foundation.map((slot, index) =>
+        index === action.slotIndex ? createEmptyFoundationSlot() : slot,
+      );
+      const savedWordIds =
+        action.wordIds.length > 0
+          ? { ...state.savedWordIds, [action.cardId]: [...action.wordIds] }
+          : state.savedWordIds;
+      const next = withResolvedStatus({
+        ...state,
+        cards: setCardFaceUp(state.cards, action.cardId, false),
+        foundation,
+        drawPile: [action.cardId, ...state.drawPile],
+        savedWordIds,
+        movesRemaining: state.movesRemaining - 1,
+      });
+
+      return { state: next, outcome: { kind: 'APPLIED' } };
     }
 
     case 'GRANT_MOVES': {

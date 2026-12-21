@@ -98,6 +98,7 @@ export function createSolvedState(input: SolvedStateInput): GameState {
     movesRemaining: 0,
     locks: [],
     collectedKeyIds: [],
+    savedWordIds: {},
   });
 }
 

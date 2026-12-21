@@ -1,7 +1,7 @@
 import type { Card, CategoryCard, WordCard } from '../entities/card';
 import type { Category } from '../entities/category';
 import { createEmptyFoundationSlot, type FoundationSlot } from '../entities/foundation-slot';
-import type { CardRegistry, GameState } from '../models/game-state';
+import type { CardRegistry, GameState, SavedWordIds } from '../models/game-state';
 import {
   isNonEmptyString,
   isNonNegativeInteger,
@@ -283,6 +283,39 @@ function parseFoundation(value: unknown, issues: ValidationIssue[]): FoundationS
   });
 }
 
+function parseSavedWordIds(value: unknown, issues: ValidationIssue[]): SavedWordIds {
+  const savedWordIds = Object.create(null) as Record<CardId, readonly CardId[]>;
+  if (!isRecord(value)) {
+    issues.push(
+      validationIssue(
+        'STATE_SAVED_WORDS_INVALID',
+        'savedWordIds',
+        'savedWordIds must be an object keyed by category card ID.',
+      ),
+    );
+    return savedWordIds;
+  }
+
+  for (const [key, rawWordIds] of Object.entries(value)) {
+    const path = `savedWordIds.${key}`;
+    const ownerId = parseCardId(key, path);
+    if (!ownerId.ok) {
+      issues.push(...ownerId.issues);
+      continue;
+    }
+
+    const wordIds = parseCardIdList(rawWordIds, path, 'STATE_SAVED_WORDS_INVALID', issues);
+    if (Array.isArray(rawWordIds) && rawWordIds.length === 0) {
+      issues.push(
+        validationIssue('STATE_SAVED_WORDS_INVALID', path, 'A saved word list cannot be empty.'),
+      );
+    }
+    savedWordIds[ownerId.value] = wordIds;
+  }
+
+  return savedWordIds;
+}
+
 /** Checks the structure of an untrusted game state and builds a typed `GameState` from it. */
 export function parseGameStateShape(input: unknown): GameStateShapeResult {
   const issues: ValidationIssue[] = [];
@@ -350,6 +383,7 @@ export function parseGameStateShape(input: unknown): GameStateShapeResult {
     'STATE_COLLECTED_KEYS_INVALID',
     issues,
   );
+  const savedWordIds = parseSavedWordIds(input.savedWordIds, issues);
 
   if (issues.length > 0) {
     return { ok: false, issues };
@@ -373,6 +407,7 @@ export function parseGameStateShape(input: unknown): GameStateShapeResult {
       movesRemaining: movesRemaining as number,
       locks,
       collectedKeyIds,
+      savedWordIds,
     },
   };
 }

@@ -5,6 +5,7 @@ import {
   locationsEqual,
   type CardLocation,
 } from '@/domain/value-objects/card-location';
+import { unsafeCardId } from '@/domain/value-objects/card-id';
 
 const tableau: CardLocation = { kind: 'tableau', columnIndex: 1, cardIndex: 2 };
 const drawPile: CardLocation = { kind: 'drawPile', index: 3 };
@@ -21,9 +22,14 @@ const foundationWord: CardLocation = {
   wordIndex: 2,
 };
 const removed: CardLocation = { kind: 'removed' };
+const saved: CardLocation = {
+  kind: 'saved',
+  categoryCardId: unsafeCardId('category-a'),
+  wordIndex: 0,
+};
 
 describe('CardLocation', () => {
-  it.each([tableau, drawPile, wastePile, foundationCategory, foundationWord, removed])(
+  it.each([tableau, drawPile, wastePile, foundationCategory, foundationWord, removed, saved])(
     'accepts %p',
     (location) => {
       expect(isCardLocation(location)).toBe(true);
@@ -42,6 +48,8 @@ describe('CardLocation', () => {
     { kind: 'foundation', slotIndex: 0, role: 'other' },
     { kind: 'foundation', slotIndex: 0, role: 'word' },
     { kind: 'unknown' },
+    { kind: 'saved', categoryCardId: 'category-a', wordIndex: -1 },
+    { kind: 'saved', wordIndex: 0 },
   ])('rejects %p', (location) => {
     expect(isCardLocation(location)).toBe(false);
   });
@@ -53,11 +61,14 @@ describe('CardLocation', () => {
     expect(locationKey(foundationCategory)).toBe('foundation:1:category');
     expect(locationKey(foundationWord)).toBe('foundation:1:word:2');
     expect(locationKey(removed)).toBe('removed');
+    expect(locationKey(saved)).toBe('saved:category-a:0');
 
     const keys = new Set(
-      [tableau, drawPile, wastePile, foundationCategory, foundationWord, removed].map(locationKey),
+      [tableau, drawPile, wastePile, foundationCategory, foundationWord, removed, saved].map(
+        locationKey,
+      ),
     );
-    expect(keys.size).toBe(6);
+    expect(keys.size).toBe(7);
   });
 
   it('compares locations by value', () => {
@@ -73,6 +84,7 @@ describe('CardLocation', () => {
     expect(isActiveLocation(wastePile)).toBe(true);
     expect(isActiveLocation(foundationCategory)).toBe(true);
     expect(isActiveLocation(foundationWord)).toBe(true);
+    expect(isActiveLocation(saved)).toBe(true);
     expect(isActiveLocation(removed)).toBe(false);
   });
 });

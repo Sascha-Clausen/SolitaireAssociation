@@ -14,6 +14,7 @@ import {
   setCardFaceUp,
   wordCardId,
 } from '@tests/support/fixtures/engine';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
 
 const SPEC = {
   id: 'level-access',
@@ -176,5 +177,17 @@ describe('accessibility rules', () => {
 
     expect(active).toHaveLength(level.cards.length);
     expect(new Set(active).size).toBe(level.cards.length);
+  });
+
+  it('finds a saved word with its category card, once, and never as accessible', () => {
+    const state = withSavedWords(createFixture(SPEC).state, categoryFlowers, [rose]);
+
+    expect(findActiveCardLocation(state, rose)).toEqual({
+      kind: 'saved',
+      categoryCardId: categoryFlowers,
+      wordIndex: 0,
+    });
+    expect(collectActiveCardIds(state).filter((id) => id === rose)).toHaveLength(1);
+    expect(getAccessibleCardSource(state, rose)).toBeNull();
   });
 });
