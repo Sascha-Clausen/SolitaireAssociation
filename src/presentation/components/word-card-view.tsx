@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CARD_LABEL_MIN_SCALE, fitCardLabel, WORD_LABEL_MAX_LINES } from '../layout/card-label';
 import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
+import { CardLabelText, type FaceTurn } from './word-turn-views';
 
 export type WordCardViewProps = {
   readonly label: string;
@@ -22,6 +23,8 @@ export type WordCardViewProps = {
   readonly topStripHeight?: number;
   /** The icon a face-down card shows when it is a buried lock or a key. */
   readonly lockMark?: LockMark | null;
+  /** Set while the word of a waste card turns between its strip and its face. */
+  readonly faceTurn?: FaceTurn;
 };
 
 /**
@@ -40,6 +43,7 @@ export function WordCardView({
   labelHidden = false,
   topStripHeight,
   lockMark = null,
+  faceTurn,
 }: WordCardViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -98,16 +102,15 @@ export function WordCardView({
       )}
       <View style={styles.content}>
         {labelHidden || topStripHeight !== undefined ? null : (
-          <>
-            <Text
-              numberOfLines={WORD_LABEL_MAX_LINES}
-              adjustsFontSizeToFit
-              minimumFontScale={CARD_LABEL_MIN_SCALE}
-              style={[styles.label, { fontSize: fitted.fontSize }]}
-            >
-              {fitted.text}
-            </Text>
-          </>
+          <CardLabelText
+            turn={faceTurn}
+            numberOfLines={WORD_LABEL_MAX_LINES}
+            adjustsFontSizeToFit
+            minimumFontScale={CARD_LABEL_MIN_SCALE}
+            style={[styles.label, { fontSize: fitted.fontSize }]}
+          >
+            {fitted.text}
+          </CardLabelText>
         )}
       </View>
     </Pressable>

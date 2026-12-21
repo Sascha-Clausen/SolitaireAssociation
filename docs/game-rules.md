@@ -67,6 +67,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 - The last element is the top card and the only accessible waste card.
 - Waste cards are face-up.
 - Every drawn card remains in the waste pile until it is moved or recycled. The UI shows at most the newest three, overlapped, and hides the rest with no counter; only the top card is interactive.
+- On the classic board a covered waste card shows its word down its visible strip, and an uncovered one shows it across its face. Whenever a draw, a move, a drag, a snap-back or an undo changes this, the word turns smoothly from one to the other, and from where it is if the change comes during a turn. A card that newly appears on the pile does not turn. The turn never blocks input.
 
 ### 3.4 Foundation
 
