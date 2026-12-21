@@ -95,13 +95,14 @@ function WasteCard({
   const theme = useTheme();
   const { isCarried, activeDrag, config } = useDrag();
   const carried = isCarried(card.id);
-  const returning = activeDrag?.phase === 'returning';
   // The card above uncovers this one while it is dragged, until it snaps back.
-  const uncovered = above !== undefined && isCarried(above.id) && !returning;
+  const aboveCarried = above !== undefined && isCarried(above.id);
+  const aboveReturning = aboveCarried && activeDrag?.phase === 'returning';
+  const uncovered = aboveCarried && !aboveReturning;
   const onFace = card.isTop || !card.faceUp || uncovered;
   const { progress, turning } = useWordTurn(
     onFace,
-    returning ? Math.min(WORD_TURN_MS, config.snapBackMs) : WORD_TURN_MS,
+    aboveReturning ? Math.min(WORD_TURN_MS, config.snapBackMs) : WORD_TURN_MS,
   );
   const geometry = turning
     ? wordTurnGeometry({

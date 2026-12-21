@@ -1,4 +1,4 @@
-import { act, render, screen, within, waitFor } from '@testing-library/react-native';
+import { act, render, screen, waitFor, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';

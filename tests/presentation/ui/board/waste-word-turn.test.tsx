@@ -4,7 +4,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { act, render, screen, within } from '@testing-library/react-native';
 import { unsafeCardId, type CardId } from '@/domain/value-objects/card-id';
 import { WastePile } from '@/presentation/components/waste-pile';
-import { DEFAULT_DRAG_CONFIG } from '@/presentation/drag/drag-config';
+import { DEFAULT_DRAG_CONFIG, type DragConfig } from '@/presentation/drag/drag-config';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import { DragLayer } from '@/presentation/drag/drag-layer';
 import type { Rect } from '@/presentation/drag/drop-zones';
@@ -64,6 +64,7 @@ function Probe() {
 
 let dropResult: DropResult = 'rejected';
 let carried: CardId;
+let config: DragConfig = DEFAULT_DRAG_CONFIG;
 
 function tree(wastePile: WastePileViewModel) {
   return (
@@ -72,7 +73,7 @@ function tree(wastePile: WastePileViewModel) {
         onDragStart={() => [carried]}
         onDrop={async () => dropResult}
         measure={async (ref) => (ref === sourceRef ? SOURCE : LAYER)}
-        config={DEFAULT_DRAG_CONFIG}
+        config={config}
       >
         <Probe />
         <WastePile wastePile={wastePile} cardWidth={W} cardHeight={H} />
@@ -180,6 +181,7 @@ async function expectTurning(label: string) {
 }
 
 beforeEach(() => {
+  config = DEFAULT_DRAG_CONFIG;
   jest.useFakeTimers();
 });
 
@@ -211,6 +213,53 @@ describe('the word of a waste card under a dragged card', () => {
     await expectTurning('Apple');
     expect(drag.activeDrag?.phase).toBe('returning');
 
+    await advance(SETTLE);
+    expectInStrip('Apple');
+  });
+
+  it('reads as one word in every frame of a turn', async () => {
+    await setup(pile(apple, banana));
+    await lift('Banana');
+
+    let angle = turningAngle('Apple');
+    let frames = 0;
+    while (strip('Apple')) {
+      const next = turningAngle('Apple');
+      expect(next).toBeLessThanOrEqual(angle);
+      angle = next;
+      frames += 1;
+      expect(frames).toBeLessThan(SETTLE / FRAME);
+      await advance(FRAME);
+    }
+
+    expect(frames).toBeGreaterThan(5);
+    expectOnFace('Apple');
+  });
+
+  it('is back in the strip when a short snap-back lands', async () => {
+    config = { ...DEFAULT_DRAG_CONFIG, snapBackMs: 80 };
+    await setup(pile(apple, banana));
+    await lift('Banana');
+    await advance(SETTLE);
+
+    await release();
+    await advance(80 + 2 * FRAME);
+
+    expect(drag.activeDrag).toBeNull();
+    expectInStrip('Apple');
+  });
+
+  it('keeps its own speed while a card from elsewhere snaps back', async () => {
+    config = { ...DEFAULT_DRAG_CONFIG, snapBackMs: 80 };
+    await setup(pile(apple));
+    await lift('Damson');
+    await release();
+    expect(drag.activeDrag?.phase).toBe('returning');
+
+    await update(pile(apple, banana));
+    await advance(80 + 2 * FRAME);
+
+    expect(turningAngle('Apple')).toBeLessThan(90);
     await advance(SETTLE);
     expectInStrip('Apple');
   });
