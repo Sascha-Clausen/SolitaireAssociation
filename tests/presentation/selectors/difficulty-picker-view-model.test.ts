@@ -14,9 +14,9 @@ describe('selectDifficultyPickerViewModel', () => {
     expect(selectDifficultyPickerViewModel(null, en)).toEqual({
       continueItem: null,
       options: [
-        { difficulty: 'easy', name: 'Easy', columnCount: 4 },
-        { difficulty: 'medium', name: 'Medium', columnCount: 5 },
-        { difficulty: 'hard', name: 'Hard', columnCount: 6 },
+        { difficulty: 'easy', name: 'Easy' },
+        { difficulty: 'medium', name: 'Medium' },
+        { difficulty: 'hard', name: 'Hard' },
       ],
     });
   });

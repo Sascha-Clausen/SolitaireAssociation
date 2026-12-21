@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { AppTitle } from '../components/app-title';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
-import { spacing, typography } from '../theme';
+import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { devStrings } from '../i18n/dev-strings';
 import { useStrings } from '../i18n/strings-context';
@@ -17,10 +18,10 @@ export type DifficultyPickerScreenProps = {
   readonly error: string | null;
   readonly onNewGame: (difficulty: Difficulty) => void;
   readonly onContinue: (levelId: string) => void;
-  readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
-  /** Shows the development-only Custom row and the Developer options row under Settings. */
-  readonly showCustom: boolean;
+  /** Shows the Developer options row under Settings; development tools only. */
+  readonly showDevOptions: boolean;
+  /** Opens the Custom game screen (`docs/game-rules.md` §12.3); every build. */
   readonly onCustom: () => void;
   readonly onOptions: () => void;
   /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings row; every build. */
@@ -38,9 +39,8 @@ export function DifficultyPickerScreen({
   error,
   onNewGame,
   onContinue,
-  onHowToPlay,
   onRetry,
-  showCustom,
+  showDevOptions,
   onCustom,
   onOptions,
   onSettings,
@@ -74,11 +74,7 @@ export function DifficultyPickerScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>{strings.appName}</Text>
-          <Text style={styles.title}>{strings.picker.title}</Text>
-          <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
-        </View>
+        <AppTitle />
 
         {generating ? (
           <View style={styles.busyRow} testID="picker-busy">
@@ -114,10 +110,7 @@ export function DifficultyPickerScreen({
               disabled ? styles.disabled : null,
             ]}
           >
-            <View style={styles.rowText}>
-              <Text style={styles.continueLabel}>{strings.picker.continue(continueItem.name)}</Text>
-              <Text style={styles.continueHint}>{strings.picker.continueHint}</Text>
-            </View>
+            <Text style={styles.continueLabel}>{strings.picker.continue(continueItem.name)}</Text>
             <Text style={styles.continueChevron}>›</Text>
           </SoundPressable>
         ) : null}
@@ -128,50 +121,35 @@ export function DifficultyPickerScreen({
               key={option.difficulty}
               testID={`difficulty-${option.difficulty}`}
               name={option.name}
-              meta={strings.picker.columns(option.columnCount)}
               disabled={disabled}
               onPress={() => chooseDifficulty(option.difficulty)}
             />
           ))}
 
           <PickerRow
+            testID="custom-button"
+            name={strings.picker.customName}
+            disabled={disabled}
+            onPress={onCustom}
+          />
+
+          <PickerRow
             testID="picker-settings-button"
             name={strings.picker.settingsName}
-            meta={strings.picker.settingsMeta}
             disabled={false}
             onPress={onSettings}
           />
 
-          {showCustom ? (
-            <PickerRow
-              testID="custom-button"
-              faint
-              name={devStrings.picker.customName}
-              meta={devStrings.picker.customMeta}
-              disabled={disabled}
-              onPress={onCustom}
-            />
-          ) : null}
-
-          {showCustom ? (
+          {showDevOptions ? (
             <PickerRow
               testID="options-button"
               faint
               name={devStrings.picker.optionsName}
-              meta={devStrings.picker.optionsMeta}
               disabled={disabled}
               onPress={onOptions}
             />
           ) : null}
         </View>
-
-        <SoundPressable
-          onPress={onHowToPlay}
-          testID="how-to-play-button"
-          style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rulesButtonText}>{strings.picker.howToPlay}</Text>
-        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
@@ -191,15 +169,14 @@ export function DifficultyPickerScreen({
 type PickerRowProps = {
   readonly testID: string;
   readonly name: string;
-  readonly meta: string;
   readonly disabled: boolean;
   readonly onPress: () => void;
   /** A development row: paler, so it weighs less than the player's rows. */
   readonly faint?: boolean;
 };
 
-/** One choosable row of the picker: a difficulty, Settings, Custom or Developer options. */
-function PickerRow({ testID, name, meta, disabled, onPress, faint = false }: PickerRowProps) {
+/** One choosable row of the picker: a difficulty, Custom game, Settings or Developer options. */
+function PickerRow({ testID, name, disabled, onPress, faint = false }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
@@ -213,10 +190,7 @@ function PickerRow({ testID, name, meta, disabled, onPress, faint = false }: Pic
         disabled ? styles.disabled : null,
       ]}
     >
-      <View style={styles.rowText}>
-        <Text style={styles.difficultyName}>{name}</Text>
-        <Text style={styles.difficultyMeta}>{meta}</Text>
-      </View>
+      <Text style={styles.difficultyName}>{name}</Text>
       <Text style={styles.chevron}>›</Text>
     </SoundPressable>
   );
@@ -236,28 +210,6 @@ const makeStyles = (theme: Theme) =>
       paddingTop: spacing.lg,
       paddingBottom: spacing.xxl,
       gap: spacing.lg,
-    },
-    hero: {
-      gap: spacing.xs,
-    },
-    eyebrow: {
-      color: theme.colors.accentOnBackground,
-      fontSize: typography.caption.fontSize,
-      ...theme.fonts.heavy,
-      letterSpacing: 2,
-      textTransform: 'uppercase',
-      ...theme.backgroundTextShadow,
-    },
-    title: {
-      color: theme.colors.textOnBackground,
-      fontSize: typography.title.fontSize,
-      ...theme.fonts.heavy,
-      ...theme.backgroundTextShadow,
-    },
-    subtitle: {
-      color: theme.colors.textOnBackgroundMuted,
-      fontSize: 15,
-      ...theme.backgroundTextShadow,
     },
     busyRow: {
       flexDirection: 'row',
@@ -304,26 +256,19 @@ const makeStyles = (theme: Theme) =>
     continueCard: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: 64,
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors.buttonPrimary,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
       gap: spacing.md,
     },
-    rowText: {
+    continueLabel: {
       flex: 1,
       minWidth: 0,
-      gap: 2,
-    },
-    continueLabel: {
       color: theme.colors.buttonPrimaryText,
       fontSize: 20,
       ...theme.fonts.heavy,
-    },
-    continueHint: {
-      color: theme.colors.buttonPrimaryText,
-      fontSize: 13,
-      ...theme.fonts.medium,
     },
     continueChevron: {
       color: theme.colors.buttonPrimaryText,
@@ -352,35 +297,16 @@ const makeStyles = (theme: Theme) =>
       opacity: 0.6,
     },
     difficultyName: {
+      flex: 1,
+      minWidth: 0,
       color: theme.colors.textOnBackground,
-      fontSize: 17,
+      fontSize: 20,
       ...theme.fonts.bold,
-    },
-    difficultyMeta: {
-      color: theme.colors.textOnBackgroundFaint,
-      fontSize: 12,
-      ...theme.fonts.regular,
     },
     chevron: {
       color: theme.colors.textOnBackgroundFaint,
       fontSize: 26,
       lineHeight: 28,
-    },
-    rulesButton: {
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radii.md,
-      borderWidth: 1,
-      borderColor: theme.colors.panelHighlightBorder,
-      paddingVertical: spacing.md,
-      marginTop: spacing.sm,
-      backgroundColor: theme.colors.backgroundButton,
-    },
-    rulesButtonText: {
-      color: theme.colors.textOnBackground,
-      fontSize: 15,
-      ...theme.fonts.bold,
     },
     pressed: {
       opacity: 0.82,
