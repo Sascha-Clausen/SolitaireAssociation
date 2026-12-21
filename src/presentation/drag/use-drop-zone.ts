@@ -7,6 +7,8 @@ type Options = {
   readonly extendToClipBottom?: boolean;
   /** True while the dragged cards may legally move here; read when the card is released. */
   readonly legal?: boolean;
+  /** True while the column holds no cards; read when a drag starts. */
+  readonly empty?: boolean;
 };
 
 export function useDropZone(destination: Destination, options?: Options): ViewRef {
@@ -19,6 +21,11 @@ export function useDropZone(destination: Destination, options?: Options): ViewRe
   useEffect(() => {
     legalRef.current = legal;
   }, [legal]);
+  const emptyRef = useRef(false);
+  const empty = options?.empty ?? false;
+  useEffect(() => {
+    emptyRef.current = empty;
+  }, [empty]);
 
   // Primitive keys keep the registration stable when callers pass inline destination literals.
   const kind = destination.kind;
@@ -35,6 +42,7 @@ export function useDropZone(destination: Destination, options?: Options): ViewRe
       clipRef,
       extendToClipBottom,
       legalRef,
+      emptyRef,
     });
   }, [registerZone, kind, index, clipRef, extendToClipBottom]);
 

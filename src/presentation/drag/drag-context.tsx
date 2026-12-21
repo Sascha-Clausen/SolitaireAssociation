@@ -47,6 +47,8 @@ export type ZoneRegistration = {
   readonly extendToClipBottom?: boolean;
   /** Whether the dragged cards may legally move here, read when the card is released. */
   readonly legalRef?: RefObject<boolean>;
+  /** Whether the column holds no cards, read when a drag starts: a card lands on its top. */
+  readonly emptyRef?: RefObject<boolean>;
 };
 
 export type StartDragInput = {
@@ -194,14 +196,15 @@ export function DragProvider({
           if (zone.extendToClipBottom && ownClip) {
             rect = { ...rect, height: ownClip.y + ownClip.height - rect.y };
           }
+          // An empty column measures one card, like a column of one card, so only `emptyRef` tells
+          // them apart: a card lands on the placeholder, or one strip below the last card.
+          const lastCardCenterY = (measured?.y ?? 0) + (measured?.height ?? 0) - cardHeight / 2;
+          const columnLandY = zone.emptyRef?.current
+            ? (measured?.y ?? 0) + cardHeight / 2
+            : lastCardCenterY + stackCardStep(cardWidth);
           const land: Point = {
             x: (measured?.x ?? 0) + (measured?.width ?? 0) / 2,
-            y: zone.extendToClipBottom
-              ? (measured?.y ?? 0) +
-                (measured?.height ?? 0) -
-                cardHeight / 2 +
-                stackCardStep(cardWidth)
-              : rect.y + rect.height / 2,
+            y: zone.extendToClipBottom ? columnLandY : rect.y + rect.height / 2,
           };
           return { destination: zone.destination, rect, clip, land };
         }),
@@ -283,11 +286,13 @@ export function DragProvider({
         // A foundation slot plays its own join or completion animation, so the ghost must not
         // linger over it: only a tableau landing flies.
         if (redirected && land && destination?.kind === 'tableau') {
+          // `land` is for the first carried card; the grabbed card sits `grabIndex` strips lower.
+          const grabOffset = (drag.grabIndex ?? 0) * stackCardStep(drag.cardWidth);
           update({
             ...drag,
             origin: source,
             phase: 'flying',
-            flight: { x: land.x - center.x, y: land.y - center.y },
+            flight: { x: land.x - center.x, y: land.y + grabOffset - center.y },
           });
         } else {
           setLandedIds(drag.carriedIds);

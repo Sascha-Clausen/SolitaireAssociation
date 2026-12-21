@@ -602,6 +602,43 @@ describe('DragProvider throw and near miss', () => {
     expect(t.onDrop).toHaveBeenCalledWith(null);
   });
 
+  // Column 1 is one card tall (50 × 70) at (400, 100), either empty or holding a single card. The
+  // strip of a 50-point card is 20 points.
+  async function throwOntoOneCardColumn(empty: boolean, grabIndex: number) {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone = createRef<ViewRef['current']>();
+    t.rects.set(zone, { x: 400, y: 100, width: 50, height: 70 });
+    await act(async () => {
+      result.current.registerZone({
+        destination: COL_1,
+        ref: zone,
+        extendToClipBottom: true,
+        legalRef: { current: true },
+        emptyRef: { current: empty },
+      });
+    });
+    await act(async () => {
+      result.current.startDrag({ ...startInput(t.sourceRef), grabIndex });
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    return result.current.activeDrag;
+  }
+
+  it.each([
+    { where: 'on the placeholder of an empty column', empty: true, grabIndex: 0, y: 0 },
+    { where: 'one strip below the last card of a column', empty: false, grabIndex: 0, y: 20 },
+    { where: 'as a whole stack on an empty column', empty: true, grabIndex: 1, y: 20 },
+    { where: 'as a whole stack below the last card', empty: false, grabIndex: 1, y: 40 },
+  ])('lands a thrown card $where', async ({ empty, grabIndex, y }) => {
+    expect(await throwOntoOneCardColumn(empty, grabIndex)).toMatchObject({
+      phase: 'flying',
+      flight: { x: 300, y },
+    });
+  });
+
   it('does not fly a thrown card onto a foundation slot; the slot animates itself', async () => {
     const t = setup();
     const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
