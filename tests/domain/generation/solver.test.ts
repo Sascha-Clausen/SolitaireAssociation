@@ -141,7 +141,7 @@ describe('solveLevel, one branch', () => {
 
 describe('solveLevel on levels with locks', () => {
   it.each([
-    ['a lock whose last key is in the draw pile', TOP_LOCK_SPEC],
+    ['a lock whose keys lie under category cards', TOP_LOCK_SPEC],
     ['a chain of two locks', CHAIN_SPEC],
   ])('solves %s without calling it a dead end', (_name, spec) => {
     const level = createLevelFromSpec(spec);

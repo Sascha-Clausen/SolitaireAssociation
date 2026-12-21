@@ -5,6 +5,7 @@ import { savedGame } from '@tests/support/fixtures/generation';
 import {
   COLORS,
   CAT,
+  FLOWERS,
   PETS,
   ROSE,
   TOP_LOCK_SPEC,
@@ -40,10 +41,10 @@ describe('GameSession with locks', () => {
     expect(session.getState().cards[cardId(CAT)].faceUp).toBe(false);
   });
 
-  it('closes a lock again when the draw that opened it is undone', async () => {
+  it('closes a lock again when the move that opened it is undone', async () => {
     const { session } = await loadedSession();
     await session.dispatch({ type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 });
-    await session.dispatch({ type: 'DRAW_CARD' });
+    await session.dispatch({ type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 1 });
     expect(session.getState().cards[cardId(COLORS)].faceUp).toBe(true);
     expect(session.getState().collectedKeyIds).toEqual([CAT, ROSE]);
 
@@ -55,7 +56,7 @@ describe('GameSession with locks', () => {
 
   it('resets every lock and collected key on restart', async () => {
     const { session, level } = await loadedSession();
-    await session.dispatch({ type: 'DRAW_CARD' });
+    await session.dispatch({ type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 });
     expect(session.getState().collectedKeyIds).toEqual([ROSE]);
 
     const result = await session.restart();
@@ -68,7 +69,7 @@ describe('GameSession with locks', () => {
   it('keeps the collected keys in the autosave', async () => {
     const { session, games } = await loadedSession();
 
-    await session.dispatch({ type: 'DRAW_CARD' });
+    await session.dispatch({ type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 });
 
     expect(games.saved?.state.collectedKeyIds).toEqual([ROSE]);
   });

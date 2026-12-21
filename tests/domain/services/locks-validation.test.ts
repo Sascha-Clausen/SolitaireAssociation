@@ -135,15 +135,15 @@ describe('level lock validation', () => {
 
   it('rejects a lock card in the draw pile', () => {
     const raw = rawLevel();
-    raw.locks = [{ cardId: ROSE, color: 'red', keyCardIds: [CAT] }];
+    raw.locks = [{ cardId: TULIP, color: 'red', keyCardIds: [CAT] }];
 
     expectLevelIssue(raw, 'LOCK_CARD_NOT_IN_TABLEAU');
   });
 
   it('rejects a face-up lock that is not alone on top of its column', () => {
     const raw = rawLevel();
-    // Tulip and the Flowers card are both face-up in one column.
-    raw.cards.find((card) => card.id === TULIP)!.faceUp = true;
+    // Rose and the Flowers card are both face-up in one column.
+    raw.cards.find((card) => card.id === ROSE)!.faceUp = true;
     raw.locks = [{ cardId: FLOWERS, color: 'red', keyCardIds: [CAT] }];
 
     expectLevelIssue(raw, 'LOCK_FACE_UP_INVALID');
@@ -176,6 +176,13 @@ describe('level lock validation', () => {
     ];
 
     expectLevelIssue(raw, 'KEY_IS_LOCK');
+  });
+
+  it('rejects a key in the draw pile', () => {
+    const raw = rawLevel();
+    raw.locks = [{ cardId: COLORS, color: 'red', keyCardIds: [TULIP] }];
+
+    expectLevelIssue(raw, 'KEY_NOT_IN_TABLEAU');
   });
 
   it('rejects a key that starts face-up', () => {

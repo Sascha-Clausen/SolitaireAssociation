@@ -4,6 +4,7 @@ import {
   BURIED_LOCK_SPEC,
   CAT,
   COLORS,
+  FLOWERS,
   PETS,
   ROSE,
   TOP_LOCK_SPEC,
@@ -54,7 +55,7 @@ describe('selectGameViewModel with locks', () => {
 
   it('counts the collected keys on the lock', () => {
     const { level, state } = createLockFixture(TOP_LOCK_SPEC);
-    const drawn = play(state, { type: 'DRAW_CARD' });
+    const drawn = play(state, { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 });
 
     expect(cardOf(selectGameViewModel(drawn, level), COLORS).keyCount).toEqual({
       current: 1,
@@ -65,7 +66,7 @@ describe('selectGameViewModel with locks', () => {
   it('shows no mark on a face-up card, a collected key or an unlocked lock', () => {
     const { level, state } = createLockFixture(TOP_LOCK_SPEC);
     const open = playAll(state, [
-      { type: 'DRAW_CARD' },
+      { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 1 },
       { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 },
     ]);
     const viewModel = selectGameViewModel(open, level);

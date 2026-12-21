@@ -3,6 +3,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import {
+  cardId,
   categoryCardId,
   createFixture,
   wordCardId,
@@ -31,7 +32,7 @@ const CATEGORIES: LevelSpec['categories'] = [
 
 /**
  * One lock on a column top: the Colors card (red). Its keys are Cat, under the Pets card, and
- * Rose, in the draw pile.
+ * Rose, under the Flowers card. Tulip is in the draw pile.
  */
 export const TOP_LOCK_SPEC: LevelSpec = {
   id: 'level-top-lock',
@@ -39,31 +40,37 @@ export const TOP_LOCK_SPEC: LevelSpec = {
   foundationSlots: 2,
   categories: CATEGORIES,
   tableau: [
-    [TULIP, FLOWERS],
+    [ROSE, FLOWERS],
     [CAT, PETS],
     [DOG, RED],
     [BLUE, COLORS],
   ],
-  drawPile: [ROSE],
+  drawPile: [TULIP],
   locks: [{ card: COLORS, color: 'red', keys: [CAT, ROSE] }],
 };
 
 /**
- * One buried lock: the Pets card (violet) lies under Tulip. Its key, Cat, is on the draw pile.
+ * One buried lock: the Pets card (violet) lies under Tulip. Its key, Cat, is under the Colors
+ * card in another column.
  */
 export const BURIED_LOCK_SPEC: LevelSpec = {
   id: 'level-buried-lock',
   moves: 40,
   foundationSlots: 2,
   categories: CATEGORIES,
-  tableau: [[PETS, TULIP], [DOG, FLOWERS], [BLUE, RED], [COLORS]],
-  drawPile: [ROSE, CAT],
+  tableau: [
+    [PETS, TULIP],
+    [CAT, COLORS],
+    [BLUE, RED],
+    [DOG, FLOWERS],
+  ],
+  drawPile: [ROSE],
   locks: [{ card: PETS, color: 'violet', keys: [CAT] }],
 };
 
 /**
- * A chain: lock B (the Colors card) opens with Rose from the draw pile, and Cat, the key of lock
- * A (the Pets card), lies under B.
+ * A chain: lock B (the Colors card) opens with Rose, under the Flowers card, and Cat, the key of
+ * lock A (the Pets card), lies under B. Tulip is in the draw pile.
  */
 export const CHAIN_SPEC: LevelSpec = {
   id: 'level-chain',
@@ -74,14 +81,28 @@ export const CHAIN_SPEC: LevelSpec = {
     [CAT, COLORS],
     [DOG, PETS],
     [BLUE, RED],
-    [TULIP, FLOWERS],
+    [ROSE, FLOWERS],
   ],
-  drawPile: [ROSE],
+  drawPile: [TULIP],
   locks: [
     { card: PETS, color: 'red', keys: [CAT] },
     { card: COLORS, color: 'orange', keys: [ROSE] },
   ],
 };
+
+/** Plays CHAIN_SPEC to the end: Rose opens Colors, which uncovers Cat, the key of Pets. */
+export const CHAIN_SOLUTION: readonly GameAction[] = [
+  { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
+  { type: 'ASSIGN_WORD', cardId: cardId(ROSE), slotIndex: 0 },
+  { type: 'DRAW_CARD' },
+  { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
+  { type: 'ACTIVATE_CATEGORY', cardId: cardId(COLORS), slotIndex: 0 },
+  { type: 'ASSIGN_WORD', cardId: cardId(RED), slotIndex: 0 },
+  { type: 'ASSIGN_WORD', cardId: cardId(BLUE), slotIndex: 0 },
+  { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 },
+  { type: 'ASSIGN_WORD', cardId: cardId(CAT), slotIndex: 0 },
+  { type: 'ASSIGN_WORD', cardId: cardId(DOG), slotIndex: 0 },
+];
 
 export function createLockFixture(spec: LevelSpec) {
   return createFixture(spec);

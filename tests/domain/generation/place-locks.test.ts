@@ -216,6 +216,9 @@ describe('presets', () => {
           for (const lock of locks) {
             expect(lock.keyCardIds.length).toBeGreaterThanOrEqual(1);
             expect(lock.keyCardIds.length).toBeLessThanOrEqual(maxKeys);
+            for (const keyId of lock.keyCardIds) {
+              expect(result.level.tableau.some((column) => column.includes(keyId))).toBe(true);
+            }
           }
         }
       }

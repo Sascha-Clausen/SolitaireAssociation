@@ -150,18 +150,16 @@ function pickKeys(
     return null;
   }
 
-  const candidates = level.cards
-    .map((card) => card.id)
-    .filter((cardId) => {
-      const turnedUp = timeline.faceUpAt.get(cardId);
-      return (
-        cardId !== lockCardId &&
-        !used.has(cardId) &&
-        turnedUp !== undefined &&
-        turnedUp > -1 &&
-        turnedUp < touched
-      );
-    });
+  const candidates = level.tableau.flat().filter((cardId) => {
+    const turnedUp = timeline.faceUpAt.get(cardId);
+    return (
+      cardId !== lockCardId &&
+      !used.has(cardId) &&
+      turnedUp !== undefined &&
+      turnedUp > -1 &&
+      turnedUp < touched
+    );
+  });
 
   const wanted = random.nextInt(config.keysPerLock.min, config.keysPerLock.max);
   const count = Math.min(wanted, candidates.length);

@@ -8,15 +8,13 @@ import {
 } from '@/domain/rules/locks';
 import { cardId } from '@tests/support/fixtures/engine';
 import {
-  BLUE,
   BURIED_LOCK_SPEC,
   CAT,
+  CHAIN_SOLUTION,
   CHAIN_SPEC,
   COLORS,
-  DOG,
   FLOWERS,
   PETS,
-  RED,
   ROSE,
   TOP_LOCK_SPEC,
   TULIP,
@@ -67,25 +65,28 @@ describe('a lock on a column top', () => {
     expect(faceUp(next, COLORS)).toBe(false);
   });
 
-  it('collects a key drawn to the waste and flips the lock once the last key is in', () => {
+  it('flips the lock once the last key is in', () => {
     const { state } = createLockFixture(TOP_LOCK_SPEC);
 
     const withCat = play(state, { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 });
-    const drawn = play(withCat, { type: 'DRAW_CARD' });
+    const open = play(withCat, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: cardId(FLOWERS),
+      slotIndex: 1,
+    });
 
-    expect(drawn.collectedKeyIds).toEqual([CAT, ROSE]);
-    expect(faceUp(drawn, COLORS)).toBe(true);
-    expect(drawn.movesRemaining).toBe(withCat.movesRemaining - 1);
+    expect(open.collectedKeyIds).toEqual([CAT, ROSE]);
+    expect(faceUp(open, COLORS)).toBe(true);
+    expect(open.movesRemaining).toBe(withCat.movesRemaining - 1);
   });
 
-  it('keeps a key collected when the waste is recycled', () => {
+  it('keeps a key collected when the waste is drawn and recycled', () => {
     const { state } = createLockFixture(TOP_LOCK_SPEC);
 
-    const drawn = play(state, { type: 'DRAW_CARD' });
-    const recycled = play(drawn, { type: 'RECYCLE_WASTE' });
+    const withCat = play(state, { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 });
+    const recycled = playAll(withCat, [{ type: 'DRAW_CARD' }, { type: 'RECYCLE_WASTE' }]);
 
-    expect(faceUp(recycled, ROSE)).toBe(false);
-    expect(recycled.collectedKeyIds).toEqual([ROSE]);
+    expect(recycled.collectedKeyIds).toEqual([CAT]);
     expect(missingKeyCount(recycled, cardId(COLORS))).toBe(1);
   });
 
@@ -97,30 +98,33 @@ describe('a lock on a column top', () => {
 });
 
 describe('a buried lock', () => {
+  const exposeWithFlowers = [
+    { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
+    { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
+  ] as const;
+
   it('stays face-down when exposed while a key is missing', () => {
     const { state } = createLockFixture(BURIED_LOCK_SPEC);
 
-    const flowersOpen = playAll(state, [
-      { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
-    ]);
+    const exposed = playAll(state, exposeWithFlowers);
 
-    expect(flowersOpen.tableau[0]).toEqual([PETS]);
-    expect(faceUp(flowersOpen, PETS)).toBe(false);
+    expect(exposed.tableau[0]).toEqual([PETS]);
+    expect(faceUp(exposed, PETS)).toBe(false);
   });
 
   it('becomes an ordinary face-down card once unlocked and flips when exposed', () => {
     const { state } = createLockFixture(BURIED_LOCK_SPEC);
 
-    const unlocked = play(state, { type: 'DRAW_CARD' });
+    const unlocked = play(state, {
+      type: 'ACTIVATE_CATEGORY',
+      cardId: cardId(COLORS),
+      slotIndex: 1,
+    });
     expect(unlocked.collectedKeyIds).toEqual([CAT]);
     expect(isLocked(unlocked, cardId(PETS))).toBe(false);
     expect(faceUp(unlocked, PETS)).toBe(false);
 
-    const exposed = playAll(unlocked, [
-      { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
-    ]);
+    const exposed = playAll(unlocked, exposeWithFlowers);
 
     expect(faceUp(exposed, PETS)).toBe(true);
     expect(exposed.movesRemaining).toBe(unlocked.movesRemaining - 2);
@@ -133,11 +137,11 @@ describe('a chain of locks', () => {
     expect(faceUp(state, PETS)).toBe(false);
     expect(faceUp(state, COLORS)).toBe(false);
 
-    const bOpen = play(state, { type: 'DRAW_CARD' });
+    const bOpen = play(state, { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 });
     expect(faceUp(bOpen, COLORS)).toBe(true);
     expect(faceUp(bOpen, PETS)).toBe(false);
 
-    const aOpen = play(bOpen, { type: 'ACTIVATE_CATEGORY', cardId: cardId(COLORS), slotIndex: 0 });
+    const aOpen = play(bOpen, { type: 'ACTIVATE_CATEGORY', cardId: cardId(COLORS), slotIndex: 1 });
     expect(aOpen.collectedKeyIds).toEqual([ROSE, CAT]);
     expect(faceUp(aOpen, CAT)).toBe(true);
     expect(faceUp(aOpen, PETS)).toBe(true);
@@ -146,19 +150,6 @@ describe('a chain of locks', () => {
   it('plays through to the end of the level', () => {
     const { state } = createLockFixture(CHAIN_SPEC);
 
-    const done = playAll(state, [
-      { type: 'DRAW_CARD' },
-      { type: 'ACTIVATE_CATEGORY', cardId: cardId(COLORS), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(RED), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(BLUE), slotIndex: 0 },
-      { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(CAT), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(DOG), slotIndex: 0 },
-      { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
-      { type: 'ASSIGN_WORD', cardId: cardId(ROSE), slotIndex: 0 },
-    ]);
-
-    expect(done.status).toBe('LEVEL_COMPLETED');
+    expect(playAll(state, CHAIN_SOLUTION).status).toBe('LEVEL_COMPLETED');
   });
 });

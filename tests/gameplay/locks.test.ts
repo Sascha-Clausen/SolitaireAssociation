@@ -8,6 +8,7 @@ import { cardId } from '@tests/support/fixtures/engine';
 import {
   BLUE,
   CAT,
+  CHAIN_SOLUTION,
   CHAIN_SPEC,
   COLORS,
   DOG,
@@ -19,25 +20,12 @@ import {
   createLockFixture,
 } from '@tests/support/fixtures/locks';
 
-const SOLUTION: readonly GameAction[] = [
-  { type: 'DRAW_CARD' },
-  { type: 'ACTIVATE_CATEGORY', cardId: cardId(COLORS), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(RED), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(BLUE), slotIndex: 0 },
-  { type: 'ACTIVATE_CATEGORY', cardId: cardId(PETS), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(CAT), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(DOG), slotIndex: 0 },
-  { type: 'ACTIVATE_CATEGORY', cardId: cardId(FLOWERS), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(TULIP), slotIndex: 0 },
-  { type: 'ASSIGN_WORD', cardId: cardId(ROSE), slotIndex: 0 },
-];
-
 describe('a scripted level with a chain of locks', () => {
   it('keeps every state valid and charges one move per player action', () => {
     const { level, state: initial } = createLockFixture(CHAIN_SPEC);
     let state = deepFreeze(initial);
 
-    for (const action of SOLUTION) {
+    for (const action of CHAIN_SOLUTION) {
       const validated = validateGameAction(state, action);
       if (!validated.ok) {
         throw new Error(`Scripted action rejected: ${validated.rejection.code}`);

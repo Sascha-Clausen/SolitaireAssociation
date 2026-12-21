@@ -7,10 +7,10 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { useGame } from '@/presentation/hooks/use-game';
+import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { createLevelFromSpec } from '@tests/support/fixtures/engine';
-import { CAT, COLORS, PETS, ROSE, TOP_LOCK_SPEC } from '@tests/support/fixtures/locks';
+import { cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
+import { CAT, COLORS, FLOWERS, PETS, ROSE, TOP_LOCK_SPEC } from '@tests/support/fixtures/locks';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
@@ -64,16 +64,17 @@ describe('GameScreen locked cards', () => {
     await waitFor(() => expect(screen.queryByTestId(`tableau-card-${PETS}`)).toBeNull());
   });
 
-  it('counts a drawn key, counts a flipped key, then shows the lock opened', async () => {
+  it('counts a flipped key, then shows the lock opened', async () => {
     const { user } = await renderGame();
 
-    await user.press(screen.getByTestId('draw-pile-button'));
+    await user.press(screen.getByTestId(`tableau-card-${PETS}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
     expect(
       await within(screen.getByTestId(`tableau-card-${COLORS}`)).findByText('1 / 2'),
     ).toBeTruthy();
 
-    await user.press(screen.getByTestId(`tableau-card-${PETS}`));
-    await user.press(screen.getByTestId('foundation-slot-0'));
+    await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
+    await user.press(screen.getByTestId('foundation-slot-1'));
 
     await waitFor(() =>
       expect(within(screen.getByTestId(`tableau-card-${COLORS}`)).getByText('Colors')).toBeTruthy(),
@@ -83,8 +84,14 @@ describe('GameScreen locked cards', () => {
   });
 });
 
+/** Activates the Flowers card, which turns Rose face-up and so collects it. */
+async function collectRose(result: { readonly current: UseGameResult }) {
+  await act(async () => result.current.pressCard(cardId(FLOWERS)));
+  await act(async () => result.current.pressFoundationSlot(0));
+}
+
 describe('useGame key flights', () => {
-  it('starts a flight to the lock when a draw collects a key, and ends it when told', async () => {
+  it('starts a flight to the lock when a move collects a key, and ends it when told', async () => {
     const level = createLevelFromSpec(TOP_LOCK_SPEC);
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(makeServices([level])),
@@ -92,7 +99,7 @@ describe('useGame key flights', () => {
     await waitFor(() => expect(result.current.phase).toBe('ready'));
     expect(result.current.keyFlights).toEqual([]);
 
-    await act(async () => result.current.draw());
+    await collectRose(result);
 
     await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
     const [flight] = result.current.keyFlights;
@@ -108,7 +115,7 @@ describe('useGame key flights', () => {
       wrapper: makeWrapper(makeServices([level])),
     });
     await waitFor(() => expect(result.current.phase).toBe('ready'));
-    await act(async () => result.current.draw());
+    await collectRose(result);
     await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
 
     await act(async () => result.current.undo());

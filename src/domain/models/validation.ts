@@ -60,6 +60,7 @@ export type LevelValidationIssueCode =
   | 'KEY_CARD_SHARED'
   | 'KEY_IS_LOCK'
   | 'KEY_FACE_UP'
+  | 'KEY_NOT_IN_TABLEAU'
   | 'KEY_BELOW_OWN_LOCK';
 
 /** Codes raised only by the game state validator. */

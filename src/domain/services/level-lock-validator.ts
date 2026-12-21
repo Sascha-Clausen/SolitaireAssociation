@@ -155,6 +155,12 @@ function validateKeyCard(
   }
 
   const keyPlace = placeOf.get(keyId);
+  if (!keyPlace) {
+    issues.push(
+      validationIssue('KEY_NOT_IN_TABLEAU', path, `Key card "${keyId}" must lie in the tableau.`),
+    );
+  }
+
   const lockPlace = placeOf.get(lock.cardId);
   if (
     keyPlace &&
