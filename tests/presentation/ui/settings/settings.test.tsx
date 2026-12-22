@@ -2,6 +2,7 @@ import { render, screen, userEvent, within } from '@testing-library/react-native
 import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { DEFAULT_THEME } from '@/presentation/themes';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -191,6 +192,22 @@ describe('Settings screen', () => {
 
     expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
     expect(screen.getByText('Changes will be applied on next new game.')).toBeVisible();
+  });
+
+  it('fills the theme buttons and the notice like outlined buttons on the background', async () => {
+    const { user } = await renderSettings();
+
+    await user.press(screen.getByTestId('settings-language-decrement'));
+
+    for (const testID of [
+      'settings-theme-sunny-meadow',
+      'settings-theme-classic-felt',
+      'settings-word-bank-notice',
+    ]) {
+      expect(screen.getByTestId(testID)).toHaveStyle({
+        backgroundColor: DEFAULT_THEME.colors.backgroundButton,
+      });
+    }
   });
 
   it('shows the language in its own language, in both languages', async () => {

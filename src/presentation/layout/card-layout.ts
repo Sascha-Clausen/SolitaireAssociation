@@ -54,6 +54,18 @@ export function categoryCardFontSize(cardWidth: number): number {
   return Math.max(9, Math.round(cardWidth / 4.8));
 }
 
+/** The smallest "CATEGORY" kicker that is still readable. */
+const MIN_KICKER_FONT = 8;
+
+/**
+ * The font of the "CATEGORY" kicker on a category card face: 55% of the category name's, or null
+ * on a card too narrow to write it readably.
+ */
+export function categoryKickerFontSize(cardWidth: number): number | null {
+  const fontSize = Math.round(categoryCardFontSize(cardWidth) * 0.55);
+  return fontSize < MIN_KICKER_FONT ? null : fontSize;
+}
+
 /** The line height of a tableau strip, as a multiple of the word font size. */
 const STRIP_LINE_HEIGHT = 1.25;
 /** The border above and below the word in a tableau strip. */

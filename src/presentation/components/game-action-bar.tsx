@@ -46,23 +46,25 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
             disabled={inert}
             onPress={item.onPress}
             accessibilityState={{ disabled: inert, selected: !!item.active }}
-            style={({ pressed }) => [
-              styles.pill,
-              pressed || item.active ? styles.pressed : null,
-              itemDisabled ? styles.disabled : null,
-            ]}
+            style={({ pressed }) => [styles.pill, pressed || item.active ? styles.pressed : null]}
           >
-            {item.icon ? (
-              <SymbolIcon
-                testID={`${item.testID}-icon`}
-                android={item.icon.android}
-                ios={item.icon.ios}
-                size={20}
-                color={theme.colors.actionPillText}
-                fallback={<Text style={styles.icon}>{item.icon.text}</Text>}
-              />
-            ) : null}
-            <Text style={styles.label}>{item.label}</Text>
+            {/* Only the content fades when disabled, so the art never shows through the pill. */}
+            <View
+              testID={`${item.testID}-content`}
+              style={[styles.content, itemDisabled ? styles.disabled : null]}
+            >
+              {item.icon ? (
+                <SymbolIcon
+                  testID={`${item.testID}-icon`}
+                  android={item.icon.android}
+                  ios={item.icon.ios}
+                  size={20}
+                  color={theme.colors.actionPillText}
+                  fallback={<Text style={styles.icon}>{item.icon.text}</Text>}
+                />
+              ) : null}
+              <Text style={styles.label}>{item.label}</Text>
+            </View>
           </SoundPressable>
         );
       })}
@@ -86,16 +88,19 @@ const makeStyles = (theme: Theme) =>
     pill: {
       minHeight: 44,
       minWidth: 96,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: spacing.xs,
       paddingHorizontal: spacing.xl,
       borderRadius: theme.radii.pill,
       backgroundColor: theme.colors.actionPill,
       borderWidth: 2,
       borderColor: theme.colors.actionPillBorder,
       ...theme.shadows.button,
+    },
+    content: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
     },
     pressed: {
       backgroundColor: theme.colors.actionPillPressed,

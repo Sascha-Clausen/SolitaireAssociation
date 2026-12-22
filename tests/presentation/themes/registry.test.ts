@@ -59,12 +59,13 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_n
   });
 });
 
-/** The red, green, blue and alpha of a `#RRGGBB` or `rgba(r, g, b, a)` color. */
+/** The red, green, blue and alpha of a `#RRGGBB`, `rgba(r, g, b, a)` or `transparent` color. */
 function parseColor(color: string): readonly [number, number, number, number] {
   const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
   if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
   const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color);
   if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
+  if (color === 'transparent') return [0, 0, 0, 0];
   throw new Error(`Unreadable color ${color}`);
 }
 
@@ -119,4 +120,66 @@ describe('Sunny Meadow text on the meadow art', () => {
       expect(contrast(over(colors.accent, art), fill)).toBeGreaterThanOrEqual(4.5);
     },
   );
+});
+
+/** `color` laid over the opaque `below`, as a color that `over` reads again. */
+function mix(color: string, below: string): string {
+  return `rgba(${over(color, below).map(Math.round).join(', ')}, 1)`;
+}
+
+/** The contrast of `foreground` laid over the opaque `background`. */
+function ratio(foreground: string, background: string): number {
+  return contrast(over(foreground, background), over(background, background));
+}
+
+/** What a slot or a panel can lie on: the meadow's sky, a cloud and grass, or the plain felt. */
+const BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
+  'sunny-meadow': ['#2F8EE6', '#7CC3F7', '#CDEBFF', '#FFFFFF', '#7CCB52', '#3A9137'],
+  'classic-felt': [classicFeltTheme.colors.screen],
+};
+
+describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', (id, theme) => {
+  const { colors, locks } = theme;
+  const backgrounds = BACKGROUNDS[id];
+
+  it.each(Object.entries(locks))('draws the %s lock at 3:1 on a locked card', (_name, color) => {
+    expect(ratio(color, colors.lockedCard)).toBeGreaterThanOrEqual(3);
+    expect(ratio(color, mix(colors.lockMarkBackdrop, colors.cardBack))).toBeGreaterThanOrEqual(3);
+  });
+
+  it('draws the selection ring at 3:1 on both card faces', () => {
+    expect(ratio(colors.selection, colors.cardFace)).toBeGreaterThanOrEqual(3);
+    expect(ratio(colors.selection, colors.categoryCard)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('draws an empty slot at 3:1 over everything it can lie on', () => {
+    for (const background of backgrounds) {
+      const fill = mix(colors.emptySlotFill, background);
+      expect(ratio(colors.emptySlotBorder, fill)).toBeGreaterThanOrEqual(3);
+      expect(ratio(colors.emptySlotMark, fill)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('writes card labels and the moves badge at 4.5:1', () => {
+    const pairs = [
+      [colors.categoryKicker, colors.categoryCard],
+      [colors.lockPillText, colors.lockPill],
+      [colors.movesBadgeText, colors.movesBadge],
+      [colors.movesBadgeLabel, colors.movesBadge],
+      [colors.movesBadgeLowText, colors.movesBadgeLow],
+      [colors.movesBadgeLowLabel, colors.movesBadgeLow],
+    ] as const;
+    for (const [text, fill] of pairs) {
+      expect({ text, fill, ok: ratio(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
+    }
+  });
+
+  it('writes setting values and outlined buttons at 4.5:1 over the background', () => {
+    for (const background of backgrounds) {
+      const panel = mix(colors.panel, background);
+      expect(ratio(colors.textOnBackgroundMuted, panel)).toBeGreaterThanOrEqual(4.5);
+      const button = mix(colors.backgroundButton, background);
+      expect(ratio(colors.textOnBackground, button)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

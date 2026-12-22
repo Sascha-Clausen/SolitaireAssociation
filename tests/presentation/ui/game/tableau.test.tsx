@@ -12,6 +12,8 @@ import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
+import { LandedCardPulse } from '@/presentation/components/landed-card-pulse';
+import { DEFAULT_THEME } from '@/presentation/themes';
 import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
 import { calculateCardSize, tableauStripHeight } from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -508,5 +510,27 @@ describe('tableau column landed pulse', () => {
     const { timing } = await renderColumn(5);
 
     expect(dipRuns(timing)).toBe(0);
+  });
+});
+
+describe('landed card glow', () => {
+  it('flashes in its own color, not the selection ring’s', async () => {
+    await render(
+      <LandedCardPulse
+        progress={new Animated.Value(0)}
+        joinAnimation="glow"
+        active
+        runOffset={0}
+        radius={8}
+      >
+        {null}
+      </LandedCardPulse>,
+    );
+
+    const { landedGlow, selection } = DEFAULT_THEME.colors;
+    expect(screen.getByTestId('landed-pulse-glow', { includeHiddenElements: true })).toHaveStyle({
+      borderColor: landedGlow,
+    });
+    expect(landedGlow).not.toBe(selection);
   });
 });

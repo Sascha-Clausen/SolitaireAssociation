@@ -75,7 +75,7 @@ describe('card views', () => {
 
   it('renders a yellow category card with its name', async () => {
     await render(
-      <CategoryCardView label="Flowers" width={60} height={84} testID="category-card" />,
+      <CategoryCardView label="Flowers" width={70} height={98} testID="category-card" />,
     );
 
     expect(screen.getByText('Flowers')).toBeTruthy();
@@ -83,6 +83,13 @@ describe('card views', () => {
     expect(screen.getByTestId('category-card')).toHaveStyle({
       backgroundColor: colors.categoryCard,
     });
+  });
+
+  it('leaves the CATEGORY kicker off a narrow category card', async () => {
+    await render(<CategoryCardView label="Flowers" width={56} height={78} />);
+
+    expect(screen.getByText('Flowers')).toBeTruthy();
+    expect(screen.queryByText('CATEGORY')).toBeNull();
   });
 
   it('hides the stack mark with its card while the card is dragged', async () => {
@@ -307,17 +314,17 @@ describe('card views', () => {
     it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
       const fitted = fitCardLabel(
         'Mathematics',
-        60,
-        categoryCardFontSize(60),
+        70,
+        categoryCardFontSize(70),
         DEFAULT_THEME.cardLabelWidths.category,
       );
 
       await render(
-        <CategoryCardView label="Mathematics" width={60} height={84} testID="category-card" />,
+        <CategoryCardView label="Mathematics" width={70} height={98} testID="category-card" />,
       );
 
       expect(screen.getByText('Mathematics')).toHaveStyle({ fontSize: fitted.fontSize });
-      expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 7 });
+      expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 8 });
     });
   });
 });

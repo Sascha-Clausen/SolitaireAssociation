@@ -73,6 +73,6 @@ const makeStyles = (theme: Theme) =>
     glow: {
       ...StyleSheet.absoluteFill,
       borderWidth: 1.5,
-      borderColor: theme.colors.selection,
+      borderColor: theme.colors.landedGlow,
     },
   });

@@ -15,8 +15,8 @@ import type {
 import type { DropResult } from '@/presentation/hooks/use-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
-const W = 60;
-const H = 84;
+const W = 70;
+const H = 98;
 const FRAME = 16;
 /** Longer than any turn or snap-back. */
 const SETTLE = 400;

@@ -1,7 +1,11 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useStrings } from '../i18n/strings-context';
 import { CARD_LABEL_MIN_SCALE, CATEGORY_LABEL_MAX_LINES, fitCardLabel } from '../layout/card-label';
-import { SELECTED_CARD_BORDER, categoryCardFontSize } from '../layout/card-layout';
+import {
+  SELECTED_CARD_BORDER,
+  categoryCardFontSize,
+  categoryKickerFontSize,
+} from '../layout/card-layout';
 import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
@@ -36,9 +40,9 @@ export type CategoryCardViewProps = {
 };
 
 /**
- * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
- * from word cards even at 7-column sizes. A face-down category card renders the shared card back,
- * so a buried category stays hidden until it flips face-up.
+ * A yellow category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
+ * readably; narrower cards rely on the yellow face and the word count. A face-down category card
+ * renders the shared card back, so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
   label,
@@ -77,6 +81,7 @@ export function CategoryCardView({
 
   const radius = cardRadius(width, theme);
   const baseFontSize = categoryCardFontSize(width);
+  const kickerFontSize = categoryKickerFontSize(width);
   const fitted = fitCardLabel(
     label,
     width,
@@ -117,13 +122,13 @@ export function CategoryCardView({
       <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
-            <TurnFade progress={wordTurn?.progress}>
-              <Text
-                style={[styles.kicker, { fontSize: Math.max(6, Math.round(baseFontSize * 0.55)) }]}
-              >
-                {strings.board.categoryKicker}
-              </Text>
-            </TurnFade>
+            {kickerFontSize === null ? null : (
+              <TurnFade progress={wordTurn?.progress}>
+                <Text style={[styles.kicker, { fontSize: kickerFontSize }]}>
+                  {strings.board.categoryKicker}
+                </Text>
+              </TurnFade>
+            )}
             <CardLabelText
               turn={wordTurn}
               numberOfLines={CATEGORY_LABEL_MAX_LINES}

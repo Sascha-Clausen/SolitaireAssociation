@@ -57,7 +57,8 @@ describe('GameActionBar', () => {
     const item = undoItem({ disabled: true });
     await render(<GameActionBar items={[item]} />);
 
-    expect(screen.getByTestId('undo-button')).toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByTestId('undo-button-content')).toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByTestId('undo-button')).not.toHaveStyle({ opacity: 0.4 });
   });
 
   it('blocks every item while blocked, without fading it', async () => {
@@ -69,6 +70,6 @@ describe('GameActionBar', () => {
 
     expect(item.onPress).not.toHaveBeenCalled();
     expect(screen.getByTestId('undo-button')).toBeDisabled();
-    expect(screen.getByTestId('undo-button')).not.toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByTestId('undo-button-content')).not.toHaveStyle({ opacity: 0.4 });
   });
 });
