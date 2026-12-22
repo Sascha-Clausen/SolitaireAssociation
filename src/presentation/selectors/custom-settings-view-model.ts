@@ -1,6 +1,7 @@
 import { CustomGenerationTimedOutError } from '@/application/errors';
 import {
   CUSTOM_SETTING_RANGES,
+  DEFAULT_CUSTOM_SETTINGS,
   type CustomSettingKey,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
@@ -17,29 +18,46 @@ export type CustomSettingRow = {
   readonly valueText: string;
   readonly canDecrement: boolean;
   readonly canIncrement: boolean;
+  /** One line that explains the setting, or `null`. */
+  readonly help: string | null;
+};
+
+export type CustomSettingSectionId = 'main' | 'finishing';
+
+export type CustomSettingSection = {
+  readonly id: CustomSettingSectionId;
+  /** The heading, or `null` for the section without one. */
+  readonly title: string | null;
+  readonly rows: readonly CustomSettingRow[];
 };
 
 export type CustomSettingsViewModel = {
-  readonly rows: readonly CustomSettingRow[];
+  readonly sections: readonly CustomSettingSection[];
+  /** False while every setting has its starting value. */
+  readonly canReset: boolean;
   /** The name of the game in progress, which Generate would replace; `null` when there is none. */
   readonly inProgressName: string | null;
 };
 
-/** The settings in the order the screen lists them. */
-export const CUSTOM_SETTING_KEYS: readonly CustomSettingKey[] = [
+/** The settings a player can picture, in the order the screen lists them. */
+const MAIN_KEYS: readonly CustomSettingKey[] = [
   'foundationSlots',
   'columns',
   'firstColumnFaceDown',
   'drawPileMin',
   'recycles',
-  'mixing',
-  'mixingTolerance',
-  'minSolutionLength',
   'slack',
-  'drawChance',
   'locks',
   'maxKeysPerLock',
 ];
+
+/** The settings about how a level is built. Each one has a line of help. */
+const FINISHING_KEYS = [
+  'mixing',
+  'mixingTolerance',
+  'minSolutionLength',
+  'drawChance',
+] as const satisfies readonly CustomSettingKey[];
 
 /** The unit each setting's value is written with, as a key of the text table's `custom.value`. */
 const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
@@ -49,7 +67,7 @@ const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
   drawPileMin: 'cards',
   recycles: 'recycles',
   mixing: 'percent',
-  mixingTolerance: 'points',
+  mixingTolerance: 'plusMinusPercent',
   minSolutionLength: 'moves',
   slack: 'percent',
   drawChance: 'percent',
@@ -57,27 +75,49 @@ const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
   maxKeysPerLock: 'keys',
 };
 
-/** The rows the Custom screen shows, and which of each row's steppers can still move. */
+function rowFor(
+  settings: CustomSettings,
+  key: CustomSettingKey,
+  help: string | null,
+  strings: Strings,
+): CustomSettingRow {
+  const { min, max } = CUSTOM_SETTING_RANGES[key];
+  const value = settings[key];
+  return {
+    key,
+    label: strings.custom.labels[key],
+    value,
+    min,
+    max,
+    valueText: strings.custom.value[UNIT_OF[key]](value),
+    canDecrement: value > min,
+    canIncrement: value < max,
+    help,
+  };
+}
+
+/** The sections the Custom screen shows, and which of each row's steppers can still move. */
 export function selectCustomSettingsViewModel(
   settings: CustomSettings,
   options: { readonly inProgressName: string | null },
   strings: Strings,
 ): CustomSettingsViewModel {
   return {
-    rows: CUSTOM_SETTING_KEYS.map((key) => {
-      const { min, max } = CUSTOM_SETTING_RANGES[key];
-      const value = settings[key];
-      return {
-        key,
-        label: strings.custom.labels[key],
-        value,
-        min,
-        max,
-        valueText: strings.custom.value[UNIT_OF[key]](value),
-        canDecrement: value > min,
-        canIncrement: value < max,
-      };
-    }),
+    sections: [
+      {
+        id: 'main',
+        title: null,
+        rows: MAIN_KEYS.map((key) => rowFor(settings, key, null, strings)),
+      },
+      {
+        id: 'finishing',
+        title: strings.custom.finishingTitle,
+        rows: FINISHING_KEYS.map((key) => rowFor(settings, key, strings.custom.help[key], strings)),
+      },
+    ],
+    canReset: [...MAIN_KEYS, ...FINISHING_KEYS].some(
+      (key) => settings[key] !== DEFAULT_CUSTOM_SETTINGS[key],
+    ),
     inProgressName: options.inProgressName,
   };
 }

@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
+import { ResetButton } from '../components/reset-button';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
@@ -18,6 +19,8 @@ export type CustomSettingsScreenProps = {
   readonly loading: boolean;
   /** Moves one setting a step up (1) or down (-1). */
   readonly onStep: (key: CustomSettingKey, direction: 1 | -1) => void;
+  /** Restores every starting value; the screen has asked first. */
+  readonly onReset: () => void;
   readonly onGenerate: () => void;
   readonly onBack: () => void;
   /** True while a level is being searched for. */
@@ -28,13 +31,14 @@ export type CustomSettingsScreenProps = {
 
 /**
  * The Custom game screen. It renders the view model: one stepper row per setting, showing its value
- * with its unit, and below the scrolling list the pinned Start game button with its search status. It
- * holds no settings of its own.
+ * with its unit, in two sections with Reset to defaults below them, and below the scrolling list the
+ * pinned Start game button with its search status. It holds no settings of its own.
  */
 export function CustomSettingsScreen({
   viewModel,
   loading,
   onStep,
+  onReset,
   onGenerate,
   onBack,
   generating,
@@ -43,8 +47,9 @@ export function CustomSettingsScreen({
   const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  // Only a game in progress asks first; this is the one piece of state the screen keeps.
+  // The two dialogs are the only state the screen keeps. Only a game in progress asks before Start.
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const [resetVisible, setResetVisible] = useState(false);
   const locked = loading || generating;
 
   const requestGenerate = () => {
@@ -58,6 +63,11 @@ export function CustomSettingsScreen({
   const confirmGenerate = () => {
     setConfirmVisible(false);
     onGenerate();
+  };
+
+  const confirmReset = () => {
+    setResetVisible(false);
+    onReset();
   };
 
   return (
@@ -75,20 +85,33 @@ export function CustomSettingsScreen({
           <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
         </View>
 
-        <View style={styles.list}>
-          {viewModel.rows.map((row) => (
-            <StepperRow
-              key={row.key}
-              label={row.label}
-              valueText={row.valueText}
-              canDecrement={row.canDecrement}
-              canIncrement={row.canIncrement}
-              disabled={locked}
-              onStep={(direction) => onStep(row.key, direction)}
-              testID={`custom-${row.key}`}
-            />
-          ))}
-        </View>
+        {viewModel.sections.map((section) => (
+          <View key={section.id} style={styles.list} testID={`custom-section-${section.id}`}>
+            {section.title === null ? null : (
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+            )}
+            {section.rows.map((row) => (
+              <StepperRow
+                key={row.key}
+                label={row.label}
+                valueText={row.valueText}
+                help={row.help ?? undefined}
+                canDecrement={row.canDecrement}
+                canIncrement={row.canIncrement}
+                disabled={locked}
+                onStep={(direction) => onStep(row.key, direction)}
+                testID={`custom-${row.key}`}
+              />
+            ))}
+          </View>
+        ))}
+
+        <ResetButton
+          label={strings.custom.reset}
+          disabled={locked || !viewModel.canReset}
+          onPress={() => setResetVisible(true)}
+          testID="custom-reset"
+        />
       </ScrollView>
 
       <View style={styles.footer} testID="custom-footer">
@@ -129,6 +152,17 @@ export function CustomSettingsScreen({
         onConfirm={confirmGenerate}
         onCancel={() => setConfirmVisible(false)}
         testID="replace-game-modal"
+      />
+
+      <ConfirmModal
+        visible={resetVisible}
+        title={strings.custom.resetTitle}
+        body={strings.custom.resetBody}
+        confirmLabel={strings.custom.resetConfirm}
+        cancelLabel={strings.custom.resetCancel}
+        onConfirm={confirmReset}
+        onCancel={() => setResetVisible(false)}
+        testID="reset-custom-modal"
       />
     </SafeAreaView>
   );
@@ -173,6 +207,14 @@ const makeStyles = (theme: Theme) =>
     },
     list: {
       gap: spacing.sm,
+    },
+    sectionTitle: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 13,
+      ...theme.fonts.heavy,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
     },
     busyRow: {
       flexDirection: 'row',

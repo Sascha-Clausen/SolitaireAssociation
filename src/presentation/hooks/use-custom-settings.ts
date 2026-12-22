@@ -24,18 +24,22 @@ export type UseCustomSettingsResult = {
   readonly generating: boolean;
   /** Why the last search failed, or `null`. Cleared when a value changes or a search starts. */
   readonly error: string | null;
-  /** Moves one setting a step up (1) or down (-1). Ignored while loading or searching. */
+  /** Moves one setting a step up (1) or down (-1) and saves. Ignored while loading or searching. */
   readonly step: (key: CustomSettingKey, direction: 1 | -1) => void;
+  /** Restores and saves every starting value. Ignored while loading or searching. */
+  readonly reset: () => void;
   /** Saves the values on screen, searches for a level from them and passes its ID on. */
   readonly generate: () => void;
 };
 
-/** Reads the saved Custom settings and game for the Custom screen, steps them and generates. */
+/** Reads the saved Custom settings and game for the Custom screen, changes them and generates. */
 export function useCustomSettings(onGenerated: (levelId: string) => void): UseCustomSettingsResult {
   const services = useServices();
   const strings = useStrings();
   const playSound = useSound();
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
+  // The newest values: two taps in one frame both count.
+  const settingsRef = useRef(settings);
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -51,6 +55,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
         if (cancelled) {
           return;
         }
+        settingsRef.current = loaded;
         setSettings(loaded);
         setSaved(savedGame);
         setLoading(false);
@@ -62,16 +67,30 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
     };
   }, [services]);
 
-  const step = useCallback(
-    (key: CustomSettingKey, direction: 1 | -1) => {
+  const change = useCallback(
+    (next: (current: CustomSettings) => CustomSettings) => {
       if (loading || generatingRef.current) {
         return;
       }
+      const changed = next(settingsRef.current);
+      settingsRef.current = changed;
+      setSettings(changed);
       setFailure(null);
-      setSettings((current) => stepCustomSetting(current, key, direction));
+      void services.saveCustomSettings(changed);
     },
-    [loading],
+    [services, loading],
   );
+
+  const step = useCallback(
+    (key: CustomSettingKey, direction: 1 | -1) => {
+      change((current) => stepCustomSetting(current, key, direction));
+    },
+    [change],
+  );
+
+  const reset = useCallback(() => {
+    change(() => DEFAULT_CUSTOM_SETTINGS);
+  }, [change]);
 
   const generate = useCallback(() => {
     if (generatingRef.current) {
@@ -82,7 +101,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
     setFailure(null);
 
     services
-      .createCustomGame(settings)
+      .createCustomGame(settingsRef.current)
       .then(({ levelId }) => {
         playSound('deal');
         onGenerated(levelId);
@@ -94,7 +113,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
         generatingRef.current = false;
         setGenerating(false);
       });
-  }, [services, settings, onGenerated, playSound]);
+  }, [services, onGenerated, playSound]);
 
   const inProgressName = useMemo(
     () => selectContinueItem(saved, strings)?.name ?? null,
@@ -111,7 +130,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, step, generate }),
-    [viewModel, loading, generating, error, step, generate],
+    () => ({ viewModel, loading, generating, error, step, reset, generate }),
+    [viewModel, loading, generating, error, step, reset, generate],
   );
 }

@@ -14,14 +14,15 @@ import {
   type CustomSettingRow,
 } from '@/presentation/selectors/custom-settings-view-model';
 import { de } from '@/presentation/i18n/strings-de';
+import type { Strings } from '@/presentation/i18n/types';
 import { en } from '@/presentation/i18n/strings-en';
 
 const KEYS = Object.keys(CUSTOM_SETTING_RANGES) as CustomSettingKey[];
 
 function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRow {
-  const row = selectCustomSettingsViewModel(settings, { inProgressName: null }, en).rows.find(
-    (candidate) => candidate.key === key,
-  );
+  const row = selectCustomSettingsViewModel(settings, { inProgressName: null }, en)
+    .sections.flatMap((section) => section.rows)
+    .find((candidate) => candidate.key === key);
   if (!row) {
     throw new Error(`No row for ${key}`);
   }
@@ -29,50 +30,103 @@ function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRo
 }
 
 describe('selectCustomSettingsViewModel', () => {
-  it('lists the twelve settings in plan order, each with its label and value text', () => {
-    const { rows } = selectCustomSettingsViewModel(
-      DEFAULT_CUSTOM_SETTINGS,
-      { inProgressName: null },
-      en,
-    );
+  const sectionsOf = (strings: Strings) =>
+    selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: null }, strings)
+      .sections;
 
-    expect(rows.map((row) => [row.key, row.label, row.valueText])).toEqual([
-      ['foundationSlots', 'Foundation slots', '3 slots'],
-      ['columns', 'Tableau columns', '5 columns'],
-      ['firstColumnFaceDown', 'Face-down cards, first column', '2 cards'],
-      ['drawPileMin', 'Minimum draw pile', '50 cards'],
-      ['recycles', 'Recycles', '1 recycle'],
-      ['mixing', 'Category mixing', '55%'],
-      ['mixingTolerance', 'Mixing tolerance', '±15 points'],
-      ['minSolutionLength', 'Minimum solution length', '0 moves'],
-      ['slack', 'Spare moves', '35%'],
-      ['drawChance', 'Draw chance', '40%'],
-      ['locks', 'Locks', '0 locks'],
-      ['maxKeysPerLock', 'Most keys per lock', '2 keys'],
+  const listOf = (strings: Strings) =>
+    sectionsOf(strings).map((section) => ({
+      id: section.id,
+      title: section.title,
+      rows: section.rows.map((row) => [row.key, row.label, row.valueText]),
+    }));
+
+  it('lists the settings a player can picture first, then the finishing touches', () => {
+    expect(listOf(en)).toEqual([
+      {
+        id: 'main',
+        title: null,
+        rows: [
+          ['foundationSlots', 'Foundation slots', '3 slots'],
+          ['columns', 'Tableau columns', '5 columns'],
+          ['firstColumnFaceDown', 'Face-down cards, first column', '2 cards'],
+          ['drawPileMin', 'Minimum draw pile', '50 cards'],
+          ['recycles', 'Recycles', '1 recycle'],
+          ['slack', 'Spare moves', '35%'],
+          ['locks', 'Locks', '0 locks'],
+          ['maxKeysPerLock', 'Most keys per lock', '2 keys'],
+        ],
+      },
+      {
+        id: 'finishing',
+        title: 'Finishing touches',
+        rows: [
+          ['mixing', 'Category mixing', '55%'],
+          ['mixingTolerance', 'Mixing tolerance', '±15%'],
+          ['minSolutionLength', 'Minimum solution length', '0 moves'],
+          ['drawChance', 'Draw chance', '40%'],
+        ],
+      },
     ]);
   });
 
-  it('writes the labels and values in the language of the strings', () => {
-    const { rows } = selectCustomSettingsViewModel(
-      DEFAULT_CUSTOM_SETTINGS,
-      { inProgressName: null },
-      de,
-    );
-
-    expect(rows.map((row) => [row.label, row.valueText])).toEqual([
-      ['Zielfelder', '3 Felder'],
-      ['Spalten', '5 Spalten'],
-      ['Verdeckte Karten, erste Spalte', '2 Karten'],
-      ['Nachziehstapel, mindestens', '50 Karten'],
-      ['Ablagestapel aufnehmen', '1 Mal'],
-      ['Mischung der Kategorien', '55 %'],
-      ['Toleranz der Mischung', '±15 Punkte'],
-      ['Mindestlänge der Lösung', '0 Züge'],
-      ['Zugreserve', '35 %'],
-      ['Ziehchance', '40 %'],
-      ['Schlösser', '0 Schlösser'],
-      ['Schlüssel pro Schloss, höchstens', '2 Schlüssel'],
+  it('writes the titles, labels and values in the language of the strings', () => {
+    expect(listOf(de)).toEqual([
+      {
+        id: 'main',
+        title: null,
+        rows: [
+          ['foundationSlots', 'Zielfelder', '3 Felder'],
+          ['columns', 'Spalten', '5 Spalten'],
+          ['firstColumnFaceDown', 'Verdeckte Karten, erste Spalte', '2 Karten'],
+          ['drawPileMin', 'Nachziehstapel, mindestens', '50 Karten'],
+          ['recycles', 'Ablagestapel aufnehmen', '1 Mal'],
+          ['slack', 'Zugreserve', '35 %'],
+          ['locks', 'Schlösser', '0 Schlösser'],
+          ['maxKeysPerLock', 'Schlüssel pro Schloss, höchstens', '2 Schlüssel'],
+        ],
+      },
+      {
+        id: 'finishing',
+        title: 'Feinschliff',
+        rows: [
+          ['mixing', 'Mischung der Kategorien', '55 %'],
+          ['mixingTolerance', 'Toleranz der Mischung', '±15 %'],
+          ['minSolutionLength', 'Mindestlänge der Lösung', '0 Züge'],
+          ['drawChance', 'Ziehchance', '40 %'],
+        ],
+      },
     ]);
+  });
+
+  it('holds every setting exactly once', () => {
+    const keys = sectionsOf(en).flatMap((section) => section.rows.map((row) => row.key));
+
+    expect([...keys].sort()).toEqual([...KEYS].sort());
+  });
+
+  it.each([en, de])('explains only the finishing touches, one line per row', (strings) => {
+    const [main, finishing] = sectionsOf(strings);
+
+    expect(main?.rows.every((row) => row.help === null)).toBe(true);
+    const help = finishing?.rows.map((row) => row.help) ?? [];
+    expect(help).toEqual([
+      strings.custom.help.mixing,
+      strings.custom.help.mixingTolerance,
+      strings.custom.help.minSolutionLength,
+      strings.custom.help.drawChance,
+    ]);
+    expect(new Set(help).size).toBe(4);
+  });
+
+  it('offers a reset only once a setting has left its starting value', () => {
+    const canReset = (settings: CustomSettings) =>
+      selectCustomSettingsViewModel(settings, { inProgressName: null }, en).canReset;
+
+    expect(canReset(DEFAULT_CUSTOM_SETTINGS)).toBe(false);
+    for (const key of KEYS) {
+      expect(canReset(stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, key, 1))).toBe(true);
+    }
   });
 
   it('gives each row its value and its range', () => {

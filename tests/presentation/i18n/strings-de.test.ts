@@ -57,7 +57,7 @@ describe('German strings', () => {
     expect(value.cards(0)).toBe('0 Karten');
     expect(value.recycles(4)).toBe('4 Mal');
     expect(value.percent(55)).toBe('55 %');
-    expect(value.points(15)).toBe('±15 Punkte');
+    expect(value.plusMinusPercent(15)).toBe('±15 %');
     expect(value.moves(1)).toBe('1 Zug');
     expect(value.moves(2)).toBe('2 Züge');
     expect(value.locks(1)).toBe('1 Schloss');

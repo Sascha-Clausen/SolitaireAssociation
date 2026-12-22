@@ -23,5 +23,7 @@ export type AppServices = {
   readonly cancelGame: () => Promise<void>;
   readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<CustomSettings>;
+  /** Saves the Custom settings; a failed write is logged, never thrown. */
+  readonly saveCustomSettings: (settings: CustomSettings) => Promise<void>;
   readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
 };

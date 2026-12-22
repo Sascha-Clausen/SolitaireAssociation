@@ -3,8 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
+import { ResetButton } from '../components/reset-button';
 import { RoundIconButton } from '../components/round-icon-button';
-import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import type { OptionsViewModel } from '../selectors/options-view-model';
@@ -69,13 +69,11 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           </View>
         ))}
 
-        <SoundPressable
+        <ResetButton
+          label={strings.reset}
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
-          style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.resetText}>{strings.reset}</Text>
-        </SoundPressable>
+        />
 
         <Text testID="options-sound-error" style={styles.subtitle}>
           {strings.lastSoundError(soundError)}
@@ -135,23 +133,5 @@ const makeStyles = (theme: Theme) =>
       letterSpacing: 0.8,
       textTransform: 'uppercase',
       ...theme.backgroundTextShadow,
-    },
-    resetButton: {
-      minHeight: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radii.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.accent,
-      paddingHorizontal: spacing.lg,
-      backgroundColor: theme.colors.backgroundButton,
-    },
-    resetText: {
-      color: theme.colors.accent,
-      fontSize: 17,
-      ...theme.fonts.heavy,
-    },
-    pressed: {
-      opacity: 0.82,
     },
   });

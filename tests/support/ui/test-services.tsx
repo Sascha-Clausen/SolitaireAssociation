@@ -12,6 +12,7 @@ import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { readSave } from '@/application/persistence';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
+import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
 import type { AppServices } from '@/application/app-services';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
@@ -140,6 +141,8 @@ export function makeServices(
     createGeneratedGame: (difficulty: Difficulty) =>
       createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
+    saveCustomSettings: (settings: CustomSettings) =>
+      saveCustomSettings({ customSettings }, settings),
     createCustomGame: (settings: CustomSettings) =>
       createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),
   };

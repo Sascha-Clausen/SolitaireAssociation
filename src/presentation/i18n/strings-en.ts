@@ -51,8 +51,21 @@ export const en = {
       locks: (count: number) => countOf(count, 'lock', 'locks'),
       keys: (count: number) => countOf(count, 'key', 'keys'),
       percent: (value: number) => `${value}%`,
-      points: (value: number) => `±${value} points`,
+      plusMinusPercent: (value: number) => `±${value}%`,
     },
+    finishingTitle: 'Finishing touches',
+    help: {
+      mixing: 'How often cards of different categories lie on each other in the columns.',
+      mixingTolerance: 'How far a level may be off the category mixing above.',
+      minSolutionLength:
+        'Skips levels with a shorter solution. If it is too high, no level is found.',
+      drawChance: 'Low: you often draw many cards in a row. High: you draw and place more in turn.',
+    },
+    reset: 'Reset to defaults',
+    resetTitle: 'Reset Custom game?',
+    resetBody: 'Every setting on this screen goes back to its default value.',
+    resetConfirm: 'Reset',
+    resetCancel: 'Cancel',
     /** The generator checks a timed-out search reports, named as a player reads them. */
     checks: {
       categories: 'Enough categories',

@@ -22,6 +22,7 @@ import {
   type CreateGeneratedGameResult,
 } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
+import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
 import { readSave, reportPersistenceFailure } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
@@ -158,6 +159,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
       );
     },
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
+    saveCustomSettings: (settings) => saveCustomSettings({ customSettings, logger }, settings),
     createCustomGame: async (settings) => {
       const { selection, current } = await requestOptions();
       return createCustomGame(

@@ -49,8 +49,22 @@ export const de: Strings = {
       locks: (count: number) => countOf(count, 'Schloss', 'Schlösser'),
       keys: (count: number) => countOf(count, 'Schlüssel', 'Schlüssel'),
       percent: (value: number) => `${value} %`,
-      points: (value: number) => `±${value} Punkte`,
+      plusMinusPercent: (value: number) => `±${value} %`,
     },
+    finishingTitle: 'Feinschliff',
+    help: {
+      mixing: 'Wie oft in den Spalten Karten verschiedener Kategorien aufeinanderliegen.',
+      mixingTolerance: 'Wie weit ein Level von der Mischung darüber abweichen darf.',
+      minSolutionLength:
+        'Überspringt Level mit kürzerer Lösung. Ist der Wert zu hoch, wird kein Level gefunden.',
+      drawChance:
+        'Niedrig: Du ziehst oft viele Karten am Stück. Hoch: Du ziehst und legst eher im Wechsel.',
+    },
+    reset: 'Auf Standard zurücksetzen',
+    resetTitle: 'Eigenes Spiel zurücksetzen?',
+    resetBody: 'Alle Einstellungen auf dieser Seite erhalten wieder ihren Standardwert.',
+    resetConfirm: 'Zurücksetzen',
+    resetCancel: 'Abbrechen',
     checks: {
       categories: 'Genug Kategorien',
       columns: 'Anzahl der Spalten',

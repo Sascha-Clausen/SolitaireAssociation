@@ -37,7 +37,7 @@ describe('English strings', () => {
     expect(value.recycles(1)).toBe('1 recycle');
     expect(value.recycles(4)).toBe('4 recycles');
     expect(value.percent(55)).toBe('55%');
-    expect(value.points(15)).toBe('±15 points');
+    expect(value.plusMinusPercent(15)).toBe('±15%');
     expect(value.moves(0)).toBe('0 moves');
     expect(value.moves(1)).toBe('1 move');
     expect(value.locks(1)).toBe('1 lock');

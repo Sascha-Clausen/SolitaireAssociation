@@ -90,7 +90,7 @@ describe('Custom settings screen', () => {
     expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('75 cards');
     expect(screen.getByTestId('custom-recycles-value')).toHaveTextContent('3 recycles');
     expect(screen.getByTestId('custom-mixing-value')).toHaveTextContent('45%');
-    expect(screen.getByTestId('custom-mixingTolerance-value')).toHaveTextContent('±25 points');
+    expect(screen.getByTestId('custom-mixingTolerance-value')).toHaveTextContent('±25%');
   });
 
   it('shows the starting values when nothing is saved', async () => {
@@ -405,16 +405,44 @@ describe('Custom settings steppers', () => {
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('8 columns');
   });
 
-  it('saves nothing while stepping, so the last saved values stay', async () => {
-    const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, drawPileMin: 75 });
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+  it('saves every change, so the values are still there after leaving the screen', async () => {
+    const { services } = setup(null);
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-drawPileMin-increment'));
+    await user.press(screen.getByTestId('custom-drawChance-increment'));
+    await user.press(screen.getByTestId('custom-back'));
+    await screen.unmount();
+    await renderReadyCustom(services);
 
-    expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('80 cards');
+    expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('55 cards');
+    expect(screen.getByTestId('custom-drawChance-value')).toHaveTextContent('45%');
+  });
+
+  it('saves nothing when the screen is only opened and left', async () => {
+    const { services } = setup(null);
+    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const user = await renderReadyCustom(services);
+
+    await user.press(screen.getByTestId('custom-back'));
+    await screen.unmount();
+
     expect(customSettings.saveCount).toBe(0);
-    expect(customSettings.saved?.drawPileMin).toBe(75);
+  });
+
+  it('counts two taps that arrive before the screen renders again', async () => {
+    const { services } = setup(null);
+    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    await renderReadyCustom(services);
+    const increment = screen.getByTestId('custom-drawPileMin-increment');
+
+    await act(async () => {
+      void fireEvent.press(increment);
+      void fireEvent.press(increment);
+    });
+
+    expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('60 cards');
+    expect(customSettings.saved?.drawPileMin).toBe(60);
   });
 
   it('ignores steps until the saved values have loaded', async () => {
@@ -433,5 +461,102 @@ describe('Custom settings steppers', () => {
     await waitFor(() =>
       expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('75 cards'),
     );
+  });
+});
+
+describe('Custom settings reset', () => {
+  const changed: CustomSettings = {
+    foundationSlots: 4,
+    columns: 6,
+    firstColumnFaceDown: 3,
+    drawPileMin: 55,
+    recycles: 2,
+    mixing: 60,
+    mixingTolerance: 20,
+    minSolutionLength: 10,
+    slack: 40,
+    drawChance: 45,
+    locks: 1,
+    maxKeysPerLock: 3,
+  };
+
+  it('restores and saves all twelve starting values after Confirm', async () => {
+    const { services } = setup(changed);
+    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const user = await renderReadyCustom(services);
+
+    await user.press(screen.getByTestId('custom-reset'));
+    const dialog = await screen.findByTestId('reset-custom-modal');
+    expect(within(dialog).getByText('Reset Custom game?')).toBeVisible();
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(screen.queryByTestId('reset-custom-modal')).toBeNull();
+    expect(customSettings.saved).toEqual(DEFAULT_CUSTOM_SETTINGS);
+    expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('5 columns');
+    expect(screen.getByTestId('custom-reset')).toBeDisabled();
+  });
+
+  it('changes and saves nothing on Cancel', async () => {
+    const { services } = setup(changed);
+    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const user = await renderReadyCustom(services);
+
+    await user.press(screen.getByTestId('custom-reset'));
+    await user.press(screen.getByTestId('confirm-modal-cancel'));
+
+    expect(screen.queryByTestId('reset-custom-modal')).toBeNull();
+    expect(customSettings.saveCount).toBe(0);
+    expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('6 columns');
+  });
+
+  it('is disabled at the starting values', async () => {
+    const { services } = setup(null);
+
+    await renderReadyCustom(services);
+
+    expect(screen.getByTestId('custom-reset')).toBeDisabled();
+  });
+
+  it('is disabled while a level is searched for', async () => {
+    const { services } = setup(changed);
+    jest.spyOn(services, 'createCustomGame').mockImplementation(() => deferred<never>().promise);
+    const user = await renderReadyCustom(services);
+
+    await user.press(screen.getByTestId('custom-generate'));
+
+    expect(screen.getByTestId('custom-reset')).toBeDisabled();
+  });
+
+  it('clears the timeout message', async () => {
+    const { services } = setup(changed);
+    jest
+      .spyOn(services, 'createCustomGame')
+      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
+    const user = await renderReadyCustom(services);
+    await user.press(screen.getByTestId('custom-generate'));
+    await screen.findByTestId('custom-error');
+
+    await user.press(screen.getByTestId('custom-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(screen.queryByTestId('custom-error')).toBeNull();
+  });
+});
+
+describe('Custom settings finishing touches', () => {
+  it.each([
+    ['en', 'Finishing touches'],
+    ['de', 'Feinschliff'],
+  ] as const)('shows the heading and a help line per setting (%s)', async (language, title) => {
+    const { services } = setup(null);
+
+    await renderReadyCustom(withUiLanguage(services, language));
+
+    const section = within(screen.getByTestId('custom-section-finishing'));
+    expect(section.getByText(title)).toBeVisible();
+    for (const key of ['mixing', 'mixingTolerance', 'minSolutionLength', 'drawChance']) {
+      expect(section.getByTestId(`custom-${key}-help`)).toBeVisible();
+    }
+    expect(screen.queryByTestId('custom-columns-help')).toBeNull();
   });
 });
