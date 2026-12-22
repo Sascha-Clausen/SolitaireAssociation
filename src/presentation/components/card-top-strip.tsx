@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { STRIP_LABEL_MIN_SCALE, STRIP_LABEL_PADDING } from '../layout/card-label';
+import { STRIP_LABEL_PADDING } from '../layout/card-label';
 import { useThemedStyles, type Theme } from '../themes';
 import { TurningStrip, type CardWordTurn } from './word-turn-views';
 
@@ -8,7 +8,7 @@ export type CardTopStripProps = {
   readonly height: number;
   /** The font of the card's centred label. */
   readonly font: TextStyle;
-  /** The size the centred label is drawn at, so the strip never shows a larger word. */
+  /** The size the word is drawn at: never larger than the centred label, and fitted to one line. */
   readonly fontSize: number;
   /** The card's test ID; the strip appends `-strip`. */
   readonly cardTestID?: string;
@@ -18,8 +18,9 @@ export type CardTopStripProps = {
 
 /**
  * The label of a covered tableau card, on one line in the band along the top of the face that
- * the card above leaves showing. It keeps the font and size of the centred label; a word too long
- * for one line shrinks to 80% of that size, then ends in an ellipsis.
+ * the card above leaves showing. It keeps the font of the centred label, and its size unless the
+ * word is too long for one line. The caller fits the size (`fitStripLabel`);
+ * `adjustsFontSizeToFit` covers a larger font size set on the phone.
  */
 export function CardTopStrip({
   label,
@@ -35,7 +36,6 @@ export function CardTopStrip({
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
-      minimumFontScale={STRIP_LABEL_MIN_SCALE}
       ellipsizeMode="tail"
       style={[styles.label, font, { fontSize }]}
     >

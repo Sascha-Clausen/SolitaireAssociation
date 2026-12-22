@@ -8,8 +8,8 @@ import {
   type NumericOptionKey,
 } from '@/application/options/app-options';
 import { type PlayerSettings } from '@/application/player-settings/player-settings';
-import { banksFor } from '@/application/player-settings/word-banks';
-import { LANGUAGES } from '@/domain/generation/word-bank';
+import { banksFor, type WordBankId } from '@/application/player-settings/word-banks';
+import { LANGUAGES, type Language } from '@/domain/generation/word-bank';
 import type { Strings } from '../i18n/types';
 
 export type OptionRow = {
@@ -129,7 +129,14 @@ export function selectOptionsViewModel(options: AppOptions, strings: Strings): O
   };
 }
 
-/** A player-setting row of the Settings screen (Sound, Language, ...): outside the advanced settings. */
+/** One button of a choice setting of the Settings screen (Language, Word bank, Theme). */
+export type SettingChoice<Id extends string = string> = {
+  readonly id: Id;
+  readonly name: string;
+  readonly selected: boolean;
+};
+
+/** An On/Off row of the Settings screen (Sound, Drag help): outside the advanced settings. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -160,32 +167,26 @@ export function selectSoundRow(settings: PlayerSettings, strings: Strings): Play
 }
 
 /**
- * The Language row of the Settings screen (`docs/game-rules.md` §12.7): each language is named in
- * its own language.
+ * The languages of the Settings screen (`docs/game-rules.md` §12.7), each named in its own
+ * language.
  */
-export function selectLanguageRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
-  const { language } = strings.settings;
-  const index = LANGUAGES.indexOf(settings.language);
-  return {
-    label: language.label,
-    valueText: language.choices[settings.language],
-    canDecrement: index > 0,
-    canIncrement: index < LANGUAGES.length - 1,
-  };
+export function selectLanguageChoices(
+  settings: PlayerSettings,
+  strings: Strings,
+): readonly SettingChoice<Language>[] {
+  const { choices } = strings.settings.language;
+  return LANGUAGES.map((id) => ({ id, name: choices[id], selected: id === settings.language }));
 }
 
 /**
- * The Word bank row of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
- * language only, so a language with one bank has both steppers disabled.
+ * The word banks of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
+ * language only. A single bank is listed too, so the screen says which words the game uses.
  */
-export function selectWordBankRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
-  const { wordBank } = strings.settings;
-  const banks = banksFor(settings.language);
-  const index = banks.indexOf(settings.wordBank);
-  return {
-    label: wordBank.label,
-    valueText: wordBank.choices[settings.wordBank],
-    canDecrement: index > 0,
-    canIncrement: index < banks.length - 1,
-  };
+export function selectWordBankChoices(
+  settings: PlayerSettings,
+  strings: Strings,
+  banks: readonly WordBankId[] = banksFor(settings.language),
+): readonly SettingChoice<WordBankId>[] {
+  const { choices } = strings.settings.wordBank;
+  return banks.map((id) => ({ id, name: choices[id], selected: id === settings.wordBank }));
 }

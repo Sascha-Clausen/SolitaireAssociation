@@ -224,7 +224,7 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getByText('3 left')).toBeTruthy();
+    expect(screen.getByText('3 left').props.numberOfLines).toBe(1);
     await user.press(screen.getByTestId('draw-pile-button'));
     expect(onDraw).toHaveBeenCalledTimes(1);
     expect(onRecycle).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import {
   calculateCardWidth,
   calculateFoundationSpacing,
   cardLayout,
+  categoryKickerFontSize,
   stackCardOffset,
   stackCardStep,
   tableauStripHeight,
@@ -196,5 +197,11 @@ describe('tableau strip', () => {
     ]) {
       expect(stackCardOffset(width, height) + stackCardStep(width)).toBe(height);
     }
+  });
+});
+
+describe('category kicker', () => {
+  it('has a font from 65 points of card width, and none on narrower cards', () => {
+    expect([56, 64, 65, 87].map(categoryKickerFontSize)).toEqual([null, null, 8, 10]);
   });
 });

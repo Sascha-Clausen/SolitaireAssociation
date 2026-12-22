@@ -161,4 +161,75 @@ describe('AsyncStorageCustomSettingsRepository', () => {
 
     await expect(new AsyncStorageCustomSettingsRepository(failing).save(SAVED)).rejects.toBe(error);
   });
+
+  describe('with writes that overlap', () => {
+    /** Storage whose writes land only when the test settles them, in any order. */
+    function createSlowStorage() {
+      let stored: string | null = null;
+      const writes: { readonly land: () => void; readonly fail: () => void }[] = [];
+      const storage: KeyValueStorage = {
+        getItem: async () => stored,
+        setItem: (_key, value) =>
+          new Promise((resolve, reject) => {
+            writes.push({
+              land: () => {
+                stored = value;
+                resolve();
+              },
+              fail: () => reject(new Error('disk full')),
+            });
+          }),
+        removeItem: async () => undefined,
+      };
+      return { storage, writes };
+    }
+
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('starts a write only after the one before it, so the newest values stay', async () => {
+      const { storage, writes } = createSlowStorage();
+      const slow = new AsyncStorageCustomSettingsRepository(storage);
+
+      const first = slow.save(DEFAULT_CUSTOM_SETTINGS);
+      const second = slow.save(SAVED);
+      await flush();
+      expect(writes).toHaveLength(1);
+      writes[0]?.land();
+      await first;
+      await flush();
+      writes[1]?.land();
+      await second;
+
+      await expect(slow.load()).resolves.toEqual(SAVED);
+    });
+
+    it('reads after a write that is still running', async () => {
+      const { storage, writes } = createSlowStorage();
+      const slow = new AsyncStorageCustomSettingsRepository(storage);
+
+      void slow.save(SAVED);
+      const loaded = slow.load();
+      await flush();
+      writes[0]?.land();
+
+      await expect(loaded).resolves.toEqual(SAVED);
+    });
+
+    it('rejects a failed write and still runs the next one', async () => {
+      const { storage, writes } = createSlowStorage();
+      const slow = new AsyncStorageCustomSettingsRepository(storage);
+
+      const failed = slow.save(DEFAULT_CUSTOM_SETTINGS);
+      const rejected = expect(failed).rejects.toThrow('disk full');
+      const next = slow.save(SAVED);
+      await flush();
+      writes[0]?.fail();
+      await rejected;
+      await flush();
+      writes[1]?.land();
+      await next;
+
+      await expect(slow.load()).resolves.toEqual(SAVED);
+    });
+  });
 });

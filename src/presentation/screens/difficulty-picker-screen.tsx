@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { AppTitle } from '../components/app-title';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import { SymbolIcon } from '../icons/symbol-icon';
+import {
+  GAME_GAP,
+  pickerSizes,
+  SETTINGS_EXTRA_GAP,
+  SETTINGS_HEIGHT,
+  type PickerSizes,
+} from '../layout/picker-layout';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
@@ -20,7 +29,7 @@ export type DifficultyPickerScreenProps = {
   readonly onRetry: () => void;
   /** Opens the Custom game screen (`docs/game-rules.md` §12.3); every build. */
   readonly onCustom: () => void;
-  /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings row; every build. */
+  /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings button; every build. */
   readonly onSettings: () => void;
 };
 
@@ -45,6 +54,9 @@ export function DifficultyPickerScreen({
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
   const disabled = loading || generating;
+  const frame = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const sizes = pickerSizes(frame.width, frame.height - insets.top - insets.bottom);
 
   const chooseDifficulty = (difficulty: Difficulty) => {
     if (continueItem) {
@@ -64,8 +76,12 @@ export function DifficultyPickerScreen({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView
+        testID="picker-scroll"
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: sizes.paddingTop, paddingBottom: sizes.paddingBottom, gap: sizes.gap },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <AppTitle />
@@ -99,6 +115,7 @@ export function DifficultyPickerScreen({
             testID="continue-button"
             style={({ pressed }) => [
               styles.continueCard,
+              { minHeight: sizes.continueHeight, paddingVertical: sizes.buttonPadding },
               theme.shadows.floating,
               pressed ? styles.pressed : null,
               disabled ? styles.disabled : null,
@@ -111,8 +128,9 @@ export function DifficultyPickerScreen({
 
         <View style={styles.list}>
           {options.map((option) => (
-            <PickerRow
+            <GameRow
               key={option.difficulty}
+              sizes={sizes}
               testID={`difficulty-${option.difficulty}`}
               name={option.name}
               disabled={disabled}
@@ -120,20 +138,30 @@ export function DifficultyPickerScreen({
             />
           ))}
 
-          <PickerRow
+          <GameRow
             testID="custom-button"
+            sizes={sizes}
             name={strings.picker.customName}
             disabled={disabled}
             onPress={onCustom}
           />
-
-          <PickerRow
-            testID="picker-settings-button"
-            name={strings.picker.settingsName}
-            disabled={false}
-            onPress={onSettings}
-          />
         </View>
+
+        <SoundPressable
+          onPress={onSettings}
+          testID="picker-settings-button"
+          style={({ pressed }) => [styles.settingsButton, pressed ? styles.pressed : null]}
+        >
+          <SymbolIcon
+            testID="picker-settings-icon"
+            android={CONTROL_ICONS.settings.android}
+            ios={CONTROL_ICONS.settings.ios}
+            size={20}
+            color={theme.colors.textOnBackground}
+            fallback={<Text style={styles.settingsIcon}>{CONTROL_ICONS.settings.text}</Text>}
+          />
+          <Text style={styles.settingsName}>{strings.picker.settingsName}</Text>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
@@ -150,15 +178,16 @@ export function DifficultyPickerScreen({
   );
 }
 
-type PickerRowProps = {
+type GameRowProps = {
   readonly testID: string;
+  readonly sizes: PickerSizes;
   readonly name: string;
   readonly disabled: boolean;
   readonly onPress: () => void;
 };
 
-/** One choosable row of the picker: a difficulty, Custom game or Settings. */
-function PickerRow({ testID, name, disabled, onPress }: PickerRowProps) {
+/** One game to start: a difficulty or Custom game. */
+function GameRow({ testID, sizes, name, disabled, onPress }: GameRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
@@ -166,12 +195,13 @@ function PickerRow({ testID, name, disabled, onPress }: PickerRowProps) {
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
-        styles.difficultyRow,
+        styles.gameRow,
+        { minHeight: sizes.gameHeight, paddingVertical: sizes.buttonPadding },
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
     >
-      <Text style={styles.difficultyName}>{name}</Text>
+      <Text style={styles.gameName}>{name}</Text>
       <Text style={styles.chevron}>›</Text>
     </SoundPressable>
   );
@@ -188,9 +218,6 @@ const makeStyles = (theme: Theme) =>
     },
     content: {
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.xxl,
-      gap: spacing.lg,
     },
     busyRow: {
       flexDirection: 'row',
@@ -237,11 +264,9 @@ const makeStyles = (theme: Theme) =>
     continueCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 64,
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors.buttonPrimary,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
       gap: spacing.md,
     },
     continueLabel: {
@@ -258,21 +283,19 @@ const makeStyles = (theme: Theme) =>
       lineHeight: 32,
     },
     list: {
-      gap: spacing.sm,
+      gap: GAME_GAP,
     },
-    difficultyRow: {
+    gameRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      minHeight: 64,
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors.panel,
       borderWidth: 1,
       borderColor: theme.colors.panelBorder,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
     },
-    difficultyName: {
+    gameName: {
       flex: 1,
       minWidth: 0,
       color: theme.colors.textOnBackground,
@@ -283,6 +306,31 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.textOnBackgroundFaint,
       fontSize: 26,
       lineHeight: 28,
+    },
+    settingsButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'center',
+      gap: spacing.sm,
+      marginTop: SETTINGS_EXTRA_GAP,
+      minHeight: SETTINGS_HEIGHT,
+      borderRadius: theme.radii.pill,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.sm,
+    },
+    settingsIcon: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      lineHeight: 20,
+    },
+    settingsName: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
     },
     pressed: {
       opacity: 0.82,

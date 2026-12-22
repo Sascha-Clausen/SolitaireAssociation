@@ -2,6 +2,7 @@ import {
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
   fitCardLabel,
+  stripLabelWidth,
   SYSTEM_BOLD_WIDTHS,
   textWidth,
   WORD_LABEL_MAX_LINES,
@@ -26,7 +27,7 @@ const wordFontOf = (label: string, cardWidth: number) =>
 
 describe.each(CARD_WIDTHS)('wordTurnGeometry at card width %i', (cardWidth) => {
   const geometry = (label: string, kind: 'word' | 'category' = 'word') =>
-    wordTurnGeometry({ label, kind, cardWidth, widths });
+    wordTurnGeometry({ label, kind, cardWidth, stripFont: stripFontOf(cardWidth), widths });
 
   it('spans from the card centre to the centre of the visible strip', () => {
     expect(geometry('Cat').offsetX).toBeCloseTo((cardWidth - wasteStripWidth(cardWidth)) / 2);
@@ -99,13 +100,8 @@ describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidt
   it('keeps the strip text of a long word inside the card at the face end', () => {
     const label = 'Screwdriver';
     const { stripScale } = geometry(label);
-    const stripSpace = cardWidth - 10;
     const fullWidth = textWidth(label, wordFontOf(label, cardWidth), SYSTEM_BOLD_WIDTHS);
-    // As drawn in the strip: shrunk to the space, to 80% at most, then cut off.
-    const drawn = Math.min(
-      stripSpace,
-      fullWidth * Math.max(0.8, Math.min(1, stripSpace / fullWidth)),
-    );
+    const drawn = Math.min(stripLabelWidth(cardWidth), fullWidth);
 
     expect(stripScale * drawn).toBeLessThanOrEqual(cardLabelWidth(cardWidth) + 1e-6);
   });

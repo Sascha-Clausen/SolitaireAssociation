@@ -1,11 +1,13 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { createLevelFromSpec } from '@tests/support/fixtures/engine';
+import { cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import { BLUE, COLORS, DOG, STUCK_SPEC, TULIP } from '@tests/support/fixtures/stuck';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 
-const STUCK_HINT = 'No useful moves left.';
+const STUCK_HINT = 'Stuck? Send a category back. Its words are kept.';
 const PICK_HINT = 'Tap a slot to send back its category.';
 
 async function renderGame({ german = false } = {}) {
@@ -171,12 +173,56 @@ describe('GameScreen Send back', () => {
     expect(screen.getByTestId(`tableau-card-${BLUE}`)).toBeTruthy();
   });
 
+  it('rings the occupied slot only while picking', async () => {
+    const user = await renderGame();
+    const target = () => screen.queryByTestId('foundation-slot-0-target');
+    await getStuck(user);
+    expect(target()).toBeNull();
+
+    await user.press(sendBackButton());
+    expect(target()).not.toBeNull();
+
+    await user.press(sendBackButton());
+    expect(target()).toBeNull();
+
+    await sendBack(user);
+    expect(target()).toBeNull();
+  });
+
+  it('keeps the short hint and no button when stuck with no occupied slot', async () => {
+    const level = createLevelFromSpec(STUCK_SPEC);
+    const saved = savedGame(level);
+    const services = makeServices([level], {
+      ...saved,
+      state: {
+        ...saved.state,
+        tableau: [[cardId(DOG)], [cardId(TULIP)]],
+        drawPile: [],
+        foundation: [createEmptyFoundationSlot()],
+      },
+    });
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={level.id} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+    await screen.findByText('Stuck Level');
+
+    expect(board().getByText('No useful moves left.')).toBeTruthy();
+    expect(screen.queryByTestId('send-back-button')).toBeNull();
+  });
+
   it('speaks German', async () => {
     const user = await renderGame({ german: true });
     await getStuck(user);
 
     expect(within(sendBackButton()).getByText('Zurücklegen')).toBeTruthy();
-    expect(board().getByText('Keine sinnvollen Züge mehr.')).toBeTruthy();
+    expect(
+      board().getByText('Festgefahren? Lege eine Kategorie zurück. Ihre Wörter bleiben erhalten.'),
+    ).toBeTruthy();
 
     await user.press(sendBackButton());
 

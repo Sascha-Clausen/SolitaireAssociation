@@ -15,7 +15,7 @@ function openAdvanced() {
   router.push('/options');
 }
 
-/** The player's settings: a route in every build, opened from the start screen's Settings row. */
+/** The player's settings: a route in every build, opened from the start screen's Settings button. */
 export default function SettingsRoute() {
   const settings = useSettingsScreen();
 
@@ -26,10 +26,10 @@ export default function SettingsRoute() {
       onSoundChange={settings.setSoundEnabled}
       dragHelp={settings.dragHelp}
       onDragHelpChange={settings.setDragHelpEnabled}
-      language={settings.language}
-      onLanguageStep={settings.stepLanguage}
-      wordBank={settings.wordBank}
-      onWordBankStep={settings.stepWordBank}
+      languages={settings.languages}
+      onLanguageChoose={settings.chooseLanguage}
+      wordBanks={settings.wordBanks}
+      onWordBankChoose={settings.chooseWordBank}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}
       themes={settings.themes}
       onThemeChoose={settings.chooseTheme}

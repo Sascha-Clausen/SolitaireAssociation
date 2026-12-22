@@ -15,7 +15,7 @@ export type RoundIconButtonProps = {
   readonly size?: number;
 };
 
-/** A round button with one icon (back, menu, settings), styled by the theme. */
+/** A round button with one icon (back, menu), styled by the theme. */
 export function RoundIconButton({ icon, onPress, testID, size = 44 }: RoundIconButtonProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);

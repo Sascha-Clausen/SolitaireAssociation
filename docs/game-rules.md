@@ -218,7 +218,7 @@ A tableau move is valid only when all of the following are true:
 
 On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
-On the classic board a covered face-up card shows its word in its top strip, and an uncovered one shows it in the centre. When cards land on a word card, its word slides from the centre to the strip, out from under the placed card, and an undo slides it back; if the change comes during a slide, it continues from where it is. For a redirected card (section 5.6) the slide starts with the flight. Hovering, a rejected move, the cards inside a moved stack, a flipped card and a restarted or loaded game slide nothing. The slide never blocks input.
+On the classic board a covered face-up card shows its whole word in its top strip, and an uncovered one shows it in the centre. When cards land on a word card, its word slides from the centre to the strip, out from under the placed card, and an undo slides it back; if the change comes during a slide, it continues from where it is. For a redirected card (section 5.6) the slide starts with the flight. Hovering, a rejected move, the cards inside a moved stack, a flipped card and a restarted or loaded game slide nothing. The slide never blocks input.
 
 ### 6.3 Category cards in the tableau
 
@@ -426,7 +426,7 @@ The player is **stuck** when all of these hold. The game checks it from the stat
 2. No legal tableau move exposes a face-down card (a locked lock does not count, because it does not flip), empties a column, or uncovers a face-up card that can then be activated or assigned. Moving a whole column (no face-down cards left) into an empty column does not count.
 3. No draw pile or waste card fits a column top (section 6.1). An empty column fits every card, so with an empty column the player is not stuck until both piles are empty.
 
-While stuck, **Send back** empties one occupied slot:
+While stuck, **Send back** empties one occupied slot (section 12.2 describes how the screen shows it):
 
 - Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty.
 - The slot's words stay with the card as its **saved words**. They are not removed and do not count as completed.
@@ -557,23 +557,24 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.1 Difficulty picker (start screen)
 
 - The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
-- Below it, **Easy**, **Medium**, **Hard**, **Custom game** and **Settings**, in that order. Each row shows only its name, and they all look the same.
+- Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high.
+- On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
-- **Continue (difficulty)** appears above these rows, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
 - A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
 
 ### 12.2 Game screen
 
-- The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue row, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
-- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Back to home**. Restart and New level ask for confirmation.
-- Win overlay: **New level**, **Play again** (restarts at once) and **Home**.
-- Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
+- The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
+- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation.
+- Win overlay: **New level**, **Play again** (restarts at once) and **Home screen**.
+- Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
-- While the player is stuck (section 8.6) the hint "No useful moves left." stays on. A brief hint can cover it; it returns afterwards.
-- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- While the player is stuck (section 8.6) with an occupied slot, the hint "Stuck? Send a category back. Its words are kept." stays on. With no occupied slot it is "No useful moves left.", because there is nothing to send back. A brief hint can cover it; it returns afterwards.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color, on the classic board only; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
@@ -583,20 +584,22 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 ### 12.3 Custom game
 
-- The `/custom` screen, reached from the **Custom game** row on the start screen, in every build (ADR-0038). Its text follows the Language setting.
-- **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
-- Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing tolerance, minimum solution length, spare moves, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- The `/custom` screen, reached from the **Custom game** button on the start screen, in every build (ADR-0038). Its text follows the Language setting.
+- **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
+- Twelve settings, each a stepper showing its value and unit. First the ones a player can picture: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, spare moves, locks and most keys per lock. Then, under the heading **Finishing touches** ("Feinschliff"), category mixing, mixing tolerance, minimum solution length and draw chance, each with one line of help. The heading does not say "Advanced", because Advanced settings (section 12.4) is another screen. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
-- On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Start game keeps the last saved values.
-- **Start game** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
-- With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
+- On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Every step is saved at once, so the values are still there after leaving the screen or restarting the app.
+- **Reset to defaults**, below the last setting, asks first, then restores and saves all twelve starting values. It is disabled while every setting has its starting value, and whenever the steppers are.
+- **Start game** is pinned to the bottom of the screen, below the scrolling list of settings. The busy row and the error box show directly above it, so both are visible without scrolling.
+- **Start game** searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
+- With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm searches; Cancel changes nothing.
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value clears the message. The game in progress is untouched.
 - Start game is the retry.
 
 ### 12.4 Advanced settings
 
 - Reached only from the **Advanced settings** row, the last one on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
-- **Back** returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
+- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -665,11 +668,11 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 ### 12.7 Settings and themes
 
-- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a **Back** header, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Language**: Deutsch (default) / English, each named in its own language. The text of every screen changes at once, with no restart. The word bank switches to the first bank of the new language, so the notice below shows. The language is never taken from the phone's locale (ADR-0031).
-  - **Word bank**: lists only the banks of the chosen language, Deutsch (the German bank, default) or English (the English bank), so with one bank per language both steppers are disabled. A change of the bank, or of the language, applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." ("Änderungen gelten ab dem nächsten neuen Spiel.") until the player goes back to the start screen; opening Advanced settings and coming back keeps it. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. A message box below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
+  - **Word bank**: the banks of the chosen language as buttons below Language, the one in use marked. Each language has one bank today, "Deutsch (klein)" ("German (small)") or "Englisch (klein)" ("English (small)"), so its only button is marked and a tap on it changes nothing. A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
@@ -695,7 +698,7 @@ A level can have up to four **locks** (`docs/level-format.md` §4.4). Easy has n
 - **Unlocking.** When the last key is collected, a lock that is a column top flips face-up at once. A buried lock becomes an ordinary face-down card and flips, like any card, when it is exposed. Opening a lock costs no move.
 - **After a move.** Collecting and unlocking happen after the action's flip and before the status is resolved, so a key flipped by a move counts in the same action.
 - **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
-- **On the board.** The classic board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
+- **On the board.** The classic board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a dark slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
 - **Hint.** A tap on a locked top lock, or a move that the engine rejects as `CARD_LOCKED` or `DESTINATION_LOCKED`, shows "Needs N more keys." (N is the number of keys not collected). A tap costs no move and keeps the selection.
 - **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens flips to its face with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
 - **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).

@@ -234,15 +234,26 @@ export function useGame(levelId: string): UseGameResult {
   const viewModel = useMemo(
     () =>
       level !== null && state !== null
-        ? selectGameViewModel(state, level, { selection, pulse, completing, columnPulse, strings })
+        ? selectGameViewModel(state, level, {
+            selection,
+            pulse,
+            completing,
+            columnPulse,
+            sendBackPicking: sendBack.picking,
+            strings,
+          })
         : null,
-    [level, state, selection, pulse, completing, columnPulse, strings],
+    [level, state, selection, pulse, completing, columnPulse, sendBack.picking, strings],
   );
 
   // A pick never outlives the stuck state it was started in.
   const sendBackPicking = sendBack.picking && (viewModel?.canSendBack ?? false);
   // Stable objects: the banner fades a hint in again whenever it gets a new one.
-  const stuckHint = useMemo(() => ({ message: strings.feedback.stuck }), [strings]);
+  const offersSendBack = viewModel?.canSendBack ?? false;
+  const stuckHint = useMemo(
+    () => ({ message: offersSendBack ? strings.feedback.stuckSendBack : strings.feedback.stuck }),
+    [offersSendBack, strings],
+  );
   const pickHint = useMemo(() => ({ message: strings.feedback.sendBackPick }), [strings]);
   const hint = sendBackPicking
     ? pickHint

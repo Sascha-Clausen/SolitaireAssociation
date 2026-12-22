@@ -12,11 +12,11 @@ describe('selectRulesSections', () => {
     expect(selectRulesSections('charge', strings).map((section) => section.heading)).toEqual(
       strings.rules.sections.map((section) => section.heading),
     );
-    expect(movesBody('charge')).toMatch(/incorrect association still costs a move/i);
+    expect(movesBody('charge')).toMatch(/wrong category costs a move/i);
   });
 
   it('says a wrong association is free when the option is free', () => {
-    expect(movesBody('free')).toMatch(/incorrect association[^.]*free/i);
+    expect(movesBody('free')).toMatch(/wrong category is free/i);
     expect(movesBody('free')).not.toMatch(/costs a move/i);
   });
 
@@ -25,7 +25,7 @@ describe('selectRulesSections', () => {
       selectRulesSections(cost, de).find((section) => section.heading === de.rules.movesHeading)
         ?.body;
 
-    expect(body('charge')).toMatch(/kostet trotzdem einen Zug/);
+    expect(body('charge')).toMatch(/falschen Kategorie kostet einen Zug/);
     expect(body('free')).toBe(de.rules.movesFreeAssociation);
   });
 });

@@ -6,6 +6,7 @@ import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import { CategoryCardView } from './category-card-view';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
+import { SlotTargetRing } from './slot-target-ring';
 
 export type FoundationSlotViewProps = {
   readonly slot: FoundationSlotViewModel;
@@ -107,6 +108,12 @@ export function FoundationSlotView({
           wordCountPopKey={slot.pulseKey}
         />
       </JoinAnimationView>
+      {slot.sendBackTarget ? (
+        <SlotTargetRing
+          radius={cardRadius(cardWidth, theme)}
+          testID={`foundation-slot-${slot.slotIndex}-target`}
+        />
+      ) : null}
     </Pressable>
   );
 }

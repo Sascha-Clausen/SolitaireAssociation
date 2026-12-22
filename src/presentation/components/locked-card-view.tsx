@@ -17,9 +17,9 @@ export type LockedCardViewProps = {
 };
 
 /**
- * A locked lock on top of its column (`docs/game-rules.md` §13): a slate card with a large lock
- * in the lock's color, its shape, and a `collected / total` pill. It hides the word, and a tap
- * shows a hint instead of selecting it.
+ * A locked lock on top of its column (`docs/game-rules.md` §13): a dark slate card with a large
+ * lock in the lock's color, its shape, and a `collected / total` pill. It hides the word, and a
+ * tap shows a hint instead of selecting it.
  */
 export function LockedCardView({
   lockMark,

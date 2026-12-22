@@ -1,4 +1,4 @@
-import { appTitleSizes } from '@/presentation/layout/app-title';
+import { appTitleHeight, appTitleSizes } from '@/presentation/layout/app-title';
 import { spacing } from '@/presentation/theme';
 
 /** "Associations" is about 6.25 em wide in the widest of the title fonts. */
@@ -20,6 +20,10 @@ describe('appTitleSizes', () => {
     { windowWidth: 412, cardWidth: 39, cardHeight: 51, letterSize: 31, wordSize: 54 },
   ])('sizes the title on a $windowWidth point wide phone', ({ windowWidth, ...sizes }) => {
     expect(appTitleSizes(windowWidth)).toEqual({ gap: 3, ...sizes });
+  });
+
+  it('adds up the height of the title', () => {
+    expect(appTitleHeight(360)).toBeCloseTo(132.2);
   });
 
   it('stops growing on a very wide window', () => {

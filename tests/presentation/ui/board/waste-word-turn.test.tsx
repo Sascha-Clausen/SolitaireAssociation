@@ -13,10 +13,11 @@ import type {
   WastePileViewModel,
 } from '@/presentation/selectors/game-view-model';
 import type { DropResult } from '@/presentation/hooks/use-game';
+import { wasteStripFontSize, wasteStripWidth } from '@/presentation/layout/card-layout';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
-const W = 60;
-const H = 84;
+const W = 70;
+const H = 98;
 const FRAME = 16;
 /** Longer than any turn or snap-back. */
 const SETTLE = 400;
@@ -234,6 +235,19 @@ describe('the word of a waste card under a dragged card', () => {
 
     expect(frames).toBeGreaterThan(5);
     expectOnFace('Apple');
+  });
+
+  it('starts the face word of a long word at the size its strip word is drawn at', async () => {
+    const label = 'Schreibtischlampe';
+    await setup(pile({ label }, banana));
+    await lift('Banana');
+
+    const stripWord = StyleSheet.flatten(within(strip(label)!).getByText(label).props.style);
+    const face = faceWord(label)!;
+    const faceFont = StyleSheet.flatten(face.props.style).fontSize as number;
+
+    expect(stripWord.fontSize).toBeLessThan(wasteStripFontSize(wasteStripWidth(W)));
+    expect(Number(transformOf(face, 'scale')) * faceFont).toBeCloseTo(stripWord.fontSize);
   });
 
   it('is back in the strip when a short snap-back lands', async () => {

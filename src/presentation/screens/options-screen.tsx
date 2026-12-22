@@ -3,8 +3,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppOptionKey } from '@/application/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
-import { SoundPressable } from '../components/sound-pressable';
+import { ResetButton } from '../components/reset-button';
+import { RoundIconButton } from '../components/round-icon-button';
 import { StepperRow } from '../components/stepper-row';
+import { CONTROL_ICONS } from '../icons/control-icons';
 import type { OptionsViewModel } from '../selectors/options-view-model';
 import { lastSoundError } from '../sound/sound-errors';
 import { spacing, typography } from '../theme';
@@ -41,13 +43,7 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <SoundPressable
-          onPress={onBack}
-          testID="options-back"
-          style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.backText}>{strings.back}</Text>
-        </SoundPressable>
+        <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="options-back" />
 
         <View style={styles.hero}>
           <Text style={styles.title}>{strings.title}</Text>
@@ -73,13 +69,11 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           </View>
         ))}
 
-        <SoundPressable
+        <ResetButton
+          label={strings.reset}
           onPress={() => setConfirmVisible(true)}
           testID="options-reset"
-          style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.resetText}>{strings.reset}</Text>
-        </SoundPressable>
+        />
 
         <Text testID="options-sound-error" style={styles.subtitle}>
           {strings.lastSoundError(soundError)}
@@ -139,34 +133,5 @@ const makeStyles = (theme: Theme) =>
       letterSpacing: 0.8,
       textTransform: 'uppercase',
       ...theme.backgroundTextShadow,
-    },
-    backButton: {
-      alignSelf: 'flex-start',
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    backText: {
-      color: theme.colors.accentOnBackground,
-      fontSize: 16,
-      ...theme.fonts.bold,
-      ...theme.backgroundTextShadow,
-    },
-    resetButton: {
-      minHeight: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radii.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.accent,
-      paddingHorizontal: spacing.lg,
-      backgroundColor: theme.colors.backgroundButton,
-    },
-    resetText: {
-      color: theme.colors.accent,
-      fontSize: 17,
-      ...theme.fonts.heavy,
-    },
-    pressed: {
-      opacity: 0.82,
     },
   });

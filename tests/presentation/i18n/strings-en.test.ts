@@ -9,8 +9,6 @@ describe('English strings', () => {
   it('formats game text', () => {
     expect(strings.game.level('First Bloom')).toBe('First Bloom');
     expect(strings.game.categories(1, 3)).toBe('1 / 3 categories');
-    expect(strings.game.moves(1)).toBe('1 move');
-    expect(strings.game.moves(5)).toBe('5 moves');
     expect(strings.game.cardsLeft(6)).toBe('6 left');
   });
 
@@ -21,7 +19,12 @@ describe('English strings', () => {
     expect(strings.feedback.movesGranted(5)).toBe('+5 moves added.');
     expect(strings.feedback.lockNeedsKeys(1)).toBe('Needs 1 more key.');
     expect(strings.feedback.lockNeedsKeys(3)).toBe('Needs 3 more keys.');
-    expect(strings.overlays.completedBody('First Bloom')).toBe('You finished First Bloom.');
+    expect(strings.overlays.completedBody(strings.difficulty.easy)).toBe(
+      'You solved this Easy level.',
+    );
+    expect(strings.overlays.completedBody(strings.difficulty.custom)).toBe(
+      'You solved this Custom level.',
+    );
   });
 
   it('formats each Custom setting value with its unit', () => {
@@ -34,7 +37,7 @@ describe('English strings', () => {
     expect(value.recycles(1)).toBe('1 recycle');
     expect(value.recycles(4)).toBe('4 recycles');
     expect(value.percent(55)).toBe('55%');
-    expect(value.points(15)).toBe('±15 points');
+    expect(value.plusMinusPercent(15)).toBe('±15%');
     expect(value.moves(0)).toBe('0 moves');
     expect(value.moves(1)).toBe('1 move');
     expect(value.locks(1)).toBe('1 lock');
@@ -93,7 +96,14 @@ describe('English strings', () => {
   it('keeps the rules reference complete', () => {
     expect(strings.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(strings.rules.sections.map((section) => section.heading)).toEqual(
-      expect.arrayContaining(['The goal', 'Moving cards', 'Drawing', 'The foundation', 'Moves']),
+      expect.arrayContaining([
+        'The goal',
+        'Moving cards',
+        'Drawing',
+        'The slots',
+        'Moves',
+        'When you are stuck',
+      ]),
     );
   });
 
@@ -116,7 +126,11 @@ describe('English strings', () => {
 
     expect(section('Moving cards')).toMatch(/category card[^.]*on top of its own words/i);
     expect(section('Moving cards')).toMatch(/nothing more can be added/i);
-    expect(section('The foundation')).toMatch(/words join a category only in a foundation slot/i);
-    expect(section('The foundation')).toMatch(/category card on top of its own words/i);
+    expect(section('The slots')).toMatch(/only there do they count/i);
+    expect(section('The slots')).toMatch(/category card on top of its own words/i);
+  });
+
+  it('names only what the board shows', () => {
+    expect(JSON.stringify(strings.rules)).not.toMatch(/tableau|foundation|waste/i);
   });
 });

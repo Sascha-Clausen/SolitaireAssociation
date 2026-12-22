@@ -2,11 +2,13 @@ import { StyleSheet } from 'react-native';
 import { render, screen, within } from '@testing-library/react-native';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { WastePile } from '@/presentation/components/waste-pile';
+import { textWidth } from '@/presentation/layout/card-label';
 import { wasteStripFontSize, wasteStripWidth } from '@/presentation/layout/card-layout';
 import type {
   WasteCardViewModel,
   WastePileViewModel,
 } from '@/presentation/selectors/game-view-model';
+import { DEFAULT_THEME } from '@/presentation/themes';
 
 const CARD_WIDTH = 45;
 const CARD_HEIGHT = 63;
@@ -84,17 +86,18 @@ describe('WastePile strips', () => {
     expect(screen.queryByTestId('waste-strip-top')).toBeNull();
   });
 
-  it('keeps the rotated word on one line, shrinking to 80% before it cuts off', async () => {
+  it('keeps the rotated word on one line, small enough to show whole', async () => {
     await renderWaste();
 
-    const text = within(screen.getByTestId('waste-strip-oldest')).getByText('Screwdriver');
+    const strip = screen.getByTestId('waste-strip-oldest');
+    const text = within(strip).getByText('Screwdriver');
+    const { fontSize } = StyleSheet.flatten(text.props.style);
     expect(text.props.numberOfLines).toBe(1);
     expect(text.props.adjustsFontSizeToFit).toBe(true);
-    expect(text.props.minimumFontScale).toBe(0.8);
-    expect(text.props.ellipsizeMode).toBe('tail');
-    expect(StyleSheet.flatten(text.props.style).fontSize).toBe(
-      wasteStripFontSize(wasteStripWidth(CARD_WIDTH)),
-    );
+    expect(fontSize).toBeLessThanOrEqual(wasteStripFontSize(wasteStripWidth(CARD_WIDTH)));
+    expect(
+      textWidth('Screwdriver', fontSize as number, DEFAULT_THEME.cardLabelWidths.word),
+    ).toBeLessThanOrEqual((StyleSheet.flatten(strip.props.style).width as number) + 1e-9);
   });
 
   it('overlaps each newer card so the covered card shows exactly the strip width', async () => {

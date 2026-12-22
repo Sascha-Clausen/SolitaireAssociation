@@ -1,10 +1,11 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { spacing, typography } from '../theme';
-import { useThemedStyles, type Theme } from '../themes';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 import type { AssociationCost } from '@/application/association-cost';
 import { selectRulesSections } from '../selectors/rules-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
+import { FadingScrollView } from './fading-scroll-view';
 import { OverlayFrame } from './overlay-frame';
 
 export type RulesModalProps = {
@@ -20,18 +21,23 @@ export type RulesModalProps = {
  */
 export function RulesModal({ visible, onClose, associationCost = 'charge' }: RulesModalProps) {
   const strings = useStrings();
+  const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <OverlayFrame visible={visible} onClose={onClose} testID="rules-modal">
       <Text style={styles.title}>{strings.rules.title}</Text>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.sections}>
+      <FadingScrollView
+        testID="rules-scroll"
+        fadeColor={theme.colors.dialog}
+        contentContainerStyle={styles.sections}
+      >
         {selectRulesSections(associationCost, strings).map((section) => (
           <View key={section.heading} style={styles.section}>
             <Text style={styles.heading}>{section.heading}</Text>
             <Text style={styles.body}>{section.body}</Text>
           </View>
         ))}
-      </ScrollView>
+      </FadingScrollView>
       <DialogButton label={strings.rules.close} tone="primary" onPress={onClose} />
     </OverlayFrame>
   );
@@ -44,9 +50,6 @@ const makeStyles = (theme: Theme) =>
       fontSize: typography.heading.fontSize,
       ...theme.fonts.bold,
       textAlign: 'center',
-    },
-    scroll: {
-      maxHeight: 360,
     },
     sections: {
       gap: spacing.md,

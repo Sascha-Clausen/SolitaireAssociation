@@ -1,5 +1,11 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { CARD_LABEL_MIN_SCALE, fitCardLabel, WORD_LABEL_MAX_LINES } from '../layout/card-label';
+import {
+  CARD_LABEL_MIN_SCALE,
+  fitCardLabel,
+  fitStripLabel,
+  stripLabelWidth,
+  WORD_LABEL_MAX_LINES,
+} from '../layout/card-label';
 import { CARD_BORDER, SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
@@ -96,7 +102,12 @@ export function WordCardView({
           label={label}
           height={topStripHeight}
           font={theme.fonts.medium}
-          fontSize={fitted.fontSize}
+          fontSize={fitStripLabel(
+            label,
+            stripLabelWidth(width),
+            fitted.fontSize,
+            theme.cardLabelWidths.word,
+          )}
           cardTestID={testID}
           turn={wordTurn}
         />

@@ -21,6 +21,8 @@ export type ThemeColors = {
   readonly cardBackPattern: string;
   /** The ring of the selected card. */
   readonly selection: string;
+  /** The ring that flashes on a card that landed on a column. */
+  readonly landedGlow: string;
   readonly wordCountPill: string;
   readonly wordCountText: string;
   /** The face and edge of a locked card on top of a column, and the pill that counts its keys. */

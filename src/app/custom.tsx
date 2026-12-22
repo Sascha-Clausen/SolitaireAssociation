@@ -17,7 +17,8 @@ function goBack() {
 }
 
 export default function CustomRoute() {
-  const { viewModel, loading, generating, error, step, generate } = useCustomSettings(openLevel);
+  const { viewModel, loading, generating, error, step, reset, generate } =
+    useCustomSettings(openLevel);
 
   return (
     <CustomSettingsScreen
@@ -26,6 +27,7 @@ export default function CustomRoute() {
       generating={generating}
       error={error}
       onStep={step}
+      onReset={reset}
       onGenerate={generate}
       onBack={goBack}
     />

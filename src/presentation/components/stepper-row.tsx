@@ -6,6 +6,8 @@ import { SoundPressable } from './sound-pressable';
 export type StepperRowProps = {
   readonly label: string;
   readonly valueText: string;
+  /** One line below the steppers that explains the setting. */
+  readonly help?: string;
   readonly canDecrement: boolean;
   readonly canIncrement: boolean;
   readonly disabled: boolean;
@@ -17,12 +19,13 @@ export type StepperRowProps = {
 };
 
 /**
- * One setting: its label and value, and a − and + stepper. Shared by the Custom, Options and
- * Settings screens.
+ * One setting: its label and value, and a − and + stepper. Shared by the Custom and Options
+ * screens.
  */
 export function StepperRow({
   label,
   valueText,
+  help,
   canDecrement,
   canIncrement,
   disabled,
@@ -36,48 +39,54 @@ export function StepperRow({
   const incrementDisabled = disabled || !canIncrement;
 
   return (
-    <View style={styles.row} testID={testID}>
-      <View style={styles.rowText}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.value} testID={`${testID}-value`}>
-          {valueText}
+    <View style={styles.panel} testID={testID}>
+      <View style={styles.row}>
+        <View style={styles.rowText}>
+          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.value} testID={`${testID}-value`}>
+            {valueText}
+          </Text>
+        </View>
+        <View style={styles.stepper}>
+          <StepButton
+            disabled={decrementDisabled}
+            onPress={() => onStep(-1)}
+            testID={`${testID}-decrement`}
+            style={({ pressed }) => [
+              styles.stepButton,
+              pressed ? styles.pressed : null,
+              decrementDisabled ? styles.disabled : null,
+            ]}
+          >
+            <Text style={styles.stepText}>−</Text>
+          </StepButton>
+          <StepButton
+            disabled={incrementDisabled}
+            onPress={() => onStep(1)}
+            testID={`${testID}-increment`}
+            style={({ pressed }) => [
+              styles.stepButton,
+              pressed ? styles.pressed : null,
+              incrementDisabled ? styles.disabled : null,
+            ]}
+          >
+            <Text style={styles.stepText}>+</Text>
+          </StepButton>
+        </View>
+      </View>
+      {help === undefined ? null : (
+        <Text style={styles.help} testID={`${testID}-help`}>
+          {help}
         </Text>
-      </View>
-      <View style={styles.stepper}>
-        <StepButton
-          disabled={decrementDisabled}
-          onPress={() => onStep(-1)}
-          testID={`${testID}-decrement`}
-          style={({ pressed }) => [
-            styles.stepButton,
-            pressed ? styles.pressed : null,
-            decrementDisabled ? styles.disabled : null,
-          ]}
-        >
-          <Text style={styles.stepText}>−</Text>
-        </StepButton>
-        <StepButton
-          disabled={incrementDisabled}
-          onPress={() => onStep(1)}
-          testID={`${testID}-increment`}
-          style={({ pressed }) => [
-            styles.stepButton,
-            pressed ? styles.pressed : null,
-            incrementDisabled ? styles.disabled : null,
-          ]}
-        >
-          <Text style={styles.stepText}>+</Text>
-        </StepButton>
-      </View>
+      )}
     </View>
   );
 }
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
+    panel: {
+      justifyContent: 'center',
       gap: spacing.sm,
       minHeight: 64,
       borderRadius: theme.radii.lg,
@@ -86,6 +95,11 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelBorder,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
     rowText: {
       flex: 1,
@@ -100,6 +114,12 @@ const makeStyles = (theme: Theme) =>
     value: {
       color: theme.colors.textOnBackgroundMuted,
       fontSize: 13,
+      ...theme.fonts.regular,
+    },
+    help: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+      lineHeight: 18,
       ...theme.fonts.regular,
     },
     stepper: {

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 
@@ -17,6 +18,13 @@ export type OverlayFrameProps = {
 export function OverlayFrame({ visible, onClose, children, testID }: OverlayFrameProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
+  // The modal covers the whole window, system bars included. The context, not
+  // `useSafeAreaInsets()`, because a dialog can render without a provider.
+  const insets = useContext(SafeAreaInsetsContext);
+  const clearOfBars = {
+    paddingTop: Math.max(spacing.xl, (insets?.top ?? 0) + spacing.sm),
+    paddingBottom: Math.max(spacing.xl, (insets?.bottom ?? 0) + spacing.sm),
+  };
   return (
     <Modal
       visible={visible}
@@ -25,7 +33,10 @@ export function OverlayFrame({ visible, onClose, children, testID }: OverlayFram
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View
+        testID={testID === undefined ? undefined : `${testID}-backdrop`}
+        style={[styles.backdrop, clearOfBars]}
+      >
         <View testID={testID} style={[styles.card, theme.shadows.floating]}>
           {children}
         </View>
