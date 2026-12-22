@@ -14,6 +14,7 @@ import {
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 import { tableauWordTurnGeometry, wordTurnGeometry } from '@/presentation/layout/word-turn';
+import { DEFAULT_THEME } from '@/presentation/themes';
 
 const widths = { word: SYSTEM_BOLD_WIDTHS, category: SYSTEM_BOLD_WIDTHS };
 const CARD_WIDTHS = [45, 52, 60, 75, 90, 104];
@@ -79,18 +80,27 @@ describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidt
     expect(offsetY).toBeLessThan(0);
   });
 
-  it('gives both texts of a short word the same size at each end', () => {
-    const { faceScale, stripScale } = geometry('Cat');
+  it.each(['Cat', 'Seestern'])('keeps the size of %s, which fits on one line', (label) => {
+    const { faceScale, stripScale } = tableauWordTurnGeometry({
+      label,
+      cardWidth,
+      cardHeight,
+      faceWidths: DEFAULT_THEME.cardLabelWidths.word,
+    });
 
     expect(faceScale).toBeCloseTo(1);
     expect(stripScale).toBeCloseTo(1);
+  });
+
+  it('never makes a word larger in the strip than on the face', () => {
+    expect(geometry('Screwdriver').faceScale).toBeLessThanOrEqual(1);
   });
 
   it('keeps the strip text of a long word inside the card at the face end', () => {
     const label = 'Screwdriver';
     const { stripScale } = geometry(label);
     const stripSpace = cardWidth - 10;
-    const fullWidth = textWidth(label, baseFont, SYSTEM_BOLD_WIDTHS);
+    const fullWidth = textWidth(label, wordFontOf(label, cardWidth), SYSTEM_BOLD_WIDTHS);
     // As drawn in the strip: shrunk to the space, to 80% at most, then cut off.
     const drawn = Math.min(
       stripSpace,

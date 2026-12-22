@@ -4,7 +4,6 @@ import {
   fitCardLabel,
   STRIP_LABEL_MIN_SCALE,
   STRIP_LABEL_PADDING,
-  SYSTEM_BOLD_WIDTHS,
   textWidth,
   WORD_LABEL_MAX_LINES,
   type LetterWidths,
@@ -104,28 +103,27 @@ export function tableauWordTurnGeometry({
   cardHeight,
   faceWidths,
 }: TableauWordTurnInput): WordTurnGeometry {
-  const baseFont = wordCardFontSize(cardWidth);
   const faceFont = fitCardLabel(
     label,
     cardWidth,
-    baseFont,
+    wordCardFontSize(cardWidth),
     faceWidths,
     WORD_LABEL_MAX_LINES,
   ).fontSize;
-  // The strip word is drawn in the phone's own font in both themes (`card-top-strip.tsx`).
+  // The strip word has the font and size of the face word, and shrinks only when it does not fit on
+  // one line (`card-top-strip.tsx`).
   const stripSpace = cardWidth - (CARD_BORDER + STRIP_LABEL_PADDING) * 2;
-  const fullWidth = textWidth(label, baseFont, SYSTEM_BOLD_WIDTHS);
+  const fullWidth = textWidth(label, faceFont, faceWidths);
   const shrink = Math.max(STRIP_LABEL_MIN_SCALE, Math.min(1, stripSpace / fullWidth));
-  const stripFont = baseFont * shrink;
   return {
     offsetX: 0,
     offsetY: CARD_BORDER + tableauStripHeight(cardWidth) / 2 - cardHeight / 2,
     stripAngle: 0,
     // Done while the word is still under the placed card, which covers the centre.
     crossfade: [0.6, 0.9],
-    faceScale: stripFont / faceFont,
+    faceScale: shrink,
     stripScale: Math.min(
-      faceFont / stripFont,
+      1 / shrink,
       cardLabelWidth(cardWidth) / Math.min(stripSpace, fullWidth * shrink),
     ),
   };

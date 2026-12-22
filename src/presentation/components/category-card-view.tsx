@@ -108,9 +108,9 @@ export function CategoryCardView({
       {labelHidden || topStripHeight === undefined ? null : (
         <CardTopStrip
           label={label}
-          cardWidth={width}
           height={topStripHeight}
-          fontWeight="700"
+          font={theme.fonts.bold}
+          fontSize={fitted.fontSize}
           cardTestID={testID}
         />
       )}

@@ -94,9 +94,9 @@ export function WordCardView({
       {labelHidden || topStripHeight === undefined ? null : (
         <CardTopStrip
           label={label}
-          cardWidth={width}
           height={topStripHeight}
-          fontWeight="600"
+          font={theme.fonts.medium}
+          fontSize={fitted.fontSize}
           cardTestID={testID}
           turn={wordTurn}
         />
