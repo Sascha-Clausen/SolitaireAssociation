@@ -1,6 +1,6 @@
 # ADR-0020: Android previews publish on every commit; iOS previews publish on demand
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0040
 - **Decided:** 2026-12-12, by Erik (SOL-38)
 - **Origin:** PR #75 (SOL-38)
 - **Bounded context:** Delivery workflow

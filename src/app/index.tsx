@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
 import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
 
@@ -10,10 +9,6 @@ function openLevel(levelId: string) {
 
 function openCustom() {
   router.push('/custom');
-}
-
-function openOptions() {
-  router.push('/options');
 }
 
 function openSettings() {
@@ -46,9 +41,7 @@ export default function DifficultyPickerRoute() {
       onNewGame={generate}
       onContinue={openLevel}
       onRetry={retry}
-      showDevOptions={devToolsEnabled()}
       onCustom={openCustom}
-      onOptions={openOptions}
       onSettings={openSettings}
     />
   );

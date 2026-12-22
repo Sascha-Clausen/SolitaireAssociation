@@ -36,7 +36,6 @@ import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
 import englishWordBank from '../data/word-bank.json';
 import germanWordBank from '../data/word-bank-de.json';
-import { devToolsEnabled } from './dev-tools';
 
 /**
  * The services plus the raw repositories they are built from. Only the composition shell and
@@ -56,11 +55,6 @@ export type CreateAppServicesOptions = {
   readonly seedSource?: SeedSource;
   /** Starting options over the defaults, for tests. */
   readonly options?: Partial<AppOptions>;
-  /**
-   * Reads and saves the options in storage. Defaults to `devToolsEnabled()`: a build without
-   * the development tools uses the defaults only (`docs/game-rules.md` §12.4).
-   */
-  readonly persistOptions?: boolean;
 };
 
 const consoleLogger: SessionLogger = {
@@ -87,9 +81,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
   const clock = systemGenerationClock;
-  const persistOptions = options.persistOptions ?? devToolsEnabled();
   const appOptions = createOptionsStore({
-    repository: persistOptions ? new AsyncStorageOptionsRepository(storage) : null,
+    repository: new AsyncStorageOptionsRepository(storage),
     logger,
     initial: options.options,
   });
@@ -99,7 +92,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
     repository: new AsyncStoragePlayerSettingsRepository(storage),
     logger,
   });
-  // Player settings are saved in every build, so they are read now in every build too.
+  // Read now too, so the first screen already follows them.
   void playerSettings.load();
 
   /** The bank the Word bank player setting names, read at each load (`docs/game-rules.md` §12.7). */
@@ -129,7 +122,6 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
     wordBank,
     seedSource,
     clock,
-    devToolsEnabled: devToolsEnabled(),
     options: appOptions,
     playerSettings,
     createSession: () =>

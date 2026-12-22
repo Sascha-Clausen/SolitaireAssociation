@@ -1,6 +1,6 @@
 # ADR-0034: The 3D board is shelved behind Developer options
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0040
 - **Decided:** 2026-12-20, by Erik (SOL-57)
 - **Origin:** SOL-57
 - **Bounded context:** Presentation, Persistence

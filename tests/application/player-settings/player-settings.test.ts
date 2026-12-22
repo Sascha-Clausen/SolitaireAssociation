@@ -40,7 +40,7 @@ describe('player settings', () => {
     expect(readPlayerSettings({ soundEnabled: 'off' })).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
-  it('drops a saved boardStyle: the board is a development option now (ADR-0034)', () => {
+  it('drops a saved boardStyle: the board is an advanced setting now (ADR-0034)', () => {
     for (const boardStyle of ['auto', '3d', 'classic']) {
       const read = readPlayerSettings({
         ...DEFAULT_PLAYER_SETTINGS,

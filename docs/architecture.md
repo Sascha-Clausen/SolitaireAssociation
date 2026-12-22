@@ -50,7 +50,7 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4, ADR-0006). |
 | A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
-| The 3D board fits every column into the view without scrolling, so tall Hard columns shrink card text | The 3D board is shelved behind the Board development option (ADR-0034); players see the classic board, which scrolls. |
+| The 3D board fits every column into the view without scrolling, so tall Hard columns shrink card text | The 3D board is shelved behind the Board advanced setting (ADR-0034); the default is the classic board, which scrolls. |
 | A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0020). |
 
 ## 6. Definition of Done

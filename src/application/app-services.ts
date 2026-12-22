@@ -8,15 +8,13 @@ import type { CreateCustomGameResult } from './use-cases/create-custom-game';
 import type { CreateGeneratedGameResult } from './use-cases/create-generated-game';
 
 /**
- * Everything the presentation layer may call: use-case operations, the option stores and the
- * development-tools flag. It holds no repository (`docs/adr/0018-presentation-reaches-the-application-through-app-services.md`).
+ * Everything the presentation layer may call: use-case operations and the option stores.
+ * It holds no repository (`docs/adr/0018-presentation-reaches-the-application-through-app-services.md`).
  */
 export type AppServices = {
-  /** True when the development tools are on (`docs/adr/0015-development-tools-in-preview-bundles.md`). */
-  readonly devToolsEnabled: boolean;
-  /** The development options (`docs/game-rules.md` §12.4), read when each request starts. */
+  /** The advanced settings (`docs/game-rules.md` §12.4), read when each request starts. */
   readonly options: OptionsStore;
-  /** The player settings (the Sound switch). Saved in release builds too (`docs/level-format.md` §8). */
+  /** The player settings (the Sound switch). Saved in every build (`docs/level-format.md` §8). */
   readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
   /** The active game save, or null when none is saved or the read failed. */

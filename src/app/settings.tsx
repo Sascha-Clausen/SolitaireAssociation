@@ -11,6 +11,10 @@ function goBack() {
   router.replace('/');
 }
 
+function openAdvanced() {
+  router.push('/options');
+}
+
 /** The player's settings: a route in every build, opened from the start screen's Settings row. */
 export default function SettingsRoute() {
   const settings = useSettingsScreen();
@@ -29,6 +33,7 @@ export default function SettingsRoute() {
       wordBankNoticeVisible={settings.wordBankNoticeVisible}
       themes={settings.themes}
       onThemeChoose={settings.chooseTheme}
+      onAdvanced={openAdvanced}
     />
   );
 }

@@ -9,7 +9,7 @@ import {
 
 /**
  * Player settings (`docs/level-format.md` §8): choices the player makes in the app, kept in
- * their own entry. They apply in release builds too.
+ * their own entry. They apply in every build.
  */
 export type PlayerSettings = {
   readonly soundEnabled: boolean;

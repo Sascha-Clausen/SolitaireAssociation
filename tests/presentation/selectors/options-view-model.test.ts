@@ -11,7 +11,7 @@ import {
 
 describe('selectOptionsViewModel', () => {
   it('groups the options in six sections, in screen order', () => {
-    const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS);
+    const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
       [
@@ -65,7 +65,7 @@ describe('selectOptionsViewModel', () => {
   });
 
   it('labels each row and shows its value with a unit', () => {
-    const rows = selectOptionsViewModel(DEFAULT_APP_OPTIONS).sections.flatMap(
+    const rows = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en).sections.flatMap(
       (section) => section.rows,
     );
 
@@ -109,20 +109,23 @@ describe('selectOptionsViewModel', () => {
   });
 
   it('names the other choices and singular counts', () => {
-    const rows = selectOptionsViewModel({
-      ...DEFAULT_APP_OPTIONS,
-      unsolvedRank: 'first',
-      associationCost: 'free',
-      undoMode: 'refund',
-      joinAnimation: 'glow',
-      completeAnimation: 'glow',
-      boardStyle: '3d',
-      soundSendBack: 'marimba',
-      candidateLimit: 1,
-      branchLimit: 1,
-      undoDepth: 1,
-      quickPlayTimeLimitMs: 1500,
-    }).sections.flatMap((section) => section.rows);
+    const rows = selectOptionsViewModel(
+      {
+        ...DEFAULT_APP_OPTIONS,
+        unsolvedRank: 'first',
+        associationCost: 'free',
+        undoMode: 'refund',
+        joinAnimation: 'glow',
+        completeAnimation: 'glow',
+        boardStyle: '3d',
+        soundSendBack: 'marimba',
+        candidateLimit: 1,
+        branchLimit: 1,
+        undoDepth: 1,
+        quickPlayTimeLimitMs: 1500,
+      },
+      en,
+    ).sections.flatMap((section) => section.rows);
     const text = Object.fromEntries(rows.map((row) => [row.key, row.valueText]));
 
     expect(text).toMatchObject({
@@ -142,13 +145,16 @@ describe('selectOptionsViewModel', () => {
   });
 
   it('disables a stepper at the end of its range or choice list', () => {
-    const rows = selectOptionsViewModel({
-      ...DEFAULT_APP_OPTIONS,
-      candidateLimit: 1,
-      dragGhostScale: 1.3,
-      undoMode: 'charge',
-      soundWin: 'marimba',
-    }).sections.flatMap((section) => section.rows);
+    const rows = selectOptionsViewModel(
+      {
+        ...DEFAULT_APP_OPTIONS,
+        candidateLimit: 1,
+        dragGhostScale: 1.3,
+        undoMode: 'charge',
+        soundWin: 'marimba',
+      },
+      en,
+    ).sections.flatMap((section) => section.rows);
     const limits = Object.fromEntries(
       rows.map((row) => [row.key, [row.canDecrement, row.canIncrement]]),
     );
@@ -163,6 +169,63 @@ describe('selectOptionsViewModel', () => {
       soundTap: [false, true],
       soundWin: [true, false],
     });
+  });
+});
+
+describe('selectOptionsViewModel in German', () => {
+  const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, de);
+
+  it('names the sections', () => {
+    expect(sections.map((section) => section.title)).toEqual([
+      'Levelerstellung',
+      'Spielregeln',
+      'Ziehen',
+      'Bewegung',
+      'Spielbrett',
+      'Ton',
+    ]);
+  });
+
+  it('labels each row and shows its value with a unit', () => {
+    const rows = sections.flatMap((section) => section.rows);
+
+    expect(rows.map((row) => [row.label, row.valueText])).toEqual([
+      ['Zeitlimit für Leicht, Mittel, Schwer', '3,0 s'],
+      ['Zeitlimit für eigenes Spiel', '5 s'],
+      ['Startwerte pro Suche', '50 Startwerte'],
+      ['Level zur Auswahl', '10 Level'],
+      ['Lösungswege pro Level', '10 Lösungswege'],
+      ['Rang ungelöster Level', 'Zuletzt'],
+      ['Falsche Zuordnung', 'Kostet 1 Zug'],
+      ['Rückgängig', 'Zug bleibt verbraucht'],
+      ['Rückgängig, höchstens', '50 Züge'],
+      ['Ziehen beginnt nach', '7 pt'],
+      ['Dauer des Zurückspringens', '180 ms'],
+      ['Größe der gezogenen Karte', '105 %'],
+      ['Wurfgeschwindigkeit', '900 pt/s'],
+      ['Zielwinkel beim Wurf', '30°'],
+      ['Fangbereich neben dem Ziel', '1,0 Kartenbreiten'],
+      ['Flugdauer beim Wurf', '260 ms'],
+      ['Neigung beim Ziehen', '10°'],
+      ['Wort kommt zur Kategorie', 'Eintauchen'],
+      ['Kategorie abgeschlossen', 'Eintauchen'],
+      ['Spielbrett', 'Klassisch'],
+      ['Tippen', 'Klassisch'],
+      ['Ziehen', 'Klassisch'],
+      ['Ablegen', 'Klassisch'],
+      ['Rückgängig', 'Klassisch'],
+      ['Dumpfer Schlag', 'Klassisch'],
+      ['Ablagestapel aufnehmen', 'Klassisch'],
+      ['Zurücklegen', 'Klassisch'],
+      ['Neustart', 'Klassisch'],
+      ['Austeilen', 'Klassisch'],
+      ['Fehler', 'Klassisch'],
+      ['Schloss öffnen', 'Klassisch'],
+      ['Extrazüge', 'Klassisch'],
+      ['Kategorie', 'Klassisch'],
+      ['Gewonnen', 'Klassisch'],
+      ['Verloren', 'Klassisch'],
+    ]);
   });
 });
 

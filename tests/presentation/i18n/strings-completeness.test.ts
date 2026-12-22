@@ -49,7 +49,9 @@ describe('the German strings against the English ones', () => {
     if (typeof english === 'function') {
       expect(typeof german).toBe('function');
       expect((german as (...args: unknown[]) => unknown).length).toBe(english.length);
-      const call = SAMPLES.find((args) => args.length === english.length) as readonly unknown[];
+      // The unit texts format a number (`toFixed`), so they are never given a name.
+      const samples = path.includes('.value.') ? [[5]] : SAMPLES;
+      const call = samples.find((args) => args.length === english.length) as readonly unknown[];
       const result = (german as (...args: unknown[]) => unknown)(...call);
       expect(typeof result).toBe('string');
       expect((result as string).trim()).not.toBe('');

@@ -17,7 +17,6 @@ import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
-import { useServices } from '../services-context';
 
 export type GameScreenProps = {
   readonly levelId: string;
@@ -35,7 +34,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { devToolsEnabled } = useServices();
   const {
     phase,
     viewModel,
@@ -176,7 +174,7 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
       <GameView
         boardStyle={boardStyle}
         viewModel={viewModel}
-        showFps={devToolsEnabled}
+        showFps={__DEV__}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
         onCompletionDone={onCompletionDone}

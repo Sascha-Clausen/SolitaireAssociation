@@ -1,6 +1,6 @@
 # ADR-0031: German is the default language, a player setting that switches at once
 
-- **Status:** Amended by ADR-0038
+- **Status:** Amended by ADR-0038 and ADR-0040
 - **Decided:** 2026-12-20, by Erik (SOL-1)
 - **Origin:** SOL-1
 - **Bounded context:** Presentation, Persistence, Level generation

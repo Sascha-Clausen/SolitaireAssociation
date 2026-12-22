@@ -86,7 +86,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root (`createAppServices`) and the system generation clock. No React imports here.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx` Advanced settings; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -95,7 +95,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Development options live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0011-development-only-tuning.md`; its `__DEV__` gate is replaced by `docs/adr/0015-development-tools-in-preview-bundles.md`).
+- Advanced settings (`options` in the code) live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import; the old constants are the defaults (`docs/adr/0040-advanced-settings-are-for-every-player.md`).
 - Locks and collected keys live in `GameState` (`locks`, `collectedKeyIds`), so the reducer, validator and selectors work from the state alone; a lock is a face-down card, and the initializer, not the level definition, turns a lock face-down (`docs/adr/0036-locked-cards-and-key-cards.md`).
 - Saved words live in `GameState.savedWordIds`, keyed by category card; stuck is computed (`isStuck`), never stored (`docs/adr/0037-stuck-players-send-a-category-back.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
@@ -113,8 +113,8 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Development options (time limits, selection knobs, undo rule, drag, the Board, the sound menu) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
-- Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
+- Advanced settings (time limits, selection knobs, undo rule, drag, the Board, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
+- Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 
@@ -123,7 +123,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed. Legal destinations are not drawn; `validDestination` stays in the selector, so the selection model stays out of the components.
 - Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default) and Classic Felt; the player picks one on the Settings screen (`docs/game-rules.md` §12.7, ADR-0024).
-- The classic board is the board players see. The 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`) is shelved: a development option (**Board** in Developer options) only, kept compiling with its tests running, and it gets no new gameplay or layout work; build new features for the classic board only. A change that breaks a 3D test fixes it with the smallest change. See `docs/game-rules.md` §12.6 and ADR-0034.
+- The classic board is the board players see. The 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`) is shelved: an advanced setting (**Board** in Advanced settings), Classic by default, kept compiling with its tests running, and it gets no new gameplay or layout work; build new features for the classic board only. A change that breaks a 3D test fixes it with the smallest change. See `docs/game-rules.md` §12.6 and ADR-0034.
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Testing
@@ -165,7 +165,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Expo Go only includes its bundled native modules. A library with native code needs a development build (`npx expo run:ios|android` or `eas build --profile development`).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
-- Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` with `EXPO_PUBLIC_DEV_TOOLS=1` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
+- Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
 - The preview workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.
 - Do not add advertising, analytics, or backend SDKs in the MVP.

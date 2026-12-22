@@ -67,7 +67,6 @@ describe('options wiring', () => {
     const services = createAppServices({
       storage: await storageWithOptions(4),
       seedSource,
-      persistOptions: true,
     });
 
     await services.createGeneratedGame('easy');
@@ -77,72 +76,6 @@ describe('options wiring', () => {
   });
 
   it('saves a changed option so the next launch reads it', async () => {
-    const storage = new MemoryStorage();
-    const first = createAppServices({ storage, persistOptions: true });
-    await first.options.load();
-    await first.options.set({ ...first.options.get(), dragMinDistance: 15 });
-
-    const second = createAppServices({ storage, persistOptions: true });
-    await second.options.load();
-
-    expect(second.options.get().dragMinDistance).toBe(15);
-  });
-
-  it('ignores saved options when persistence is off, as in a release build', async () => {
-    const storage = await storageWithOptions(4);
-    const services = createAppServices({ storage, persistOptions: false });
-
-    await services.options.load();
-    await services.options.set({ ...services.options.get(), branchLimit: 2 });
-
-    expect(services.options.get().candidateLimit).toBe(DEFAULT_APP_OPTIONS.candidateLimit);
-    expect(
-      JSON.parse((await storage.getItem(STORAGE_KEYS.options)) as string).data.branchLimit,
-    ).toBe(DEFAULT_APP_OPTIONS.branchLimit);
-  });
-
-  it('shows the classic board in a release build, whatever the saved options say', async () => {
-    const storage = new MemoryStorage();
-    await storage.setItem(
-      STORAGE_KEYS.options,
-      encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_APP_OPTIONS, boardStyle: '3d' }),
-    );
-    const services = createAppServices({ storage, persistOptions: false });
-
-    await services.options.load();
-
-    expect(services.options.get().boardStyle).toBe('classic');
-  });
-
-  it('starts reading the saved options as soon as the services are created', async () => {
-    const storage = await storageWithOptions(4);
-    const getItem = jest.spyOn(storage, 'getItem');
-
-    const services = createAppServices({ storage, persistOptions: true });
-
-    expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.options);
-    await services.options.load();
-    expect(services.options.get().candidateLimit).toBe(4);
-  });
-});
-
-describe('options saving follows the development tools switch', () => {
-  const globals = globalThis as unknown as { __DEV__: boolean };
-  const originalDev = globals.__DEV__;
-  const originalSwitch = process.env.EXPO_PUBLIC_DEV_TOOLS;
-
-  afterEach(() => {
-    globals.__DEV__ = originalDev;
-    if (originalSwitch === undefined) {
-      delete process.env.EXPO_PUBLIC_DEV_TOOLS;
-    } else {
-      process.env.EXPO_PUBLIC_DEV_TOOLS = originalSwitch;
-    }
-  });
-
-  it('saves a changed option by default in a release build with the preview switch on', async () => {
-    globals.__DEV__ = false;
-    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
     const storage = new MemoryStorage();
     const first = createAppServices({ storage });
     await first.options.load();
@@ -154,9 +87,56 @@ describe('options saving follows the development tools switch', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
-  it('loads the saved English bank in a store build without development tools', async () => {
+  it('starts reading the saved options as soon as the services are created', async () => {
+    const storage = await storageWithOptions(4);
+    const getItem = jest.spyOn(storage, 'getItem');
+
+    const services = createAppServices({ storage });
+
+    expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.options);
+    await services.options.load();
+    expect(services.options.get().candidateLimit).toBe(4);
+  });
+});
+
+describe('options in a build without __DEV__', () => {
+  const globals = globalThis as unknown as { __DEV__: boolean };
+  const originalDev = globals.__DEV__;
+
+  beforeEach(() => {
     globals.__DEV__ = false;
-    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+  });
+
+  afterEach(() => {
+    globals.__DEV__ = originalDev;
+  });
+
+  it('saves a changed option, and the next launch reads it', async () => {
+    const storage = new MemoryStorage();
+    const first = createAppServices({ storage });
+    await first.options.load();
+    await first.options.set({ ...first.options.get(), dragMinDistance: 15 });
+
+    const second = createAppServices({ storage });
+    await second.options.load();
+
+    expect(second.options.get().dragMinDistance).toBe(15);
+  });
+
+  it('reads an entry that an earlier preview saved', async () => {
+    const storage = new MemoryStorage();
+    await storage.setItem(
+      '@solitaire-associations/options',
+      JSON.stringify({ version: 1, data: { ...DEFAULT_APP_OPTIONS, boardStyle: '3d' } }),
+    );
+    const services = createAppServices({ storage });
+
+    await services.options.load();
+
+    expect(services.options.get().boardStyle).toBe('3d');
+  });
+
+  it('loads the saved English bank', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       STORAGE_KEYS.playerSettings,
@@ -168,18 +148,6 @@ describe('options saving follows the development tools switch', () => {
 
     expect(bank.language).toBe('en');
     expect(bank.categories[0].name).toBe('Fruits');
-  });
-
-  it('saves nothing by default in a store build', async () => {
-    globals.__DEV__ = false;
-    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
-    const storage = new MemoryStorage();
-    const services = createAppServices({ storage });
-    await services.options.load();
-
-    await services.options.set({ ...services.options.get(), dragMinDistance: 15 });
-
-    expect(await storage.getItem(STORAGE_KEYS.options)).toBeNull();
   });
 
   describe('word bank', () => {

@@ -1,6 +1,6 @@
 # ADR-0018: Presentation reaches the application only through `AppServices`
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0040
 - **Decided:** 2026-12 with Erik (architecture refactoring roadmap, guide 05)
 - **Origin:** `docs/refactoring` guide 05; `git log -- src/application/app-services.ts`
 - **Bounded context:** All (structure)

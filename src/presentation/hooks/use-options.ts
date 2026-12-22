@@ -4,6 +4,7 @@ import {
   stepAppOption,
   type AppOptionKey,
 } from '@/application/options/app-options';
+import { useStrings } from '../i18n/strings-context';
 import { useServices } from '@/presentation/services-context';
 import { selectOptionsViewModel, type OptionsViewModel } from '../selectors/options-view-model';
 import { changedCue, soundBanksOf } from '../sound/sound-banks';
@@ -18,15 +19,16 @@ export type UseOptionsResult = {
    * sound menu plays the newly chosen sound.
    */
   readonly step: (key: AppOptionKey, direction: 1 | -1) => void;
-  /** Restores every development option to its default; the player settings are left alone. */
+  /** Restores every advanced setting to its default; the player settings are left alone. */
   readonly reset: () => void;
 };
 
-/** The live development options for the Options screen; every change goes through its store. */
+/** The live advanced settings for their screen; every change goes through its store. */
 export function useOptions(): UseOptionsResult {
   const { options: store } = useServices();
   const options = useAppOptions();
   const playSound = useSound();
+  const strings = useStrings();
 
   const step = useCallback(
     (key: AppOptionKey, direction: 1 | -1) => {
@@ -48,7 +50,7 @@ export function useOptions(): UseOptionsResult {
     void store.set(DEFAULT_APP_OPTIONS);
   }, [store]);
 
-  const viewModel = useMemo(() => selectOptionsViewModel(options), [options]);
+  const viewModel = useMemo(() => selectOptionsViewModel(options, strings), [options, strings]);
 
   return useMemo(() => ({ viewModel, step, reset }), [viewModel, step, reset]);
 }

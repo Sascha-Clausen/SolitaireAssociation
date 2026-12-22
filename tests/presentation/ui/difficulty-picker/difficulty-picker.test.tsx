@@ -105,7 +105,6 @@ describe('Difficulty picker', () => {
     ['difficulty-hard', 'Hard'],
     ['custom-button', 'Custom game'],
     ['picker-settings-button', 'Settings'],
-    ['options-button', 'Developer options'],
   ])('shows only its name in the %s row', async (testID, name) => {
     await renderReadyPicker(setup().services);
 
@@ -294,12 +293,11 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  describe('Custom and development rows', () => {
+  describe('Custom and Settings rows', () => {
     const globals = globalThis as unknown as { __DEV__: boolean };
 
     afterEach(() => {
       globals.__DEV__ = true;
-      delete process.env.EXPO_PUBLIC_DEV_TOOLS;
     });
 
     it('shows Custom game in a release build and opens the Custom screen', async () => {
@@ -327,38 +325,14 @@ describe('Difficulty picker', () => {
       expect(mockPush).toHaveBeenCalledWith('/custom');
     });
 
-    it('draws only the Developer options row paler', async () => {
-      const { services } = setup();
-      await renderReadyPicker(services);
-
-      expect(screen.getByTestId('picker-settings-button')).not.toHaveStyle({ opacity: 0.6 });
-      expect(screen.getByTestId('custom-button')).not.toHaveStyle({ opacity: 0.6 });
-      expect(screen.getByTestId('options-button')).toHaveStyle({ opacity: 0.6 });
-    });
-
-    it('lists Custom game and Settings after the difficulties, then Developer options', async () => {
+    it('lists Custom game and Settings after the difficulties', async () => {
       const { services } = setup();
       await renderReadyPicker(services);
 
       const ids = screen
-        .getAllByTestId(/^(difficulty-hard|custom-button|picker-settings-button|options-button)$/)
+        .getAllByTestId(/^(difficulty-hard|custom-button|picker-settings-button)$/)
         .map((button) => button.props.testID);
-      expect(ids).toEqual([
-        'difficulty-hard',
-        'custom-button',
-        'picker-settings-button',
-        'options-button',
-      ]);
-    });
-
-    it('opens the Developer options in a development build', async () => {
-      const { services, generate } = setup();
-      const user = await renderReadyPicker(services);
-
-      await user.press(screen.getByTestId('options-button'));
-
-      expect(mockPush).toHaveBeenCalledWith('/options');
-      expect(generate).not.toHaveBeenCalled();
+      expect(ids).toEqual(['difficulty-hard', 'custom-button', 'picker-settings-button']);
     });
 
     it('shows a Settings row in a release build that opens the Settings screen', async () => {
@@ -375,21 +349,12 @@ describe('Difficulty picker', () => {
       expect(generate).not.toHaveBeenCalled();
     });
 
-    it('shows no Developer options row in a release build', async () => {
-      globals.__DEV__ = false;
+    it.each([true, false])('shows no options row when __DEV__ is %s', async (dev) => {
+      globals.__DEV__ = dev;
       const { services } = setup();
       await renderReadyPicker(services);
 
       expect(screen.queryByTestId('options-button')).toBeNull();
-    });
-
-    it('shows Developer options in a release build when the preview switch is 1', async () => {
-      globals.__DEV__ = false;
-      process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
-      const { services } = setup();
-      await renderReadyPicker(services);
-
-      expect(screen.getByTestId('options-button')).toBeVisible();
     });
   });
 });

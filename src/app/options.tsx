@@ -1,5 +1,4 @@
-import { Redirect, router } from 'expo-router';
-import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
+import { router } from 'expo-router';
 import { useOptions } from '@/presentation/hooks/use-options';
 import { OptionsScreen } from '@/presentation/screens/options-screen';
 
@@ -12,16 +11,8 @@ function goBack() {
   router.replace('/');
 }
 
-/** The Options need development tools on; without them the start screen opens. */
+/** The Advanced settings: a route in every build, opened from the last row of Settings. */
 export default function OptionsRoute() {
-  if (!devToolsEnabled()) {
-    return <Redirect href="/" />;
-  }
-
-  return <OptionsRouteContent />;
-}
-
-function OptionsRouteContent() {
   const { viewModel, step, reset } = useOptions();
 
   return <OptionsScreen viewModel={viewModel} onStep={step} onReset={reset} onBack={goBack} />;

@@ -10,7 +10,6 @@ import {
 import { type PlayerSettings } from '@/application/player-settings/player-settings';
 import { banksFor } from '@/application/player-settings/word-banks';
 import { LANGUAGES } from '@/domain/generation/word-bank';
-import { devStrings } from '../i18n/dev-strings';
 import type { Strings } from '../i18n/types';
 
 export type OptionRow = {
@@ -22,7 +21,10 @@ export type OptionRow = {
   readonly canIncrement: boolean;
 };
 
+export type OptionSectionId = keyof Strings['advancedSettings']['sections'];
+
 export type OptionSection = {
+  readonly id: OptionSectionId;
   readonly title: string;
   /** True for the sound menu: a step plays the chosen sound (`docs/game-rules.md` §12.4). */
   readonly previewsSound: boolean;
@@ -35,11 +37,11 @@ export type OptionsViewModel = {
 
 /** The sections and their options, in the order the screen lists them. */
 export const OPTION_SECTIONS: readonly {
-  readonly title: string;
+  readonly id: OptionSectionId;
   readonly keys: readonly AppOptionKey[];
 }[] = [
   {
-    title: devStrings.options.sections.generation,
+    id: 'generation',
     keys: [
       'quickPlayTimeLimitMs',
       'customTimeLimitMs',
@@ -50,11 +52,11 @@ export const OPTION_SECTIONS: readonly {
     ],
   },
   {
-    title: devStrings.options.sections.gameplay,
+    id: 'gameplay',
     keys: ['associationCost', 'undoMode', 'undoDepth'],
   },
   {
-    title: devStrings.options.sections.drag,
+    id: 'drag',
     keys: [
       'dragMinDistance',
       'dragSnapBackMs',
@@ -66,36 +68,36 @@ export const OPTION_SECTIONS: readonly {
       'dragTiltDegrees',
     ],
   },
-  { title: devStrings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
-  { title: devStrings.options.sections.board, keys: ['boardStyle'] },
-  { title: devStrings.options.sections.sound, keys: SOUND_OPTION_KEYS },
+  { id: 'motion', keys: ['joinAnimation', 'completeAnimation'] },
+  { id: 'board', keys: ['boardStyle'] },
+  { id: 'sound', keys: SOUND_OPTION_KEYS },
 ];
 
-const { value } = devStrings.options;
-
-const numericText: Record<NumericOptionKey, (v: number) => string> = {
-  quickPlayTimeLimitMs: value.secondsTenths,
-  customTimeLimitMs: value.seconds,
-  seedsPerRequest: value.seeds,
-  candidateLimit: value.levels,
-  branchLimit: value.branches,
-  undoDepth: value.moves,
-  dragMinDistance: value.points,
-  dragSnapBackMs: value.milliseconds,
-  dragGhostScale: value.scale,
-  dragThrowSpeed: value.pointsPerSecond,
-  dragThrowAngle: value.degrees,
-  dragNearMiss: value.cardWidths,
-  dragThrowFlightMs: value.milliseconds,
-  dragTiltDegrees: value.degrees,
+/** The unit each number is written in. */
+const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value']> = {
+  quickPlayTimeLimitMs: 'secondsTenths',
+  customTimeLimitMs: 'seconds',
+  seedsPerRequest: 'seeds',
+  candidateLimit: 'levels',
+  branchLimit: 'branches',
+  undoDepth: 'moves',
+  dragMinDistance: 'points',
+  dragSnapBackMs: 'milliseconds',
+  dragGhostScale: 'scale',
+  dragThrowSpeed: 'pointsPerSecond',
+  dragThrowAngle: 'degrees',
+  dragNearMiss: 'cardWidths',
+  dragThrowFlightMs: 'milliseconds',
+  dragTiltDegrees: 'degrees',
 };
 
-function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
-  const label = devStrings.options.labels[key];
+function rowOf(options: AppOptions, key: AppOptionKey, strings: Strings): OptionRow {
+  const text = strings.advancedSettings;
+  const label = text.labels[key];
   if (isChoiceOption(key)) {
     const choices: readonly string[] = CHOICE_OPTIONS[key];
     const index = choices.indexOf(options[key]);
-    const choiceText: Readonly<Record<string, string>> = devStrings.options.choices[key];
+    const choiceText: Readonly<Record<string, string>> = text.choices[key];
     return {
       key,
       label,
@@ -109,24 +111,25 @@ function rowOf(options: AppOptions, key: AppOptionKey): OptionRow {
   return {
     key,
     label,
-    valueText: numericText[key](current),
+    valueText: text.value[UNIT_OF[key]](current),
     canDecrement: current > min,
     canIncrement: current < max,
   };
 }
 
-/** The rows the Options screen shows, grouped in sections. */
-export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
+/** The rows the Advanced settings screen shows, grouped in sections. */
+export function selectOptionsViewModel(options: AppOptions, strings: Strings): OptionsViewModel {
   return {
-    sections: OPTION_SECTIONS.map(({ title, keys }) => ({
-      title,
-      previewsSound: keys === SOUND_OPTION_KEYS,
-      rows: keys.map((key) => rowOf(options, key)),
+    sections: OPTION_SECTIONS.map(({ id, keys }) => ({
+      id,
+      title: strings.advancedSettings.sections[id],
+      previewsSound: id === 'sound',
+      rows: keys.map((key) => rowOf(options, key, strings)),
     })),
   };
 }
 
-/** A player-setting row of the Settings screen (Sound, Language, ...): outside the development options. */
+/** A player-setting row of the Settings screen (Sound, Language, ...): outside the advanced settings. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
