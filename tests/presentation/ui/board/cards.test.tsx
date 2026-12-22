@@ -4,7 +4,7 @@ import { CardBack } from '@/presentation/components/card-back';
 import { CardView } from '@/presentation/components/card-view';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
-import { fitCardLabel } from '@/presentation/layout/card-label';
+import { fitCardLabel, stripLabelWidth, textWidth } from '@/presentation/layout/card-label';
 import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_THEME } from '@/presentation/themes';
@@ -256,6 +256,41 @@ describe('card views', () => {
         expect(strip).toMatchObject(DEFAULT_THEME.fonts.bold);
       },
     );
+
+    it('draws a long word smaller in the strip of a word card, so that it shows whole', async () => {
+      const { word: widths } = DEFAULT_THEME.cardLabelWidths;
+      await render(<WordCardView label="Schneebesen" width={51} height={71} topStripHeight={20} />);
+      const { fontSize } = StyleSheet.flatten(screen.getByText('Schneebesen').props.style);
+
+      expect(textWidth('Schneebesen', fontSize as number, widths)).toBeCloseTo(stripLabelWidth(51));
+    });
+
+    it('draws a long name smaller in the strip of a category card, so that it shows whole', async () => {
+      const { category: widths } = DEFAULT_THEME.cardLabelWidths;
+      await render(
+        <CategoryCardView label="Instruments" width={51} height={71} topStripHeight={20} />,
+      );
+      const { fontSize } = StyleSheet.flatten(screen.getByText('Instruments').props.style);
+
+      expect(textWidth('Instruments', fontSize as number, widths)).toBeCloseTo(stripLabelWidth(51));
+    });
+
+    it('keeps the size of a long word when its card is selected', async () => {
+      const card = (selected: boolean) => (
+        <WordCardView
+          label="Schneebesen"
+          width={51}
+          height={71}
+          topStripHeight={20}
+          selected={selected}
+        />
+      );
+      const view = await render(card(false));
+      const before = StyleSheet.flatten(screen.getByText('Schneebesen').props.style).fontSize;
+      await view.rerender(card(true));
+
+      expect(screen.getByText('Schneebesen')).toHaveStyle({ fontSize: before });
+    });
   });
 
   describe('centred label', () => {
