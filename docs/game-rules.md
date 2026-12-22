@@ -218,6 +218,8 @@ A tableau move is valid only when all of the following are true:
 
 On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
+On the classic board a covered face-up card shows its word in its top strip, and an uncovered one shows it in the centre. When cards land on a word card, its word slides from the centre to the strip, out from under the placed card, and an undo slides it back; if the change comes during a slide, it continues from where it is. For a redirected card (section 5.6) the slide starts with the flight. Hovering, a rejected move, the cards inside a moved stack, a flipped card and a restarted or loaded game slide nothing. The slide never blocks input.
+
 ### 6.3 Category cards in the tableau
 
 A face-up category card in a column is a **cap**: words join a category only in a foundation slot.

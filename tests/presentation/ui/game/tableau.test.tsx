@@ -288,7 +288,8 @@ describe('tableau column view', () => {
       });
     });
 
-    expect(screen.queryByTestId('tableau-card-up-d-strip')).toBeNull();
+    // The word slides to the centre first.
+    await waitFor(() => expect(screen.queryByTestId('tableau-card-up-d-strip')).toBeNull());
     expect(within(screen.getByTestId('tableau-card-up-d')).getByText('Label up-d')).toBeTruthy();
     expect(screen.getByTestId('tableau-card-up-c-strip')).toBeTruthy();
   });

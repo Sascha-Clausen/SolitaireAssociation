@@ -185,6 +185,8 @@ export type OperationIntent = {
   readonly pulseSlot: number | null;
   readonly completionSlot: number | null;
   readonly pulseColumn: number | null;
+  /** Set for a restart, so the board shows the fresh deal at rest. */
+  readonly newDeal?: boolean;
 };
 
 /** The intent of an operation that is not a player action (undo, restart, a move grant). */

@@ -1,19 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { WasteCardViewModel, WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
 import { useWordTurn } from '../hooks/use-word-turn';
 import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
-import { wordTurnGeometry } from '../layout/word-turn';
+import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
-import { TurningStrip } from './word-turn-views';
-
-/** How long the word of a waste card takes to turn, close to the default snap-back. */
-const WORD_TURN_MS = 180;
+import { TurningStrip, type CardWordTurn } from './word-turn-views';
 
 export type WastePileProps = {
   readonly wastePile: WastePileViewModel;
@@ -104,14 +100,17 @@ function WasteCard({
     onFace,
     aboveReturning ? Math.min(WORD_TURN_MS, config.snapBackMs) : WORD_TURN_MS,
   );
-  const geometry = turning
-    ? wordTurnGeometry({
-        label: card.label,
-        kind: card.kind,
-        cardWidth,
-        widths: theme.cardLabelWidths,
-      })
-    : null;
+  const wordTurn = turning
+    ? {
+        progress,
+        ...wordTurnGeometry({
+          label: card.label,
+          kind: card.kind,
+          cardWidth,
+          widths: theme.cardLabelWidths,
+        }),
+      }
+    : undefined;
   // A carried card takes its word with it, also when it is grabbed in the middle of a turn.
   const showStrip = !carried && (!onFace || turning);
   const content = (
@@ -124,11 +123,7 @@ function WasteCard({
       testID={`waste-card-${card.id}`}
       hidden={carried}
       labelHidden={!onFace && !turning}
-      faceTurn={
-        geometry
-          ? { progress, offsetX: geometry.offsetX, faceScale: geometry.faceScale }
-          : undefined
-      }
+      wordTurn={wordTurn}
     />
   );
   return (
@@ -155,11 +150,7 @@ function WasteCard({
           label={card.label}
           cardWidth={cardWidth}
           cardHeight={cardHeight}
-          turn={
-            geometry
-              ? { progress, offsetX: geometry.offsetX, stripScale: geometry.stripScale }
-              : undefined
-          }
+          turn={wordTurn}
         />
       ) : null}
     </View>
@@ -171,11 +162,7 @@ type WasteStripProps = {
   readonly label: string;
   readonly cardWidth: number;
   readonly cardHeight: number;
-  readonly turn?: {
-    readonly progress: SharedValue<number>;
-    readonly offsetX: number;
-    readonly stripScale: number;
-  };
+  readonly turn?: CardWordTurn;
 };
 
 /**
@@ -213,7 +200,7 @@ function WasteStrip({ cardId, label, cardWidth, cardHeight, turn }: WasteStripPr
   );
   if (turn) {
     return (
-      <TurningStrip testID={testID} style={bandStyle} {...turn}>
+      <TurningStrip testID={testID} style={bandStyle} turn={turn}>
         {word}
       </TurningStrip>
     );

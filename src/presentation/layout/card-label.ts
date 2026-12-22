@@ -10,6 +10,11 @@ export const CARD_LABEL_MIN_SCALE = 0.7;
  */
 export const CARD_LABEL_FLOOR_SCALE = 0.6;
 
+/** The smallest the word in a tableau strip shrinks to before it ends in an ellipsis. */
+export const STRIP_LABEL_MIN_SCALE = 0.8;
+/** The padding on each side of the word in a tableau strip, in points. */
+export const STRIP_LABEL_PADDING = 4;
+
 /** The padding inside a card, on each side of a centred label, in points. */
 const LABEL_PADDING = 4;
 /** The em width of a character missing from the table: the widest letter. */

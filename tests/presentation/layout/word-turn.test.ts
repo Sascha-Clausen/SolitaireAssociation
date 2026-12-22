@@ -8,11 +8,12 @@ import {
 } from '@/presentation/layout/card-label';
 import {
   categoryCardFontSize,
+  tableauStripHeight,
   wasteStripFontSize,
   wasteStripWidth,
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
-import { wordTurnGeometry } from '@/presentation/layout/word-turn';
+import { tableauWordTurnGeometry, wordTurnGeometry } from '@/presentation/layout/word-turn';
 
 const widths = { word: SYSTEM_BOLD_WIDTHS, category: SYSTEM_BOLD_WIDTHS };
 const CARD_WIDTHS = [45, 52, 60, 75, 90, 104];
@@ -59,5 +60,55 @@ describe.each(CARD_WIDTHS)('wordTurnGeometry at card width %i', (cardWidth) => {
     ).fontSize;
 
     expect(geometry('Tools', 'category').faceScale).toBeCloseTo(stripFontOf(cardWidth) / faceFont);
+  });
+});
+
+describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidth) => {
+  const cardHeight = Math.round(cardWidth * 1.4);
+  const geometry = (label: string) =>
+    tableauWordTurnGeometry({ label, cardWidth, cardHeight, faceWidths: widths.word });
+  const baseFont = wordCardFontSize(cardWidth);
+
+  it('spans straight up from the card centre to the centre of the strip', () => {
+    const { offsetX, offsetY, stripAngle } = geometry('Cat');
+
+    expect(offsetX).toBe(0);
+    expect(stripAngle).toBe(0);
+    // The strip starts below the 1-point border of the card.
+    expect(offsetY).toBeCloseTo(1 + tableauStripHeight(cardWidth) / 2 - cardHeight / 2);
+    expect(offsetY).toBeLessThan(0);
+  });
+
+  it('gives both texts of a short word the same size at each end', () => {
+    const { faceScale, stripScale } = geometry('Cat');
+
+    expect(faceScale).toBeCloseTo(1);
+    expect(stripScale).toBeCloseTo(1);
+  });
+
+  it('keeps the strip text of a long word inside the card at the face end', () => {
+    const label = 'Screwdriver';
+    const { stripScale } = geometry(label);
+    const stripSpace = cardWidth - 10;
+    const fullWidth = textWidth(label, baseFont, SYSTEM_BOLD_WIDTHS);
+    // As drawn in the strip: shrunk to the space, to 80% at most, then cut off.
+    const drawn = Math.min(
+      stripSpace,
+      fullWidth * Math.max(0.8, Math.min(1, stripSpace / fullWidth)),
+    );
+
+    expect(stripScale * drawn).toBeLessThanOrEqual(cardLabelWidth(cardWidth) + 1e-6);
+  });
+
+  it('ends the crossfade before the word comes out from under the placed card', () => {
+    const { offsetY, crossfade } = geometry('Cat');
+    const strip = tableauStripHeight(cardWidth);
+    // The placed card starts one strip below the covered card, so the word shows once the top of
+    // its capitals (about 72% of the font size high) has passed that edge.
+    const capHalf = 0.36 * baseFont;
+    const comesOutAt = 1 - (cardHeight / 2 - strip - capHalf) / -offsetY;
+
+    expect(crossfade[0]).toBeLessThan(crossfade[1]);
+    expect(comesOutAt).toBeLessThan(crossfade[0]);
   });
 });

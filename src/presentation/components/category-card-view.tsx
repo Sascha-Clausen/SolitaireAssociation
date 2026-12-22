@@ -7,7 +7,7 @@ import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
 import { WordCountBadge } from './word-count-badge';
-import { CardLabelText, TurnFade, type FaceTurn } from './word-turn-views';
+import { CardLabelText, TurnFade, type CardWordTurn } from './word-turn-views';
 
 export type CategoryCardViewProps = {
   readonly label: string;
@@ -32,7 +32,7 @@ export type CategoryCardViewProps = {
   /** A thin card edge behind the card, for saved words; drawn only while the full face shows. */
   readonly stackMark?: boolean;
   /** Set while the word of a waste card turns between its strip and its face. */
-  readonly faceTurn?: FaceTurn;
+  readonly wordTurn?: CardWordTurn;
 };
 
 /**
@@ -56,7 +56,7 @@ export function CategoryCardView({
   wordCount,
   wordCountPopKey,
   stackMark = false,
-  faceTurn,
+  wordTurn,
 }: CategoryCardViewProps) {
   const strings = useStrings();
   const theme = useTheme();
@@ -117,7 +117,7 @@ export function CategoryCardView({
       <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
-            <TurnFade progress={faceTurn?.progress}>
+            <TurnFade progress={wordTurn?.progress}>
               <Text
                 style={[styles.kicker, { fontSize: Math.max(6, Math.round(baseFontSize * 0.55)) }]}
               >
@@ -125,7 +125,7 @@ export function CategoryCardView({
               </Text>
             </TurnFade>
             <CardLabelText
-              turn={faceTurn}
+              turn={wordTurn}
               numberOfLines={CATEGORY_LABEL_MAX_LINES}
               adjustsFontSizeToFit
               minimumFontScale={CARD_LABEL_MIN_SCALE}
@@ -137,7 +137,7 @@ export function CategoryCardView({
         )}
       </View>
       {wordCount && !labelHidden && topStripHeight === undefined ? (
-        <TurnFade progress={faceTurn?.progress} style={StyleSheet.absoluteFill}>
+        <TurnFade progress={wordTurn?.progress} style={StyleSheet.absoluteFill}>
           <WordCountBadge
             wordCount={wordCount}
             popKey={wordCountPopKey}
@@ -155,7 +155,7 @@ export function CategoryCardView({
   return (
     // `style` also goes on the wrapper, so a hidden (dragged) card hides its edge too.
     <View style={[{ width, height }, style]}>
-      <TurnFade progress={faceTurn?.progress} style={StyleSheet.absoluteFill}>
+      <TurnFade progress={wordTurn?.progress} style={StyleSheet.absoluteFill}>
         <View
           testID={testID ? `${testID}-stack-mark` : undefined}
           pointerEvents="none"

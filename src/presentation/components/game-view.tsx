@@ -60,6 +60,8 @@ export type GameViewProps = {
   readonly keyFlights?: readonly KeyFlight[];
   /** A key flight has ended or could not start. */
   readonly onKeyFlightDone?: (id: number) => void;
+  /** Counts restarts; a new value shows every tableau word at rest (classic board). */
+  readonly dealKey?: number;
   /** Shows the 3D board's frame-rate counter (development tools). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
@@ -216,6 +218,7 @@ function ClassicSurface({
   onCompletionDone,
   keyFlights = [],
   onKeyFlightDone,
+  dealKey,
   ...props
 }: ClassicSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
@@ -288,6 +291,7 @@ function ClassicSurface({
             onColumnPress={props.onColumnPress}
             scrollRef={tableauScrollRef}
             joinAnimation={joinAnimation}
+            dealKey={dealKey}
           />
         </ScrollView>
       </GameChrome>

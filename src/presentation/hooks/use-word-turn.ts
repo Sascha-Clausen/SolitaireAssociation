@@ -16,19 +16,26 @@ export type WordTurn = {
 };
 
 /**
- * Turns the word of a waste card between its visible strip and its face whenever `onFace` changes.
- * A change during a turn continues from where the word is, and a newly mounted card is at rest.
+ * Turns the word of a waste or tableau card between its visible strip and its face whenever `onFace`
+ * changes. A change during a turn continues from where the word is. A newly mounted card is at rest,
+ * and so is every card when `dealKey` changes (a restarted level).
  */
-export function useWordTurn(onFace: boolean, durationMs: number): WordTurn {
+export function useWordTurn(onFace: boolean, durationMs: number, dealKey = 0): WordTurn {
   const progress = useSharedValue(onFace ? 1 : 0);
-  const [turn, setTurn] = useState({ onFace, turning: false, durationMs });
+  const [turn, setTurn] = useState({ onFace, turning: false, durationMs, dealKey });
   // Set during render, so the first frame of a change already shows both words.
-  if (turn.onFace !== onFace) {
-    setTurn({ onFace, turning: true, durationMs });
+  if (turn.dealKey !== dealKey) {
+    setTurn({ onFace, turning: false, durationMs, dealKey });
+  } else if (turn.onFace !== onFace) {
+    setTurn({ onFace, turning: true, durationMs, dealKey });
   }
 
   useEffect(() => {
-    if (!turn.turning) return;
+    if (!turn.turning) {
+      // Also stops a turn that a new deal interrupts, so the next one starts from the right end.
+      progress.set(turn.onFace ? 1 : 0);
+      return;
+    }
     // Ignored when the direction has changed since this turn finished.
     const end = (reachedFace: boolean) =>
       setTurn((now) => (now.onFace === reachedFace ? { ...now, turning: false } : now));

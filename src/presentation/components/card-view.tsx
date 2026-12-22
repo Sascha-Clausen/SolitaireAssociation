@@ -5,7 +5,7 @@ import type { CardViewModel } from '../selectors/game-view-model';
 import { CategoryCardView } from './category-card-view';
 import { LockedCardView } from './locked-card-view';
 import { WordCardView } from './word-card-view';
-import type { FaceTurn } from './word-turn-views';
+import type { CardWordTurn } from './word-turn-views';
 
 export type CardViewProps = {
   readonly card: CardViewModel;
@@ -20,8 +20,8 @@ export type CardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
-  /** Set while the word of a waste card turns between its strip and its face. */
-  readonly faceTurn?: FaceTurn;
+  /** Set while the word turns between its strip and its face. */
+  readonly wordTurn?: CardWordTurn;
 };
 
 const hiddenStyle = { opacity: 0 } as const;
@@ -93,7 +93,7 @@ function CardFace({
   hidden = false,
   labelHidden = false,
   topStripHeight,
-  faceTurn,
+  wordTurn,
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
   const handlePress = onPress ? () => onPress(card.id) : undefined;
@@ -129,7 +129,7 @@ function CardFace({
         lockMark={card.lockMark}
         wordCount={card.wordCount}
         stackMark={card.stackMark}
-        faceTurn={faceTurn}
+        wordTurn={wordTurn}
       />
     );
   }
@@ -148,7 +148,7 @@ function CardFace({
       labelHidden={labelHidden}
       topStripHeight={topStripHeight}
       lockMark={card.lockMark}
-      faceTurn={faceTurn}
+      wordTurn={wordTurn}
     />
   );
 }

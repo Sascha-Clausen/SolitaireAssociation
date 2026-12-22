@@ -61,6 +61,8 @@ export type UseGameResult = {
   readonly keyFlights: readonly KeyFlight[];
   /** A key flight ended or could not start. */
   readonly onKeyFlightDone: (id: number) => void;
+  /** Counts restarts of the level. */
+  readonly dealKey: number;
   readonly busy: boolean;
   /** The level after this one in the level index, or `null` on the last level. */
   readonly draw: () => void;
@@ -186,7 +188,7 @@ export function useGame(levelId: string): UseGameResult {
     cancelPick();
     clearCelebration();
     setNewLevelError(null);
-    await runOperation((s) => s.restart(), silentIntent('restart'));
+    await runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
   }, [runOperation, clearCelebration, cancelPick]);
 
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
@@ -264,6 +266,7 @@ export function useGame(levelId: string): UseGameResult {
     columnPulse,
     keyFlights: cues.keyFlights,
     onKeyFlightDone: cues.onKeyFlightDone,
+    dealKey: cues.dealKey,
     busy: session.busy,
     draw,
     recycle,
