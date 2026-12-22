@@ -267,12 +267,14 @@ function ClassicSurface({
   const { phase, onDealt, fromCentre = false } = motion;
   const dealing = phase === 'dealing';
 
-  // Before the deal layer measures the cards, which is a passive effect.
+  // As soon as the cards are out of sight: a scroll reaches the measured positions only after the
+  // native view has reported it, so scrolling when the deal starts could come too late.
+  const covered = phase === 'covered';
   useLayoutEffect(() => {
-    if (dealing) {
+    if (covered) {
       boardClipRef.current?.scrollTo?.({ y: 0, animated: false });
     }
-  }, [dealing, boardClipRef]);
+  }, [covered, boardClipRef]);
 
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>

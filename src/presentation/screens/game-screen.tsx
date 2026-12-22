@@ -330,7 +330,7 @@ export function GameScreen({
         onMenuPress={menuAvailable ? openMenu : undefined}
         onExit={onBack}
         feedback={atRest ? hint : null}
-        celebration={celebration}
+        celebration={atRest ? celebration : null}
         actions={[
           {
             id: 'undo',

@@ -170,6 +170,31 @@ describe('GameScreen deal', () => {
     expect(screen.queryByTestId('level-completed-overlay')).toBeNull();
   });
 
+  it('drops the celebration of the last category from Play again on', async () => {
+    const level = createLevelFromSpec({
+      ...SPEC,
+      foundationSlots: 1,
+      categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
+      tableau: [[categoryCardId('flowers')], [TULIP]],
+      drawPile: [ROSE],
+    });
+    const { user } = await renderGame({}, level);
+    await user.press(screen.getByTestId(`tableau-card-${categoryCardId('flowers')}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    await user.press(await screen.findByTestId(`tableau-card-${TULIP}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    await user.press(screen.getByTestId('draw-pile-button'));
+    await user.press(await screen.findByTestId(`waste-card-${ROSE}`));
+    await user.press(screen.getByTestId('foundation-slot-0'));
+    await waitFor(() => expect(screen.getByTestId('level-completed-overlay')).toBeVisible());
+    expect(screen.getByTestId('category-celebration')).toBeTruthy();
+
+    await user.press(screen.getByTestId('completion-replay-button'));
+
+    expect(screen.getByTestId('table-shield')).toBeTruthy();
+    expect(screen.queryByTestId('category-celebration')).toBeNull();
+  });
+
   it('finishes the deal and opens the menu', async () => {
     const { user } = await renderNewGame();
     await screen.findByTestId('deal-layer');
