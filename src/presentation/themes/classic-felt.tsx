@@ -93,6 +93,7 @@ export const classicFeltTheme: Theme = {
     success: colors.success,
     accent: colors.gold,
     accentOnBackground: colors.gold,
+    titleOnBackground: colors.gold,
     backgroundButton: 'transparent',
     banner: 'rgba(0, 0, 0, 0.55)',
     bannerText: colors.textOnDark,
@@ -108,6 +109,7 @@ export const classicFeltTheme: Theme = {
   radii: { ...radii, cardRatio: 0.12 },
   shadows: { card: shadows.card, floating: shadows.floating, button: {} },
   backgroundTextShadow: {},
+  titleTextShadow: {},
   statusBar: 'light',
   Background: FeltBackground,
 };

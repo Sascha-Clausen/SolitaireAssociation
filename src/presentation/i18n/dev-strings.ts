@@ -1,68 +1,16 @@
 import { countOf } from './count-of';
 
 /**
- * The text of the development screens and tools: Custom game options, Developer options and the
- * 3D frame-rate counter. It stays English in every language (`docs/adr/0031-german-is-the-default-language.md`).
+ * The text of the development screens and tools: Developer options and the 3D frame-rate counter.
+ * It stays English in every language (`docs/adr/0031-german-is-the-default-language.md`).
  */
 export const devStrings = {
   picker: {
-    customName: 'Custom game options',
-    customMeta: 'Development only',
     optionsName: 'Developer options',
-    optionsMeta: 'Development only',
   },
   board: {
     /** The development frame-rate counter on the 3D board. */
     frameRate: (fps: number) => `${fps} fps`,
-  },
-  custom: {
-    title: 'Custom',
-    back: 'Back',
-    subtitle: 'Development only. Set the generator, then generate a level to play.',
-    generate: 'Generate',
-    busy: 'Searching for a level…',
-    errorTitle: 'The level could not be generated',
-    labels: {
-      foundationSlots: 'Foundation slots',
-      columns: 'Tableau columns',
-      firstColumnFaceDown: 'Face-down cards, first column',
-      drawPileMin: 'Minimum draw pile',
-      recycles: 'Recycles',
-      mixing: 'Category mixing',
-      mixingTolerance: 'Mixing window',
-      minSolutionLength: 'Minimum solution length',
-      slack: 'Slack',
-      drawChance: 'Draw chance',
-      locks: 'Locks',
-      maxKeysPerLock: 'Most keys per lock',
-    },
-    value: {
-      slots: (count: number) => countOf(count, 'slot', 'slots'),
-      columns: (count: number) => countOf(count, 'column', 'columns'),
-      cards: (count: number) => countOf(count, 'card', 'cards'),
-      recycles: (count: number) => countOf(count, 'recycle', 'recycles'),
-      moves: (count: number) => countOf(count, 'move', 'moves'),
-      locks: (count: number) => countOf(count, 'lock', 'locks'),
-      keys: (count: number) => countOf(count, 'key', 'keys'),
-      percent: (value: number) => `${value}%`,
-      points: (value: number) => `±${value} points`,
-    },
-    /** The generator checks a timed-out search reports, named as a tester reads them. */
-    checks: {
-      categories: 'Enough categories',
-      columns: 'Column count',
-      layout: 'Face-down layout',
-      drawPile: 'Draw pile size',
-      recycles: 'Recycle count',
-      mixing: 'Category mixing',
-      extraMoves: 'Extra moves',
-      solutionLength: 'Solution length',
-      locks: 'Lock count',
-    },
-    timedOut: (limitSeconds: number, check: string, missed: number, total: number) =>
-      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}. ${check} missed ${missed} of ${countOf(total, 'attempt', 'attempts')}.`,
-    timedOutNoCheck: (limitSeconds: number) =>
-      `No level could be generated with these settings within ${countOf(limitSeconds, 'second', 'seconds')}.`,
   },
   options: {
     title: 'Developer options',

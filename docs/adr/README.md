@@ -1,8 +1,6 @@
 # Architecture decision records
 
-Each ADR records one decision that shapes later work: the context, the decision in the game's own terms, and what it means for the code. The rule docs in `docs/` say what the code does now. An ADR says why, and what would have to change for the decision to change.
-
-Read this index first, and open the ADR for an area before changing it.
+Each ADR records one decision that shapes later work: the context, the decision in the game's own terms, and what it means for the code. The rule docs in `docs/` say what the code does now. An ADR says why, and what would have to change for the decision to change. Read this index first, and open the ADR for an area before changing it.
 
 ## When to write one
 
@@ -65,7 +63,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
 | [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
-| [0015](0015-development-tools-in-preview-bundles.md) | Accepted | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
+| [0015](0015-development-tools-in-preview-bundles.md) | Amended by ADR-0038 | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
 | [0017](0017-3d-board-on-three-and-expo-gl.md) | Amended by ADR-0034 | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Accepted | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
@@ -81,10 +79,11 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0028](0028-one-meadow-pans-behind-the-screens.md) | Amended by ADR-0033 | Presentation | One background pans behind transparent screens; its position follows the stack depth |
 | [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
 | [0030](0030-settings-is-a-route-that-slides-in.md) | Accepted | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
-| [0031](0031-german-is-the-default-language.md) | Accepted | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
+| [0031](0031-german-is-the-default-language.md) | Amended by ADR-0038 | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
 | [0034](0034-3d-board-is-shelved.md) | Accepted | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
 | [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
 | [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |
+| [0038](0038-custom-game-is-for-every-player.md) | Accepted | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |

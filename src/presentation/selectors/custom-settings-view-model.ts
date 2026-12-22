@@ -4,7 +4,8 @@ import {
   type CustomSettingKey,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
-import { devStrings } from '../i18n/dev-strings';
+import { errorText } from '../i18n/error-text';
+import type { Strings } from '../i18n/types';
 
 export type CustomSettingRow = {
   readonly key: CustomSettingKey;
@@ -40,25 +41,27 @@ export const CUSTOM_SETTING_KEYS: readonly CustomSettingKey[] = [
   'maxKeysPerLock',
 ];
 
-const valueTextOf: Record<CustomSettingKey, (value: number) => string> = {
-  foundationSlots: devStrings.custom.value.slots,
-  columns: devStrings.custom.value.columns,
-  firstColumnFaceDown: devStrings.custom.value.cards,
-  drawPileMin: devStrings.custom.value.cards,
-  recycles: devStrings.custom.value.recycles,
-  mixing: devStrings.custom.value.percent,
-  mixingTolerance: devStrings.custom.value.points,
-  minSolutionLength: devStrings.custom.value.moves,
-  slack: devStrings.custom.value.percent,
-  drawChance: devStrings.custom.value.percent,
-  locks: devStrings.custom.value.locks,
-  maxKeysPerLock: devStrings.custom.value.keys,
+/** The unit each setting's value is written with, as a key of the text table's `custom.value`. */
+const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
+  foundationSlots: 'slots',
+  columns: 'columns',
+  firstColumnFaceDown: 'cards',
+  drawPileMin: 'cards',
+  recycles: 'recycles',
+  mixing: 'percent',
+  mixingTolerance: 'points',
+  minSolutionLength: 'moves',
+  slack: 'percent',
+  drawChance: 'percent',
+  locks: 'locks',
+  maxKeysPerLock: 'keys',
 };
 
 /** The rows the Custom screen shows, and which of each row's steppers can still move. */
 export function selectCustomSettingsViewModel(
   settings: CustomSettings,
   options: { readonly inProgressName: string | null },
+  strings: Strings,
 ): CustomSettingsViewModel {
   return {
     rows: CUSTOM_SETTING_KEYS.map((key) => {
@@ -66,11 +69,11 @@ export function selectCustomSettingsViewModel(
       const value = settings[key];
       return {
         key,
-        label: devStrings.custom.labels[key],
+        label: strings.custom.labels[key],
         value,
         min,
         max,
-        valueText: valueTextOf[key](value),
+        valueText: strings.custom.value[UNIT_OF[key]](value),
         canDecrement: value > min,
         canIncrement: value < max,
       };
@@ -91,22 +94,16 @@ export function stepCustomSetting(
 }
 
 /**
- * The text for a failed Custom generation. A search that ran out of time names the check that
- * missed most often, or says nothing about checks when none was missed. Any other failure shows
- * its own message.
+ * The text for a failed Custom generation, in the player's language. A search that ran out of time
+ * names the check that missed most often, or says nothing about checks when none was missed. Any
+ * other failure gets the text of `errorText`, never its own message.
  */
-export function describeCustomGenerationError(cause: unknown): string {
+export function describeCustomGenerationError(cause: unknown, strings: Strings): string {
   if (cause instanceof CustomGenerationTimedOutError) {
     const seconds = cause.timeLimitMs / 1000;
-    if (cause.mostMissed === null) {
-      return devStrings.custom.timedOutNoCheck(seconds);
-    }
-    return devStrings.custom.timedOut(
-      seconds,
-      devStrings.custom.checks[cause.mostMissed.check],
-      cause.mostMissed.missed,
-      cause.attempts,
-    );
+    return cause.mostMissed === null
+      ? strings.custom.timedOutNoCheck(seconds)
+      : strings.custom.timedOut(seconds, strings.custom.checks[cause.mostMissed.check]);
   }
-  return cause instanceof Error ? cause.message : String(cause);
+  return errorText(cause, strings);
 }

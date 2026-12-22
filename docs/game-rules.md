@@ -549,18 +549,19 @@ The game-state validator must enforce these invariants after initialization and 
 
 ## 12. Screens and flows
 
-User-facing text lives in `src/presentation/i18n/`: one table per language (German is the default, section 12.7); the development screens' text is English only (ADR-0031).
+User-facing text lives in `src/presentation/i18n/`: one table per language (German is the default, section 12.7); the development screens' text is English only (ADR-0031, ADR-0038).
 
-Development tools are the Custom settings (section 12.3), the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
+Development tools are the Developer options screen (section 12.4) and option saving. They are on when `devToolsEnabled()` is true: in a development build (`__DEV__`), or in a bundle built with `EXPO_PUBLIC_DEV_TOOLS=1` (`docs/adr/0015-development-tools-in-preview-bundles.md`). A store build has neither, so it shows none of them and uses the default of every option.
 
 ### 12.1 Difficulty picker (start screen)
 
-- Shows **Easy**, **Medium**, **Hard** (each with its column count, such as "4 columns") and **How to play**.
-- A **Settings** row under Hard, captioned "Sound, drag help, language, word bank, theme", opens the Settings screen (section 12.7), in every build.
-- With development tools on (the start of section 12), a **Custom game options** row under Settings opens the Custom settings (section 12.3), and a **Developer options** row under it opens the Developer options (section 12.4). Both are captioned "Development only" and drawn paler than the Settings row, so they weigh less. Without development tools neither row shows.
-- **Continue (difficulty)** appears only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
+- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
+- Below it, **Easy**, **Medium**, **Hard**, **Custom game** and **Settings**, in that order. Each row shows only its name, and they all look the same.
+- **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
+- With development tools on (the start of section 12), a **Developer options** row under Settings opens the Developer options (section 12.4). It is drawn paler than the rows above, so it weighs less.
+- **Continue (difficulty)** appears above these rows, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
-- The save is read when the screen appears and again when it regains focus. Continue and the difficulty buttons are disabled until it is read, and while a level is generating (busy state).
+- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
 - A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
 
 ### 12.2 Game screen
@@ -580,21 +581,21 @@ Development tools are the Custom settings (section 12.3), the Developer options 
 - Opening a new level replaces the route, so Back returns to the start screen.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 
-### 12.3 Custom settings (development only)
+### 12.3 Custom game
 
-- Reached only from the **Custom game options** row, which needs development tools on. Without them `/custom` redirects to the start screen.
+- The `/custom` screen, reached from the **Custom game** row on the start screen, in every build (ADR-0038). Its text follows the Language setting.
 - **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
-- Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing window, minimum solution length, slack, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing tolerance, minimum solution length, spare moves, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
-- On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Generate keeps the last saved values.
-- **Generate** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
-- With a game in progress, Generate first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
-- If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level could be generated with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check and its count, for example "Category mixing missed 180 of 200 attempts." With no missed check, the sentence stands alone. Changing a value clears the message. The game in progress is untouched.
-- Generate is the retry.
+- On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Start game keeps the last saved values.
+- **Start game** saves the values and then searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
+- With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm saves the values and searches; Cancel changes nothing.
+- If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value clears the message. The game in progress is untouched.
+- Start game is the retry.
 
 ### 12.4 Developer options (development only)
 
-- Reached only from the **Developer options** row under Custom game options, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
+- Reached only from the **Developer options** row under Settings, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
 - **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion** and **Board**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
@@ -671,8 +672,8 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 ### 12.8 Screen transitions
 
-- Opening a screen from another (start screen to a game, to Settings, to Custom game options or to Developer options) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
-- The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Generate (Custom to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
+- Opening a screen from another (start screen to a game, to Settings, to Custom game or to Developer options) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
+- The background's position follows the screen's depth: the start screen is depth 0, every other screen depth 1. Start game (Custom game to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
 - Classic Felt has a flat background, so only the screens move. The pan has no Developer option and no Reduce Motion handling (ADR-0025).
 
 ---

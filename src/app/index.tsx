@@ -1,10 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { devToolsEnabled } from '@/infrastructure/services/dev-tools';
 import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
 import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
-import { RulesModal } from '@/presentation/components/rules-modal';
-import { useAppOptions } from '@/presentation/hooks/use-app-options';
 
 function openLevel(levelId: string) {
   router.push({ pathname: '/game/[levelId]', params: { levelId } });
@@ -25,8 +23,6 @@ function openSettings() {
 export default function DifficultyPickerRoute() {
   const { viewModel, loading, generating, error, generate, retry, reload } =
     useDifficultyPicker(openLevel);
-  const [rulesVisible, setRulesVisible] = useState(false);
-  const { associationCost } = useAppOptions();
   const focusedOnce = useRef(false);
 
   // Read the save again when returning from a game. The first focus is skipped because
@@ -42,26 +38,18 @@ export default function DifficultyPickerRoute() {
   );
 
   return (
-    <>
-      <DifficultyPickerScreen
-        viewModel={viewModel}
-        loading={loading}
-        generating={generating}
-        error={error}
-        onNewGame={generate}
-        onContinue={openLevel}
-        onHowToPlay={() => setRulesVisible(true)}
-        onRetry={retry}
-        showCustom={devToolsEnabled()}
-        onCustom={openCustom}
-        onOptions={openOptions}
-        onSettings={openSettings}
-      />
-      <RulesModal
-        visible={rulesVisible}
-        associationCost={associationCost}
-        onClose={() => setRulesVisible(false)}
-      />
-    </>
+    <DifficultyPickerScreen
+      viewModel={viewModel}
+      loading={loading}
+      generating={generating}
+      error={error}
+      onNewGame={generate}
+      onContinue={openLevel}
+      onRetry={retry}
+      showDevOptions={devToolsEnabled()}
+      onCustom={openCustom}
+      onOptions={openOptions}
+      onSettings={openSettings}
+    />
   );
 }

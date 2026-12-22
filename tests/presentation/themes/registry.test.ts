@@ -101,6 +101,16 @@ describe('Sunny Meadow text on the meadow art', () => {
     }
   });
 
+  // The top of the sky, its middle, and a cloud: all of them pass behind the title.
+  it.each(['#2F8EE6', '#7CC3F7', '#FFFFFF'])(
+    'has a title color that reads at 4.5:1 over %s without a halo',
+    (art) => {
+      expect(contrast(over(colors.titleOnBackground, art), over(art, art))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
   it.each(LIGHTEST_ART)(
     'fills its outlined buttons so their text reads at 4.5:1 over %s',
     (art) => {
