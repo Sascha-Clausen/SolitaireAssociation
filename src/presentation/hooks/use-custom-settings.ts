@@ -12,7 +12,7 @@ import {
   stepCustomSetting,
   type CustomSettingsViewModel,
 } from '../selectors/custom-settings-view-model';
-import { en } from '../i18n/strings-en';
+import { useStrings } from '../i18n/strings-context';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
 import { useSound } from './use-sound';
 
@@ -33,12 +33,13 @@ export type UseCustomSettingsResult = {
 /** Reads the saved Custom settings and game for the Custom screen, steps them and generates. */
 export function useCustomSettings(onGenerated: (levelId: string) => void): UseCustomSettingsResult {
   const services = useServices();
+  const strings = useStrings();
   const playSound = useSound();
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ readonly cause: unknown } | null>(null);
   // State updates too late to stop a second press in the same frame.
   const generatingRef = useRef(false);
 
@@ -66,7 +67,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
       if (loading || generatingRef.current) {
         return;
       }
-      setError(null);
+      setFailure(null);
       setSettings((current) => stepCustomSetting(current, key, direction));
     },
     [loading],
@@ -78,7 +79,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
     }
     generatingRef.current = true;
     setGenerating(true);
-    setError(null);
+    setFailure(null);
 
     services
       .createCustomGame(settings)
@@ -87,7 +88,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
         onGenerated(levelId);
       })
       .catch((cause: unknown) => {
-        setError(describeCustomGenerationError(cause));
+        setFailure({ cause });
       })
       .finally(() => {
         generatingRef.current = false;
@@ -95,11 +96,18 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
       });
   }, [services, settings, onGenerated, playSound]);
 
-  const inProgressName = useMemo(() => selectContinueItem(saved, en)?.name ?? null, [saved]);
+  const inProgressName = useMemo(
+    () => selectContinueItem(saved, strings)?.name ?? null,
+    [saved, strings],
+  );
 
   const viewModel = useMemo(
-    () => selectCustomSettingsViewModel(settings, { inProgressName }),
-    [settings, inProgressName],
+    () => selectCustomSettingsViewModel(settings, { inProgressName }, strings),
+    [settings, inProgressName, strings],
+  );
+  const error = useMemo(
+    () => (failure === null ? null : describeCustomGenerationError(failure.cause, strings)),
+    [failure, strings],
   );
 
   return useMemo(

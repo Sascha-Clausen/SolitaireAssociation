@@ -3,6 +3,7 @@ import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
+import { reportSoundError } from '@/presentation/sound/sound-errors';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -61,6 +62,21 @@ describe('Options screen', () => {
       'Charge (move stays spent)',
     );
     expect(screen.getByTestId('option-dragGhostScale-value')).toHaveTextContent('105%');
+  });
+
+  it('shows the latest sound failure, so a preview build can report it', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await renderOptions();
+    expect(screen.getByTestId('options-sound-error')).toHaveTextContent('Last sound error: none');
+    await screen.unmount();
+
+    reportSoundError('place', new Error('Source error'));
+    await renderOptions();
+
+    expect(screen.getByTestId('options-sound-error')).toHaveTextContent(
+      'Last sound error: place: Source error',
+    );
+    warn.mockRestore();
   });
 
   it('applies a step at once to the running options', async () => {

@@ -17,7 +17,7 @@ import type {
   InMemoryGameRepository,
 } from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockPush = jest.fn();
@@ -190,7 +190,7 @@ describe('Custom settings search', () => {
     expect(within(error).getByText('The level could not be generated')).toBeVisible();
     expect(
       within(error).getByText(
-        'No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
+        'No level was found with these settings within 5 seconds. Most common problem: Category mixing.',
       ),
     ).toBeVisible();
     expect(screen.queryByTestId('custom-busy')).toBeNull();
@@ -211,7 +211,7 @@ describe('Custom settings search', () => {
 
     const error = await screen.findByTestId('custom-error');
     expect(
-      within(error).getByText('No level could be generated with these settings within 5 seconds.'),
+      within(error).getByText('No level was found with these settings within 5 seconds.'),
     ).toBeVisible();
   });
 
@@ -260,34 +260,62 @@ describe('Custom settings route in a release build', () => {
     globals.__DEV__ = true;
   });
 
-  it('redirects to the start screen and shows no settings', async () => {
+  it('shows the settings and redirects nowhere: Custom game is for every player', async () => {
     globals.__DEV__ = false;
     const { services } = setup(null);
 
-    await renderCustom(services);
-
-    expect(mockRedirect).toHaveBeenCalledWith('/');
-    expect(screen.queryByTestId('custom-generate')).toBeNull();
-  });
-});
-
-describe('Custom settings route with the preview switch on', () => {
-  const globals = globalThis as unknown as { __DEV__: boolean };
-
-  afterEach(() => {
-    globals.__DEV__ = true;
-    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
-  });
-
-  it('shows the settings in a release build when the preview switch is 1', async () => {
-    globals.__DEV__ = false;
-    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
-    const { services } = setup(null);
-
-    await renderCustom(services);
+    await renderReadyCustom(services);
 
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(screen.getByTestId('custom-generate')).toBeVisible();
+  });
+});
+
+describe('Custom settings screen in German', () => {
+  it('shows the headings, labels and values in German', async () => {
+    const { services } = setup(null);
+
+    await renderReadyCustom(withUiLanguage(services, 'de'));
+
+    expect(screen.getByText('Eigenes Spiel')).toBeVisible();
+    expect(screen.getByText('Stelle dein eigenes Level zusammen.')).toBeVisible();
+    expect(screen.getByText('Zurück')).toBeVisible();
+    expect(screen.getByText('Spiel starten')).toBeVisible();
+    expect(screen.getByText('Toleranz der Mischung')).toBeVisible();
+    expect(screen.getByTestId('custom-foundationSlots-value')).toHaveTextContent('3 Felder');
+    expect(screen.getByTestId('custom-drawChance-value')).toHaveTextContent('40 %');
+  });
+
+  it('words a timeout in German', async () => {
+    const { services } = setup(null);
+    jest
+      .spyOn(services, 'createCustomGame')
+      .mockRejectedValueOnce(
+        new CustomGenerationTimedOutError(10, { check: 'drawPile', missed: 10 }, 5000),
+      );
+    const user = await renderReadyCustom(withUiLanguage(services, 'de'));
+
+    await user.press(screen.getByTestId('custom-generate'));
+
+    const error = await screen.findByTestId('custom-error');
+    expect(within(error).getByText('Das Level konnte nicht erstellt werden')).toBeVisible();
+    expect(
+      within(error).getByText(
+        'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Größe des Nachziehstapels.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('asks in German before replacing a game in progress', async () => {
+    const { services } = setup(null);
+    (services.games as InMemoryGameRepository).saved = freshSave(7, 'hard');
+    const user = await renderReadyCustom(withUiLanguage(services, 'de'));
+
+    await user.press(screen.getByTestId('custom-generate'));
+
+    const dialog = await screen.findByTestId('replace-game-modal');
+    expect(within(dialog).getByText('Neues Spiel starten?')).toBeVisible();
+    expect(within(dialog).getByText('Dein laufendes Spiel (Schwer) geht verloren.')).toBeVisible();
   });
 });
 

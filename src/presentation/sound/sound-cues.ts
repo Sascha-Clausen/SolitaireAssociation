@@ -52,6 +52,9 @@ const BACK_3: AudioSource = require('../../../assets/sounds/back_003.m4a');
 /**
  * The cue → file table. Swapping a sound is a one-line change here. An entry can be `null` to
  * silence that cue (e.g. `draw: null,`): it plays nothing and no player is created for it.
+ *
+ * A file must last at least 1 s, padded with silence at the end: on Android, expo-audio 58 keeps the
+ * first play of a shorter preloaded file silent (https://github.com/expo/expo/issues/52724).
  */
 export const SOUND_FILES: Readonly<Record<SoundCue, AudioSource | null>> = {
   select: null,
