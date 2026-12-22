@@ -26,7 +26,7 @@ export function MenuModal({
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
   return (
-    <OverlayFrame visible={visible} onClose={onClose} testID="menu-modal">
+    <OverlayFrame visible={visible} onClose={onClose} dismissOnBackdrop testID="menu-modal">
       <Text style={styles.title}>{strings.menu.title}</Text>
       <View style={styles.actions}>
         <DialogButton label={strings.menu.resume} tone="primary" onPress={onClose} />
