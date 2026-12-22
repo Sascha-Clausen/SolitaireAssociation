@@ -292,7 +292,14 @@ describe('soundPlayer following the sound menu', () => {
       create.mock.results.flatMap(({ value }, index) =>
         value.release.mock.calls.map(() => created()[index]),
       );
-    return { sounds: player.soundPlayer, create, created, playerOf, released };
+    /** Reports every player so far as loaded, the way the native player does. */
+    const finishLoading = () => {
+      for (const { value } of create.mock.results) {
+        const [, listener] = value.addListener.mock.calls[0];
+        listener({ isLoaded: true, error: null });
+      }
+    };
+    return { sounds: player.soundPlayer, create, created, playerOf, released, finishLoading };
   }
 
   it('plays every cue from its Classic file by default', () => {
@@ -332,8 +339,9 @@ describe('soundPlayer following the sound menu', () => {
   });
 
   it('releases the players no cue uses at the next play, once each, not before', () => {
-    const { sounds, playerOf, released } = load();
+    const { sounds, playerOf, released, finishLoading } = load();
     sounds.preload();
+    finishLoading();
 
     sounds.setBanks(choose('place', 'win'));
     expect(released()).toEqual([]);
@@ -347,8 +355,9 @@ describe('soundPlayer following the sound menu', () => {
   });
 
   it('keeps a shared Classic file while one of its cues still uses it', () => {
-    const { sounds, released } = load();
+    const { sounds, released, finishLoading } = load();
     sounds.preload();
+    finishLoading();
 
     sounds.setBanks(choose('restart'));
     sounds.play('tap');
@@ -360,14 +369,30 @@ describe('soundPlayer following the sound menu', () => {
   });
 
   it('releases no Classic player when switched there and back without a play', () => {
-    const { sounds, released } = load();
+    const { sounds, released, finishLoading } = load();
     sounds.preload();
 
     sounds.setBanks(choose('place'));
+    finishLoading();
     sounds.setBanks(choose());
     sounds.play('place');
 
     expect(released()).toEqual([marimba.place]);
+  });
+
+  // `downloadFirst` hands the file to the player once it is there, which fails on a released player.
+  it('keeps an unused player until its file has loaded, then releases it at the next play', () => {
+    const { sounds, released, finishLoading } = load();
+    sounds.preload();
+
+    sounds.setBanks(choose('place'));
+    sounds.play('draw');
+    expect(released()).toEqual([]);
+
+    finishLoading();
+    expect(released()).toEqual([]);
+    sounds.play('draw');
+    expect(released()).toEqual([classic.place]);
   });
 
   it('loads a released file anew, without its old failure', async () => {
@@ -387,8 +412,9 @@ describe('soundPlayer following the sound menu', () => {
   });
 
   it('does not throw when releasing fails', () => {
-    const { sounds, playerOf } = load();
+    const { sounds, playerOf, finishLoading } = load();
     sounds.preload();
+    finishLoading();
     playerOf(classic.place).release.mockImplementation(() => {
       throw new Error('already released');
     });

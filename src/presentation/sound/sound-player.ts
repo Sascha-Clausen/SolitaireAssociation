@@ -37,21 +37,27 @@ export function configureAudio(): void {
 const players = new Map<AudioSource, AudioPlayer>();
 /** Files whose player failed. A failed player stays silent until its source is loaded again. */
 const failed = new Set<AudioSource>();
+/** Players whose file has loaded or failed to; before that, expo-audio still needs the player. */
+const settled = new WeakSet<AudioPlayer>();
 
 function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
-  let player = players.get(source);
-  if (player === undefined) {
-    // `downloadFirst` plays from a local file. The development server's address would be fetched
-    // again for each replay.
-    player = createAudioPlayer(source, { downloadFirst: true });
-    players.set(source, player);
-    player.addListener('playbackStatusUpdate', ({ error }) => {
-      if (error) {
-        failed.add(source);
-        reportSoundError(cue, error);
-      }
-    });
+  const existing = players.get(source);
+  if (existing !== undefined) {
+    return existing;
   }
+  // `downloadFirst` plays from a local file. The development server's address would be fetched
+  // again for each replay.
+  const player = createAudioPlayer(source, { downloadFirst: true });
+  players.set(source, player);
+  player.addListener('playbackStatusUpdate', ({ error, isLoaded }) => {
+    if (error || isLoaded) {
+      settled.add(player);
+    }
+    if (error) {
+      failed.add(source);
+      reportSoundError(cue, error);
+    }
+  });
   return player;
 }
 
@@ -64,11 +70,19 @@ function sourceOf(cue: SoundCue): AudioSource | null {
   return SOUND_BANKS[choices[cue]][cue];
 }
 
-/** Frees the players of files that no cue plays any more. */
+/**
+ * Frees the players of files that no cue plays any more. One that is still loading waits for a
+ * later play: `downloadFirst` hands it the file when the download ends, and that call throws on a
+ * released player.
+ */
 function releaseUnusedPlayers(): void {
   const used = new Set(SOUND_CUES.map(sourceOf));
   for (const [source, player] of players) {
     if (used.has(source)) {
+      continue;
+    }
+    if (!settled.has(player)) {
+      releasePending = true;
       continue;
     }
     players.delete(source);
