@@ -308,7 +308,6 @@ describe('Custom settings screen in German', () => {
 
     expect(screen.getByText('Eigenes Spiel')).toBeVisible();
     expect(screen.getByText('Stelle dein eigenes Level zusammen.')).toBeVisible();
-    expect(screen.getByText('Zurück')).toBeVisible();
     expect(screen.getByText('Spiel starten')).toBeVisible();
     expect(screen.getByText('Toleranz der Mischung')).toBeVisible();
     expect(screen.getByTestId('custom-foundationSlots-value')).toHaveTextContent('3 Felder');

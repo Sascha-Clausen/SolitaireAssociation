@@ -3,8 +3,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
+import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
+import { CONTROL_ICONS } from '../icons/control-icons';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
@@ -66,13 +68,7 @@ export function CustomSettingsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <SoundPressable
-          onPress={onBack}
-          testID="custom-back"
-          style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.backText}>{strings.custom.back}</Text>
-        </SoundPressable>
+        <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="custom-back" />
 
         <View style={styles.hero}>
           <Text style={styles.title}>{strings.custom.title}</Text>
@@ -177,17 +173,6 @@ const makeStyles = (theme: Theme) =>
     },
     list: {
       gap: spacing.sm,
-    },
-    backButton: {
-      alignSelf: 'flex-start',
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    backText: {
-      color: theme.colors.accentOnBackground,
-      fontSize: 16,
-      ...theme.fonts.bold,
-      ...theme.backgroundTextShadow,
     },
     busyRow: {
       flexDirection: 'row',

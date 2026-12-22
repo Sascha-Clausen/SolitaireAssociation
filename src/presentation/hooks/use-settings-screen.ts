@@ -1,52 +1,43 @@
 import { useCallback, useState } from 'react';
 import { withLanguage, withWordBank } from '@/application/player-settings/player-settings';
-import { banksFor } from '@/application/player-settings/word-banks';
-import { LANGUAGES } from '@/domain/generation/word-bank';
+import type { WordBankId } from '@/application/player-settings/word-banks';
+import type { Language } from '@/domain/generation/word-bank';
 import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { useStrings } from '../i18n/strings-context';
 import {
   selectDragHelpRow,
-  selectLanguageRow,
+  selectLanguageChoices,
   selectSoundRow,
-  selectWordBankRow,
+  selectWordBankChoices,
   type PlayerSettingRow,
+  type SettingChoice,
 } from '../selectors/options-view-model';
 import { resolveTheme, THEMES } from '../themes';
 import { usePlayerSettings } from './use-player-settings';
-
-export type ThemeChoice = {
-  readonly id: string;
-  readonly name: string;
-  readonly selected: boolean;
-};
 
 export type UseSettingsScreenResult = {
   readonly sound: PlayerSettingRow;
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
   readonly setDragHelpEnabled: (enabled: boolean) => void;
-  readonly language: PlayerSettingRow;
+  readonly languages: readonly SettingChoice<Language>[];
   /**
-   * Moves the language one step; the text changes at once and the word bank switches to the new
-   * language's default (`docs/game-rules.md` §12.7).
+   * The text changes at once and the word bank switches to the new language's default
+   * (`docs/game-rules.md` §12.7).
    */
-  readonly stepLanguage: (direction: 1 | -1) => void;
-  readonly wordBank: PlayerSettingRow;
-  /** Moves the word bank one step through the banks of the language; the next new game uses it, the game in progress does not. */
-  readonly stepWordBank: (direction: 1 | -1) => void;
-  /** True once the word bank changed while the screen was open; leaving the screen forgets it. */
+  readonly chooseLanguage: (language: Language) => void;
+  /** Empty while the language has one bank. */
+  readonly wordBanks: readonly SettingChoice<WordBankId>[];
+  /** The next new game uses the bank, the game in progress does not. */
+  readonly chooseWordBank: (wordBank: WordBankId) => void;
+  /** True while the word bank differs from the one the screen opened with. */
   readonly wordBankNoticeVisible: boolean;
   /** Every shipped theme, in picker order; the one in use is selected. */
-  readonly themes: readonly ThemeChoice[];
+  readonly themes: readonly SettingChoice[];
   /** Applies a theme at once and saves it as a player setting. */
   readonly chooseTheme: (themeId: string) => void;
 };
-
-function stepped<T>(list: readonly T[], current: T, direction: 1 | -1): T {
-  const index = list.indexOf(current) + direction;
-  return list[Math.min(list.length - 1, Math.max(0, index))];
-}
 
 /**
  * The player's Settings screen (`docs/game-rules.md` §12.7): every player setting. Each change
@@ -59,7 +50,7 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   const current = resolveTheme(settings.themeId);
   // The names live in the text tables by theme id, so a theme carries no copy.
   const themeNames: Readonly<Record<string, string>> = strings.settings.themes;
-  const [wordBankNoticeVisible, setWordBankNoticeVisible] = useState(false);
+  const [openedWithBank] = useState(settings.wordBank);
 
   const setSoundEnabled = useCallback(
     (enabled: boolean) => {
@@ -78,28 +69,22 @@ export function useSettingsScreen(): UseSettingsScreenResult {
     [playerSettings],
   );
 
-  const stepWordBank = useCallback(
-    (direction: 1 | -1) => {
+  const chooseWordBank = useCallback(
+    (wordBank: WordBankId) => {
       const before = playerSettings.get();
-      const wordBank = stepped(banksFor(before.language), before.wordBank, direction);
       if (wordBank !== before.wordBank) {
         void playerSettings.set(withWordBank(before, wordBank));
-        setWordBankNoticeVisible(true);
       }
     },
     [playerSettings],
   );
 
-  const stepLanguage = useCallback(
-    (direction: 1 | -1) => {
+  const chooseLanguage = useCallback(
+    (language: Language) => {
       const before = playerSettings.get();
-      const after = withLanguage(before, stepped(LANGUAGES, before.language, direction));
+      const after = withLanguage(before, language);
       if (after !== before) {
         void playerSettings.set(after);
-        // The language brings its own bank, which the next new game uses.
-        if (after.wordBank !== before.wordBank) {
-          setWordBankNoticeVisible(true);
-        }
       }
     },
     [playerSettings],
@@ -117,11 +102,11 @@ export function useSettingsScreen(): UseSettingsScreenResult {
     setSoundEnabled,
     dragHelp: selectDragHelpRow(settings, strings),
     setDragHelpEnabled,
-    language: selectLanguageRow(settings, strings),
-    stepLanguage,
-    wordBank: selectWordBankRow(settings, strings),
-    stepWordBank,
-    wordBankNoticeVisible,
+    languages: selectLanguageChoices(settings, strings),
+    chooseLanguage,
+    wordBanks: selectWordBankChoices(settings, strings),
+    chooseWordBank,
+    wordBankNoticeVisible: settings.wordBank !== openedWithBank,
     themes: THEMES.map((theme) => ({
       id: theme.id,
       name: themeNames[theme.id] ?? theme.id,

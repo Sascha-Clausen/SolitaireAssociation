@@ -4,9 +4,9 @@ import { withLanguage } from '@/application/player-settings/player-settings';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
 import {
-  selectLanguageRow,
+  selectLanguageChoices,
   selectOptionsViewModel,
-  selectWordBankRow,
+  selectWordBankChoices,
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
@@ -231,41 +231,33 @@ describe('selectOptionsViewModel in German', () => {
 
 const ENGLISH = withLanguage(DEFAULT_PLAYER_SETTINGS, 'en');
 
-describe('selectLanguageRow', () => {
-  it('shows Deutsch first and English last, each language in its own language', () => {
-    expect(selectLanguageRow(DEFAULT_PLAYER_SETTINGS, en)).toEqual({
-      label: 'Language',
-      valueText: 'Deutsch',
-      canDecrement: false,
-      canIncrement: true,
-    });
-    expect(selectLanguageRow(ENGLISH, de)).toEqual({
-      label: 'Sprache',
-      valueText: 'English',
-      canDecrement: true,
-      canIncrement: false,
-    });
+describe('selectLanguageChoices', () => {
+  it('lists Deutsch and English in this order, each in its own language, the current one selected', () => {
+    expect(selectLanguageChoices(DEFAULT_PLAYER_SETTINGS, en)).toEqual([
+      { id: 'de', name: 'Deutsch', selected: true },
+      { id: 'en', name: 'English', selected: false },
+    ]);
+    expect(selectLanguageChoices(ENGLISH, de)).toEqual([
+      { id: 'de', name: 'Deutsch', selected: false },
+      { id: 'en', name: 'English', selected: true },
+    ]);
   });
 });
 
-describe('selectWordBankRow', () => {
-  it('lists only the banks of the language, so with one bank neither stepper works', () => {
-    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS, de)).toEqual({
-      label: 'Wortbank',
-      valueText: 'Deutsch',
-      canDecrement: false,
-      canIncrement: false,
-    });
-    expect(selectWordBankRow(ENGLISH, en)).toEqual({
-      label: 'Word bank',
-      valueText: 'English',
-      canDecrement: false,
-      canIncrement: false,
-    });
+describe('selectWordBankChoices', () => {
+  it('has no choices while a language has one bank', () => {
+    expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, de)).toEqual([]);
+    expect(selectWordBankChoices(ENGLISH, en)).toEqual([]);
   });
 
-  it('names the bank in the language of the strings', () => {
-    expect(selectWordBankRow(DEFAULT_PLAYER_SETTINGS, en).valueText).toBe('German');
-    expect(selectWordBankRow(ENGLISH, de).valueText).toBe('Englisch');
+  it('lists two banks, named in the language of the strings, the current one selected', () => {
+    expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, en, ['german', 'english'])).toEqual([
+      { id: 'german', name: 'German', selected: true },
+      { id: 'english', name: 'English', selected: false },
+    ]);
+    expect(selectWordBankChoices(ENGLISH, de, ['german', 'english'])).toEqual([
+      { id: 'german', name: 'Deutsch', selected: false },
+      { id: 'english', name: 'Englisch', selected: true },
+    ]);
   });
 });

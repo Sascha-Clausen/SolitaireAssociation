@@ -17,8 +17,8 @@ export type StepperRowProps = {
 };
 
 /**
- * One setting: its label and value, and a − and + stepper. Shared by the Custom, Options and
- * Settings screens.
+ * One setting: its label and value, and a − and + stepper. Shared by the Custom and Options
+ * screens.
  */
 export function StepperRow({
   label,

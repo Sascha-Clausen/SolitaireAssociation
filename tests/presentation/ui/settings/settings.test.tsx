@@ -43,7 +43,7 @@ async function renderSettings(services: AppServices = makeServices([])) {
 }
 
 describe('Settings screen', () => {
-  it('shows the title and holds Sound, Drag help, Word bank and Theme and no Board row', async () => {
+  it('shows the title and holds Sound, Drag help, Language and Theme and no Word bank or Board row', async () => {
     await renderSettings();
 
     expect(screen.getByText('Settings')).toBeOnTheScreen();
@@ -51,7 +51,9 @@ describe('Settings screen', () => {
     expect(screen.getByTestId('settings-drag-help-switch')).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-board')).toBeNull();
     expect(screen.queryByText('Board')).toBeNull();
-    expect(screen.getByTestId('settings-word-bank')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-language')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-word-bank')).toBeNull();
+    expect(screen.queryByText('Word bank')).toBeNull();
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
   });
 
@@ -136,23 +138,28 @@ describe('Settings screen', () => {
     expect(services.playerSettings.get().dragHelpEnabled).toBe(false);
   });
 
-  it('shows the Language row above the Word bank row', async () => {
-    await renderSettings();
+  it('shows both languages as choices and marks the one in use', async () => {
+    const { user } = await renderSettings();
 
-    expect(screen.getByTestId('settings-language')).toBeOnTheScreen();
     expect(screen.getByText('Language')).toBeOnTheScreen();
-    const labels = screen.getAllByText(/^(Language|Word bank)$/).map((node) => node.props.children);
-    expect(labels).toEqual(['Language', 'Word bank']);
+    const german = () => screen.getByTestId('settings-language-de');
+    const english = () => screen.getByTestId('settings-language-en');
+    expect(within(german()).getByText('Deutsch')).toBeOnTheScreen();
+    expect(within(english()).getByText('✓ English')).toBeOnTheScreen();
+
+    await user.press(german());
+
+    expect(within(german()).getByText('✓ Deutsch')).toBeOnTheScreen();
+    expect(within(english()).getByText('English')).toBeOnTheScreen();
   });
 
-  it('lists only the banks of the language, so the Word bank steppers stay disabled', async () => {
+  it('changes nothing and shows no notice on a tap on the current language', async () => {
     const { user, services } = await renderSettings();
-    expect(within(screen.getByTestId('settings-word-bank')).getByText('English')).toBeOnTheScreen();
+    const set = jest.spyOn(services.playerSettings, 'set');
 
-    await user.press(screen.getByTestId('settings-word-bank-increment'));
-    await user.press(screen.getByTestId('settings-word-bank-decrement'));
+    await user.press(screen.getByTestId('settings-language-en'));
 
-    expect(services.playerSettings.get().wordBank).toBe('english');
+    expect(set).not.toHaveBeenCalled();
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
   });
 
@@ -160,13 +167,12 @@ describe('Settings screen', () => {
     const { user, services } = await renderSettings();
     expect(screen.getByText('Settings')).toBeOnTheScreen();
 
-    await user.press(screen.getByTestId('settings-language-decrement'));
+    await user.press(screen.getByTestId('settings-language-de'));
 
     expect(services.playerSettings.get().language).toBe('de');
     expect(screen.getByText('Einstellungen')).toBeOnTheScreen();
     expect(screen.queryByText('Settings')).toBeNull();
     expect(screen.getByText('Sprache')).toBeOnTheScreen();
-    expect(screen.getByText('Wortbank')).toBeOnTheScreen();
     expect(
       within(screen.getByTestId('settings-theme-classic-felt')).getByText('Klassischer Filz'),
     ).toBeOnTheScreen();
@@ -180,28 +186,39 @@ describe('Settings screen', () => {
     const cancelGame = jest.spyOn(services, 'cancelGame');
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
-    await user.press(screen.getByTestId('settings-language-decrement'));
+    await user.press(screen.getByTestId('settings-language-de'));
 
     expect(services.playerSettings.get()).toMatchObject({ language: 'de', wordBank: 'german' });
-    expect(within(screen.getByTestId('settings-word-bank')).getByText('Deutsch')).toBeOnTheScreen();
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
-    expect(screen.getByText('Änderungen gelten ab dem nächsten neuen Spiel.')).toBeVisible();
+    expect(screen.getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.')).toBeVisible();
     expect(cancelGame).not.toHaveBeenCalled();
 
-    await user.press(screen.getByTestId('settings-language-increment'));
+    await user.press(screen.getByTestId('settings-language-en'));
 
     expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
-    expect(screen.getByText('Changes will be applied on next new game.')).toBeVisible();
+    expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
   });
 
-  it('fills the theme buttons and the notice like outlined buttons on the background', async () => {
+  it('says in English when English words start', async () => {
+    const services = makeServices([]);
+    await services.playerSettings.set(DEFAULT_PLAYER_SETTINGS);
+    const { user } = await renderSettings(services);
+
+    await user.press(screen.getByTestId('settings-language-en'));
+
+    expect(screen.getByText('English words start with your next new game.')).toBeVisible();
+  });
+
+  it('fills the choice buttons and the notice like outlined buttons on the background', async () => {
     const { user } = await renderSettings();
 
-    await user.press(screen.getByTestId('settings-language-decrement'));
+    await user.press(screen.getByTestId('settings-language-de'));
 
     for (const testID of [
       'settings-theme-sunny-meadow',
       'settings-theme-classic-felt',
+      'settings-language-de',
+      'settings-language-en',
       'settings-word-bank-notice',
     ]) {
       expect(screen.getByTestId(testID)).toHaveStyle({
@@ -210,18 +227,9 @@ describe('Settings screen', () => {
     }
   });
 
-  it('shows the language in its own language, in both languages', async () => {
-    const { user } = await renderSettings();
-    expect(within(screen.getByTestId('settings-language')).getByText('English')).toBeOnTheScreen();
-
-    await user.press(screen.getByTestId('settings-language-decrement'));
-
-    expect(within(screen.getByTestId('settings-language')).getByText('Deutsch')).toBeOnTheScreen();
-  });
-
   it('forgets the notice when the screen is left', async () => {
     const { user, services, view } = await renderSettings();
-    await user.press(screen.getByTestId('settings-language-decrement'));
+    await user.press(screen.getByTestId('settings-language-de'));
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
 
     await view.unmount();

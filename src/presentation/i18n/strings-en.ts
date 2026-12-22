@@ -24,7 +24,6 @@ export const en = {
   /** The Custom game screen (`docs/game-rules.md` §12.3). */
   custom: {
     title: 'Custom game',
-    back: 'Back',
     subtitle: 'Set up your own level.',
     generate: 'Start game',
     busy: 'Searching for a level…',
@@ -99,7 +98,6 @@ export const en = {
   },
   settings: {
     title: 'Settings',
-    back: 'Back',
     sound: {
       label: 'Sound',
       on: 'On',
@@ -121,12 +119,11 @@ export const en = {
     },
     theme: 'Theme',
     themes: { 'sunny-meadow': 'Sunny Meadow', 'classic-felt': 'Classic Felt' },
-    wordBankNotice: 'Changes will be applied on next new game.',
+    wordBankNotice: 'English words start with your next new game.',
   },
   /** The Advanced settings screen (`docs/game-rules.md` §12.4). */
   advancedSettings: {
     title: 'Advanced settings',
-    back: 'Back',
     subtitle: 'Fine-tune how the game works. A change applies at once and is kept after a restart.',
     sections: {
       generation: 'Generation',

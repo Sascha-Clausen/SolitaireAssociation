@@ -1,9 +1,11 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { WordBankId } from '@/application/player-settings/word-banks';
+import type { Language } from '@/domain/generation/word-bank';
+import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
-import { StepperRow } from '../components/stepper-row';
-import type { ThemeChoice } from '../hooks/use-settings-screen';
-import type { PlayerSettingRow } from '../selectors/options-view-model';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import type { PlayerSettingRow, SettingChoice } from '../selectors/options-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
@@ -14,12 +16,12 @@ export type SettingsScreenProps = {
   readonly onSoundChange: (enabled: boolean) => void;
   readonly dragHelp: PlayerSettingRow;
   readonly onDragHelpChange: (enabled: boolean) => void;
-  readonly language: PlayerSettingRow;
-  readonly onLanguageStep: (direction: 1 | -1) => void;
-  readonly wordBank: PlayerSettingRow;
-  readonly onWordBankStep: (direction: 1 | -1) => void;
+  readonly languages: readonly SettingChoice<Language>[];
+  readonly onLanguageChoose: (language: Language) => void;
+  readonly wordBanks: readonly SettingChoice<WordBankId>[];
+  readonly onWordBankChoose: (wordBank: WordBankId) => void;
   readonly wordBankNoticeVisible: boolean;
-  readonly themes: readonly ThemeChoice[];
+  readonly themes: readonly SettingChoice[];
   readonly onThemeChoose: (themeId: string) => void;
   /** Opens the Advanced settings (`docs/game-rules.md` §12.4). */
   readonly onAdvanced: () => void;
@@ -27,7 +29,7 @@ export type SettingsScreenProps = {
 
 /**
  * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
- * the Advanced settings (Back header, title, scrolling rows).
+ * the Advanced settings (round Back button, title, scrolling rows).
  */
 export function SettingsScreen({
   onBack,
@@ -35,10 +37,10 @@ export function SettingsScreen({
   onSoundChange,
   dragHelp,
   onDragHelpChange,
-  language,
-  onLanguageStep,
-  wordBank,
-  onWordBankStep,
+  languages,
+  onLanguageChoose,
+  wordBanks,
+  onWordBankChoose,
   wordBankNoticeVisible,
   themes,
   onThemeChoose,
@@ -53,13 +55,7 @@ export function SettingsScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <SoundPressable
-          onPress={onBack}
-          testID="settings-back"
-          style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.backText}>{strings.settings.back}</Text>
-        </SoundPressable>
+        <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="settings-back" />
 
         <Text style={styles.title}>{strings.settings.title}</Text>
 
@@ -74,45 +70,32 @@ export function SettingsScreen({
           onPress={() => onDragHelpChange(!dragHelp.canDecrement)}
         />
 
-        <StepperRow
-          label={language.label}
-          valueText={language.valueText}
-          canDecrement={language.canDecrement}
-          canIncrement={language.canIncrement}
-          disabled={false}
-          onStep={onLanguageStep}
+        <ChoiceGroup
+          label={strings.settings.language.label}
+          choices={languages}
+          onChoose={onLanguageChoose}
           testID="settings-language"
         />
-        <StepperRow
-          label={wordBank.label}
-          valueText={wordBank.valueText}
-          canDecrement={wordBank.canDecrement}
-          canIncrement={wordBank.canIncrement}
-          disabled={false}
-          onStep={onWordBankStep}
-          testID="settings-word-bank"
-        />
+        {wordBanks.length > 0 ? (
+          <ChoiceGroup
+            label={strings.settings.wordBank.label}
+            choices={wordBanks}
+            onChoose={onWordBankChoose}
+            testID="settings-word-bank"
+          />
+        ) : null}
         {wordBankNoticeVisible ? (
           <View style={styles.noticeBox} testID="settings-word-bank-notice">
             <Text style={styles.notice}>{strings.settings.wordBankNotice}</Text>
           </View>
         ) : null}
 
-        <Text style={styles.label}>{strings.settings.theme}</Text>
-        <View style={styles.themes}>
-          {themes.map((choice) => (
-            <SoundPressable
-              key={choice.id}
-              testID={`settings-theme-${choice.id}`}
-              onPress={() => onThemeChoose(choice.id)}
-              style={[styles.themeChoice, choice.selected ? styles.themeChoiceSelected : null]}
-            >
-              <Text style={[styles.themeName, choice.selected ? styles.themeNameSelected : null]}>
-                {choice.selected ? `✓ ${choice.name}` : choice.name}
-              </Text>
-            </SoundPressable>
-          ))}
-        </View>
+        <ChoiceGroup
+          label={strings.settings.theme}
+          choices={themes}
+          onChoose={onThemeChoose}
+          testID="settings-theme"
+        />
 
         <SoundPressable
           onPress={onAdvanced}
@@ -142,24 +125,11 @@ const makeStyles = (theme: Theme) =>
       paddingBottom: spacing.xxl,
       gap: spacing.md,
     },
-    backButton: {
-      alignSelf: 'flex-start',
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    backText: {
-      color: theme.colors.accentOnBackground,
-      fontSize: 16,
-      ...theme.fonts.bold,
-      ...theme.backgroundTextShadow,
-    },
     pressed: {
       opacity: 0.82,
     },
     noticeBox: {
       borderRadius: theme.radii.md,
-      borderWidth: 2,
-      borderColor: theme.colors.buttonPrimary,
       backgroundColor: theme.colors.backgroundButton,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
@@ -228,10 +198,13 @@ const makeStyles = (theme: Theme) =>
     switchTextOn: {
       color: theme.colors.buttonPrimaryText,
     },
-    themes: {
+    choiceGroup: {
+      gap: spacing.md,
+    },
+    choices: {
       gap: spacing.sm,
     },
-    themeChoice: {
+    choice: {
       minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: spacing.lg,
@@ -240,15 +213,15 @@ const makeStyles = (theme: Theme) =>
       borderWidth: 2,
       borderColor: theme.colors.buttonSecondaryBorder,
     },
-    themeChoiceSelected: {
+    choiceSelected: {
       borderColor: theme.colors.buttonPrimary,
     },
-    themeName: {
+    choiceName: {
       color: theme.colors.textOnBackground,
       fontSize: 15,
       ...theme.fonts.medium,
     },
-    themeNameSelected: {
+    choiceNameSelected: {
       ...theme.fonts.bold,
     },
   });
@@ -274,6 +247,43 @@ function SwitchRow({ row, testID, onPress }: SwitchRowProps) {
       >
         <Text style={[styles.switchText, on ? styles.switchTextOn : null]}>{row.valueText}</Text>
       </SoundPressable>
+    </View>
+  );
+}
+
+type ChoiceGroupProps<Id extends string> = {
+  readonly label: string;
+  readonly choices: readonly SettingChoice<Id>[];
+  readonly onChoose: (id: Id) => void;
+  /** The group's test ID; each button adds `-<id>`. */
+  readonly testID: string;
+};
+
+/** A setting with a few named values: its label and one button per value, the one in use marked. */
+function ChoiceGroup<Id extends string>({
+  label,
+  choices,
+  onChoose,
+  testID,
+}: ChoiceGroupProps<Id>) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.choiceGroup} testID={testID}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.choices}>
+        {choices.map((choice) => (
+          <SoundPressable
+            key={choice.id}
+            testID={`${testID}-${choice.id}`}
+            onPress={() => onChoose(choice.id)}
+            style={[styles.choice, choice.selected ? styles.choiceSelected : null]}
+          >
+            <Text style={[styles.choiceName, choice.selected ? styles.choiceNameSelected : null]}>
+              {choice.selected ? `✓ ${choice.name}` : choice.name}
+            </Text>
+          </SoundPressable>
+        ))}
+      </View>
     </View>
   );
 }

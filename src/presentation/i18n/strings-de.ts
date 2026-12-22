@@ -22,7 +22,6 @@ export const de: Strings = {
   },
   custom: {
     title: 'Eigenes Spiel',
-    back: 'Zurück',
     subtitle: 'Stelle dein eigenes Level zusammen.',
     generate: 'Spiel starten',
     busy: 'Level wird gesucht…',
@@ -96,7 +95,6 @@ export const de: Strings = {
   },
   settings: {
     title: 'Einstellungen',
-    back: 'Zurück',
     sound: {
       label: 'Ton',
       on: 'An',
@@ -117,11 +115,10 @@ export const de: Strings = {
     },
     theme: 'Thema',
     themes: { 'sunny-meadow': 'Sonnige Wiese', 'classic-felt': 'Klassischer Filz' },
-    wordBankNotice: 'Änderungen gelten ab dem nächsten neuen Spiel.',
+    wordBankNotice: 'Deutsche Wörter gibt es ab dem nächsten neuen Spiel.',
   },
   advancedSettings: {
     title: 'Erweiterte Einstellungen',
-    back: 'Zurück',
     subtitle:
       'Feineinstellungen für das Spiel. Änderungen gelten sofort und bleiben nach einem Neustart erhalten.',
     sections: {

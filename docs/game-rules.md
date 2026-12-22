@@ -585,7 +585,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.3 Custom game
 
 - The `/custom` screen, reached from the **Custom game** row on the start screen, in every build (ADR-0038). Its text follows the Language setting.
-- **Back** returns to the start screen; when this screen was opened without history, it opens the start screen.
+- **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing tolerance, minimum solution length, spare moves, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Stepping saves nothing, so leaving without Start game keeps the last saved values.
@@ -598,7 +598,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.4 Advanced settings
 
 - Reached only from the **Advanced settings** row, the last one on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
-- **Back** returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
+- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -667,11 +667,11 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 ### 12.7 Settings and themes
 
-- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a **Back** header, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Language**: Deutsch (default) / English, each named in its own language. The text of every screen changes at once, with no restart. The word bank switches to the first bank of the new language, so the notice below shows. The language is never taken from the phone's locale (ADR-0031).
-  - **Word bank**: lists only the banks of the chosen language, Deutsch (the German bank, default) or English (the English bank), so with one bank per language both steppers are disabled. A change of the bank, or of the language, applies to the next new game (a difficulty, Custom or New level); the game in progress keeps its words, and a message box under the row says "Changes will be applied on next new game." ("Änderungen gelten ab dem nächsten neuen Spiel.") until the player goes back to the start screen; opening Advanced settings and coming back keeps it. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. A message box below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
+  - **Word bank**: hidden while the chosen language has only one bank, as both do today. With two or more it shows them as buttons below Language, and a change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.

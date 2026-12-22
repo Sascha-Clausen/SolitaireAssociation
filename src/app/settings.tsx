@@ -26,10 +26,10 @@ export default function SettingsRoute() {
       onSoundChange={settings.setSoundEnabled}
       dragHelp={settings.dragHelp}
       onDragHelpChange={settings.setDragHelpEnabled}
-      language={settings.language}
-      onLanguageStep={settings.stepLanguage}
-      wordBank={settings.wordBank}
-      onWordBankStep={settings.stepWordBank}
+      languages={settings.languages}
+      onLanguageChoose={settings.chooseLanguage}
+      wordBanks={settings.wordBanks}
+      onWordBankChoose={settings.chooseWordBank}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}
       themes={settings.themes}
       onThemeChoose={settings.chooseTheme}

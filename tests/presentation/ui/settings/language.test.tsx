@@ -62,7 +62,7 @@ describe('the Language setting', () => {
       within(screen.getByTestId('picker-settings-button')).getByText('Settings'),
     ).toBeOnTheScreen();
 
-    await user.press(screen.getByTestId('settings-language-decrement'));
+    await user.press(screen.getByTestId('settings-language-de'));
 
     expect(screen.getByText('Leicht')).toBeOnTheScreen();
     expect(screen.queryByText('Easy')).toBeNull();
@@ -70,7 +70,7 @@ describe('the Language setting', () => {
     expect(screen.queryByText('Settings')).toBeNull();
     expect(screen.getAllByText('Einstellungen').length).toBeGreaterThan(0);
 
-    await user.press(screen.getByTestId('settings-language-increment'));
+    await user.press(screen.getByTestId('settings-language-en'));
 
     expect(screen.getByText('Easy')).toBeOnTheScreen();
     expect(within(screen.getByTestId('difficulty-hard')).getByText('Hard')).toBeOnTheScreen();
