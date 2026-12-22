@@ -567,7 +567,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.2 Game screen
 
 - The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
-- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation.
+- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation. A tap outside the menu card, system bar strips included, closes the menu like **Resume**, without a sound; a tap on the card outside its buttons does nothing. The other dialogs and overlays do not close this way.
 - Win overlay: **New level**, **Play again** (restarts at once) and **Home screen**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
