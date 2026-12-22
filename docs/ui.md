@@ -45,7 +45,7 @@ GameScreen (SafeAreaView top+bottom)
 │  │  │  │     └─ SlotTargetRing   while Send back picks, in the slot's Pressable above the join animation
 │  │  │  └─ Tableau            horizontal ScrollView tableau-scroll
 │  │  │     └─ TableauColumnView × columns (drop zone)
-│  │  │        └─ DraggableCard? > LandedCardPulse > CardEnter > CardView (LockedCardView for a locked top lock)
+│  │  │        └─ DraggableCard? > landing spread > LandedCardPulse > CardEnter > CardView (LockedCardView for a locked top lock)
 │  │  ├─ 3D: Board3DView (falls back to the classic surface when it cannot start)
 │  │  ├─ CategoryCelebration   centered category-complete banner
 │  │  └─ FeedbackBanner        bottom hint pill (floats above the action bar; never shifts the board)
@@ -91,7 +91,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - `use-drop-zone.ts` — registers a `Destination` with an optional clip ref (the parent ScrollView). `legal` and `empty` are read through refs: `empty` tells a redirected card to land on the placeholder instead of one strip below the last card, because an empty column is as tall as a column of one card. `drop-zones.ts` — pure `findDropTarget`.
 - `throw-aim.ts` — `aimDrop(point, velocity, zones, source, { minSpeed, coneDegrees, nearRadius, help })`, pure: the pile under the finger wins, else a fast release throws and a slow one takes the nearest target in reach. Zones carry `legal` (from the view model's `validDestination`, registered through `useDropZone`'s `legal` option and read at release); `findDropTarget` ignores it. `finishDrag` takes the release velocity from `DraggableCard`; a redirected move puts the drag in the `flying` phase.
 - `drag-layer.tsx` — renders the ghost stack: lift spring, tilt with sideways speed, flight with spin and a landing bounce for a redirected card, and a snap-back with overshoot. A `fold` value closes a carried run around the grabbed card by transform only (`layout/run-fold.ts`); the layout stays at full spacing. The drag tunables come from the options (`useAppOptions`) and the Drag help setting (`usePlayerSettings`), through `dragConfigOf` (`docs/game-rules.md` §12.4).
-- `use-landing-spread.ts` — the transform that slides a dropped run's cards out from its lowest card, used by each tableau card. Its start is chosen when the card mounts, so no frame shows the full spread first.
+- `use-landing-spread.ts` — the transform that slides a dropped run's cards out from its lowest card, used by each tableau card. Its start is chosen when the card mounts, so no frame shows the full spread first. A spread that has started always runs to its end, even when the next drag starts during it.
 - Drag is blocked while a menu, rules, confirm or end overlay is open. Every board ScrollView sets `scrollEnabled={!isDragging}`. Shared values use `.get()`/`.set()` (React Compiler).
 
 ## 6. Styling

@@ -181,6 +181,26 @@ describe('landing spread', () => {
     offsets().forEach((offset) => expect(offset).toBeCloseTo(0));
   });
 
+  it('finishes the spread when another drag starts meanwhile', async () => {
+    await setup(async () => {
+      setBoard(AFTER);
+      return 'moved';
+    });
+    await start();
+    await finish(INTO_COLUMN);
+    await advance(48);
+
+    await start([X]);
+    expect(drag.landingRun).toEqual([]);
+    await advance(16);
+    const front = offsets()[2];
+    expect(front).toBeLessThan(-1);
+    expect(front).toBeGreaterThan(CLOSED[2]);
+
+    await advance(RUN_FOLD_MS);
+    offsets().forEach((offset) => expect(offset).toBeCloseTo(0));
+  });
+
   it('does not spread after a drop that flies to its column', async () => {
     await setup(async () => 'moved');
     await start();

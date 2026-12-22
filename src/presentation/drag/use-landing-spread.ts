@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Easing,
   ReduceMotion,
@@ -26,9 +26,11 @@ export function useLandingSpread(cardId: CardId, cardWidth: number) {
     return closedCardOffset(Math.max(0, run.indexOf(cardId)), 0, cardWidth, config.runSpacing);
   });
   const fold = useSharedValue(landing || inHand ? 1 : 0);
+  const spreading = useRef(false);
 
   useEffect(() => {
     if (landing) {
+      spreading.current = true;
       fold.set(
         withTiming(0, {
           duration: RUN_FOLD_MS,
@@ -36,7 +38,9 @@ export function useLandingSpread(cardId: CardId, cardWidth: number) {
           reduceMotion: ReduceMotion.Never,
         }),
       );
-    } else if (!inHand) {
+    } else if (!inHand && !spreading.current) {
+      // The drop flew or was rejected, so nothing spreads. A spread that has started runs to its
+      // end by itself, also when the next drag clears `landingRun` early.
       fold.set(0);
     }
   }, [landing, inHand, fold]);
