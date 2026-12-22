@@ -557,9 +557,9 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.1 Difficulty picker (start screen)
 
 - The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
-- Below it, **Easy**, **Medium**, **Hard**, **Custom game** and **Settings**, in that order. Each row shows only its name, and they all look the same.
+- Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high.
+- On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
-- **Continue (difficulty)** appears above these rows, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
 - The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
 - A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
@@ -584,7 +584,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 ### 12.3 Custom game
 
-- The `/custom` screen, reached from the **Custom game** row on the start screen, in every build (ADR-0038). Its text follows the Language setting.
+- The `/custom` screen, reached from the **Custom game** button on the start screen, in every build (ADR-0038). Its text follows the Language setting.
 - **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Twelve settings, each a stepper showing its value and unit: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, category mixing, mixing tolerance, minimum solution length, spare moves, draw chance, locks and most keys per lock. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
@@ -667,7 +667,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 ### 12.7 Settings and themes
 
-- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings row on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
   - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. A message box below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).

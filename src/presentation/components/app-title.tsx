@@ -1,12 +1,16 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useStrings } from '../i18n/strings-context';
-import { appTitleSizes } from '../layout/app-title';
-import { spacing } from '../theme';
+import {
+  appTitleSizes,
+  TITLE_GAP,
+  TITLE_PADDING_BOTTOM,
+  TITLE_PADDING_TOP,
+  TITLE_WORD_LINE_HEIGHT,
+} from '../layout/app-title';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 
 /** The tilt of each letter card in degrees, the same at every launch. */
 const TILTS = [-5, 3, -3, 4, -2, 4, -4, 3, -5];
-const WORD_LINE_HEIGHT = 1.2;
 
 /**
  * The start screen's title: the first word of the app's name as tilted word cards, the rest as a
@@ -58,7 +62,7 @@ export function AppTitle() {
         allowFontScaling={false}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[styles.word, { fontSize: wordSize, lineHeight: wordSize * WORD_LINE_HEIGHT }]}
+        style={[styles.word, { fontSize: wordSize, lineHeight: wordSize * TITLE_WORD_LINE_HEIGHT }]}
       >
         {rest.join(' ')}
       </Text>
@@ -70,9 +74,9 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     title: {
       alignItems: 'center',
-      gap: 6,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.md,
+      gap: TITLE_GAP,
+      paddingTop: TITLE_PADDING_TOP,
+      paddingBottom: TITLE_PADDING_BOTTOM,
     },
     cards: {
       flexDirection: 'row',

@@ -20,6 +20,13 @@ const LETTER_SHARE = 0.8;
 const WORD_WIDTH_IN_EM = 7;
 const MAX_WORD_SIZE = 60;
 
+/** The space between the letter cards and the word. */
+export const TITLE_GAP = 6;
+export const TITLE_PADDING_TOP = spacing.lg;
+export const TITLE_PADDING_BOTTOM = spacing.md;
+/** The word's line height as a multiple of its font size. */
+export const TITLE_WORD_LINE_HEIGHT = 1.2;
+
 /** Sizes the title to fit between the start screen's side paddings. */
 export function appTitleSizes(windowWidth: number): AppTitleSizes {
   const inner = windowWidth - 2 * spacing.lg;
@@ -34,4 +41,16 @@ export function appTitleSizes(windowWidth: number): AppTitleSizes {
     letterSize: Math.round(cardWidth * LETTER_SHARE),
     wordSize: Math.min(MAX_WORD_SIZE, Math.floor(inner / WORD_WIDTH_IN_EM)),
   };
+}
+
+/** The height the whole title takes on the start screen. */
+export function appTitleHeight(windowWidth: number): number {
+  const { cardHeight, wordSize } = appTitleSizes(windowWidth);
+  return (
+    TITLE_PADDING_TOP +
+    cardHeight +
+    TITLE_GAP +
+    wordSize * TITLE_WORD_LINE_HEIGHT +
+    TITLE_PADDING_BOTTOM
+  );
 }

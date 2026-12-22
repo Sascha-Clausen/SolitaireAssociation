@@ -11,6 +11,7 @@ import { createAppServices } from '@/infrastructure/services/composition-root';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { freshSave } from '@tests/support/fixtures/generation';
+import type { Metrics } from 'react-native-safe-area-context';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -62,11 +63,11 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function renderPicker(services: AppServices) {
+async function renderPicker(services: AppServices, metrics?: Metrics) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(services);
   await render(
-    <TestSafeArea>
+    <TestSafeArea metrics={metrics}>
       <Wrapper>
         <HomeRoute />
       </Wrapper>
@@ -76,8 +77,8 @@ async function renderPicker(services: AppServices) {
 }
 
 /** Renders the picker and waits until the saved game has been read. */
-async function renderReadyPicker(services: AppServices) {
-  const user = await renderPicker(services);
+async function renderReadyPicker(services: AppServices, metrics?: Metrics) {
+  const user = await renderPicker(services, metrics);
   await waitFor(() => expect(screen.getByTestId('difficulty-easy')).toBeEnabled());
   return user;
 }
@@ -104,13 +105,42 @@ describe('Difficulty picker', () => {
     ['difficulty-medium', 'Medium'],
     ['difficulty-hard', 'Hard'],
     ['custom-button', 'Custom game'],
-    ['picker-settings-button', 'Settings'],
   ])('shows only its name in the %s row', async (testID, name) => {
     await renderReadyPicker(setup().services);
 
     // The name and the chevron: no caption under it.
     expect(screen.getByTestId(testID)).toHaveTextContent(`${name}›`);
   });
+
+  it('shows Settings as a small centred button without an arrow', async () => {
+    await renderReadyPicker(setup().services);
+
+    const settings = screen.getByTestId('picker-settings-button');
+    const label = within(settings).getByText('Settings');
+    expect(within(settings).queryByText('›')).toBeNull();
+    expect(settings).toHaveStyle({ alignSelf: 'center', minHeight: 44 });
+    expect(label).toHaveStyle({ fontSize: 16 });
+  });
+
+  it.each([
+    { height: 844, continueHeight: 64, gameHeight: 64 },
+    { height: 640, continueHeight: 60, gameHeight: 52 },
+  ])(
+    'sizes the buttons for a 360 x $height phone with both system bars',
+    async ({ height, continueHeight, gameHeight }) => {
+      await renderReadyPicker(setup(freshSave(7, 'hard')).services, {
+        frame: { x: 0, y: 0, width: 360, height },
+        insets: { top: 24, left: 0, right: 0, bottom: 48 },
+      });
+
+      expect(await screen.findByTestId('continue-button')).toHaveStyle({
+        minHeight: continueHeight,
+      });
+      for (const id of [...DIFFICULTIES.map((d) => `difficulty-${d}`), 'custom-button']) {
+        expect(screen.getByTestId(id)).toHaveStyle({ minHeight: gameHeight });
+      }
+    },
+  );
 
   it('shows only its name on Continue', async () => {
     await renderReadyPicker(setup(freshSave(7, 'hard')).services);
@@ -293,7 +323,7 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  describe('Custom and Settings rows', () => {
+  describe('Custom and Settings buttons', () => {
     const globals = globalThis as unknown as { __DEV__: boolean };
 
     afterEach(() => {
@@ -325,17 +355,25 @@ describe('Difficulty picker', () => {
       expect(mockPush).toHaveBeenCalledWith('/custom');
     });
 
-    it('lists Custom game and Settings after the difficulties', async () => {
-      const { services } = setup();
+    it('lists Continue, the difficulties, Custom game and Settings in that order', async () => {
+      const { services } = setup(freshSave(7, 'hard'));
       await renderReadyPicker(services);
+      await screen.findByTestId('continue-button');
 
       const ids = screen
-        .getAllByTestId(/^(difficulty-hard|custom-button|picker-settings-button)$/)
+        .getAllByTestId(/^(continue-button|difficulty-.*|custom-button|picker-settings-button)$/)
         .map((button) => button.props.testID);
-      expect(ids).toEqual(['difficulty-hard', 'custom-button', 'picker-settings-button']);
+      expect(ids).toEqual([
+        'continue-button',
+        'difficulty-easy',
+        'difficulty-medium',
+        'difficulty-hard',
+        'custom-button',
+        'picker-settings-button',
+      ]);
     });
 
-    it('shows a Settings row in a release build that opens the Settings screen', async () => {
+    it('shows a Settings button in a release build that opens the Settings screen', async () => {
       globals.__DEV__ = false;
       const { services, generate } = setup();
       const user = await renderReadyPicker(services);

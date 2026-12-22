@@ -15,7 +15,7 @@ function openAdvanced() {
   router.push('/options');
 }
 
-/** The player's settings: a route in every build, opened from the start screen's Settings row. */
+/** The player's settings: a route in every build, opened from the start screen's Settings button. */
 export default function SettingsRoute() {
   const settings = useSettingsScreen();
 
