@@ -1,4 +1,4 @@
-# ADR-0041: The game screen opens before its level exists
+# ADR-0042: The game screen opens before its level exists
 
 - **Status:** Accepted
 - **Decided:** 2026-12-22, by Erik

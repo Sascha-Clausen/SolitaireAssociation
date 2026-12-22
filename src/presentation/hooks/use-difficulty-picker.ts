@@ -24,7 +24,7 @@ export type UseDifficultyPickerResult = {
 
 /**
  * Reads the active save for the difficulty picker and asks for new games. The level itself is
- * searched for on the game screen, which `onOpenNewGame` opens (ADR-0041).
+ * searched for on the game screen, which `onOpenNewGame` opens (ADR-0042).
  */
 export function useDifficultyPicker(onOpenNewGame: () => void): UseDifficultyPickerResult {
   const services = useServices();

@@ -166,6 +166,7 @@ export const en = {
       dragNearMiss: 'Near-miss reach',
       dragThrowFlightMs: 'Throw flight time',
       dragTiltDegrees: 'Drag tilt',
+      dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
       boardStyle: 'Board',

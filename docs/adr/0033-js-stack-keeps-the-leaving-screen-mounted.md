@@ -1,6 +1,6 @@
 # ADR-0033: The JavaScript stack keeps the leaving screen on screen until its slide ends
 
-- **Status:** Amended by ADR-0041
+- **Status:** Amended by ADR-0042
 - **Decided:** 2026-12-20, by Erik
 - **Origin:** SOL-56
 - **Bounded context:** Presentation

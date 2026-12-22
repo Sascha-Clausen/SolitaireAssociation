@@ -25,7 +25,7 @@ import type { NewGameRequest } from '../new-game/new-game-context';
 import { selectEmptyTable } from '../selectors/empty-table-view-model';
 
 export type GameScreenProps = {
-  /** `null` for a new game: its level is searched for on this screen (ADR-0041). */
+  /** `null` for a new game: its level is searched for on this screen (ADR-0042). */
   readonly levelId: string | null;
   /** What to search for when there is no level yet. Read once, at mount. */
   readonly request?: NewGameRequest | null;

@@ -10,7 +10,7 @@ import {
 import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 
-/** The level a player asked for, which the game screen searches for (ADR-0041). */
+/** The level a player asked for, which the game screen searches for (ADR-0042). */
 export type NewGameRequest =
   { readonly mode: Difficulty } | { readonly mode: 'custom'; readonly settings: CustomSettings };
 
