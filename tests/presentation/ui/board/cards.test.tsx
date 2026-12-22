@@ -242,7 +242,7 @@ describe('card views', () => {
       expect(strip).toMatchObject(DEFAULT_THEME.fonts.medium);
     });
 
-    it.each(['Mathematics', 'Tools'])(
+    it.each(['Insekten', 'Tools'])(
       'draws %s as in the centre of a category card',
       async (label) => {
         const view = await render(<CategoryCardView label={label} width={72} height={101} />);

@@ -4,6 +4,7 @@ import type { WasteCardViewModel, WastePileViewModel } from '../selectors/game-v
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
 import { useWordTurn } from '../hooks/use-word-turn';
+import { fitStripLabel } from '../layout/card-label';
 import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
 import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
@@ -96,6 +97,14 @@ function WasteCard({
   const aboveReturning = aboveCarried && activeDrag?.phase === 'returning';
   const uncovered = aboveCarried && !aboveReturning;
   const onFace = card.isTop || !card.faceUp || uncovered;
+  const stripLength = cardHeight - cardRadius(cardWidth, theme) * 2;
+  // The strip writes categories in the word font too.
+  const stripFont = fitStripLabel(
+    card.label,
+    stripLength,
+    wasteStripFontSize(wasteStripWidth(cardWidth)),
+    theme.cardLabelWidths.word,
+  );
   const { progress, turning } = useWordTurn(
     onFace,
     aboveReturning ? Math.min(WORD_TURN_MS, config.snapBackMs) : WORD_TURN_MS,
@@ -107,6 +116,7 @@ function WasteCard({
           label: card.label,
           kind: card.kind,
           cardWidth,
+          stripFont,
           widths: theme.cardLabelWidths,
         }),
       }
@@ -150,6 +160,8 @@ function WasteCard({
           label={card.label}
           cardWidth={cardWidth}
           cardHeight={cardHeight}
+          length={stripLength}
+          fontSize={stripFont}
           turn={wordTurn}
         />
       ) : null}
@@ -162,6 +174,9 @@ type WasteStripProps = {
   readonly label: string;
   readonly cardWidth: number;
   readonly cardHeight: number;
+  /** The length of the band the word runs along. */
+  readonly length: number;
+  readonly fontSize: number;
   readonly turn?: CardWordTurn;
 };
 
@@ -170,12 +185,17 @@ type WasteStripProps = {
  * degrees clockwise. The band is laid out horizontally, centred on the strip, then rotated about
  * its centre. The covered face below it leaves its word out.
  */
-function WasteStrip({ cardId, label, cardWidth, cardHeight, turn }: WasteStripProps) {
-  const theme = useTheme();
+function WasteStrip({
+  cardId,
+  label,
+  cardWidth,
+  cardHeight,
+  length,
+  fontSize,
+  turn,
+}: WasteStripProps) {
   const styles = useThemedStyles(makeStyles);
   const stripWidth = wasteStripWidth(cardWidth);
-  const inset = cardRadius(cardWidth, theme);
-  const length = cardHeight - inset * 2;
   const thickness = stripWidth - 2;
   const testID = `waste-strip-${cardId}`;
   const bandStyle = [
@@ -191,9 +211,8 @@ function WasteStrip({ cardId, label, cardWidth, cardHeight, turn }: WasteStripPr
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
-      minimumFontScale={0.8}
       ellipsizeMode="tail"
-      style={[styles.stripLabel, { fontSize: wasteStripFontSize(stripWidth) }]}
+      style={[styles.stripLabel, { fontSize }]}
     >
       {label}
     </Text>

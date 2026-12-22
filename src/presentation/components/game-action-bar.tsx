@@ -1,9 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import type { ControlIcon } from '../icons/control-icons';
 import { SymbolIcon } from '../icons/symbol-icon';
 import { SoundPressable } from './sound-pressable';
+
+/** Windows narrower than this get pills with less side padding, so two share a row. */
+const NARROW_WINDOW_WIDTH = 400;
 
 /** One button in the bar under the board. The screen builds these; the bar holds no rules. */
 export type GameActionBarItem = {
@@ -30,6 +33,7 @@ export type GameActionBarProps = {
 export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const narrow = useWindowDimensions().width < NARROW_WINDOW_WIDTH;
   if (items.length === 0) {
     return null;
   }
@@ -46,7 +50,11 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
             disabled={inert}
             onPress={item.onPress}
             accessibilityState={{ disabled: inert, selected: !!item.active }}
-            style={({ pressed }) => [styles.pill, pressed || item.active ? styles.pressed : null]}
+            style={({ pressed }) => [
+              styles.pill,
+              narrow ? styles.narrowPill : null,
+              pressed || item.active ? styles.pressed : null,
+            ]}
           >
             {/* Only the content fades when disabled, so the art never shows through the pill. */}
             <View
@@ -96,6 +104,9 @@ const makeStyles = (theme: Theme) =>
       borderWidth: 2,
       borderColor: theme.colors.actionPillBorder,
       ...theme.shadows.button,
+    },
+    narrowPill: {
+      paddingHorizontal: spacing.md,
     },
     content: {
       flexDirection: 'row',

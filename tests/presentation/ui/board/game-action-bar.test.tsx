@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { CONTROL_ICONS } from '@/presentation/icons/control-icons';
 import { GameActionBar, type GameActionBarItem } from '@/presentation/components/game-action-bar';
 
@@ -14,6 +15,24 @@ function undoItem(overrides: Partial<GameActionBarItem> = {}): GameActionBarItem
 }
 
 describe('GameActionBar', () => {
+  const initial = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  afterEach(() => {
+    Dimensions.set(initial);
+  });
+
+  it.each([
+    [360, 12],
+    [399, 12],
+    [400, 24],
+  ])('gives a button on a %i-wide window a side padding of %i', async (width, padding) => {
+    const size = { width, height: 844, scale: 1, fontScale: 1 };
+    Dimensions.set({ window: size, screen: size });
+
+    await render(<GameActionBar items={[undoItem()]} />);
+
+    expect(screen.getByTestId('undo-button')).toHaveStyle({ paddingHorizontal: padding });
+  });
+
   it('renders nothing without items', async () => {
     await render(<GameActionBar items={[]} />);
 

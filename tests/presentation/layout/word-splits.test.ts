@@ -10,6 +10,8 @@ import {
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
   fitCardLabel,
+  fitStripLabel,
+  stripLabelWidth,
   textWidth,
   WORD_LABEL_MAX_LINES,
 } from '@/presentation/layout/card-label';
@@ -125,6 +127,36 @@ describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
     'fits every bank word and category name, within its line limit and with no break inside a word, on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
     (_font, widths) => {
       expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
+    },
+  );
+});
+
+describe('words in the strip of a covered card', () => {
+  const COLUMNS = 6;
+  const words = BANKS.flatMap(([, bank]) => bank.categories.flatMap((category) => category.words));
+  const sizeAt = (word: string, windowWidth: number, widths: LetterWidths) => {
+    const cardWidth = calculateCardWidth(windowWidth, COLUMNS);
+    return fitStripLabel(word, stripLabelWidth(cardWidth), wordCardFontSize(cardWidth), widths);
+  };
+
+  it.each(CARD_FONTS)(
+    'draws every bank word at 5.5 points or more on a 360-wide phone in the %s card fonts',
+    (_font, { word: widths }) => {
+      expect(words.filter((word) => sizeAt(word, MIN_WINDOW_WIDTH, widths) < 5.5)).toEqual([]);
+    },
+  );
+
+  it.each(CARD_FONTS)(
+    'keeps long German words readable and whole on a 390-wide phone in the %s card fonts',
+    (_font, { word: widths }) => {
+      const cardWidth = calculateCardWidth(390, COLUMNS);
+      for (const word of ['Transporter', 'Schreibtisch', 'Schneebesen', 'Küchenzange']) {
+        const size = sizeAt(word, 390, widths);
+        expect(size).toBeGreaterThanOrEqual(7);
+        expect(textWidth(word, size, widths)).toBeLessThanOrEqual(
+          stripLabelWidth(cardWidth) + 1e-9,
+        );
+      }
     },
   );
 });

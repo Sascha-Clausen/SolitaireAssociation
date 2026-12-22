@@ -2,8 +2,8 @@ import {
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
   fitCardLabel,
-  STRIP_LABEL_MIN_SCALE,
-  STRIP_LABEL_PADDING,
+  fitStripLabel,
+  stripLabelWidth,
   textWidth,
   WORD_LABEL_MAX_LINES,
   type LetterWidths,
@@ -12,7 +12,6 @@ import {
   CARD_BORDER,
   categoryCardFontSize,
   tableauStripHeight,
-  wasteStripFontSize,
   wasteStripWidth,
   wordCardFontSize,
 } from './card-layout';
@@ -38,6 +37,8 @@ export type WordTurnInput = {
   readonly label: string;
   readonly kind: 'word' | 'category';
   readonly cardWidth: number;
+  /** The size the strip word is drawn at. */
+  readonly stripFont: number;
   /** The letter widths of the theme's card fonts. */
   readonly widths: { readonly word: LetterWidths; readonly category: LetterWidths };
 };
@@ -50,10 +51,10 @@ export function wordTurnGeometry({
   label,
   kind,
   cardWidth,
+  stripFont,
   widths,
 }: WordTurnInput): WordTurnGeometry {
   const stripWidth = wasteStripWidth(cardWidth);
-  const stripFont = wasteStripFontSize(stripWidth);
   // The same fit as the card face (`word-card-view.tsx`, `category-card-view.tsx`).
   const faceFont =
     kind === 'category'
@@ -110,21 +111,19 @@ export function tableauWordTurnGeometry({
     faceWidths,
     WORD_LABEL_MAX_LINES,
   ).fontSize;
-  // The strip word has the font and size of the face word, and shrinks only when it does not fit on
-  // one line (`card-top-strip.tsx`).
-  const stripSpace = cardWidth - (CARD_BORDER + STRIP_LABEL_PADDING) * 2;
-  const fullWidth = textWidth(label, faceFont, faceWidths);
-  const shrink = Math.max(STRIP_LABEL_MIN_SCALE, Math.min(1, stripSpace / fullWidth));
+  // The strip word has the font of the face word, and its size unless it needs less to fit on one
+  // line (`card-top-strip.tsx`).
+  const stripFont = fitStripLabel(label, stripLabelWidth(cardWidth), faceFont, faceWidths);
   return {
     offsetX: 0,
     offsetY: CARD_BORDER + tableauStripHeight(cardWidth) / 2 - cardHeight / 2,
     stripAngle: 0,
     // Done while the word is still under the placed card, which covers the centre.
     crossfade: [0.6, 0.9],
-    faceScale: shrink,
+    faceScale: stripFont / faceFont,
     stripScale: Math.min(
-      1 / shrink,
-      cardLabelWidth(cardWidth) / Math.min(stripSpace, fullWidth * shrink),
+      faceFont / stripFont,
+      cardLabelWidth(cardWidth) / textWidth(label, stripFont, faceWidths),
     ),
   };
 }

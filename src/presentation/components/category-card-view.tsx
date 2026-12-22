@@ -1,6 +1,12 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useStrings } from '../i18n/strings-context';
-import { CARD_LABEL_MIN_SCALE, CATEGORY_LABEL_MAX_LINES, fitCardLabel } from '../layout/card-label';
+import {
+  CARD_LABEL_MIN_SCALE,
+  CATEGORY_LABEL_MAX_LINES,
+  fitCardLabel,
+  fitStripLabel,
+  stripLabelWidth,
+} from '../layout/card-label';
 import {
   SELECTED_CARD_BORDER,
   categoryCardFontSize,
@@ -115,7 +121,12 @@ export function CategoryCardView({
           label={label}
           height={topStripHeight}
           font={theme.fonts.bold}
-          fontSize={fitted.fontSize}
+          fontSize={fitStripLabel(
+            label,
+            stripLabelWidth(width),
+            fitted.fontSize,
+            theme.cardLabelWidths.category,
+          )}
           cardTestID={testID}
         />
       )}

@@ -226,7 +226,6 @@ describe('tableau column view', () => {
       const text = within(strip).getByText(`Label ${id}`);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.adjustsFontSizeToFit).toBe(true);
-      expect(text.props.minimumFontScale).toBe(0.8);
       expect(text.props.ellipsizeMode).toBe('tail');
       // The word is written once, in the strip, not also in the middle of the face.
       expect(

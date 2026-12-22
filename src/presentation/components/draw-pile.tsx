@@ -77,8 +77,13 @@ export function DrawPile({
             ) : null}
           </View>
         )}
-        <View style={styles.countBadge}>
-          <Text style={styles.countText}>{strings.game.cardsLeft(remainingCount)}</Text>
+        {/* Wider than the card, so a long count stays on one line. */}
+        <View pointerEvents="none" style={styles.countRow}>
+          <View testID="draw-pile-count" style={styles.countBadge}>
+            <Text numberOfLines={1} style={styles.countText}>
+              {strings.game.cardsLeft(remainingCount)}
+            </Text>
+          </View>
         </View>
       </Pressable>
     </View>
@@ -111,14 +116,19 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.emptySlotBorder,
       backgroundColor: theme.colors.emptySlotFill,
     },
-    countBadge: {
+    countRow: {
       position: 'absolute',
       bottom: -6,
+      left: -spacing.md,
+      right: -spacing.md,
+      alignItems: 'center',
+    },
+    countBadge: {
       borderRadius: theme.radii.pill,
       backgroundColor: theme.colors.countBadge,
       borderWidth: 1,
       borderColor: theme.colors.countBadgeBorder,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.xs,
       paddingVertical: 1,
     },
     countText: {

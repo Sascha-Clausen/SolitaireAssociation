@@ -10,10 +10,8 @@ export const CARD_LABEL_MIN_SCALE = 0.7;
  */
 export const CARD_LABEL_FLOOR_SCALE = 0.6;
 
-/** The smallest the word in a tableau strip shrinks to before it ends in an ellipsis. */
-export const STRIP_LABEL_MIN_SCALE = 0.8;
 /** The padding on each side of the word in a tableau strip, in points. */
-export const STRIP_LABEL_PADDING = 4;
+export const STRIP_LABEL_PADDING = 1;
 
 /** The padding inside a card, on each side of a centred label, in points. */
 const LABEL_PADDING = 4;
@@ -119,6 +117,25 @@ export function textWidth(
   widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
 ): number {
   return emWidth(text, widths) * fontSize;
+}
+
+/** The width of the word in a tableau strip: the card width less the padding and border. */
+export function stripLabelWidth(cardWidth: number): number {
+  // The border of a selected card is always reserved, so selecting a card keeps the word's size.
+  return cardWidth - (STRIP_LABEL_PADDING + SELECTED_CARD_BORDER) * 2;
+}
+
+/**
+ * The font size of a label written on one line in a strip `width` points long: `fontSize`, or the
+ * largest size that shows the whole label.
+ */
+export function fitStripLabel(
+  label: string,
+  width: number,
+  fontSize: number,
+  widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
+): number {
+  return Math.min(fontSize, width / emWidth(label, widths));
 }
 
 /** How many lines the Text of a word card allows. */
