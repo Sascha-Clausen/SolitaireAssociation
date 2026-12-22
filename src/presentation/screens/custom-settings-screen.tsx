@@ -26,7 +26,8 @@ export type CustomSettingsScreenProps = {
 
 /**
  * The Custom game screen. It renders the view model: one stepper row per setting, showing its value
- * with its unit, and the Start game button. It holds no settings of its own.
+ * with its unit, and below the scrolling list the pinned Start game button with its search status. It
+ * holds no settings of its own.
  */
 export function CustomSettingsScreen({
   viewModel,
@@ -60,6 +61,7 @@ export function CustomSettingsScreen({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView
+        testID="custom-scroll"
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -77,20 +79,6 @@ export function CustomSettingsScreen({
           <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
         </View>
 
-        {generating ? (
-          <View style={styles.busyRow} testID="custom-busy">
-            <ActivityIndicator color={theme.colors.accent} />
-            <Text style={styles.busyText}>{strings.custom.busy}</Text>
-          </View>
-        ) : null}
-
-        {error ? (
-          <View style={styles.errorBox} testID="custom-error">
-            <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
-            <Text style={styles.errorBody}>{error}</Text>
-          </View>
-        ) : null}
-
         <View style={styles.list}>
           {viewModel.rows.map((row) => (
             <StepperRow
@@ -105,6 +93,22 @@ export function CustomSettingsScreen({
             />
           ))}
         </View>
+      </ScrollView>
+
+      <View style={styles.footer} testID="custom-footer">
+        {generating ? (
+          <View style={styles.busyRow} testID="custom-busy">
+            <ActivityIndicator color={theme.colors.accent} />
+            <Text style={styles.busyText}>{strings.custom.busy}</Text>
+          </View>
+        ) : null}
+
+        {error ? (
+          <View style={styles.errorBox} testID="custom-error">
+            <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
+            <Text style={styles.errorBody}>{error}</Text>
+          </View>
+        ) : null}
 
         <SoundPressable
           disabled={locked}
@@ -118,7 +122,7 @@ export function CustomSettingsScreen({
         >
           <Text style={styles.generateText}>{strings.custom.generate}</Text>
         </SoundPressable>
-      </ScrollView>
+      </View>
 
       <ConfirmModal
         visible={confirmVisible}
@@ -146,8 +150,16 @@ const makeStyles = (theme: Theme) =>
     content: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
-      paddingBottom: spacing.xxl,
+      paddingBottom: spacing.lg,
       gap: spacing.lg,
+    },
+    footer: {
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      backgroundColor: theme.colors.actionBar,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.actionBarBorder,
     },
     hero: {
       gap: spacing.xs,

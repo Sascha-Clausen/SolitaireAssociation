@@ -230,6 +230,35 @@ describe('Custom settings search', () => {
   });
 });
 
+describe('Custom settings footer', () => {
+  it.each(['en', 'de'] as const)(
+    'keeps Start game, the busy row and the error below the scrolling list (%s)',
+    async (language) => {
+      const { services } = setup(null);
+      const search = deferred<CreateCustomGameResult>();
+      jest.spyOn(services, 'createCustomGame').mockImplementation(() => search.promise);
+      const user = await renderReadyCustom(withUiLanguage(services, language));
+      const list = within(screen.getByTestId('custom-scroll'));
+      const footer = within(screen.getByTestId('custom-footer'));
+
+      expect(list.queryByTestId('custom-generate')).toBeNull();
+      await user.press(footer.getByTestId('custom-generate'));
+
+      expect(footer.getByTestId('custom-busy')).toBeVisible();
+      expect(list.queryByTestId('custom-busy')).toBeNull();
+
+      await act(async () => {
+        search.reject(new CustomGenerationTimedOutError(0, null, 5000));
+      });
+
+      expect(footer.getByTestId('custom-error')).toBeVisible();
+      expect(list.queryByTestId('custom-error')).toBeNull();
+      expect(screen.queryByTestId('custom-busy')).toBeNull();
+      expect(footer.getByTestId('custom-generate')).toBeEnabled();
+    },
+  );
+});
+
 describe('Custom settings Back', () => {
   it('goes back to the start screen', async () => {
     const { services } = setup(null);
