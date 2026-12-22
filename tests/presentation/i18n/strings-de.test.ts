@@ -43,6 +43,7 @@ describe('German strings', () => {
     expect(de.settings.themes).toEqual({
       'sunny-meadow': 'Sonnige Wiese',
       'classic-felt': 'Klassischer Filz',
+      'neon-horizon': 'Neon-Horizont',
     });
     expect(de.board.categoryKicker).toBe('KATEGORIE');
   });

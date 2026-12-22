@@ -1,11 +1,8 @@
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
-import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
+import type { ViewStyle } from 'react-native';
+import { NUNITO_CARD_LABEL_WIDTHS, NUNITO_FONT_ASSETS, NUNITO_FONTS } from '../nunito';
 import { SYSTEM_FONTS } from '../system-fonts';
 import type { Theme } from '../theme-types';
 import { MeadowBackground } from './meadow-background';
-import { NUNITO_BOLD_WIDTHS, NUNITO_EXTRA_BOLD_WIDTHS } from './nunito-widths';
 
 const navy = '#123B6B';
 const blue = '#1F5FA8';
@@ -17,6 +14,14 @@ const ink = '#2A2A2A';
 const white = '#FFFFFF';
 const glass = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 const deep = (alpha: number) => `rgba(18, 59, 107, ${alpha})`;
+
+const cardShadow: ViewStyle = {
+  shadowColor: '#0B2545',
+  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.22,
+  shadowRadius: 4,
+  elevation: 4,
+};
 
 /**
  * Sunny Meadow: a bright sky over a grass field, deep-blue rounded controls, a sunny moves badge,
@@ -107,29 +112,14 @@ export const sunnyMeadowTheme: Theme = {
     shadow: '#0B2545',
   },
   locks: { red: '#FF7A7A', orange: '#FF8A00', violet: '#C79BFF', white: '#FFFFFF' },
-  fonts: {
-    regular: { fontFamily: 'Nunito_600SemiBold' },
-    medium: { fontFamily: 'Nunito_700Bold' },
-    bold: { fontFamily: 'Nunito_800ExtraBold' },
-    heavy: { fontFamily: 'Nunito_900Black' },
-  },
-  fontAssets: {
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
-  },
+  fonts: NUNITO_FONTS,
+  fontAssets: NUNITO_FONT_ASSETS,
   fallbackFonts: SYSTEM_FONTS,
-  cardLabelWidths: { word: NUNITO_BOLD_WIDTHS, category: NUNITO_EXTRA_BOLD_WIDTHS },
+  cardLabelWidths: NUNITO_CARD_LABEL_WIDTHS,
   radii: { sm: 6, md: 12, lg: 18, xl: 24, pill: 999, cardRatio: 0.14 },
   shadows: {
-    card: {
-      shadowColor: '#0B2545',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.22,
-      shadowRadius: 4,
-      elevation: 4,
-    },
+    card: cardShadow,
+    cardBack: cardShadow,
     floating: {
       shadowColor: '#0B2545',
       shadowOffset: { width: 0, height: 8 },
@@ -144,6 +134,8 @@ export const sunnyMeadowTheme: Theme = {
       shadowRadius: 3,
       elevation: 4,
     },
+    headerPill: {},
+    movesBadge: {},
   },
   backgroundTextShadow: {
     textShadowColor: deep(0.9),

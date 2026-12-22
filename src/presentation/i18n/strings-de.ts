@@ -128,7 +128,11 @@ export const de: Strings = {
       choices: { english: 'Englisch (klein)', german: 'Deutsch (klein)' },
     },
     theme: 'Thema',
-    themes: { 'sunny-meadow': 'Sonnige Wiese', 'classic-felt': 'Klassischer Filz' },
+    themes: {
+      'sunny-meadow': 'Sonnige Wiese',
+      'classic-felt': 'Klassischer Filz',
+      'neon-horizon': 'Neon-Horizont',
+    },
     wordBankNotice: 'Deutsche Wörter gibt es ab dem nächsten neuen Spiel.',
   },
   advancedSettings: {

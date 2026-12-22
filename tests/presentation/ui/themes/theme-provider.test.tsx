@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { isLoaded, loadAsync } from 'expo-font';
 import { Text } from 'react-native';
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
+import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
 import { SYSTEM_CARD_LABEL_WIDTHS } from '@/presentation/themes/system-fonts';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 import {
@@ -122,6 +123,7 @@ describe('ThemeProvider', () => {
   it.each([
     ['sunny-meadow', sunnyMeadowTheme],
     ['classic-felt', classicFeltTheme],
+    ['neon-horizon', neonHorizonTheme],
   ] as const)('draws the %s background behind the screens, ignoring touches', async (id, theme) => {
     await render(
       <ThemeProvider theme={theme}>

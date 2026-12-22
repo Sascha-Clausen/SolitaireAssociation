@@ -25,7 +25,7 @@ export function CardBack({ width, height, testID, lockMark = null }: CardBackPro
   return (
     <View
       testID={testID}
-      style={[styles.card, theme.shadows.card, { width, height, borderRadius: radius }]}
+      style={[styles.card, theme.shadows.cardBack, { width, height, borderRadius: radius }]}
     >
       <View
         style={[

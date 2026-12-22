@@ -131,7 +131,11 @@ export const en = {
       choices: { english: 'English (small)', german: 'German (small)' },
     },
     theme: 'Theme',
-    themes: { 'sunny-meadow': 'Sunny Meadow', 'classic-felt': 'Classic Felt' },
+    themes: {
+      'sunny-meadow': 'Sunny Meadow',
+      'classic-felt': 'Classic Felt',
+      'neon-horizon': 'Neon Horizon',
+    },
     wordBankNotice: 'English words start with your next new game.',
   },
   /** The Advanced settings screen (`docs/game-rules.md` §12.4). */

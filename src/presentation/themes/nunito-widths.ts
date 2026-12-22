@@ -1,8 +1,8 @@
-import type { LetterWidths } from '../../layout/card-label';
+import type { LetterWidths } from '../layout/card-label';
 
 /*
  * Read from the advance widths of the bundled `@expo-google-fonts/nunito` files, so card labels
- * fit in the font Sunny Meadow draws them in (`docs/ui.md` §7). An umlaut has its base letter's
+ * fit in the font Sunny Meadow and Neon Horizon draw them in (`docs/ui.md` §7). An umlaut has its base letter's
  * width in Nunito too.
  */
 

@@ -1,16 +1,22 @@
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
+import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 import { cardRadius, DEFAULT_THEME, resolveTheme, THEMES } from '@/presentation/themes';
 
 describe('theme registry', () => {
-  it('ships Sunny Meadow first, as the default, and Classic Felt second', () => {
-    expect(THEMES.map((theme) => theme.id)).toEqual(['sunny-meadow', 'classic-felt']);
+  it('ships Sunny Meadow first, as the default, then Classic Felt and Neon Horizon', () => {
+    expect(THEMES.map((theme) => theme.id)).toEqual([
+      'sunny-meadow',
+      'classic-felt',
+      'neon-horizon',
+    ]);
     expect(DEFAULT_THEME).toBe(sunnyMeadowTheme);
   });
 
   it('resolves a known id to its theme', () => {
     expect(resolveTheme('classic-felt')).toBe(classicFeltTheme);
     expect(resolveTheme('sunny-meadow')).toBe(sunnyMeadowTheme);
+    expect(resolveTheme('neon-horizon')).toBe(neonHorizonTheme);
   });
 
   it('falls back to the default theme for no id or an id the app does not ship', () => {
@@ -132,10 +138,19 @@ function ratio(foreground: string, background: string): number {
   return contrast(over(foreground, background), over(background, background));
 }
 
-/** What a slot or a panel can lie on: the meadow's sky, a cloud and grass, or the felt and its dark band. */
+/**
+ * The neon art: top of the sky, planet, planet rim, low sky, horizon line, floor and light strips.
+ */
+const NEON_ART = ['#060A45', '#4A86FF', '#8FC2FF', '#FF7AE6', '#FFB0F2', '#2238D6', '#FF8CF5'];
+
+/**
+ * What a slot or a panel can lie on: the meadow's sky, a cloud and grass, the felt and its dark
+ * band, or the neon art.
+ */
 const BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
   'sunny-meadow': ['#2F8EE6', '#7CC3F7', '#CDEBFF', '#FFFFFF', '#7CCB52', '#3A9137'],
   'classic-felt': [classicFeltTheme.colors.screen, classicFeltTheme.colors.headerBar],
+  'neon-horizon': NEON_ART,
 };
 
 describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', (id, theme) => {
@@ -181,5 +196,64 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', 
       const button = mix(colors.backgroundButton, background);
       expect(ratio(colors.textOnBackground, button)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('Neon Horizon text on the neon art', () => {
+  const { colors, backgroundTextShadow, titleTextShadow } = neonHorizonTheme;
+
+  it.each(NEON_ART)('has a halo that sets its text apart at 4.5:1 over %s', (art) => {
+    const halo = over(String(backgroundTextShadow.textShadowColor), art);
+    for (const text of [colors.textOnBackground, colors.accentOnBackground]) {
+      expect(contrast(over(text, art), halo)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(NEON_ART)('has a title halo that sets the title apart at 4.5:1 over %s', (art) => {
+    const halo = over(String(titleTextShadow.textShadowColor), art);
+    expect(contrast(over(colors.titleOnBackground, art), halo)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(NEON_ART)('fills its outlined buttons so their text reads at 4.5:1 over %s', (art) => {
+    const fill = over(colors.backgroundButton, art);
+    expect(contrast(over(colors.textOnBackground, art), fill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(colors.accent, art), fill)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('theme shadows', () => {
+  it.each(THEMES.map((theme) => [theme.id, theme] as const))(
+    '%s has exactly the six shadow roles',
+    (_name, theme) => {
+      expect(Object.keys(theme.shadows).sort()).toEqual([
+        'button',
+        'card',
+        'cardBack',
+        'floating',
+        'headerPill',
+        'movesBadge',
+      ]);
+    },
+  );
+
+  it.each([sunnyMeadowTheme, classicFeltTheme])(
+    'keeps the look of $id: card backs like cards, no shadow on the header pills',
+    ({ shadows }) => {
+      expect(shadows.cardBack).toEqual(shadows.card);
+      expect(shadows.headerPill).toEqual({});
+      expect(shadows.movesBadge).toEqual({});
+    },
+  );
+
+  it('never combines a Neon Horizon glow with elevation', () => {
+    for (const shadow of Object.values(neonHorizonTheme.shadows)) {
+      if (shadow.boxShadow) expect(shadow.elevation).toBeUndefined();
+    }
+  });
+
+  it('glows Neon Horizon card backs inward, because the tableau clips at its edge', () => {
+    expect(neonHorizonTheme.shadows.cardBack.boxShadow).toEqual([
+      expect.objectContaining({ inset: true }),
+    ]);
   });
 });
