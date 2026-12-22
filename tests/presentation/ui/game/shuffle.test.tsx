@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -24,6 +25,7 @@ async function renderNewGame(search?: () => Promise<CreateGeneratedGameResult>) 
   const user = userEvent.setup();
   const onStartFailed = jest.fn();
   const onExit = jest.fn();
+  const onStartCancelled = jest.fn();
   const Wrapper = makeWrapper(services);
   await render(
     <TestSafeArea>
@@ -32,16 +34,28 @@ async function renderNewGame(search?: () => Promise<CreateGeneratedGameResult>) 
           levelId={null}
           request={{ mode: 'medium' }}
           onExit={onExit}
+          onStartCancelled={onStartCancelled}
           onStartFailed={onStartFailed}
         />
       </Wrapper>
     </TestSafeArea>,
   );
-  return { user, services, onStartFailed, onExit };
+  return { user, services, onStartFailed, onExit, onStartCancelled };
 }
+
+/** The Android back handlers the screen holds now, newest last. */
+const backHandlers: (() => boolean | null | undefined)[] = [];
 
 beforeEach(() => {
   play.mockClear();
+  backHandlers.length = 0;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((
+    _event: string,
+    handler: () => boolean,
+  ) => {
+    backHandlers.push(handler);
+    return { remove: () => backHandlers.splice(backHandlers.indexOf(handler), 1) };
+  }) as never);
 });
 
 describe('GameScreen shuffle', () => {
@@ -73,6 +87,29 @@ describe('GameScreen shuffle', () => {
     await waitFor(() => expect(screen.queryByTestId('deal-layer')).toBeNull(), { timeout: 4000 });
     await act(async () => undefined);
     expect(dealCues()).toHaveLength(1);
+  });
+
+  it('leaves once on Back, and then leaves the back button to the navigator', async () => {
+    const { user, onStartCancelled } = await renderNewGame(() => new Promise(() => undefined));
+    expect(backHandlers).toHaveLength(1);
+
+    await act(async () => backHandlers[0]());
+    await user.press(screen.getByTestId('game-back-button'));
+
+    expect(onStartCancelled).toHaveBeenCalledTimes(1);
+    expect(backHandlers).toHaveLength(0);
+  });
+
+  it('does not leave a second time on Back after a failure', async () => {
+    const { user, onStartFailed, onStartCancelled } = await renderNewGame(() =>
+      Promise.reject(new LevelGenerationFailedError('medium', 'NO_COMPATIBLE_CATEGORIES')),
+    );
+    await waitFor(() => expect(onStartFailed).toHaveBeenCalledTimes(1));
+
+    await user.press(screen.getByTestId('game-back-button'));
+
+    expect(onStartCancelled).not.toHaveBeenCalled();
+    expect(backHandlers).toHaveLength(0);
   });
 
   it('only reports a search that fails', async () => {

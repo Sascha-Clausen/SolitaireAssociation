@@ -19,6 +19,7 @@ import {
   flightProgress,
   flipScale,
 } from '../layout/deal-timing';
+import { SHUFFLE_CARDS, shufflePose } from '../layout/shuffle-pose';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
 import { useCardRects } from './card-rects';
@@ -32,6 +33,8 @@ export type DealLayerProps = {
   readonly pileRef: ViewRef;
   /** True after a shuffle: the deck starts in the centre and moves to the pile first. */
   readonly fromCentre?: boolean;
+  /** Where in a round the shuffle stopped, so its deck is taken over without a jump. */
+  readonly shuffleRound: SharedValue<number>;
   /** The deal has ended, or nothing could be measured. */
   readonly onDealt: () => void;
 };
@@ -52,6 +55,13 @@ type Plan = {
   readonly ghosts: readonly Ghost[];
   readonly flipStartMs: number;
 };
+
+/** 0 to 1 over the deck's way to the draw pile, with an ease-out cubic. */
+function deckProgress(clockMs: number): number {
+  'worklet';
+  const linear = Math.min(1, Math.max(0, clockMs / DECK_MOVE_MS));
+  return 1 - (1 - linear) ** 3;
+}
 
 const originIn = (rect: Rect, layer: Rect): Point => ({ x: rect.x - layer.x, y: rect.y - layer.y });
 
@@ -132,7 +142,13 @@ export function DealLayer(props: DealLayerProps) {
       style={StyleSheet.absoluteFill}
     >
       {fromCentre ? (
-        <DealDeck plan={plan} clock={clock} cardWidth={cardWidth} cardHeight={cardHeight} />
+        <DealDeck
+          plan={plan}
+          clock={clock}
+          round={props.shuffleRound}
+          cardWidth={cardWidth}
+          cardHeight={cardHeight}
+        />
       ) : null}
       {plan?.ghosts.map((ghost) => (
         <DealGhost
@@ -151,33 +167,70 @@ export function DealLayer(props: DealLayerProps) {
 
 /**
  * The deck a shuffle leaves in the centre. It is there from the first frame, also while the cards
- * are measured, so nothing flickers; then it moves to the draw pile and stays there.
+ * are measured, so nothing flickers; then it closes on its way to the draw pile and stays there.
  */
 function DealDeck({
   plan,
   clock,
+  round,
   cardWidth,
   cardHeight,
 }: {
   readonly plan: Plan | null;
   readonly clock: SharedValue<number>;
+  readonly round: SharedValue<number>;
   readonly cardWidth: number;
   readonly cardHeight: number;
 }) {
   const x = plan ? plan.from.x - plan.centre.x : 0;
   const y = plan ? plan.from.y - plan.centre.y : 0;
   const style = useAnimatedStyle(() => {
-    const linear = Math.min(1, Math.max(0, clock.get() / DECK_MOVE_MS));
-    const progress = 1 - (1 - linear) ** 3;
+    const progress = deckProgress(clock.get());
     return { transform: [{ translateX: x * progress }, { translateY: y * progress }] };
   });
 
   return (
     <View style={styles.centred}>
-      <Animated.View testID="deal-deck" style={style}>
-        <CardBack width={cardWidth} height={cardHeight} />
+      <Animated.View testID="deal-deck" style={[{ width: cardWidth, height: cardHeight }, style]}>
+        {Array.from({ length: SHUFFLE_CARDS }, (_, index) => (
+          <DeckCard
+            key={index}
+            index={index}
+            clock={clock}
+            round={round}
+            cardWidth={cardWidth}
+            cardHeight={cardHeight}
+          />
+        ))}
       </Animated.View>
     </View>
+  );
+}
+
+/** One card of the deck: it starts in the pose the shuffle left it in and slides under the others. */
+function DeckCard({
+  index,
+  clock,
+  round,
+  cardWidth,
+  cardHeight,
+}: {
+  readonly index: number;
+  readonly clock: SharedValue<number>;
+  readonly round: SharedValue<number>;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const open = 1 - deckProgress(clock.get());
+    const { translateX, rotate } = shufflePose(round.get(), index, cardWidth);
+    return { transform: [{ translateX: translateX * open }, { rotate: `${rotate * open}deg` }] };
+  });
+
+  return (
+    <Animated.View testID={`deal-deck-card-${index}`} style={[styles.ghost, style]}>
+      <CardBack width={cardWidth} height={cardHeight} />
+    </Animated.View>
   );
 }
 

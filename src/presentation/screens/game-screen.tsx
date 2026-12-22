@@ -92,6 +92,8 @@ export function GameScreen({
     clearNewLevelError,
   } = useGame(openLevelId);
   const search = useNewGameSearch();
+  // The new game was cancelled or failed; the screen only slides out now.
+  const [leaving, setLeaving] = useState(false);
   const options = useAppOptions();
   const { dragHelpEnabled } = usePlayerSettings();
   const boardStyle = useBoardStyle();
@@ -142,7 +144,10 @@ export function GameScreen({
     if (firstRequest !== null) {
       startSearch(firstRequest, {
         onFound: showLevel,
-        onFailed: (cause) => startFailed.current?.(cause),
+        onFailed: (cause) => {
+          setLeaving(true);
+          startFailed.current?.(cause);
+        },
       });
     }
   }, [firstRequest, startSearch, showLevel]);
@@ -214,6 +219,9 @@ export function GameScreen({
 
   /** Back cancels a search; once the level is being saved it does nothing until the deal. */
   const handleBack = () => {
+    if (leaving) {
+      return;
+    }
     if (!searching) {
       onExit?.();
       return;
@@ -222,13 +230,14 @@ export function GameScreen({
       return;
     }
     if (openLevelId === null) {
+      setLeaving(true);
       onStartCancelled?.();
       return;
     }
     endNewLevel();
     resetMotion();
   };
-  useHardwareBack(searching, handleBack);
+  useHardwareBack(searching && !leaving, handleBack);
   const onBack = onExit || searching ? handleBack : undefined;
 
   // The table without a level, while the deck shuffles.

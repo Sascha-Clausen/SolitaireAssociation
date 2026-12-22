@@ -23,7 +23,6 @@ export type CustomSettingsScreenProps = {
   readonly onReset: () => void;
   readonly onGenerate: () => void;
   readonly onBack: () => void;
-  /** True while a level is being searched for. */
   /** Why the last search failed, or `null`. */
   readonly error: string | null;
 };

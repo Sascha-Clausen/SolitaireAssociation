@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import type {
   BoardStyle,
   CompleteAnimation,
@@ -264,12 +265,14 @@ function ClassicSurface({
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
   const cardSize = calculateCardSize(windowWidth, columnCount);
   const pileRef = useRef<ViewNode>(null);
+  // Shared, so the deal takes over the deck where the shuffle left it.
+  const shuffleRound = useSharedValue(0);
   const { phase, onDealt, fromCentre = false } = motion;
   const dealing = phase === 'dealing';
 
   // As soon as the cards are out of sight: a scroll reaches the measured positions only after the
   // native view has reported it, so scrolling when the deal starts could come too late.
-  const covered = phase === 'covered';
+  const covered = phase === 'covered' || phase === 'shuffling';
   useLayoutEffect(() => {
     if (covered) {
       boardClipRef.current?.scrollTo?.({ y: 0, animated: false });
@@ -320,11 +323,16 @@ function ClassicSurface({
           cardHeight={cardSize.height}
           pileRef={pileRef}
           fromCentre={fromCentre}
+          shuffleRound={shuffleRound}
           onDealt={onDealt}
         />
       ) : null}
       {phase === 'shuffling' ? (
-        <ShuffleLayer cardWidth={cardSize.width} cardHeight={cardSize.height} />
+        <ShuffleLayer
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          round={shuffleRound}
+        />
       ) : null}
       {withDragLayer ? <DragLayer /> : null}
       {keyFlights.length > 0 && onKeyFlightDone ? (

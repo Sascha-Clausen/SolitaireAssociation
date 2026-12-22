@@ -25,6 +25,25 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   configureAudio: jest.fn(),
 }));
 
+// `mockFailure` makes the next searches fail at once, as an unreadable word bank does.
+let mockFailure: Error | null = null;
+jest.mock('@/infrastructure/services/composition-root', () => {
+  const actual = jest.requireActual('@/infrastructure/services/composition-root');
+  return {
+    ...actual,
+    createAppServices: () => {
+      const services = actual.createAppServices();
+      return {
+        ...services,
+        createCustomGame: (...args: unknown[]) =>
+          mockFailure ? Promise.reject(mockFailure) : services.createCustomGame(...args),
+        createGeneratedGame: (...args: unknown[]) =>
+          mockFailure ? Promise.reject(mockFailure) : services.createGeneratedGame(...args),
+      };
+    },
+  };
+});
+
 jest.setTimeout(120000);
 
 let currentRouter: Awaited<ReturnType<typeof renderRouter>>;
@@ -59,7 +78,14 @@ async function startEasyGame() {
   await playable();
 }
 
+async function openCustom() {
+  await user.press(screen.getByTestId('custom-button'));
+  await slide();
+  await waitFor(() => expect(screen.getByTestId('custom-generate')).toBeEnabled());
+}
+
 beforeEach(async () => {
+  mockFailure = null;
   await AsyncStorage.clear();
   jest.useFakeTimers();
   user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -118,15 +144,60 @@ describe('starting a game', () => {
 
   it('returns to Custom on Back during the shuffle', async () => {
     await startScreen();
-    await user.press(screen.getByTestId('custom-button'));
-    await slide();
-    await waitFor(() => expect(screen.getByTestId('custom-generate')).toBeEnabled());
+    await openCustom();
 
     await user.press(screen.getByTestId('custom-generate'));
     await user.press(screen.getByTestId('game-back-button'));
     await slide();
 
     expect(currentRouter.getPathname()).toBe('/custom');
+  });
+
+  it('returns to Custom with the error of a search that fails during the slide', async () => {
+    mockFailure = new Error('broken');
+    await startScreen();
+    await openCustom();
+
+    await user.press(screen.getByTestId('custom-generate'));
+    await advance(150);
+    expect(currentRouter.getPathname()).toBe('/custom');
+    await slide();
+    await slide();
+
+    expect(screen.getByTestId('custom-error')).toBeTruthy();
+    expect(screen.getByTestId('custom-generate')).toBeEnabled();
+  });
+
+  it('returns to the start screen with the error, which goes after leaving', async () => {
+    mockFailure = new Error('broken');
+    await startScreen();
+
+    await user.press(screen.getByTestId('difficulty-easy'));
+    await advance(150);
+    await slide();
+    expect(currentRouter.getPathname()).toBe('/');
+    expect(screen.getByTestId('picker-error')).toBeTruthy();
+    await user.press(screen.getByTestId('picker-settings-button'));
+    await slide();
+    await act(async () => router.back());
+    await slide();
+
+    expect(screen.queryByTestId('picker-error')).toBeNull();
+  });
+
+  it('leaves once when Back is pressed again while the screen slides out', async () => {
+    const replace = jest.spyOn(router, 'replace');
+    await startScreen();
+    await user.press(screen.getByTestId('difficulty-easy'));
+    const back = screen.getByTestId('game-back-button');
+
+    await user.press(back);
+    await user.press(back);
+    await slide();
+
+    expect(currentRouter.getPathname()).toBe('/');
+    expect(replace).not.toHaveBeenCalled();
+    replace.mockRestore();
   });
 
   it('sends `/game/new` without a request to the start screen', async () => {

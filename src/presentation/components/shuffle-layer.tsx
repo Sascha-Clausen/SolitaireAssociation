@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   ReduceMotion,
   useAnimatedStyle,
-  useSharedValue,
   withRepeat,
   withTiming,
   type SharedValue,
@@ -18,18 +18,21 @@ import { CardBack } from './card-back';
 export type ShuffleLayerProps = {
   readonly cardWidth: number;
   readonly cardHeight: number;
+  /** The shuffle's clock, 0 to 1 per round. It keeps its value when the shuffle stops. */
+  readonly round: SharedValue<number>;
 };
 
 /**
  * A deck shuffling in the middle of the table while a level is searched for. The search blocks the
  * JavaScript thread, so one looping shared value drives it on the UI thread.
  */
-export function ShuffleLayer({ cardWidth, cardHeight }: ShuffleLayerProps) {
+export function ShuffleLayer({ cardWidth, cardHeight, round }: ShuffleLayerProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
-  const round = useSharedValue(0);
 
   useEffect(() => {
+    // The loop repeats from where it starts, and the last shuffle stopped in mid-round.
+    round.set(0);
     round.set(
       withRepeat(
         withTiming(1, {
@@ -43,6 +46,7 @@ export function ShuffleLayer({ cardWidth, cardHeight }: ShuffleLayerProps) {
         ReduceMotion.Never,
       ),
     );
+    return () => cancelAnimation(round);
   }, [round]);
 
   return (
