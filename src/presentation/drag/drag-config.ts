@@ -15,6 +15,8 @@ export type DragConfig = {
   readonly throwFlightMs: number;
   /** The largest tilt of the dragged card with sideways speed, in degrees. */
   readonly tiltDegrees: number;
+  /** The strip of a covered card in a dragged run, as a part of the normal strip. */
+  readonly runSpacing: number;
   /** The Drag help player setting: off disables throws and near misses. */
   readonly help: boolean;
 };
@@ -29,6 +31,7 @@ export function dragConfigOf(options: AppOptions, help = true): DragConfig {
     nearMiss: options.dragNearMiss,
     throwFlightMs: options.dragThrowFlightMs,
     tiltDegrees: options.dragTiltDegrees,
+    runSpacing: options.dragRunSpacing,
     help,
   };
 }
