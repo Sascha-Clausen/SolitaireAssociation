@@ -61,7 +61,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
-| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 and ADR-0039 | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027, ADR-0039 and ADR-0041 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Superseded by ADR-0040 | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
@@ -89,3 +89,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
 | [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
 | [0040](0040-advanced-settings-are-for-every-player.md) | Accepted | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
+| [0041](0041-vibration-strength-is-an-advanced-setting.md) | Accepted | Presentation | The vibration strength is an advanced setting with four presets; Light is the default |

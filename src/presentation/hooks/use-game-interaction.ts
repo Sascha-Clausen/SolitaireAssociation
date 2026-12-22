@@ -7,6 +7,7 @@ import { getMovableTableauStack } from '@/domain/rules/stack';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { haptics } from '../haptics';
+import { useServices } from '../services-context';
 import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
 import type { GameSessionHandle } from './use-game-session';
@@ -85,6 +86,8 @@ export function useGameInteraction(
   lockNeedsKeys: (missing: number) => string,
   { pickingRef, cancelPick }: SendBackPick,
 ): GameInteraction {
+  const { options } = useServices();
+
   const pressCard = useCallback(
     (cardId: CardId) => {
       const session = sessionRef.current;
@@ -115,7 +118,7 @@ export function useGameInteraction(
         const located = locateSelection(state, cardId);
         if (located !== null) {
           setSelection(located);
-          haptics.select();
+          haptics.select(options.get().hapticStrength);
           playSound('select');
         }
         return;
@@ -153,6 +156,7 @@ export function useGameInteraction(
       showFeedback,
       lockNeedsKeys,
       cancelPick,
+      options,
     ],
   );
 
@@ -237,11 +241,11 @@ export function useGameInteraction(
         return null;
       }
       setSelection(located);
-      haptics.select();
+      haptics.select(options.get().hapticStrength);
       playSound('select');
       return stack;
     },
-    [sessionRef, isBusy, setSelection, playSound, cancelPick],
+    [sessionRef, isBusy, setSelection, playSound, cancelPick, options],
   );
 
   const dropCard = useCallback(
@@ -254,7 +258,7 @@ export function useGameInteraction(
           : null;
       if (action === null) {
         if (session && current !== null && !isBusy()) {
-          haptics.warning();
+          haptics.warning(options.get().hapticStrength);
           playSound('thud');
         }
         setSelection(null);
@@ -267,7 +271,7 @@ export function useGameInteraction(
       }
       return dropResultOf(result);
     },
-    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction],
+    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction, options],
   );
 
   const cancelDrag = useCallback(() => setSelection(null), [setSelection]);

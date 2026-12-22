@@ -3,6 +3,7 @@ import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
+import { haptics } from '@/presentation/haptics';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
@@ -20,7 +21,15 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+jest.mock('@/presentation/haptics', () => ({
+  haptics: { select: jest.fn(), move: jest.fn(), success: jest.fn(), warning: jest.fn() },
+}));
+
+const allHaptics = [haptics.select, haptics.move, haptics.success, haptics.warning] as jest.Mock[];
+const move = haptics.move as jest.Mock;
+
 beforeEach(() => {
+  allHaptics.forEach((haptic) => haptic.mockClear());
   mockReplace.mockClear();
   mockBack.mockClear();
 });
@@ -123,6 +132,73 @@ describe('Options screen', () => {
 
     expect(services.options.get().boardStyle).toBe('classic');
     expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
+  });
+
+  describe('the vibration strength row', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('steps up to Medium and previews it with the move haptic', async () => {
+      const { user, services } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-hapticStrength-increment'));
+
+      expect(screen.getByTestId('option-hapticStrength-value')).toHaveTextContent('Medium');
+      expect(services.options.get().hapticStrength).toBe('medium');
+      expect(move.mock.calls).toEqual([['medium']]);
+    });
+
+    it('steps down to Off, which the preview gets too, and stops there', async () => {
+      const { user, services } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-hapticStrength-decrement'));
+
+      expect(screen.getByTestId('option-hapticStrength-value')).toHaveTextContent('Off');
+      expect(screen.getByTestId('option-hapticStrength-decrement')).toBeDisabled();
+      expect(services.options.get().hapticStrength).toBe('off');
+      expect(move.mock.calls).toEqual([['off']]);
+    });
+
+    it('keeps the tap sound', async () => {
+      const play = jest.spyOn(soundPlayer, 'play').mockImplementation(() => undefined);
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-hapticStrength-increment'));
+
+      expect(play.mock.calls).toEqual([['tap']]);
+    });
+
+    it('previews while Sound is off', async () => {
+      const services = makeServices([]);
+      await services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, soundEnabled: false });
+      const { user } = await renderOptions(services);
+
+      await user.press(screen.getByTestId('option-hapticStrength-increment'));
+
+      expect(move.mock.calls).toEqual([['medium']]);
+    });
+
+    it('gives no preview on another row', async () => {
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-boardStyle-increment'));
+
+      allHaptics.forEach((haptic) => expect(haptic).not.toHaveBeenCalled());
+    });
+
+    it('goes back to Light on Reset, without a preview', async () => {
+      const services = makeServices([]);
+      await services.options.set({ ...DEFAULT_APP_OPTIONS, hapticStrength: 'off' });
+      const { user } = await renderOptions(services);
+
+      await user.press(screen.getByTestId('options-reset'));
+      await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+      expect(screen.getByTestId('option-hapticStrength-value')).toHaveTextContent('Light');
+      expect(services.options.get().hapticStrength).toBe('light');
+      allHaptics.forEach((haptic) => expect(haptic).not.toHaveBeenCalled());
+    });
   });
 
   it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {

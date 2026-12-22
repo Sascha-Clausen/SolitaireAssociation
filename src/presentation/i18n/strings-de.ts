@@ -145,6 +145,7 @@ export const de: Strings = {
       drag: 'Ziehen',
       motion: 'Bewegung',
       board: 'Spielbrett',
+      haptics: 'Haptik',
       sound: 'Ton',
     },
     labels: {
@@ -168,6 +169,7 @@ export const de: Strings = {
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',
       boardStyle: 'Spielbrett',
+      hapticStrength: 'Vibrationsstärke',
       soundTap: 'Tippen',
       soundDraw: 'Ziehen',
       soundPlace: 'Ablegen',
@@ -191,6 +193,7 @@ export const de: Strings = {
       joinAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
       completeAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
       boardStyle: { classic: 'Klassisch', '3d': '3D' },
+      hapticStrength: { off: 'Aus', light: 'Leicht', medium: 'Mittel', strong: 'Stark' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,

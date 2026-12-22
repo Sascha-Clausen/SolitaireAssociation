@@ -148,6 +148,7 @@ export const en = {
       drag: 'Drag',
       motion: 'Motion',
       board: 'Board',
+      haptics: 'Haptics',
       sound: 'Sound',
     },
     labels: {
@@ -171,6 +172,7 @@ export const en = {
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
       boardStyle: 'Board',
+      hapticStrength: 'Vibration strength',
       soundTap: 'Tap',
       soundDraw: 'Draw',
       soundPlace: 'Place',
@@ -194,6 +196,7 @@ export const en = {
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       boardStyle: { classic: 'Classic', '3d': '3D' },
+      hapticStrength: { off: 'Off', light: 'Light', medium: 'Medium', strong: 'Strong' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,

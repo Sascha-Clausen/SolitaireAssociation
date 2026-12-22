@@ -221,7 +221,7 @@ export function useGameCues(): GameCues {
       );
 
       for (const haptic of hapticsOf(result, intent.appliedCue)) {
-        haptics[haptic]();
+        haptics[haptic](services.options.get().hapticStrength);
       }
     },
     [services, playSound, strings],

@@ -599,7 +599,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.4 Advanced settings
 
 - Reached only from the **Advanced settings** row, the last one on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
-- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
+- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board**, **Haptics** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -623,9 +623,21 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Board | Board | Classic | Classic / 3D | — |
+| Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
 | Sound | one row per sound | Classic | Classic / Marimba | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2). The Board row picks the look of the game board (section 12.6); a change applies at once, also to a game in progress.
+
+The Vibration strength row sets how strong every haptic of the game is:
+
+| Level | Select, draw, recycle | Move | Success, warning |
+|---|---|---|---|
+| Off | none | none | none |
+| Light | selection tick | light impact | success and warning notification |
+| Medium | medium impact | medium impact | success and warning notification |
+| Strong | heavy impact | heavy impact | two heavy impacts, further apart for warning than for success |
+
+A step on the row vibrates at once with the move haptic of the new level, and Off gives no vibration. A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
 
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
@@ -636,7 +648,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics are unchanged. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
+- Every action plays at most one short sound; haptics do not depend on the Sound switch, and their strength is the setting of section 12.4. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
