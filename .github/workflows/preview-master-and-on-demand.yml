@@ -61,8 +61,6 @@ jobs:
       - name: Publish the update
         id: publish
         env:
-          # Only preview bundles turn the development tools on (ADR-0015).
-          EXPO_PUBLIC_DEV_TOOLS: '1'
           EAS_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
           set -euo pipefail

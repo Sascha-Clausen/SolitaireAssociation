@@ -41,6 +41,32 @@ describe('English strings', () => {
     expect(value.keys(3)).toBe('3 keys');
   });
 
+  it('names the last sound error, or none', () => {
+    const { lastSoundError } = strings.advancedSettings;
+    expect(lastSoundError(null)).toBe('Last sound error: none');
+    expect(lastSoundError('tap: no file')).toBe('Last sound error: tap: no file');
+  });
+
+  it('formats each advanced setting value with its unit, singular and plural', () => {
+    const { value } = strings.advancedSettings;
+    expect(value.seconds(5000)).toBe('5 s');
+    expect(value.secondsTenths(3000)).toBe('3.0 s');
+    expect(value.seeds(1)).toBe('1 seed');
+    expect(value.seeds(50)).toBe('50 seeds');
+    expect(value.levels(1)).toBe('1 level');
+    expect(value.levels(10)).toBe('10 levels');
+    expect(value.branches(1)).toBe('1 branch');
+    expect(value.branches(10)).toBe('10 branches');
+    expect(value.moves(1)).toBe('1 move');
+    expect(value.moves(50)).toBe('50 moves');
+    expect(value.points(7)).toBe('7 pt');
+    expect(value.milliseconds(180)).toBe('180 ms');
+    expect(value.scale(1.05)).toBe('105%');
+    expect(value.pointsPerSecond(900)).toBe('900 pt/s');
+    expect(value.degrees(30)).toBe('30°');
+    expect(value.cardWidths(1)).toBe('1.0 card widths');
+  });
+
   it('names each Custom check the way a player reads it', () => {
     expect(strings.custom.checks).toEqual({
       categories: 'Enough categories',

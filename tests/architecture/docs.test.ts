@@ -17,7 +17,7 @@ const ADR_BUDGET = 60;
 const LINE_BUDGETS: Record<string, number> = {
   'AGENTS.md': 250,
   'README.md': 150,
-  [ADR_INDEX]: 90,
+  [ADR_INDEX]: 100,
   'docs/architecture.md': 100,
   'docs/game-rules.md': 720,
   'docs/level-format.md': 420,

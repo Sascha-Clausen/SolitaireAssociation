@@ -62,7 +62,7 @@ export type GameViewProps = {
   readonly onKeyFlightDone?: (id: number) => void;
   /** Counts restarts; a new value shows every tableau word at rest (classic board). */
   readonly dealKey?: number;
-  /** Shows the 3D board's frame-rate counter (development tools). */
+  /** Shows the 3D board's frame-rate counter (development builds). */
   readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
   readonly onExit?: () => void;

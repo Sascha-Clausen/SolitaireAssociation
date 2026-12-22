@@ -5,13 +5,12 @@ import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-se
 import type { AppServices } from '@/application/app-services';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
 import { soundPlayer } from '@/presentation/sound/sound-player';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
-const mockRedirect = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: {
@@ -19,16 +18,11 @@ jest.mock('expo-router', () => ({
     back: () => mockBack(),
     canGoBack: () => mockCanGoBack(),
   },
-  Redirect: ({ href }: { href: string }) => {
-    mockRedirect(href);
-    return null;
-  },
 }));
 
 beforeEach(() => {
   mockReplace.mockClear();
   mockBack.mockClear();
-  mockRedirect.mockClear();
 });
 
 async function renderOptions(services: AppServices = makeServices([])) {
@@ -50,7 +44,7 @@ describe('Options screen', () => {
     await services.options.set({ ...DEFAULT_APP_OPTIONS, branchLimit: 4 });
     await renderOptions(services);
 
-    expect(screen.getByText('Developer options')).toBeVisible();
+    expect(screen.getByText('Advanced settings')).toBeVisible();
     expect(screen.getByText('Generation')).toBeVisible();
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
@@ -65,7 +59,7 @@ describe('Options screen', () => {
     expect(screen.getByTestId('option-dragGhostScale-value')).toHaveTextContent('105%');
   });
 
-  it('shows the latest sound failure, so a preview build can report it', async () => {
+  it('shows the latest sound failure, so a player can report it', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await renderOptions();
     expect(screen.getByTestId('options-sound-error')).toHaveTextContent('Last sound error: none');
@@ -207,7 +201,7 @@ describe('Options screen', () => {
 
     await user.press(screen.getByTestId('options-reset'));
     const dialog = await screen.findByTestId('reset-options-modal');
-    expect(within(dialog).getByText('Reset developer options?')).toBeVisible();
+    expect(within(dialog).getByText('Reset advanced settings?')).toBeVisible();
     await user.press(screen.getByTestId('confirm-modal-cancel'));
     expect(services.options.get().undoDepth).toBe(9);
 
@@ -230,23 +224,6 @@ describe('Options screen', () => {
   });
 });
 
-describe('Options route in a release build', () => {
-  const globals = globalThis as unknown as { __DEV__: boolean };
-
-  afterEach(() => {
-    globals.__DEV__ = true;
-  });
-
-  it('redirects to the start screen and shows no options', async () => {
-    globals.__DEV__ = false;
-
-    await renderOptions();
-
-    expect(mockRedirect).toHaveBeenCalledWith('/');
-    expect(screen.queryByTestId('options-reset')).toBeNull();
-  });
-});
-
 describe('Options screen: player settings', () => {
   it('shows no player setting: no Sound switch, Drag help or Word bank row', async () => {
     await renderOptions();
@@ -256,7 +233,7 @@ describe('Options screen: player settings', () => {
     expect(screen.queryByTestId('option-wordBank')).toBeNull();
   });
 
-  it('resets the development options and leaves every player setting and the game alone', async () => {
+  it('resets the advanced settings and leaves every player setting and the game alone', async () => {
     const services = makeServices([]);
     const cancelGame = jest.spyOn(services, 'cancelGame');
     await services.playerSettings.set({
@@ -282,21 +259,46 @@ describe('Options screen: player settings', () => {
   });
 });
 
-describe('Options route with the preview switch on', () => {
+describe('Advanced settings in a build without __DEV__', () => {
   const globals = globalThis as unknown as { __DEV__: boolean };
 
   afterEach(() => {
     globals.__DEV__ = true;
-    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
   });
 
-  it('shows the options in a release build when the preview switch is 1', async () => {
+  it('shows the screen, and a step works', async () => {
     globals.__DEV__ = false;
-    process.env.EXPO_PUBLIC_DEV_TOOLS = '1';
+    const { user, services } = await renderOptions();
 
-    await renderOptions();
+    await user.press(screen.getByTestId('option-candidateLimit-increment'));
 
-    expect(mockRedirect).not.toHaveBeenCalled();
-    expect(screen.getByTestId('options-reset')).toBeVisible();
+    expect(services.options.get().candidateLimit).toBe(11);
+  });
+});
+
+describe('Advanced settings in German', () => {
+  it('shows the title, intro, reset dialog and last sound error in German', async () => {
+    const { user } = await renderOptions(await withUiLanguage(makeServices([]), 'de'));
+
+    expect(screen.getByText('Erweiterte Einstellungen')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Feineinstellungen für das Spiel. Änderungen gelten sofort und bleiben nach einem Neustart erhalten.',
+      ),
+    ).toBeVisible();
+    // The error text is technical and stays as reported; only the label and "none" are translated.
+    expect(screen.getByTestId('options-sound-error')).toHaveTextContent(/^Letzter Tonfehler: /);
+
+    await user.press(screen.getByTestId('options-reset'));
+
+    const dialog = await screen.findByTestId('reset-options-modal');
+    expect(within(dialog).getByText('Erweiterte Einstellungen zurücksetzen?')).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        'Alle erweiterten Einstellungen erhalten wieder ihren Standardwert. Deine anderen Einstellungen bleiben, wie sie sind.',
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getByText('Zurücksetzen')).toBeVisible();
+    expect(within(dialog).getByText('Abbrechen')).toBeVisible();
   });
 });

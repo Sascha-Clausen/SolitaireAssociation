@@ -218,9 +218,4 @@ describe('composition root', () => {
     const saved = await services.loadActiveSave();
     expect(saved?.level.id).toBe('gen-easy-7');
   });
-
-  it('reports whether the development tools are on', () => {
-    const services = createAppServices({ storage: new MemoryStorage() });
-    expect(typeof services.devToolsEnabled).toBe('boolean');
-  });
 });

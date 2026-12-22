@@ -1,6 +1,6 @@
 # ADR-0038: Custom game is a player feature in every build
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0040
 - **Decided:** 2026-12-21, by Erik (SOL-63)
 - **Origin:** SOL-63
 - **Bounded context:** Presentation, Delivery workflow

@@ -2,7 +2,7 @@ import type { SoundCue } from './sound-cues';
 
 let last: string | null = null;
 
-/** Keeps the latest playback failure, so a preview build can show it without a computer. */
+/** Keeps the latest playback failure, so the Advanced settings can show it without a computer. */
 export function reportSoundError(cue: SoundCue, cause: unknown): void {
   const message = cause instanceof Error ? cause.message : String(cause);
   last = `${cue}: ${message}`;

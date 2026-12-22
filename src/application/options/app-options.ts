@@ -49,8 +49,8 @@ function everySound<T>(value: T): Readonly<Record<SoundOptionKey, T>> {
 }
 
 /**
- * The development options (`docs/game-rules.md` §12.4): tuning values the app reads while it
- * runs. A release build uses `DEFAULT_APP_OPTIONS` only.
+ * The advanced settings (`docs/game-rules.md` §12.4): tuning values the app reads while it
+ * runs. A player who changes nothing gets `DEFAULT_APP_OPTIONS`.
  */
 export type AppOptions = {
   readonly quickPlayTimeLimitMs: number;

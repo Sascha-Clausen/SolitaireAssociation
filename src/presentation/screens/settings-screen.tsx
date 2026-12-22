@@ -21,11 +21,13 @@ export type SettingsScreenProps = {
   readonly wordBankNoticeVisible: boolean;
   readonly themes: readonly ThemeChoice[];
   readonly onThemeChoose: (themeId: string) => void;
+  /** Opens the Advanced settings (`docs/game-rules.md` §12.4). */
+  readonly onAdvanced: () => void;
 };
 
 /**
  * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
- * the Developer options (Back header, title, scrolling rows).
+ * the Advanced settings (Back header, title, scrolling rows).
  */
 export function SettingsScreen({
   onBack,
@@ -40,6 +42,7 @@ export function SettingsScreen({
   wordBankNoticeVisible,
   themes,
   onThemeChoose,
+  onAdvanced,
 }: SettingsScreenProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
@@ -110,6 +113,15 @@ export function SettingsScreen({
             </SoundPressable>
           ))}
         </View>
+
+        <SoundPressable
+          onPress={onAdvanced}
+          testID="settings-advanced-button"
+          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+        >
+          <Text style={styles.rowLabel}>{strings.advancedSettings.title}</Text>
+          <Text style={styles.chevron}>›</Text>
+        </SoundPressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -183,6 +195,11 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.textOnBackground,
       fontSize: 16,
       ...theme.fonts.bold,
+    },
+    chevron: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 26,
+      lineHeight: 28,
     },
     label: {
       color: theme.colors.textOnBackground,

@@ -23,7 +23,7 @@ async function renderGame(boardStyle?: BoardStyle) {
   return services;
 }
 
-describe('Game screen board choice (the Board development option, ADR-0034)', () => {
+describe('Game screen board choice (the Board advanced setting, ADR-0034)', () => {
   it('shows the classic board by default', async () => {
     await renderGame();
     await waitFor(() => expect(screen.getByTestId('board-scroll')).toBeTruthy());
@@ -34,6 +34,25 @@ describe('Game screen board choice (the Board development option, ADR-0034)', ()
     await renderGame('3d');
     await waitFor(() => expect(screen.getByTestId('board3d')).toBeTruthy());
     expect(screen.queryByTestId('board-scroll')).toBeNull();
+  });
+
+  describe('the frame-rate counter', () => {
+    const globals = globalThis as unknown as { __DEV__: boolean };
+
+    afterEach(() => {
+      globals.__DEV__ = true;
+    });
+
+    it.each([
+      [true, 1],
+      [false, 0],
+    ])('with __DEV__ %s shows %i counter', async (dev, count) => {
+      globals.__DEV__ = dev;
+      await renderGame('3d');
+      await waitFor(() => expect(screen.getByTestId('board3d')).toBeTruthy());
+
+      expect(screen.queryAllByTestId('board3d-fps')).toHaveLength(count);
+    });
   });
 
   it('switches a game in progress between the boards', async () => {

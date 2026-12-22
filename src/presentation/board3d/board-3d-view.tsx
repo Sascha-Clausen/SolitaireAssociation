@@ -16,7 +16,6 @@ import { aimDrop } from '../drag/throw-aim';
 import type { DropResult } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { GameViewModel } from '../selectors/game-view-model';
-import { devStrings } from '../i18n/dev-strings';
 import { useStrings } from '../i18n/strings-context';
 import { colors, radii, spacing } from '../theme';
 import {
@@ -42,7 +41,7 @@ export type Board3DViewProps = {
   readonly dragBlocked: boolean;
   /** A drag in progress is cancelled when this changes (a new level, a restart). */
   readonly dragResetKey?: string;
-  /** Shows the frame-rate counter and keeps the render loop ticking (development tools). */
+  /** Shows the frame-rate counter and keeps the render loop ticking (development builds). */
   readonly showFps?: boolean;
   readonly onDraggingChange?: (dragging: boolean) => void;
   readonly onCardPress?: (cardId: CardId) => void;
@@ -447,7 +446,7 @@ export function Board3DView({
         ) : null}
         {showFps ? (
           <Text testID="board3d-fps" style={styles.fps} pointerEvents="none">
-            {devStrings.board.frameRate(fps)}
+            {`${fps} fps`}
           </Text>
         ) : null}
       </View>

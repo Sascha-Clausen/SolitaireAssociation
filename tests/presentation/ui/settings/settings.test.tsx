@@ -2,17 +2,19 @@ import { render, screen, userEvent, within } from '@testing-library/react-native
 import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 
 jest.mock('expo-router', () => ({
   router: {
+    push: (href: unknown) => mockPush(href),
     replace: (href: unknown) => mockReplace(href),
     back: () => mockBack(),
     canGoBack: () => mockCanGoBack(),
@@ -22,6 +24,7 @@ jest.mock('expo-router', () => ({
 beforeEach(() => {
   mockReplace.mockClear();
   mockBack.mockClear();
+  mockPush.mockClear();
   mockCanGoBack.mockReturnValue(true);
 });
 
@@ -70,6 +73,28 @@ describe('Settings screen', () => {
     await user.press(screen.getByTestId('settings-back'));
     expect(mockReplace).toHaveBeenCalledWith('/');
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('has Advanced settings as its last row, below the themes, which opens /options', async () => {
+    const { user } = await renderSettings();
+
+    const ids = screen
+      .getAllByTestId(/^(settings-theme-classic-felt|settings-advanced-button)$/)
+      .map((row) => row.props.testID);
+    expect(ids).toEqual(['settings-theme-classic-felt', 'settings-advanced-button']);
+    const row = screen.getByTestId('settings-advanced-button');
+    expect(within(row).getByText('Advanced settings')).toBeVisible();
+
+    await user.press(row);
+
+    expect(mockPush).toHaveBeenCalledWith('/options');
+  });
+
+  it('names the Advanced settings row in German', async () => {
+    await renderSettings(await withUiLanguage(makeServices([]), 'de'));
+
+    const row = screen.getByTestId('settings-advanced-button');
+    expect(within(row).getByText('Erweiterte Einstellungen')).toBeVisible();
   });
 
   it('lists every theme with the one in use selected', async () => {

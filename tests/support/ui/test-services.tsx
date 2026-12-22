@@ -118,7 +118,6 @@ export function makeServices(
   withClassicBoard({ playerSettings });
 
   const services = {
-    devToolsEnabled: false,
     games,
     wordBank,
     seedSource,

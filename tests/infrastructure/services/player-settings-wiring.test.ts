@@ -17,11 +17,8 @@ async function storageWithSound(soundEnabled: boolean) {
 }
 
 describe('player settings wiring', () => {
-  it('reads the saved settings when persistence is off, as in a release build', async () => {
-    const services = createAppServices({
-      storage: await storageWithSound(false),
-      persistOptions: false,
-    });
+  it('reads the saved settings', async () => {
+    const services = createAppServices({ storage: await storageWithSound(false) });
 
     await services.playerSettings.load();
 
@@ -40,7 +37,7 @@ describe('player settings wiring', () => {
       STORAGE_KEYS.playerSettings,
       encodeSaveEnvelope(PLAYER_SETTINGS_VERSION, { soundEnabled: false, boardStyle: '3d' }),
     );
-    const services = createAppServices({ storage, persistOptions: true });
+    const services = createAppServices({ storage });
 
     await services.playerSettings.load();
     await services.options.load();
@@ -50,9 +47,9 @@ describe('player settings wiring', () => {
     expect(services.options.get().boardStyle).toBe('classic');
   });
 
-  it('writes a changed setting even when persistence is off', async () => {
+  it('writes a changed setting', async () => {
     const storage = new MemoryStorage();
-    const services = createAppServices({ storage, persistOptions: false });
+    const services = createAppServices({ storage });
 
     await services.playerSettings.load();
     await services.playerSettings.set({
@@ -77,7 +74,7 @@ describe('player settings wiring', () => {
   });
 
   it('keeps the default (sound on) when nothing is saved', async () => {
-    const services = createAppServices({ storage: new MemoryStorage(), persistOptions: false });
+    const services = createAppServices({ storage: new MemoryStorage() });
 
     await services.playerSettings.load();
 
@@ -86,7 +83,7 @@ describe('player settings wiring', () => {
 
   it('a changed setting survives a new set of services, as after a relaunch', async () => {
     const storage = new MemoryStorage();
-    const first = createAppServices({ storage, persistOptions: false });
+    const first = createAppServices({ storage });
     await first.playerSettings.load();
     await first.playerSettings.set({
       soundEnabled: false,
@@ -96,7 +93,7 @@ describe('player settings wiring', () => {
       themeId: null,
     });
 
-    const second = createAppServices({ storage, persistOptions: false });
+    const second = createAppServices({ storage });
     await second.playerSettings.load();
 
     expect(second.playerSettings.get()).toEqual({
@@ -112,7 +109,7 @@ describe('player settings wiring', () => {
     const storage = await storageWithSound(false);
     const getItem = jest.spyOn(storage, 'getItem');
 
-    const services = createAppServices({ storage, persistOptions: false });
+    const services = createAppServices({ storage });
 
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.playerSettings);
     await services.playerSettings.load();

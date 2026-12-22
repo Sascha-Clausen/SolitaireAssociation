@@ -173,6 +173,25 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
     expect(mounted(backTestId)).toBe(false);
   });
 
+  it('goes back from Advanced settings to Settings, and then to the start screen', async () => {
+    await startScreen();
+    await open('/settings');
+    await open('/options');
+    expect(screen.getByTestId('options-back')).toBeOnTheScreen();
+
+    await act(async () => {
+      pressHardwareBack();
+    });
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/settings');
+
+    await act(async () => {
+      pressHardwareBack();
+    });
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+
   it('slides a game out with its board (menu exit)', async () => {
     await startScreen();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

@@ -5,7 +5,7 @@ import { createEnvelopeRepository } from './envelope-repository';
 import { OPTIONS_VERSION, STORAGE_KEYS } from './save-envelope';
 
 /**
- * Stores the development options under their own key. A missing, corrupt or other-version entry
+ * Stores the advanced settings under their own key. A missing, corrupt or other-version entry
  * reads as `null`; a stored entry is read field by field (`readAppOptions`).
  */
 export class AsyncStorageOptionsRepository implements OptionsRepository {

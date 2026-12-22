@@ -158,7 +158,7 @@ The save envelope is version 3 and stores the full definition, so a game in prog
 - A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
 - Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
 - `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
-- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`. They, the two time limits and `SEEDS_PER_REQUEST` are the defaults; the app takes the values from the development options (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`. They, the two time limits and `SEEDS_PER_REQUEST` are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
 
 The decision behind selection is `docs/adr/0006-solver-based-candidate-selection.md`.
 

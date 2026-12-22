@@ -60,6 +60,32 @@ describe('German strings', () => {
     expect(value.keys(3)).toBe('3 Schlüssel');
   });
 
+  it('names the last sound error, or none', () => {
+    const { lastSoundError } = de.advancedSettings;
+    expect(lastSoundError(null)).toBe('Letzter Tonfehler: keiner');
+    expect(lastSoundError('tap: no file')).toBe('Letzter Tonfehler: tap: no file');
+  });
+
+  it('formats each advanced setting value with its unit, singular and plural', () => {
+    const { value } = de.advancedSettings;
+    expect(value.seconds(5000)).toBe('5 s');
+    expect(value.secondsTenths(3000)).toBe('3,0 s');
+    expect(value.seeds(1)).toBe('1 Startwert');
+    expect(value.seeds(50)).toBe('50 Startwerte');
+    expect(value.levels(1)).toBe('1 Level');
+    expect(value.levels(10)).toBe('10 Level');
+    expect(value.branches(1)).toBe('1 Lösungsweg');
+    expect(value.branches(10)).toBe('10 Lösungswege');
+    expect(value.moves(1)).toBe('1 Zug');
+    expect(value.moves(50)).toBe('50 Züge');
+    expect(value.points(7)).toBe('7 pt');
+    expect(value.milliseconds(180)).toBe('180 ms');
+    expect(value.scale(1.05)).toBe('105 %');
+    expect(value.pointsPerSecond(900)).toBe('900 pt/s');
+    expect(value.degrees(30)).toBe('30°');
+    expect(value.cardWidths(1)).toBe('1,0 Kartenbreiten');
+  });
+
   it('words a Custom timeout with one second in the singular', () => {
     expect(de.custom.timedOutNoCheck(1)).toBe(
       'Mit diesen Einstellungen wurde innerhalb von 1 Sekunde kein Level gefunden.',

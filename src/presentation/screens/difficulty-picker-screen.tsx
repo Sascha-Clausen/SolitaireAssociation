@@ -7,7 +7,6 @@ import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
-import { devStrings } from '../i18n/dev-strings';
 import { useStrings } from '../i18n/strings-context';
 import type { DifficultyPickerViewModel } from '../selectors/difficulty-picker-view-model';
 
@@ -19,11 +18,8 @@ export type DifficultyPickerScreenProps = {
   readonly onNewGame: (difficulty: Difficulty) => void;
   readonly onContinue: (levelId: string) => void;
   readonly onRetry: () => void;
-  /** Shows the Developer options row under Settings; development tools only. */
-  readonly showDevOptions: boolean;
   /** Opens the Custom game screen (`docs/game-rules.md` §12.3); every build. */
   readonly onCustom: () => void;
-  readonly onOptions: () => void;
   /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings row; every build. */
   readonly onSettings: () => void;
 };
@@ -40,9 +36,7 @@ export function DifficultyPickerScreen({
   onNewGame,
   onContinue,
   onRetry,
-  showDevOptions,
   onCustom,
-  onOptions,
   onSettings,
 }: DifficultyPickerScreenProps) {
   const strings = useStrings();
@@ -139,16 +133,6 @@ export function DifficultyPickerScreen({
             disabled={false}
             onPress={onSettings}
           />
-
-          {showDevOptions ? (
-            <PickerRow
-              testID="options-button"
-              faint
-              name={devStrings.picker.optionsName}
-              disabled={disabled}
-              onPress={onOptions}
-            />
-          ) : null}
         </View>
       </ScrollView>
 
@@ -171,12 +155,10 @@ type PickerRowProps = {
   readonly name: string;
   readonly disabled: boolean;
   readonly onPress: () => void;
-  /** A development row: paler, so it weighs less than the player's rows. */
-  readonly faint?: boolean;
 };
 
-/** One choosable row of the picker: a difficulty, Custom game, Settings or Developer options. */
-function PickerRow({ testID, name, disabled, onPress, faint = false }: PickerRowProps) {
+/** One choosable row of the picker: a difficulty, Custom game or Settings. */
+function PickerRow({ testID, name, disabled, onPress }: PickerRowProps) {
   const styles = useThemedStyles(makeStyles);
   return (
     <SoundPressable
@@ -185,7 +167,6 @@ function PickerRow({ testID, name, disabled, onPress, faint = false }: PickerRow
       testID={testID}
       style={({ pressed }) => [
         styles.difficultyRow,
-        faint ? styles.faintRow : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
@@ -290,11 +271,6 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.panelBorder,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
-    },
-    faintRow: {
-      minHeight: 52,
-      backgroundColor: 'transparent',
-      opacity: 0.6,
     },
     difficultyName: {
       flex: 1,

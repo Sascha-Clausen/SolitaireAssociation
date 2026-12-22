@@ -9,7 +9,7 @@ import type { OptionsViewModel } from '../selectors/options-view-model';
 import { lastSoundError } from '../sound/sound-errors';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { devStrings } from '../i18n/dev-strings';
+import { useStrings } from '../i18n/strings-context';
 
 export type OptionsScreenProps = {
   readonly viewModel: OptionsViewModel;
@@ -19,11 +19,12 @@ export type OptionsScreenProps = {
 };
 
 /**
- * The development-only Options (`docs/game-rules.md` §12.4), styled like the Custom settings: one
+ * The Advanced settings (`docs/game-rules.md` §12.4), styled like the Custom settings: one
  * stepper row per option, grouped in sections, and Reset to defaults. The last line
  * shows the latest sound failure, as it was when the screen opened.
  */
 export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
+  const strings = useStrings().advancedSettings;
   const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [soundError] = useState(lastSoundError);
@@ -45,16 +46,16 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           testID="options-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{devStrings.options.back}</Text>
+          <Text style={styles.backText}>{strings.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{devStrings.options.title}</Text>
-          <Text style={styles.subtitle}>{devStrings.options.subtitle}</Text>
+          <Text style={styles.title}>{strings.title}</Text>
+          <Text style={styles.subtitle}>{strings.subtitle}</Text>
         </View>
 
         {viewModel.sections.map((section) => (
-          <View key={section.title} style={styles.list}>
+          <View key={section.id} style={styles.list}>
             <Text style={styles.sectionTitle}>{section.title}</Text>
             {section.rows.map((row) => (
               <StepperRow
@@ -77,20 +78,20 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
           testID="options-reset"
           style={({ pressed }) => [styles.resetButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.resetText}>{devStrings.options.reset}</Text>
+          <Text style={styles.resetText}>{strings.reset}</Text>
         </SoundPressable>
 
         <Text testID="options-sound-error" style={styles.subtitle}>
-          {devStrings.options.lastSoundError(soundError)}
+          {strings.lastSoundError(soundError)}
         </Text>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={devStrings.options.resetTitle}
-        body={devStrings.options.resetBody}
-        confirmLabel={devStrings.options.resetConfirm}
-        cancelLabel={devStrings.options.resetCancel}
+        title={strings.resetTitle}
+        body={strings.resetBody}
+        confirmLabel={strings.resetConfirm}
+        cancelLabel={strings.resetCancel}
         onConfirm={confirmReset}
         onCancel={() => setConfirmVisible(false)}
         testID="reset-options-modal"
