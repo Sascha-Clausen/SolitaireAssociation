@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CARD_LABEL_MIN_SCALE, fitCardLabel, WORD_LABEL_MAX_LINES } from '../layout/card-label';
-import { SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
+import { CARD_BORDER, SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
 import { CardTopStrip } from './card-top-strip';
-import { CardLabelText, type FaceTurn } from './word-turn-views';
+import { CardLabelText, type CardWordTurn } from './word-turn-views';
 
 export type WordCardViewProps = {
   readonly label: string;
@@ -23,8 +23,8 @@ export type WordCardViewProps = {
   readonly topStripHeight?: number;
   /** The icon a face-down card shows when it is a buried lock or a key. */
   readonly lockMark?: LockMark | null;
-  /** Set while the word of a waste card turns between its strip and its face. */
-  readonly faceTurn?: FaceTurn;
+  /** Set while the word turns between its strip and its face; a strip is then drawn too. */
+  readonly wordTurn?: CardWordTurn;
 };
 
 /**
@@ -43,7 +43,7 @@ export function WordCardView({
   labelHidden = false,
   topStripHeight,
   lockMark = null,
-  faceTurn,
+  wordTurn,
 }: WordCardViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -84,7 +84,7 @@ export function WordCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? theme.colors.selection : theme.colors.cardFaceBorder,
-          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
+          borderWidth: selected ? SELECTED_CARD_BORDER : CARD_BORDER,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -94,16 +94,17 @@ export function WordCardView({
       {labelHidden || topStripHeight === undefined ? null : (
         <CardTopStrip
           label={label}
-          cardWidth={width}
           height={topStripHeight}
-          fontWeight="600"
+          font={theme.fonts.medium}
+          fontSize={fitted.fontSize}
           cardTestID={testID}
+          turn={wordTurn}
         />
       )}
       <View style={styles.content}>
-        {labelHidden || topStripHeight !== undefined ? null : (
+        {labelHidden || (topStripHeight !== undefined && !wordTurn) ? null : (
           <CardLabelText
-            turn={faceTurn}
+            turn={wordTurn}
             numberOfLines={WORD_LABEL_MAX_LINES}
             adjustsFontSizeToFit
             minimumFontScale={CARD_LABEL_MIN_SCALE}

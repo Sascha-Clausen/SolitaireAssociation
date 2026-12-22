@@ -45,6 +45,8 @@ export type GameCues = {
   readonly keyFlights: readonly KeyFlight[];
   /** A key flight ended or could not start. */
   readonly onKeyFlightDone: (id: number) => void;
+  /** Counts restarts; `reset` leaves it, so it never goes back to an earlier value. */
+  readonly dealKey: number;
   readonly clearFeedback: () => void;
   readonly showFeedback: (message: string) => void;
   readonly clearCelebration: () => void;
@@ -116,6 +118,7 @@ export function useGameCues(): GameCues {
   const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
   const [keyFlights, setKeyFlights] = useState<readonly KeyFlight[]>([]);
   const keyFlightIdRef = useRef(0);
+  const [dealKey, setDealKey] = useState(0);
 
   useEffect(() => {
     if (feedback === null) {
@@ -159,6 +162,10 @@ export function useGameCues(): GameCues {
 
   const applyResult = useCallback(
     (result: GameSessionActionResult, before: GameState, intent: OperationIntent) => {
+      // Here, so React renders it together with the restarted state.
+      if (intent.newDeal) {
+        setDealKey((key) => key + 1);
+      }
       const outcome = result.outcome;
       const cue = pickCue(
         soundCuesOf(result, before, intent.successSound, services.options.get().associationCost),
@@ -252,6 +259,7 @@ export function useGameCues(): GameCues {
     columnPulse,
     keyFlights,
     onKeyFlightDone,
+    dealKey,
     clearFeedback,
     showFeedback,
     clearCelebration,

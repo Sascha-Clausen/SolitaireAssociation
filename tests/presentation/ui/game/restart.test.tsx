@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
@@ -101,6 +101,30 @@ describe('GameScreen restart confirmation', () => {
     await waitFor(() => expect(screen.getByText('10')).toBeTruthy());
     expect(screen.queryByTestId(`waste-card-${ROSE}`)).toBeNull();
     expect(screen.getByTestId(`tableau-card-${FLOWERS}`)).toBeTruthy();
+  });
+
+  it('shows the words at rest as soon as the level is reset', async () => {
+    const user = await renderGame(
+      createLevelFromSpec({
+        ...specWithMoves(10),
+        tableau: [[TULIP], [ROSE]],
+        drawPile: [FLOWERS, PETS, CAT, DOG],
+      }),
+    );
+    await screen.findByText('Restart Level');
+    await user.press(screen.getByTestId(`tableau-card-${ROSE}`));
+    await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
+    const texts = () => within(screen.getByTestId(`tableau-card-${TULIP}`)).getAllByText('Tulip');
+    await waitFor(() => {
+      expect(screen.getByTestId(`tableau-card-${TULIP}-strip`)).toBeTruthy();
+      expect(texts()).toHaveLength(1);
+    });
+    await openMenuRestart(user);
+
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    await waitFor(() => expect(screen.getByText('10')).toBeTruthy());
+    expect(screen.queryByTestId(`tableau-card-${TULIP}-strip`)).toBeNull();
   });
 
   it('out-of-moves restart also confirms', async () => {

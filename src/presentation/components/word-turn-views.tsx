@@ -8,44 +8,33 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { WordTurnGeometry } from '../layout/word-turn';
 
-/** What the face of a turning card needs: the progress and how to reach the strip from here. */
-export type FaceTurn = {
+/** What the two words of a turning card need: the progress and how to get between them. */
+export type CardWordTurn = WordTurnGeometry & {
   /** 0 is the word in the strip, 1 the word on the face. */
   readonly progress: SharedValue<number>;
-  readonly offsetX: WordTurnGeometry['offsetX'];
-  readonly faceScale: WordTurnGeometry['faceScale'];
 };
 
-/** The part of a turn in which the strip word fades out and the face word fades in. */
-const CROSSFADE = [0.35, 0.65];
 /** The part of a turn in which the full-face extras of a category card fade in. */
 const EXTRAS_FADE = [0.5, 1];
 
 type TurningStripProps = {
-  readonly progress: SharedValue<number>;
-  readonly offsetX: number;
-  readonly stripScale: number;
+  readonly turn: CardWordTurn;
   readonly style: StyleProp<ViewStyle>;
   readonly testID?: string;
   readonly children: ReactNode;
 };
 
-/** The strip of a covered waste card on its way to or from the card face. */
-export function TurningStrip({
-  progress,
-  offsetX,
-  stripScale,
-  style,
-  testID,
-  children,
-}: TurningStripProps) {
+/** The strip of a covered card on its way to or from the card face. */
+export function TurningStrip({ turn, style, testID, children }: TurningStripProps) {
+  const { progress, offsetX, offsetY, stripAngle, crossfade, stripScale } = turn;
   const animated = useAnimatedStyle(() => {
     const p = progress.get();
     return {
-      opacity: interpolate(p, CROSSFADE, [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(p, crossfade, [1, 0], Extrapolation.CLAMP),
       transform: [
         { translateX: -offsetX * p },
-        { rotate: `${90 * (1 - p)}deg` },
+        { translateY: -offsetY * p },
+        { rotate: `${stripAngle * (1 - p)}deg` },
         { scale: 1 + (stripScale - 1) * p },
       ],
     };
@@ -58,20 +47,21 @@ export function TurningStrip({
 }
 
 /** The centred label of a card face: a plain `Text` at rest, animated while the word turns. */
-export function CardLabelText({ turn, ...props }: TextProps & { readonly turn?: FaceTurn }) {
+export function CardLabelText({ turn, ...props }: TextProps & { readonly turn?: CardWordTurn }) {
   return turn ? <TurningLabelText {...props} turn={turn} /> : <Text {...props} />;
 }
 
 // Apart from `CardLabelText`, because the animated style is first computed when it mounts.
-function TurningLabelText({ turn, style, ...props }: TextProps & { readonly turn: FaceTurn }) {
-  const { progress, offsetX, faceScale } = turn;
+function TurningLabelText({ turn, style, ...props }: TextProps & { readonly turn: CardWordTurn }) {
+  const { progress, offsetX, offsetY, stripAngle, crossfade, faceScale } = turn;
   const animated = useAnimatedStyle(() => {
     const p = progress.get();
     return {
-      opacity: interpolate(p, CROSSFADE, [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, crossfade, [0, 1], Extrapolation.CLAMP),
       transform: [
         { translateX: offsetX * (1 - p) },
-        { rotate: `${90 * (1 - p)}deg` },
+        { translateY: offsetY * (1 - p) },
+        { rotate: `${stripAngle * (1 - p)}deg` },
         { scale: faceScale + (1 - faceScale) * p },
       ],
     };
@@ -97,7 +87,7 @@ export function TurnFade({ progress, style, children }: TurnFadeProps) {
   );
 }
 
-function Fading({ progress, style, children }: TurnFadeProps & Pick<FaceTurn, 'progress'>) {
+function Fading({ progress, style, children }: TurnFadeProps & Pick<CardWordTurn, 'progress'>) {
   const animated = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), EXTRAS_FADE, [0, 1], Extrapolation.CLAMP),
   }));

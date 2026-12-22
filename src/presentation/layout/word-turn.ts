@@ -2,20 +2,32 @@ import {
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
   fitCardLabel,
+  STRIP_LABEL_MIN_SCALE,
+  STRIP_LABEL_PADDING,
   textWidth,
   WORD_LABEL_MAX_LINES,
   type LetterWidths,
 } from './card-label';
 import {
+  CARD_BORDER,
   categoryCardFontSize,
+  tableauStripHeight,
   wasteStripFontSize,
   wasteStripWidth,
   wordCardFontSize,
 } from './card-layout';
 
+/** How long the word of a card takes between its strip and its face, close to the snap-back. */
+export const WORD_TURN_MS = 180;
+
 export type WordTurnGeometry = {
   /** From the card centre to the centre of its visible strip, in points. */
   readonly offsetX: number;
+  readonly offsetY: number;
+  /** How far the word is turned in the strip, in degrees. */
+  readonly stripAngle: number;
+  /** The part of a turn in which the strip word fades out and the face word fades in. */
+  readonly crossfade: readonly [number, number];
   /** The scale of the face word at the strip end of a turn. */
   readonly faceScale: number;
   /** The scale of the strip word at the face end of a turn. */
@@ -61,11 +73,58 @@ export function wordTurnGeometry({
         ).fontSize;
   return {
     offsetX: (cardWidth - stripWidth) / 2,
+    offsetY: 0,
+    stripAngle: 90,
+    crossfade: [0.35, 0.65],
     faceScale: stripFont / faceFont,
     // The strip word is one line, so a long one must not grow past the card.
     stripScale: Math.min(
       faceFont / stripFont,
       cardLabelWidth(cardWidth) / textWidth(label, stripFont, widths.word),
+    ),
+  };
+}
+
+export type TableauWordTurnInput = {
+  readonly label: string;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  /** The letter widths of the theme's word card font. */
+  readonly faceWidths: LetterWidths;
+};
+
+/**
+ * Where the two words of a sliding tableau card meet: the word moves straight up from the card
+ * centre into the top strip, without turning.
+ */
+export function tableauWordTurnGeometry({
+  label,
+  cardWidth,
+  cardHeight,
+  faceWidths,
+}: TableauWordTurnInput): WordTurnGeometry {
+  const faceFont = fitCardLabel(
+    label,
+    cardWidth,
+    wordCardFontSize(cardWidth),
+    faceWidths,
+    WORD_LABEL_MAX_LINES,
+  ).fontSize;
+  // The strip word has the font and size of the face word, and shrinks only when it does not fit on
+  // one line (`card-top-strip.tsx`).
+  const stripSpace = cardWidth - (CARD_BORDER + STRIP_LABEL_PADDING) * 2;
+  const fullWidth = textWidth(label, faceFont, faceWidths);
+  const shrink = Math.max(STRIP_LABEL_MIN_SCALE, Math.min(1, stripSpace / fullWidth));
+  return {
+    offsetX: 0,
+    offsetY: CARD_BORDER + tableauStripHeight(cardWidth) / 2 - cardHeight / 2,
+    stripAngle: 0,
+    // Done while the word is still under the placed card, which covers the centre.
+    crossfade: [0.6, 0.9],
+    faceScale: shrink,
+    stripScale: Math.min(
+      1 / shrink,
+      cardLabelWidth(cardWidth) / Math.min(stripSpace, fullWidth * shrink),
     ),
   };
 }

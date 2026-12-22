@@ -221,6 +221,36 @@ describe('card views', () => {
     });
   });
 
+  describe('top strip label', () => {
+    // Seestern shrinks on the face, Wal does not.
+    it.each(['Seestern', 'Wal'])('draws %s as in the centre of a word card', async (label) => {
+      const view = await render(<WordCardView label={label} width={72} height={101} />);
+      const face = StyleSheet.flatten(screen.getByText(label).props.style);
+      await view.rerender(
+        <WordCardView label={label} width={72} height={101} topStripHeight={26} />,
+      );
+      const strip = StyleSheet.flatten(screen.getByText(label).props.style);
+
+      expect(strip.fontSize).toBe(face.fontSize);
+      expect(strip).toMatchObject(DEFAULT_THEME.fonts.medium);
+    });
+
+    it.each(['Mathematics', 'Tools'])(
+      'draws %s as in the centre of a category card',
+      async (label) => {
+        const view = await render(<CategoryCardView label={label} width={72} height={101} />);
+        const face = StyleSheet.flatten(screen.getByText(label).props.style);
+        await view.rerender(
+          <CategoryCardView label={label} width={72} height={101} topStripHeight={26} />,
+        );
+        const strip = StyleSheet.flatten(screen.getByText(label).props.style);
+
+        expect(strip.fontSize).toBe(face.fontSize);
+        expect(strip).toMatchObject(DEFAULT_THEME.fonts.bold);
+      },
+    );
+  });
+
   describe('centred label', () => {
     it('splits a word card label at its split point at the fitted size', async () => {
       const fitted = fitCardLabel(

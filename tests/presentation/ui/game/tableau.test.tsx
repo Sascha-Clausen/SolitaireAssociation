@@ -13,11 +13,7 @@ import { TestSafeArea } from '@tests/support/ui/test-utils';
 import type { GameState } from '@/domain/models/game-state';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { DragProvider, useDrag } from '@/presentation/drag/drag-context';
-import {
-  calculateCardSize,
-  tableauStripHeight,
-  wordCardFontSize,
-} from '@/presentation/layout/card-layout';
+import { calculateCardSize, tableauStripHeight } from '@/presentation/layout/card-layout';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import {
@@ -230,7 +226,6 @@ describe('tableau column view', () => {
       expect(text.props.adjustsFontSizeToFit).toBe(true);
       expect(text.props.minimumFontScale).toBe(0.8);
       expect(text.props.ellipsizeMode).toBe('tail');
-      expect(StyleSheet.flatten(text.props.style).fontSize).toBe(wordCardFontSize(STRIP_WIDTH));
       // The word is written once, in the strip, not also in the middle of the face.
       expect(
         within(screen.getByTestId(`tableau-card-${id}`)).getAllByText(`Label ${id}`),
@@ -288,7 +283,8 @@ describe('tableau column view', () => {
       });
     });
 
-    expect(screen.queryByTestId('tableau-card-up-d-strip')).toBeNull();
+    // The word slides to the centre first.
+    await waitFor(() => expect(screen.queryByTestId('tableau-card-up-d-strip')).toBeNull());
     expect(within(screen.getByTestId('tableau-card-up-d')).getByText('Label up-d')).toBeTruthy();
     expect(screen.getByTestId('tableau-card-up-c-strip')).toBeTruthy();
   });

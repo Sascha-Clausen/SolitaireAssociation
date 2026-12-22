@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -5,8 +6,10 @@ import { usePulse } from './foundation-motion/slot-animation';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
+import { useWordTurn } from '../hooks/use-word-turn';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
-import type { TableauColumnViewModel } from '../selectors/game-view-model';
+import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
+import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
 import { useCardRects } from './card-rects';
@@ -25,6 +28,8 @@ export type TableauColumnViewProps = {
   readonly clipRef?: ViewRef;
   /** The style of the small pulse on cards that land here (the Word joins category option). */
   readonly joinAnimation?: JoinAnimation;
+  /** Counts restarts; a new value shows every word at rest. */
+  readonly dealKey?: number;
 };
 
 /**
@@ -40,13 +45,10 @@ export function TableauColumnView({
   testID,
   clipRef,
   joinAnimation = 'dip',
+  dealKey = 0,
 }: TableauColumnViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { isCarried, isLanded } = useDrag();
-  const cardRects = useCardRects();
-  const offset = stackCardOffset(cardWidth, cardHeight);
-  const stripHeight = tableauStripHeight(cardWidth);
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
@@ -82,67 +84,134 @@ export function TableauColumnView({
       style={{ width: cardWidth }}
     >
       {column.cards.map((card, index) => {
-        // The whole stack this card drags, bottom to top: it starts at the run's lowest card.
-        const run = column.cards.filter((candidate) =>
-          card.dragStackCardIds.includes(candidate.id),
-        );
-        // A covered face-up card writes its word in its strip, unless the cards above are carried.
-        const above = column.cards[index + 1];
-        const showStrip = card.faceUp && above !== undefined && !isCarried(above.id);
-        const cardView = (
-          <CardEnter animate={!isLanded(card.id)}>
-            <CardView
-              card={card}
-              width={cardWidth}
-              height={cardHeight}
-              disabled={!card.faceUp && !card.locked}
-              onPress={onCardPress}
-              testID={`tableau-card-${card.id}`}
-              hidden={isCarried(card.id)}
-              topStripHeight={showStrip ? stripHeight : undefined}
-            />
-          </CardEnter>
-        );
-        // Every card keeps the same wrapper, so a pulse that ends never remounts the card.
         const landedIndex = column.pulseCardIds.indexOf(card.id);
-        const content = (
-          <LandedCardPulse
+        return (
+          <TableauCard
+            key={card.id}
+            card={card}
+            above={column.cards[index + 1]}
+            // The whole stack this card drags, bottom to top: it starts at the run's lowest card.
+            run={column.cards.filter((candidate) => card.dragStackCardIds.includes(candidate.id))}
+            first={index === 0}
             progress={progress}
             joinAnimation={joinAnimation}
-            active={landedIndex >= 0}
+            landed={landedIndex >= 0}
             runOffset={
               (landedIndex - (column.pulseCardIds.length - 1) / 2) * stackCardStep(cardWidth)
             }
-            radius={theme.radii.md}
-          >
-            {cardView}
-          </LandedCardPulse>
-        );
-        return (
-          <View
-            key={card.id}
-            ref={cardRects.register(card.id)}
-            collapsable={false}
-            style={{
-              marginTop: index === 0 ? 0 : -offset,
-            }}
-          >
-            {card.draggable ? (
-              <DraggableCard
-                card={card}
-                stackCards={run}
-                grabIndex={run.indexOf(card)}
-                cardWidth={cardWidth}
-                cardHeight={cardHeight}
-              >
-                {content}
-              </DraggableCard>
-            ) : (
-              content
-            )}
-          </View>
+            cardWidth={cardWidth}
+            cardHeight={cardHeight}
+            onCardPress={onCardPress}
+            dealKey={dealKey}
+          />
         );
       })}
+    </View>
+  );
+}
+
+type TableauCardProps = {
+  readonly card: CardViewModel;
+  /** The next card in the column, which covers this one. */
+  readonly above?: CardViewModel;
+  readonly run: readonly CardViewModel[];
+  readonly first: boolean;
+  /** The column's pulse progress, shared by every card of the column. */
+  readonly progress: ComponentProps<typeof LandedCardPulse>['progress'];
+  readonly joinAnimation: JoinAnimation;
+  /** True while this card takes part in the pulse. */
+  readonly landed: boolean;
+  readonly runOffset: number;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly onCardPress?: (cardId: CardId) => void;
+  readonly dealKey: number;
+};
+
+/**
+ * One card of a column. It holds the slide of its word above `DraggableCard`: the drag wrapper
+ * comes and goes with the game status, which remounts everything inside it.
+ */
+function TableauCard({
+  card,
+  above,
+  run,
+  first,
+  progress,
+  joinAnimation,
+  landed,
+  runOffset,
+  cardWidth,
+  cardHeight,
+  onCardPress,
+  dealKey,
+}: TableauCardProps) {
+  const theme = useTheme();
+  const { isCarried, isLanded, activeDrag } = useDrag();
+  const cardRects = useCardRects();
+  const carried = isCarried(card.id);
+  // The card above is still in the player's hand: not landed, not flying, not snapping back. A
+  // carried card keeps its word in its strip, under the cards carried with it.
+  const aboveInHand =
+    above !== undefined && !carried && isCarried(above.id) && activeDrag?.phase === 'dragging';
+  const onFace = !card.faceUp || above === undefined || aboveInHand;
+  const { progress: turnProgress, turning } = useWordTurn(onFace, WORD_TURN_MS, dealKey);
+  // Nothing can be placed on a category card, so only a word card slides its word.
+  const wordTurn =
+    turning && card.faceUp && card.kind === 'word'
+      ? {
+          progress: turnProgress,
+          ...tableauWordTurnGeometry({
+            label: card.label,
+            cardWidth,
+            cardHeight,
+            faceWidths: theme.cardLabelWidths.word,
+          }),
+        }
+      : undefined;
+  const content = (
+    // Every card keeps the same wrapper, so a pulse that ends never remounts the card.
+    <LandedCardPulse
+      progress={progress}
+      joinAnimation={joinAnimation}
+      active={landed}
+      runOffset={runOffset}
+      radius={theme.radii.md}
+    >
+      <CardEnter animate={!isLanded(card.id)}>
+        <CardView
+          card={card}
+          width={cardWidth}
+          height={cardHeight}
+          disabled={!card.faceUp && !card.locked}
+          onPress={onCardPress}
+          testID={`tableau-card-${card.id}`}
+          hidden={carried}
+          topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
+          wordTurn={wordTurn}
+        />
+      </CardEnter>
+    </LandedCardPulse>
+  );
+  return (
+    <View
+      ref={cardRects.register(card.id)}
+      collapsable={false}
+      style={{ marginTop: first ? 0 : -stackCardOffset(cardWidth, cardHeight) }}
+    >
+      {card.draggable ? (
+        <DraggableCard
+          card={card}
+          stackCards={run}
+          grabIndex={run.indexOf(card)}
+          cardWidth={cardWidth}
+          cardHeight={cardHeight}
+        >
+          {content}
+        </DraggableCard>
+      ) : (
+        content
+      )}
     </View>
   );
 }

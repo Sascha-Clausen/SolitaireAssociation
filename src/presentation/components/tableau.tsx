@@ -16,6 +16,8 @@ export type TableauProps = {
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly scrollRef?: ScrollRef;
   readonly joinAnimation?: JoinAnimation;
+  /** Counts restarts; a new value shows every word at rest. */
+  readonly dealKey?: number;
 };
 
 /**
@@ -30,6 +32,7 @@ export function Tableau({
   onColumnPress,
   scrollRef,
   joinAnimation,
+  dealKey,
 }: TableauProps) {
   const styles = useThemedStyles(makeStyles);
   const { isDragging } = useDrag();
@@ -53,6 +56,7 @@ export function Tableau({
             onColumnPress={onColumnPress}
             clipRef={scrollRef}
             joinAnimation={joinAnimation}
+            dealKey={dealKey}
           />
         ))}
       </ScrollView>
