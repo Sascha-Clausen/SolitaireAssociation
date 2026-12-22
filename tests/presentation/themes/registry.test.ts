@@ -231,7 +231,7 @@ describe('Neon Horizon text on the neon art', () => {
 
 describe('theme shadows', () => {
   it.each(THEMES.map((theme) => [theme.id, theme] as const))(
-    '%s has exactly the six shadow roles',
+    '%s has exactly the seven shadow roles',
     (_name, theme) => {
       expect(Object.keys(theme.shadows).sort()).toEqual([
         'button',
@@ -240,6 +240,7 @@ describe('theme shadows', () => {
         'floating',
         'headerPill',
         'movesBadge',
+        'movesBadgeLow',
       ]);
     },
   );
@@ -250,8 +251,16 @@ describe('theme shadows', () => {
       expect(shadows.cardBack).toEqual(shadows.card);
       expect(shadows.headerPill).toEqual({});
       expect(shadows.movesBadge).toEqual({});
+      expect(shadows.movesBadgeLow).toEqual({});
     },
   );
+
+  it('sets the Neon Horizon low-moves badge apart: a sign edged at 4.5:1 with a glow of its own', () => {
+    const { colors, shadows } = neonHorizonTheme;
+    expect(ratio(colors.movesBadgeLowBorder, colors.movesBadgeLow)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colors.movesBadgeLowBorder, colors.headerPill)).toBeGreaterThanOrEqual(4.5);
+    expect(shadows.movesBadgeLow.boxShadow).not.toEqual(shadows.movesBadge.boxShadow);
+  });
 
   it('never combines a Neon Horizon glow with elevation', () => {
     for (const shadow of Object.values(neonHorizonTheme.shadows)) {

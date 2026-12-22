@@ -51,7 +51,9 @@ export type ThemeColors = {
   readonly movesBadgeBorder: string;
   readonly movesBadgeText: string;
   readonly movesBadgeLabel: string;
+  /** The moves badge when few moves are left. */
   readonly movesBadgeLow: string;
+  readonly movesBadgeLowBorder: string;
   readonly movesBadgeLowText: string;
   readonly movesBadgeLowLabel: string;
   /** The "N left" pill on the draw pile. */
@@ -142,6 +144,8 @@ export type ThemeShadows = {
   readonly button: ViewStyle;
   readonly headerPill: ViewStyle;
   readonly movesBadge: ViewStyle;
+  /** Laid over `movesBadge` when few moves are left; empty keeps that shadow. */
+  readonly movesBadgeLow: ViewStyle;
 };
 
 /**

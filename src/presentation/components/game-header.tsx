@@ -115,6 +115,8 @@ const makeStyles = (theme: Theme) =>
     },
     movesPillLow: {
       backgroundColor: theme.colors.movesBadgeLow,
+      borderColor: theme.colors.movesBadgeLowBorder,
+      ...theme.shadows.movesBadgeLow,
     },
     movesValue: {
       color: theme.colors.movesBadgeText,
