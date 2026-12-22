@@ -625,7 +625,7 @@ Development tools are the Developer options screen (section 12.4) and option sav
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2). The Board row picks the look of the game board (section 12.6); a change applies at once, also to a game in progress.
 
-The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. Select has no row, because it is silent.
+The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.

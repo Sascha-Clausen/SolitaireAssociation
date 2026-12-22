@@ -1,6 +1,6 @@
 import type { AudioSource } from 'expo-audio';
 import type { AppOptions, SoundBank } from '@/application/options/app-options';
-import type { SoundCue } from './sound-cues';
+import { SOUND_CUES, type SoundCue } from './sound-cues';
 
 /**
  * The sound files (`docs/adr/0039-sounds-come-in-banks.md`). A bank is a full table of cues; the
@@ -105,4 +105,9 @@ export function soundBanksOf(options: AppOptions): SoundChoices {
     unlock: options.soundUnlock,
     tap: options.soundTap,
   };
+}
+
+/** The cue whose bank differs between two sets of choices, or `null` when none does. */
+export function changedCue(before: SoundChoices, after: SoundChoices): SoundCue | null {
+  return SOUND_CUES.find((cue) => before[cue] !== after[cue]) ?? null;
 }

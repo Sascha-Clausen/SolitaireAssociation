@@ -120,7 +120,8 @@ export type SoundPlayer = {
 
 export const soundPlayer: SoundPlayer = {
   play(cue: SoundCue): void {
-    // Released here, not in `setBanks`: the stepper's own tap may still be playing there.
+    // Released here, not in `setBanks`: a sound of the old bank, such as the tap that confirmed
+    // Reset to defaults, may still be playing there.
     if (releasePending) {
       releasePending = false;
       releaseUnusedPlayers();

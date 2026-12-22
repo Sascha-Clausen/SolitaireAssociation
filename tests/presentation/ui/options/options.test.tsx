@@ -4,6 +4,7 @@ import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -146,6 +147,57 @@ describe('Options screen', () => {
 
     expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Classic');
     expect(services.options.get().soundPlace).toBe('classic');
+  });
+
+  describe('the preview of a sound row', () => {
+    /** Records each cue with the bank it would play from. */
+    function recordSounds() {
+      let place = 'classic';
+      const played: string[] = [];
+      jest.spyOn(soundPlayer, 'setBanks').mockImplementation((next) => {
+        place = next.place;
+      });
+      jest.spyOn(soundPlayer, 'play').mockImplementation((cue) => {
+        played.push(cue === 'place' ? `place:${place}` : cue);
+      });
+      return played;
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('plays the newly chosen sound, in place of the tap', async () => {
+      const played = recordSounds();
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-soundPlace-increment'));
+      expect(played).toEqual(['place:marimba']);
+
+      await user.press(screen.getByTestId('option-soundPlace-decrement'));
+      expect(played).toEqual(['place:marimba', 'place:classic']);
+    });
+
+    it('leaves the tap on every other row', async () => {
+      const played = recordSounds();
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-boardStyle-increment'));
+
+      expect(played).toEqual(['tap']);
+    });
+
+    it('plays nothing while Sound is off, and still switches', async () => {
+      const played = recordSounds();
+      const services = makeServices([]);
+      await services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, soundEnabled: false });
+      const { user } = await renderOptions(services);
+
+      await user.press(screen.getByTestId('option-soundPlace-increment'));
+
+      expect(played).toEqual([]);
+      expect(services.options.get().soundPlace).toBe('marimba');
+    });
   });
 
   it('resets every option to its default after confirming', async () => {
