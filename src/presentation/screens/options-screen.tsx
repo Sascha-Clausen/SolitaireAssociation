@@ -65,6 +65,7 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
                 canIncrement={row.canIncrement}
                 disabled={false}
                 onStep={(direction) => onStep(row.key, direction)}
+                tapSound={!section.previewsSound}
                 testID={`option-${row.key}`}
               />
             ))}

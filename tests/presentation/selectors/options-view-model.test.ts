@@ -10,7 +10,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in five sections, in screen order', () => {
+  it('groups the options in six sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -41,6 +41,26 @@ describe('selectOptionsViewModel', () => {
       ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
       ['Board', ['boardStyle']],
+      [
+        'Sound',
+        [
+          'soundTap',
+          'soundDraw',
+          'soundPlace',
+          'soundUndo',
+          'soundThud',
+          'soundRecycle',
+          'soundSendBack',
+          'soundRestart',
+          'soundDeal',
+          'soundError',
+          'soundUnlock',
+          'soundGrant',
+          'soundCategory',
+          'soundWin',
+          'soundLose',
+        ],
+      ],
     ]);
   });
 
@@ -70,6 +90,21 @@ describe('selectOptionsViewModel', () => {
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
       ['Board', 'Classic'],
+      ['Tap', 'Classic'],
+      ['Draw', 'Classic'],
+      ['Place', 'Classic'],
+      ['Undo', 'Classic'],
+      ['Thud', 'Classic'],
+      ['Recycle', 'Classic'],
+      ['Send back', 'Classic'],
+      ['Restart', 'Classic'],
+      ['Deal', 'Classic'],
+      ['Error', 'Classic'],
+      ['Unlock', 'Classic'],
+      ['Grant', 'Classic'],
+      ['Category', 'Classic'],
+      ['Win', 'Classic'],
+      ['Lose', 'Classic'],
     ]);
   });
 
@@ -82,6 +117,7 @@ describe('selectOptionsViewModel', () => {
       joinAnimation: 'glow',
       completeAnimation: 'glow',
       boardStyle: '3d',
+      soundSendBack: 'marimba',
       candidateLimit: 1,
       branchLimit: 1,
       undoDepth: 1,
@@ -96,6 +132,8 @@ describe('selectOptionsViewModel', () => {
       joinAnimation: 'Gold glow',
       completeAnimation: 'Gold glow',
       boardStyle: '3D',
+      soundSendBack: 'Marimba',
+      soundTap: 'Classic',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
       undoDepth: '1 move',
@@ -109,6 +147,7 @@ describe('selectOptionsViewModel', () => {
       candidateLimit: 1,
       dragGhostScale: 1.3,
       undoMode: 'charge',
+      soundWin: 'marimba',
     }).sections.flatMap((section) => section.rows);
     const limits = Object.fromEntries(
       rows.map((row) => [row.key, [row.canDecrement, row.canIncrement]]),
@@ -121,6 +160,8 @@ describe('selectOptionsViewModel', () => {
       associationCost: [false, true],
       boardStyle: [false, true],
       branchLimit: [true, true],
+      soundTap: [false, true],
+      soundWin: [true, false],
     });
   });
 });

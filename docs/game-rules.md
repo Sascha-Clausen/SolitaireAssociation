@@ -597,7 +597,7 @@ Development tools are the Developer options screen (section 12.4) and option sav
 ### 12.4 Developer options (development only)
 
 - Reached only from the **Developer options** row under Settings, which needs development tools on. Without them `/options` redirects to the start screen, and the app uses the default of every option.
-- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion** and **Board**. Ranges, steps and defaults:
+- **Back** works as on the Custom screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -621,8 +621,11 @@ Development tools are the Developer options screen (section 12.4) and option sav
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Board | Board | Classic | Classic / 3D | — |
+| Sound | one row per sound | Classic | Classic / Marimba | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2). The Board row picks the look of the game board (section 12.6); a change applies at once, also to a game in progress.
+
+The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
@@ -640,9 +643,10 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 | 2 | Category / Unlock | a category is completed and the level is not / a lock opens (its last key is collected) |
 | 3 | Place | a tableau move, category activation or word assignment is applied |
 | 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
-| 4 | Draw, Recycle, Undo, Restart, Grant | the action succeeds; a Send back plays Recycle |
+| 4 | Draw, Recycle, Send back, Undo, Restart, Grant | the action succeeds |
 | 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
 
+- Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4). Without development tools every sound is Classic.
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
 - A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.
 

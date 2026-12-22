@@ -1,5 +1,8 @@
 import { countOf } from './count-of';
 
+/** The choices of every row in the sound menu. */
+const SOUND_BANK_NAMES = { classic: 'Classic', marimba: 'Marimba' } as const;
+
 /**
  * The text of the development screens and tools: Developer options and the 3D frame-rate counter.
  * It stays English in every language (`docs/adr/0031-german-is-the-default-language.md`).
@@ -22,6 +25,7 @@ export const devStrings = {
       drag: 'Drag',
       motion: 'Motion',
       board: 'Board',
+      sound: 'Sound',
     },
     labels: {
       quickPlayTimeLimitMs: 'Quick play time limit',
@@ -44,6 +48,21 @@ export const devStrings = {
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
       boardStyle: 'Board',
+      soundTap: 'Tap',
+      soundDraw: 'Draw',
+      soundPlace: 'Place',
+      soundUndo: 'Undo',
+      soundThud: 'Thud',
+      soundRecycle: 'Recycle',
+      soundSendBack: 'Send back',
+      soundRestart: 'Restart',
+      soundDeal: 'Deal',
+      soundError: 'Error',
+      soundUnlock: 'Unlock',
+      soundGrant: 'Grant',
+      soundCategory: 'Category',
+      soundWin: 'Win',
+      soundLose: 'Lose',
     },
     choices: {
       unsolvedRank: { first: 'First', last: 'Last' },
@@ -52,6 +71,21 @@ export const devStrings = {
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       boardStyle: { classic: 'Classic', '3d': '3D' },
+      soundTap: SOUND_BANK_NAMES,
+      soundDraw: SOUND_BANK_NAMES,
+      soundPlace: SOUND_BANK_NAMES,
+      soundUndo: SOUND_BANK_NAMES,
+      soundThud: SOUND_BANK_NAMES,
+      soundRecycle: SOUND_BANK_NAMES,
+      soundSendBack: SOUND_BANK_NAMES,
+      soundRestart: SOUND_BANK_NAMES,
+      soundDeal: SOUND_BANK_NAMES,
+      soundError: SOUND_BANK_NAMES,
+      soundUnlock: SOUND_BANK_NAMES,
+      soundGrant: SOUND_BANK_NAMES,
+      soundCategory: SOUND_BANK_NAMES,
+      soundWin: SOUND_BANK_NAMES,
+      soundLose: SOUND_BANK_NAMES,
     },
     value: {
       seconds: (ms: number) => `${ms / 1000} s`,

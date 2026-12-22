@@ -82,8 +82,9 @@ export function soundCueOf(action: GameAction): SoundCue {
     case 'DRAW_CARD':
       return 'draw';
     case 'RECYCLE_WASTE':
-    case 'SEND_BACK_CATEGORY':
       return 'recycle';
+    case 'SEND_BACK_CATEGORY':
+      return 'sendBack';
     case 'GRANT_MOVES':
       return 'grant';
     default:

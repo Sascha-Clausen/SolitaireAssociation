@@ -4,6 +4,7 @@ import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -130,6 +131,75 @@ describe('Options screen', () => {
     expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
   });
 
+  it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {
+    const { user, services } = await renderOptions();
+    expect(screen.getByText('Sound')).toBeVisible();
+    expect(screen.getByTestId('option-soundPlace-decrement')).toBeDisabled();
+
+    await user.press(screen.getByTestId('option-soundPlace-increment'));
+
+    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Marimba');
+    expect(screen.getByTestId('option-soundDraw-value')).toHaveTextContent('Classic');
+    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, soundPlace: 'marimba' });
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Classic');
+    expect(services.options.get().soundPlace).toBe('classic');
+  });
+
+  describe('the preview of a sound row', () => {
+    /** Records each cue with the bank it would play from. */
+    function recordSounds() {
+      let place = 'classic';
+      const played: string[] = [];
+      jest.spyOn(soundPlayer, 'setBanks').mockImplementation((next) => {
+        place = next.place;
+      });
+      jest.spyOn(soundPlayer, 'play').mockImplementation((cue) => {
+        played.push(cue === 'place' ? `place:${place}` : cue);
+      });
+      return played;
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('plays the newly chosen sound, in place of the tap', async () => {
+      const played = recordSounds();
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-soundPlace-increment'));
+      expect(played).toEqual(['place:marimba']);
+
+      await user.press(screen.getByTestId('option-soundPlace-decrement'));
+      expect(played).toEqual(['place:marimba', 'place:classic']);
+    });
+
+    it('leaves the tap on every other row', async () => {
+      const played = recordSounds();
+      const { user } = await renderOptions();
+
+      await user.press(screen.getByTestId('option-boardStyle-increment'));
+
+      expect(played).toEqual(['tap']);
+    });
+
+    it('plays nothing while Sound is off, and still switches', async () => {
+      const played = recordSounds();
+      const services = makeServices([]);
+      await services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, soundEnabled: false });
+      const { user } = await renderOptions(services);
+
+      await user.press(screen.getByTestId('option-soundPlace-increment'));
+
+      expect(played).toEqual([]);
+      expect(services.options.get().soundPlace).toBe('marimba');
+    });
+  });
+
   it('resets every option to its default after confirming', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9, dragMinDistance: 20 });
@@ -178,10 +248,9 @@ describe('Options route in a release build', () => {
 });
 
 describe('Options screen: player settings', () => {
-  it('shows no Sound section and no Word bank row', async () => {
+  it('shows no player setting: no Sound switch, Drag help or Word bank row', async () => {
     await renderOptions();
 
-    expect(screen.queryByText('Sound')).toBeNull();
     expect(screen.queryByTestId('option-soundEnabled')).toBeNull();
     expect(screen.queryByTestId('option-dragHelp')).toBeNull();
     expect(screen.queryByTestId('option-wordBank')).toBeNull();

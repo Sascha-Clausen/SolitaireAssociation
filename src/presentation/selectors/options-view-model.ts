@@ -2,6 +2,7 @@ import {
   CHOICE_OPTIONS,
   isChoiceOption,
   NUMERIC_OPTION_RANGES,
+  SOUND_OPTION_KEYS,
   type AppOptionKey,
   type AppOptions,
   type NumericOptionKey,
@@ -23,6 +24,8 @@ export type OptionRow = {
 
 export type OptionSection = {
   readonly title: string;
+  /** True for the sound menu: a step plays the chosen sound (`docs/game-rules.md` §12.4). */
+  readonly previewsSound: boolean;
   readonly rows: readonly OptionRow[];
 };
 
@@ -65,6 +68,7 @@ export const OPTION_SECTIONS: readonly {
   },
   { title: devStrings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
   { title: devStrings.options.sections.board, keys: ['boardStyle'] },
+  { title: devStrings.options.sections.sound, keys: SOUND_OPTION_KEYS },
 ];
 
 const { value } = devStrings.options;
@@ -116,6 +120,7 @@ export function selectOptionsViewModel(options: AppOptions): OptionsViewModel {
   return {
     sections: OPTION_SECTIONS.map(({ title, keys }) => ({
       title,
+      previewsSound: keys === SOUND_OPTION_KEYS,
       rows: keys.map((key) => rowOf(options, key)),
     })),
   };

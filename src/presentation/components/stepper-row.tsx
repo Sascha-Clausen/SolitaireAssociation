@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { SoundPressable } from './sound-pressable';
@@ -10,6 +10,8 @@ export type StepperRowProps = {
   readonly canIncrement: boolean;
   readonly disabled: boolean;
   readonly onStep: (direction: 1 | -1) => void;
+  /** False when a step plays a sound of its own, so its buttons play no tap. */
+  readonly tapSound?: boolean;
   /** The row's test ID; its value and buttons add `-value`, `-decrement` and `-increment`. */
   readonly testID: string;
 };
@@ -25,9 +27,11 @@ export function StepperRow({
   canIncrement,
   disabled,
   onStep,
+  tapSound = true,
   testID,
 }: StepperRowProps) {
   const styles = useThemedStyles(makeStyles);
+  const StepButton = tapSound ? SoundPressable : Pressable;
   const decrementDisabled = disabled || !canDecrement;
   const incrementDisabled = disabled || !canIncrement;
 
@@ -40,7 +44,7 @@ export function StepperRow({
         </Text>
       </View>
       <View style={styles.stepper}>
-        <SoundPressable
+        <StepButton
           disabled={decrementDisabled}
           onPress={() => onStep(-1)}
           testID={`${testID}-decrement`}
@@ -51,8 +55,8 @@ export function StepperRow({
           ]}
         >
           <Text style={styles.stepText}>−</Text>
-        </SoundPressable>
-        <SoundPressable
+        </StepButton>
+        <StepButton
           disabled={incrementDisabled}
           onPress={() => onStep(1)}
           testID={`${testID}-increment`}
@@ -63,7 +67,7 @@ export function StepperRow({
           ]}
         >
           <Text style={styles.stepText}>+</Text>
-        </SoundPressable>
+        </StepButton>
       </View>
     </View>
   );

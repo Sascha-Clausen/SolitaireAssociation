@@ -252,8 +252,8 @@ describe('hapticsOf', () => {
 describe('Send back feedback (docs/game-rules.md §12.5)', () => {
   const sendBack: GameAction = { type: 'SEND_BACK_CATEGORY', slotIndex: 0 };
 
-  it('plays the Recycle sound', () => {
-    expect(soundCuesOf(applied, state, soundCueOf(sendBack), 'charge')).toEqual(['recycle']);
+  it('plays its own sound', () => {
+    expect(soundCuesOf(applied, state, soundCueOf(sendBack), 'charge')).toEqual(['sendBack']);
   });
 
   it('plays Lose when it takes the last move', () => {

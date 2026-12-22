@@ -65,6 +65,7 @@
     "measure:selection": "node scripts/measure-selection.mjs",
     "report:card-labels": "node scripts/report-card-labels.mjs",
     "log-stats": "node scripts/log-stats.mjs",
+    "render:sounds": "node scripts/render-sounds.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
