@@ -96,7 +96,14 @@ describe('English strings', () => {
   it('keeps the rules reference complete', () => {
     expect(strings.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(strings.rules.sections.map((section) => section.heading)).toEqual(
-      expect.arrayContaining(['The goal', 'Moving cards', 'Drawing', 'The foundation', 'Moves']),
+      expect.arrayContaining([
+        'The goal',
+        'Moving cards',
+        'Drawing',
+        'The slots',
+        'Moves',
+        'When you are stuck',
+      ]),
     );
   });
 
@@ -119,7 +126,11 @@ describe('English strings', () => {
 
     expect(section('Moving cards')).toMatch(/category card[^.]*on top of its own words/i);
     expect(section('Moving cards')).toMatch(/nothing more can be added/i);
-    expect(section('The foundation')).toMatch(/words join a category only in a foundation slot/i);
-    expect(section('The foundation')).toMatch(/category card on top of its own words/i);
+    expect(section('The slots')).toMatch(/only there do they count/i);
+    expect(section('The slots')).toMatch(/category card on top of its own words/i);
+  });
+
+  it('names only what the board shows', () => {
+    expect(JSON.stringify(strings.rules)).not.toMatch(/tableau|foundation|waste/i);
   });
 });

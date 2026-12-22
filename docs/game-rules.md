@@ -426,7 +426,7 @@ The player is **stuck** when all of these hold. The game checks it from the stat
 2. No legal tableau move exposes a face-down card (a locked lock does not count, because it does not flip), empties a column, or uncovers a face-up card that can then be activated or assigned. Moving a whole column (no face-down cards left) into an empty column does not count.
 3. No draw pile or waste card fits a column top (section 6.1). An empty column fits every card, so with an empty column the player is not stuck until both piles are empty.
 
-While stuck, **Send back** empties one occupied slot:
+While stuck, **Send back** empties one occupied slot (section 12.2 describes how the screen shows it):
 
 - Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty.
 - The slot's words stay with the card as its **saved words**. They are not removed and do not count as completed.
@@ -572,8 +572,9 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
-- While the player is stuck (section 8.6) the hint "No useful moves left." stays on. A brief hint can cover it; it returns afterwards.
-- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- While the player is stuck (section 8.6) with an occupied slot, the hint "Stuck? Send a category back. Its words are kept." stays on. With no occupied slot it is "No useful moves left.", because there is nothing to send back. A brief hint can cover it; it returns afterwards.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color, on the classic board only; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.

@@ -226,23 +226,23 @@ export const de: Strings = {
     close: 'Verstanden',
     movesHeading: 'Züge',
     movesFreeAssociation:
-      'Jeder gültige Zug kostet einen Zug. Ungültige Züge sind kostenlos. Auch eine falsche Zuordnung ist kostenlos: Das Wort bleibt, wo es war.',
+      'Je einen Zug kosten: Karten bewegen, eine Karte ziehen, den Stapel wieder aufnehmen und eine Kategorie zurücklegen. Ein Wort in der falschen Kategorie kostet nichts, und es bleibt, wo es war. Züge, die nicht erlaubt sind, kosten auch nichts.',
     sections: [
       {
         heading: 'Das Ziel',
-        body: 'Schließe jede Kategorie ab. Eine Kategorie ist abgeschlossen, wenn ihre Kategoriekarte in einem Zielfeld liegt und alle ihre Wörter zugeordnet wurden.',
+        body: 'Schließe jede Kategorie ab. Die gelben Karten sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
       },
       {
         heading: 'Karten bewegen',
-        body: 'Tippe auf eine aufgedeckte Karte im Tableau, um sie aufzunehmen, und dann auf eine andere Spalte, um sie zu verschieben. Karten über der gewählten Karte wandern mit, und jede Karte im Stapel muss zur selben Kategorie gehören. Eine Kategoriekarte darf auf ihre eigenen Wörter gelegt werden, danach kann aber nichts mehr auf diese Spalte gelegt werden.',
+        body: 'Tippe auf eine aufgedeckte Karte und dann auf die Spalte, in die sie soll. Du kannst Karten auch mit dem Finger verschieben. Eine Karte passt auf eine Karte derselben Kategorie oder in eine leere Spalte. Karten, die auf ihr liegen, wandern mit, wenn alle zur selben Kategorie gehören. Eine Kategoriekarte darf auf ihre eigenen Wörter gelegt werden, danach kann aber nichts mehr auf diese Spalte gelegt werden.',
       },
       {
         heading: 'Karten ziehen',
-        body: 'Ziehe Karten einzeln vom Nachziehstapel. Ist der Nachziehstapel leer, tippe darauf, um den Ablagestapel wieder aufzunehmen und die Karten noch einmal durchzugehen.',
+        body: 'Tippe auf den verdeckten Stapel oben rechts, um eine Karte zu ziehen. Sie landet offen neben dem Stapel, und nur die vorderste Karte dort kannst du benutzen. Ist der Stapel leer, tippe auf seinen Platz, um alle gezogenen Karten wieder aufzunehmen.',
       },
       {
-        heading: 'Das Zielfeld',
-        body: 'Tippe auf die oberste Karte einer Spalte oder des Ablagestapels und dann auf ein Zielfeld. Kategoriekarten eröffnen eine Kategorie, und Wörter werden einer Kategorie nur in einem Zielfeld zugeordnet. Eine Kategoriekarte auf ihren eigenen Wörtern bringt alle mit einem Zug in ein leeres Zielfeld.',
+        heading: 'Die Felder',
+        body: 'Tippe auf eine Karte, auf der keine andere liegt, und dann auf ein Feld. Eine Kategoriekarte braucht ein leeres Feld. Wörter kommen in das Feld ihrer Kategorie, nur dort zählen sie. Wörter einer Kategorie, die aufeinanderliegen, gehen zusammen. Eine Kategoriekarte auf ihren eigenen Wörtern nimmt sie alle mit.',
       },
       {
         heading: 'Schlösser und Schlüssel',
@@ -250,7 +250,11 @@ export const de: Strings = {
       },
       {
         heading: 'Züge',
-        body: 'Jeder gültige Zug kostet einen Zug. Ungültige Züge sind kostenlos. Eine falsche Zuordnung kostet trotzdem einen Zug, also überlege genau.',
+        body: 'Je einen Zug kosten: Karten bewegen, eine Karte ziehen, den Stapel wieder aufnehmen und eine Kategorie zurücklegen. Auch ein Wort in der falschen Kategorie kostet einen Zug, und es bleibt, wo es war. Züge, die nicht erlaubt sind, kosten nichts.',
+      },
+      {
+        heading: 'Wenn du festsitzt',
+        body: 'Gibt es keinen sinnvollen Zug mehr, erscheint „Zurücklegen“ unter dem Spielfeld. Tippe darauf und dann auf eines der umrandeten Felder. Seine Kategoriekarte kommt unter den verdeckten Stapel, und das Feld ist wieder frei. Ihre Wörter bleiben erhalten und kommen mit der Karte zurück. Das kostet einen Zug.',
       },
       {
         heading: 'Neue Level',
@@ -266,6 +270,7 @@ export const de: Strings = {
     movesGranted: (amount: number) => `+${countOf(amount, 'Zug', 'Züge')} hinzugefügt.`,
     moveUndone: 'Zug rückgängig gemacht.',
     stuck: 'Keine sinnvollen Züge mehr.',
+    stuckSendBack: 'Festgefahren? Lege eine Kategorie zurück. Ihre Wörter bleiben erhalten.',
     sendBackPick: 'Tippe auf ein Feld, um seine Kategorie zurückzulegen.',
     categoryCompleteKicker: 'Kategorie abgeschlossen',
     invalidMove: 'Dieser Zug ist nicht erlaubt.',

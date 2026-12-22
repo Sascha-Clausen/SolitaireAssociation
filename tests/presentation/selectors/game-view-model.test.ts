@@ -1,3 +1,4 @@
+import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import type { GameAction } from '@/domain/models/game-action';
@@ -14,7 +15,14 @@ import {
 } from '@tests/support/fixtures/engine';
 import { play } from '@tests/support/fixtures/locks';
 import { withSavedWords } from '@tests/support/fixtures/saved-words';
-import { COLORS, createStuckFixture, STUCK_SPEC } from '@tests/support/fixtures/stuck';
+import {
+  APPLE,
+  COLORS,
+  createStuckFixture,
+  DOG,
+  STUCK_SPEC,
+  TULIP,
+} from '@tests/support/fixtures/stuck';
 import { de } from '@/presentation/i18n/strings-de';
 import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
@@ -600,5 +608,38 @@ describe('selectGameViewModel and Send back (docs/game-rules.md §8.5, §8.6)', 
       isStuck: false,
       canSendBack: false,
     });
+  });
+});
+
+describe('selectGameViewModel Send back targets (docs/game-rules.md §12.2)', () => {
+  const targets = (state: GameState, sendBackPicking: boolean) => {
+    const { level } = createStuckFixture();
+    return selectGameViewModel(state, level, { sendBackPicking }).foundationSlots.map(
+      (slot) => slot.sendBackTarget,
+    );
+  };
+
+  /** Stuck, with slot 0 occupied by Colors and slot 1 empty. */
+  function stuckWithAnEmptySlot(): GameState {
+    const { state } = createStuckFixture();
+    return {
+      ...state,
+      tableau: [[cardId(DOG)], [cardId(TULIP)]],
+      drawPile: [],
+      foundation: [...state.foundation, createEmptyFoundationSlot()],
+    };
+  }
+
+  it('marks only occupied slots, and only while picking', () => {
+    const state = stuckWithAnEmptySlot();
+
+    expect(targets(state, true)).toEqual([true, false]);
+    expect(targets(state, false)).toEqual([false, false]);
+  });
+
+  it('marks no slot when the game is not stuck', () => {
+    const state = { ...stuckWithAnEmptySlot(), drawPile: [cardId(APPLE)], tableau: [[], []] };
+
+    expect(targets(state, true)).toEqual([false, false]);
   });
 });

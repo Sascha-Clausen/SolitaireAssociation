@@ -19,6 +19,9 @@ describe('German strings', () => {
     expect(de.feedback.movesGranted(1)).toBe('+1 Zug hinzugefügt.');
     expect(de.game.sendBack).toBe('Zurücklegen');
     expect(de.feedback.stuck).toBe('Keine sinnvollen Züge mehr.');
+    expect(de.feedback.stuckSendBack).toBe(
+      'Festgefahren? Lege eine Kategorie zurück. Ihre Wörter bleiben erhalten.',
+    );
     expect(de.feedback.sendBackPick).toBe('Tippe auf ein Feld, um seine Kategorie zurückzulegen.');
     expect(de.overlays.completedBody(de.difficulty.easy)).toBe(
       'Du hast dieses Level (Leicht) gelöst.',
@@ -97,6 +100,11 @@ describe('German strings', () => {
   it('keeps the rules reference complete, with the Moves section findable by its heading', () => {
     expect(de.rules.sections.length).toBeGreaterThanOrEqual(4);
     expect(de.rules.sections.map((section) => section.heading)).toContain(de.rules.movesHeading);
+  });
+
+  it('explains being stuck and names only what the board shows', () => {
+    expect(de.rules.sections.map((section) => section.heading)).toContain('Wenn du festsitzt');
+    expect(JSON.stringify(de.rules)).not.toMatch(/tableau|zielfeld|ablagestapel/i);
   });
 
   it('says a key is uncovered in a column, never drawn', () => {

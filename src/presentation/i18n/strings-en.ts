@@ -230,23 +230,23 @@ export const en = {
     close: 'Got it',
     movesHeading: 'Moves',
     movesFreeAssociation:
-      'Every valid move costs one move. Invalid moves are free. An incorrect association is free too: the word stays where it was.',
+      'These cost one move each: moving cards, drawing a card, picking the pile up again and sending a category back. A word in the wrong category is free, and it stays where it was. Moves that are not allowed are free too.',
     sections: [
       {
         heading: 'The goal',
-        body: 'Complete every category. A category is complete when its category card is in a foundation slot and all of its words have been assigned.',
+        body: 'Complete every category. The yellow cards are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
       },
       {
         heading: 'Moving cards',
-        body: 'Tap a face-up tableau card to pick it up, then tap another column to move it. Cards above the selected card travel with it, and every card in the stack must share a category. A category card can go on top of its own words, but then nothing more can be added to that column.',
+        body: 'Tap a face-up card, then tap the column it should go to. You can also drag cards with your finger. A card fits on a card of the same category or in an empty column. Cards on top of it move along if they all share its category. A category card can go on top of its own words, but then nothing more can be added to that column.',
       },
       {
         heading: 'Drawing',
-        body: 'Draw one card at a time from the draw pile. When the draw pile is empty, tap it to recycle the waste pile and draw through the cards again.',
+        body: 'Tap the face-down pile at the top right to draw a card. It lands face-up next to the pile, and only the front card there can be used. When the pile is empty, tap its place to pick all the drawn cards up again.',
       },
       {
-        heading: 'The foundation',
-        body: 'Tap the top card of a column or the waste pile, then tap a foundation slot. Category cards start a category, and words join a category only in a foundation slot. A category card on top of its own words takes them all to an empty slot in one move.',
+        heading: 'The slots',
+        body: 'Tap a card with no other card on top, then tap a slot. A category card needs an empty slot. Words go in the slot of their category, and only there do they count. Words of one category that lie on top of each other go together. A category card on top of its own words takes them all along.',
       },
       {
         heading: 'Locks and keys',
@@ -254,7 +254,11 @@ export const en = {
       },
       {
         heading: 'Moves',
-        body: 'Every valid move costs one move. Invalid moves are free. An incorrect association still costs a move, so choose carefully.',
+        body: 'These cost one move each: moving cards, drawing a card, picking the pile up again and sending a category back. A word in the wrong category costs a move too, and it stays where it was. Moves that are not allowed are free.',
+      },
+      {
+        heading: 'When you are stuck',
+        body: 'When no useful move is left, Send back appears below the board. Tap it, then tap one of the outlined slots. Its category card goes under the face-down pile, and the slot is free again. Its words are kept and come back with the card. This costs one move.',
       },
       {
         heading: 'New levels',
@@ -271,6 +275,7 @@ export const en = {
     movesGranted: (amount: number) => `+${amount} moves added.`,
     moveUndone: 'Move undone.',
     stuck: 'No useful moves left.',
+    stuckSendBack: 'Stuck? Send a category back. Its words are kept.',
     sendBackPick: 'Tap a slot to send back its category.',
     categoryCompleteKicker: 'Category complete',
     invalidMove: 'That move is not allowed.',

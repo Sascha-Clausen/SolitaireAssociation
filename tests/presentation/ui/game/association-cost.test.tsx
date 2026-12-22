@@ -67,7 +67,7 @@ describe('GameScreen with free wrong associations', () => {
     await user.press(screen.getByTestId('menu-rules-button'));
 
     expect(
-      within(screen.getByTestId('rules-modal')).getByText(/incorrect association[^.]*free/i),
+      within(screen.getByTestId('rules-modal')).getByText(/wrong category is free/i),
     ).toBeTruthy();
   });
 });

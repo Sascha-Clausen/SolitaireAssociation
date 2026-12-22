@@ -97,6 +97,8 @@ export type FoundationSlotViewModel = {
    * (`docs/game-rules.md` §8.3), or `null`. The slot is otherwise the empty slot it really is.
    */
   readonly completing?: SlotCompletingViewModel | null;
+  /** True while Send back picks and this slot can be sent back (`docs/game-rules.md` §12.2). */
+  readonly sendBackTarget?: boolean;
 };
 
 export type SlotCompletingViewModel = {
@@ -159,6 +161,8 @@ export type SelectGameViewOptions = {
   readonly pulse?: SlotPulse | null;
   readonly completing?: SlotCompletion | null;
   readonly columnPulse?: ColumnPulse | null;
+  /** True while the Send back pick is on. */
+  readonly sendBackPicking?: boolean;
   /** The text of the player's language; English when omitted. */
   readonly strings?: Strings;
 };
@@ -283,6 +287,7 @@ function selectFoundationSlot(
   pulse: SlotPulse | null,
   completing: SlotCompletion | null,
   strings: Strings,
+  sendBackTargets: boolean,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -312,6 +317,7 @@ function selectFoundationSlot(
       categoryCard === undefined && completing?.slotIndex === slotIndex
         ? selectCompleting(state, completing)
         : null,
+    sendBackTarget: sendBackTargets && categoryCard !== undefined,
   };
 }
 
@@ -342,6 +348,8 @@ export function selectGameViewModel(
   const strings = options.strings ?? en;
   const isPlaying = state.status === GAME_STATUS.PLAYING;
   const hasMoves = state.movesRemaining > 0;
+  const sendBackPossible = canSendBack(state);
+  const sendBackTargets = (options.sendBackPicking ?? false) && sendBackPossible;
 
   const tableauColumns: TableauColumnViewModel[] = state.tableau.map((column, columnIndex) => {
     const cards = column
@@ -413,6 +421,7 @@ export function selectGameViewModel(
         options.pulse ?? null,
         options.completing ?? null,
         strings,
+        sendBackTargets,
       ),
     ),
     drawPile: {
@@ -427,6 +436,6 @@ export function selectGameViewModel(
       topCardId: wasteCards.length > 0 ? wasteCards[wasteCards.length - 1].id : null,
     },
     isStuck: isStuck(state),
-    canSendBack: canSendBack(state),
+    canSendBack: sendBackPossible,
   };
 }
