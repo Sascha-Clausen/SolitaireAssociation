@@ -1,7 +1,7 @@
-import { pickCue, SOUND_CUES, SOUND_FILES, type SoundCue } from '@/presentation/sound/sound-cues';
+import { pickCue, SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
 describe('SOUND_CUES', () => {
-  it('lists the fifteen cues of the cue table', () => {
+  it('lists the sixteen cues of the cue table', () => {
     expect([...SOUND_CUES].sort()).toEqual(
       [
         'select',
@@ -19,16 +19,9 @@ describe('SOUND_CUES', () => {
         'deal',
         'unlock',
         'tap',
+        'sendBack',
       ].sort(),
     );
-  });
-});
-
-describe('SOUND_FILES', () => {
-  it('gives every cue a defined sound file', () => {
-    for (const cue of SOUND_CUES) {
-      expect(SOUND_FILES[cue]).toBeDefined();
-    }
   });
 });
 
@@ -72,6 +65,12 @@ describe('pickCue', () => {
   it('returns the first cue of the list when two cues share a rank', () => {
     expect(pickCue(['place', 'thud'])).toBe('place');
     expect(pickCue(['thud', 'place'])).toBe('thud');
+  });
+
+  it('gives Send back the rank of Recycle', () => {
+    expect(pickCue(['sendBack', 'recycle'])).toBe('sendBack');
+    expect(pickCue(['recycle', 'sendBack'])).toBe('recycle');
+    expect(pickCue(['sendBack', 'lose'])).toBe('lose');
   });
 
   it('returns the highest-priority cue from a mixed list', () => {

@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppServices } from '@/infrastructure/services/composition-root';
+import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
@@ -59,6 +60,7 @@ const NAVIGATION_THEME = {
 function ThemedStack() {
   const theme = useTheme();
   const depth = backgroundDepth(usePathname());
+  useSoundBanks();
 
   // This mounts only once the saved theme has been read, so the first frame is the right look.
   useEffect(() => {

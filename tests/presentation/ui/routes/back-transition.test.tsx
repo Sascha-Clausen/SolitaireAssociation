@@ -34,7 +34,7 @@ jest.mock('expo-splash-screen', () => ({
 }));
 
 jest.mock('@/presentation/sound/sound-player', () => ({
-  soundPlayer: { preload: jest.fn(), play: jest.fn() },
+  soundPlayer: { preload: jest.fn(), setBanks: jest.fn(), play: jest.fn() },
   configureAudio: jest.fn(),
 }));
 

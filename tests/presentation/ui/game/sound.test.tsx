@@ -445,7 +445,7 @@ describe('useGame sound', () => {
 });
 
 describe('useGame Send back sound', () => {
-  it('plays recycle for a Send back', async () => {
+  it('plays its own sound for a Send back', async () => {
     const { result } = await renderGame(createLevelFromSpec(STUCK_SPEC));
     await act(async () => result.current.pressCard(cardId(COLORS)));
     await act(async () => result.current.pressFoundationSlot(0));
@@ -458,6 +458,6 @@ describe('useGame Send back sound', () => {
     await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(4));
     await waitFor(() => expect(result.current.busy).toBe(false));
 
-    expectOnly('recycle');
+    expectOnly('sendBack');
   });
 });
