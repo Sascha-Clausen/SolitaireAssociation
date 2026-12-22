@@ -116,9 +116,10 @@ type TableauCardProps = {
   readonly above?: CardViewModel;
   readonly run: readonly CardViewModel[];
   readonly first: boolean;
-  /** The column's pulse progress, and whether this card takes part. */
+  /** The column's pulse progress, shared by every card of the column. */
   readonly progress: ComponentProps<typeof LandedCardPulse>['progress'];
   readonly joinAnimation: JoinAnimation;
+  /** True while this card takes part in the pulse. */
   readonly landed: boolean;
   readonly runOffset: number;
   readonly cardWidth: number;

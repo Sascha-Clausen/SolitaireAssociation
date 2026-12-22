@@ -245,6 +245,21 @@ describe('the word of a tableau card that is covered or uncovered', () => {
     expectOnFace('Cherry');
   });
 
+  it('keeps the strip out of the layout, so the centred word does not jump down', async () => {
+    await setup(before);
+    await update(after);
+
+    expect(StyleSheet.flatten(strip('Banana')!.props.style)).toMatchObject({
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+    });
+
+    await advance(SETTLE);
+    expect(StyleSheet.flatten(strip('Banana')!.props.style).position).toBeUndefined();
+  });
+
   it('slides back to the centre on an undo', async () => {
     await setup(before);
     await update(after);
