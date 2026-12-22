@@ -14,7 +14,6 @@ import {
 } from '../selectors/custom-settings-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
-import { useSound } from './use-sound';
 
 export type UseCustomSettingsResult = {
   readonly viewModel: CustomSettingsViewModel;
@@ -36,7 +35,6 @@ export type UseCustomSettingsResult = {
 export function useCustomSettings(onGenerated: (levelId: string) => void): UseCustomSettingsResult {
   const services = useServices();
   const strings = useStrings();
-  const playSound = useSound();
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
   // The newest values: two taps in one frame both count.
   const settingsRef = useRef(settings);
@@ -103,7 +101,6 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
     services
       .createCustomGame(settingsRef.current)
       .then(({ levelId }) => {
-        playSound('deal');
         onGenerated(levelId);
       })
       .catch((cause: unknown) => {
@@ -113,7 +110,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
         generatingRef.current = false;
         setGenerating(false);
       });
-  }, [services, onGenerated, playSound]);
+  }, [services, onGenerated]);
 
   const inProgressName = useMemo(
     () => selectContinueItem(saved, strings)?.name ?? null,

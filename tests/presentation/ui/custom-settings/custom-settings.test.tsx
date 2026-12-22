@@ -142,7 +142,7 @@ describe('Custom settings Generate', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/game/[levelId]',
-      params: { levelId: 'gen-custom-1' },
+      params: { levelId: 'gen-custom-1', deal: '1' },
     });
     expect(mockPush).not.toHaveBeenCalled();
     expect(customSettings.saveCount).toBe(1);
@@ -376,7 +376,7 @@ describe('Custom settings replace dialog', () => {
     expect(createCustomGame).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/game/[levelId]',
-      params: { levelId: 'gen-custom-1' },
+      params: { levelId: 'gen-custom-1', deal: '1' },
     });
   });
 });

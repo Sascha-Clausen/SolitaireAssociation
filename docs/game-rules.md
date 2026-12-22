@@ -502,6 +502,7 @@ This guarantees that a winning move which uses the last move completes the level
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
 - Restart costs zero moves.
+- On screen the old cards fade and the level is dealt again (section 12.9).
 
 ### 10.6 Undo
 
@@ -568,7 +569,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 - The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation.
-- Win overlay: **New level**, **Play again** (restarts at once) and **Home screen**.
+- Win overlay: **New level**, **Play again** (restarts at once, section 12.9) and **Home screen**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
@@ -650,7 +651,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 - Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4).
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
-- A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.
+- A rejection because the game is over plays nothing. **Deal** plays when the deal of a new level starts (section 12.9): from the start screen, Custom or New level. Restart and Play again keep the Restart sound.
 
 ### 12.6 3D board (shelved)
 
@@ -684,6 +685,14 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 - Opening a screen from another (start screen to a game, to Settings, to Custom game or to Advanced settings) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
 - The background's position follows the screen's depth: the start screen is depth 0, every other screen, Settings and Advanced settings included, depth 1. Start game (Custom game to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
 - Sunny Meadow and Neon Horizon pan. Classic Felt has a flat background, so only the screens move. The pan has no advanced setting and no Reduce Motion handling (ADR-0025).
+
+### 12.9 Dealing
+
+- A new game, **New level**, **Restart level** and **Play again** deal the level on the classic board. **Continue** shows the board at once. The 3D board has no deal.
+- The deal starts once the screen has slid in. Cards fly from the draw pile face-down, row by row across the columns; then the top card of each column flips. A locked lock stays locked. It takes about 1.2 s at every difficulty.
+- A tap on the board, the piles or the bar finishes the deal at once and does not also play a card. **Menu** finishes it and opens; **Back** leaves.
+- Before the deal of a New level, Restart or Play again, the old cards fade out in about 0.15 s. Nothing can be played from that tap until the deal ends, and the win and out-of-moves overlays are gone.
+- There is no setting; the deal always plays (ADR-0025).
 
 ---
 

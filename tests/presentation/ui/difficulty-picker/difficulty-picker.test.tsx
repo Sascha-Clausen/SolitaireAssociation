@@ -41,6 +41,11 @@ beforeEach(() => {
 });
 
 const gameRoute = (levelId: string) => ({ pathname: '/game/[levelId]', params: { levelId } });
+/** A game that was just created opens with a deal; Continue does not. */
+const newGameRoute = (levelId: string) => ({
+  pathname: '/game/[levelId]',
+  params: { levelId, deal: '1' },
+});
 
 function setup(saved: GameSaveV2 | null = null) {
   const services = makeServices([], saved);
@@ -175,7 +180,7 @@ describe('Difficulty picker', () => {
 
       await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
       expect(games.saved?.generation?.difficulty).toBe(difficulty);
-      expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+      expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
       expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     },
   );
@@ -234,7 +239,7 @@ describe('Difficulty picker', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
     expect(generate).toHaveBeenCalledWith('easy');
     expect(games.saved?.generation?.difficulty).toBe('easy');
-    expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+    expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
@@ -263,7 +268,7 @@ describe('Difficulty picker', () => {
       pending.resolve({ levelId: 'gen-medium-1' });
     });
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(gameRoute('gen-medium-1')));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(newGameRoute('gen-medium-1')));
     await waitFor(() => expect(screen.queryByTestId('picker-busy')).toBeNull());
   });
 
@@ -294,7 +299,7 @@ describe('Difficulty picker', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
     expect(generate.mock.calls).toEqual([['hard'], ['hard']]);
     expect(games.saved?.generation?.difficulty).toBe('hard');
-    expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+    expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 

@@ -83,6 +83,9 @@ export function panOffset(depth: number, screenWidth: number): number {
  */
 export const REPLACED_PARAM = 'replaced';
 
+/** Set on a game that was just created, so its screen deals the cards (`docs/game-rules.md` §12.9). */
+export const DEAL_PARAM = 'deal';
+
 export type GameAnimation = 'default' | 'none';
 
 /** The stack animation of a game screen, from its route parameters: `none` for a replaced game. */

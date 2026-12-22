@@ -4,25 +4,23 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
-import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
+import { useScreenEntered, type StackEvents } from '@/presentation/hooks/use-screen-entered';
+import { DEAL_PARAM, REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
 import { useStrings } from '@/presentation/i18n/strings-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
-
-/** The one stack event this route listens to. */
-type StackEvents = {
-  addListener(
-    event: 'transitionEnd',
-    listener: (event: { data?: { closing?: boolean } }) => void,
-  ): () => void;
-};
 
 export default function GameRoute() {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
-  const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
+  const params = useLocalSearchParams<{
+    levelId?: string | string[];
+    replaced?: string;
+    deal?: string;
+  }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
   const replaced = Boolean(params.replaced);
   const navigation = useNavigation<StackEvents>();
+  const entered = useScreenEntered();
 
   // A game that replaced another keeps the default animation while it appears (`_layout.tsx`).
   // The mark goes only once that transition has ended (as Expo Router does with its own
@@ -62,11 +60,19 @@ export default function GameRoute() {
   const openLevel = (otherLevelId: string) => {
     router.replace({
       pathname: '/game/[levelId]',
-      params: { levelId: otherLevelId, [REPLACED_PARAM]: '1' },
+      params: { levelId: otherLevelId, [REPLACED_PARAM]: '1', [DEAL_PARAM]: '1' },
     });
   };
 
-  return <GameScreen levelId={levelId} onExit={exitToHome} onNewLevel={openLevel} />;
+  return (
+    <GameScreen
+      levelId={levelId}
+      onExit={exitToHome}
+      onNewLevel={openLevel}
+      dealOnOpen={Boolean(params[DEAL_PARAM])}
+      entered={entered}
+    />
+  );
 }
 
 const makeStyles = (theme: Theme) =>

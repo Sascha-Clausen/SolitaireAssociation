@@ -394,7 +394,7 @@ describe('useGame sound', () => {
     expectOnly('grant');
   });
 
-  it('plays deal when a new level is ready', async () => {
+  it('leaves the Deal sound of a new level to the game screen', async () => {
     const saved = freshSave(7, 'medium');
     const { result } = await renderGame(saved.level, { saved });
     play.mockClear();
@@ -405,7 +405,7 @@ describe('useGame sound', () => {
     });
 
     expect(createdId).not.toBeNull();
-    expectOnly('deal');
+    expect(play).not.toHaveBeenCalled();
   });
 
   it('plays nothing while Sound is off', async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
@@ -17,12 +17,18 @@ import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
+import { useTableMotion } from '../hooks/use-table-motion';
+import { TABLE_AT_REST } from '../models/table-motion';
 
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
   /** Called with the ID of a new level that has been generated and saved. */
   readonly onNewLevel?: (levelId: string) => void;
+  /** True for a game that was just created: the screen opens with a deal. */
+  readonly dealOnOpen?: boolean;
+  /** True once the screen has finished sliding in; the deal waits for it. */
+  readonly entered?: boolean;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };
 
@@ -30,7 +36,14 @@ export type GameScreenProps = {
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
  * the level through the application session, and hands a pure view model to `GameView`.
  */
-export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScreenProps) {
+export function GameScreen({
+  levelId,
+  onExit,
+  onNewLevel,
+  dealOnOpen = false,
+  entered = true,
+  dragMeasure,
+}: GameScreenProps) {
   const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -76,6 +89,27 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
+  const motion = useTableMotion({
+    animated: boardStyle === 'classic',
+    initial: dealOnOpen ? { phase: 'covered', kind: 'new', holding: false } : TABLE_AT_REST,
+    ready: phase === 'ready' && viewModel !== null && entered,
+  });
+  const { reset: resetMotion } = motion;
+  const atRest = motion.phase === 'rest';
+
+  // A game that cannot be shown has nothing to deal.
+  useEffect(() => {
+    if (phase === 'error') {
+      resetMotion();
+    }
+  }, [phase, resetMotion]);
+
+  /** Fades the old cards, restarts the level and deals it again. */
+  const dealAgain = () => {
+    motion.fade('restart', () => {
+      void restart().then((restarted) => (restarted ? motion.release() : motion.reset()));
+    });
+  };
 
   /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
   const requestRestart = () => {
@@ -87,12 +121,12 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
 
   const confirmRestart = () => {
     setRestartConfirmVisible(false);
-    void restart();
+    dealAgain();
   };
 
   /** Replay after completion has nothing left to lose, so it restarts immediately. */
   const handleReplay = () => {
-    void restart();
+    dealAgain();
   };
 
   /** A new level from the menu discards the game in progress, so it confirms first. */
@@ -110,7 +144,8 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     const newLevelId = await createNewLevel();
     if (newLevelId !== null) {
       setNewLevelConfirmVisible(false);
-      onNewLevel?.(newLevelId);
+      // The old board stays covered until the screen is replaced.
+      motion.fade('new', () => onNewLevel?.(newLevelId));
     }
   };
 
@@ -160,14 +195,22 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     );
   }
 
-  // Nothing lifts while a menu, dialog or end overlay covers the board.
+  // Nothing lifts while a menu, dialog or end overlay covers the board, or while it is dealt.
   const dragBlocked =
+    !atRest ||
     menuVisible ||
     rulesVisible ||
     restartConfirmVisible ||
     newLevelConfirmVisible ||
     viewModel.isLevelCompleted ||
     viewModel.isOutOfMoves;
+
+  // Menu is disabled while the old cards fade, and finishes a deal before it opens.
+  const openMenu = () => {
+    motion.finish();
+    setMenuVisible(true);
+  };
+  const menuAvailable = atRest || motion.phase === 'dealing';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -182,9 +225,10 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         onKeyFlightDone={onKeyFlightDone}
         dealKey={dealKey}
         dragBlocked={dragBlocked}
-        onMenuPress={() => setMenuVisible(true)}
+        motion={{ phase: motion.phase, onDealt: motion.finish }}
+        onMenuPress={menuAvailable ? openMenu : undefined}
         onExit={onExit}
-        feedback={hint}
+        feedback={atRest ? hint : null}
         celebration={celebration}
         actions={[
           {
@@ -223,7 +267,9 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         }}
       />
       <GameOverlays
-        viewModel={viewModel}
+        viewModel={
+          atRest ? viewModel : { ...viewModel, isLevelCompleted: false, isOutOfMoves: false }
+        }
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}

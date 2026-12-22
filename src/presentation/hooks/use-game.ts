@@ -80,7 +80,8 @@ export type UseGameResult = {
   readonly dropCard: (destination: Destination | null) => Promise<DropResult>;
   readonly cancelDrag: () => void;
   readonly reload: () => void;
-  readonly restart: () => Promise<void>;
+  /** Resolves with true once the level is reinitialized. */
+  readonly restart: () => Promise<boolean>;
   /** True for a generated game, which can be followed by a new level at its difficulty. */
   readonly canCreateNewLevel: boolean;
   /** Stays true after success: this screen is waiting to be replaced. */
@@ -188,7 +189,11 @@ export function useGame(levelId: string): UseGameResult {
     cancelPick();
     clearCelebration();
     setNewLevelError(null);
-    await runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
+    const result = await runOperation((s) => s.restart(), {
+      ...silentIntent('restart'),
+      newDeal: true,
+    });
+    return result !== null;
   }, [runOperation, clearCelebration, cancelPick]);
 
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
@@ -211,7 +216,6 @@ export function useGame(levelId: string): UseGameResult {
       if (!isCurrent()) {
         return null;
       }
-      playSound('deal');
       return created.levelId;
     } catch (cause: unknown) {
       if (isCurrent()) {
@@ -221,7 +225,7 @@ export function useGame(levelId: string): UseGameResult {
       }
       return null;
     }
-  }, [services, sessionRef, isBusy, setBusy, difficulty, playSound, cancelPick]);
+  }, [services, sessionRef, isBusy, setBusy, difficulty, cancelPick]);
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;

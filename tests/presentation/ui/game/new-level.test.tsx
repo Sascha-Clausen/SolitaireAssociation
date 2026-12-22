@@ -462,7 +462,7 @@ describe('Game route', () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: '/game/[levelId]',
-        params: { levelId: 'gen-easy-1', replaced: '1' },
+        params: { levelId: 'gen-easy-1', replaced: '1', deal: '1' },
       }),
     );
     expect(mockReplace).toHaveBeenCalledTimes(1);

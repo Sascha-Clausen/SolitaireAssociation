@@ -1,10 +1,16 @@
 import { useCallback, useRef } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
+import { DEAL_PARAM } from '@/presentation/navigation/screen-transition';
 import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
 
 function openLevel(levelId: string) {
   router.push({ pathname: '/game/[levelId]', params: { levelId } });
+}
+
+/** A game that was just created opens with a deal; Continue does not. */
+function openNewLevel(levelId: string) {
+  router.push({ pathname: '/game/[levelId]', params: { levelId, [DEAL_PARAM]: '1' } });
 }
 
 function openCustom() {
@@ -17,7 +23,7 @@ function openSettings() {
 
 export default function DifficultyPickerRoute() {
   const { viewModel, loading, generating, error, generate, retry, reload } =
-    useDifficultyPicker(openLevel);
+    useDifficultyPicker(openNewLevel);
   const focusedOnce = useRef(false);
 
   // Read the save again when returning from a game. The first focus is skipped because
