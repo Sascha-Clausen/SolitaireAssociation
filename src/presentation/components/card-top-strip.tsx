@@ -1,4 +1,13 @@
-import { StyleSheet, Text, View, type TextStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { STRIP_LABEL_PADDING } from '../layout/card-label';
 import { useThemedStyles, type Theme } from '../themes';
 import { TurningStrip, type CardWordTurn } from './word-turn-views';
@@ -14,6 +23,8 @@ export type CardTopStripProps = {
   readonly cardTestID?: string;
   /** Set while the word slides between the card centre and this strip. */
   readonly turn?: CardWordTurn;
+  /** Fades the word, for a covered card of a dragged run; `turn` wins over it. */
+  readonly opacity?: SharedValue<number>;
 };
 
 /**
@@ -29,6 +40,7 @@ export function CardTopStrip({
   fontSize,
   cardTestID,
   turn,
+  opacity,
 }: CardTopStripProps) {
   const styles = useThemedStyles(makeStyles);
   const testID = cardTestID ? `${cardTestID}-strip` : undefined;
@@ -50,10 +62,37 @@ export function CardTopStrip({
       </TurningStrip>
     );
   }
+  if (opacity) {
+    return (
+      <FadingStrip testID={testID} style={[styles.strip, { height }]} opacity={opacity}>
+        {word}
+      </FadingStrip>
+    );
+  }
   return (
     <View testID={testID} style={[styles.strip, { height }]}>
       {word}
     </View>
+  );
+}
+
+/** Its own component, so the animated style hook is not conditional. */
+function FadingStrip({
+  testID,
+  style,
+  opacity,
+  children,
+}: {
+  readonly testID?: string;
+  readonly style: StyleProp<ViewStyle>;
+  readonly opacity: SharedValue<number>;
+  readonly children: ReactNode;
+}) {
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return (
+    <Animated.View testID={testID} style={[style, fade]}>
+      {children}
+    </Animated.View>
   );
 }
 

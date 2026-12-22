@@ -19,6 +19,7 @@ import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
 import { stackCardStep } from '../layout/card-layout';
+import { RUN_FOLD_MS } from '../layout/run-fold';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
 import { aimDrop } from './throw-aim';
 
@@ -72,6 +73,8 @@ export type DragContextValue = {
   readonly isCarried: (id: CardId) => boolean;
   /** True for the cards of the last 'moved' drop, so they skip the enter animation. */
   readonly isLanded: (id: CardId) => boolean;
+  /** The run just dropped on a column, while it spreads out; bottom to top, else empty. */
+  readonly landingRun: readonly CardId[];
   readonly boardClipRef: ScrollRef;
   readonly measure: (ref: ViewRef) => Promise<Rect | null>;
   readonly registerZone: (zone: ZoneRegistration) => () => void;
@@ -86,6 +89,8 @@ export type DragContextValue = {
 const inertSharedValue = (): SharedValue<number> =>
   ({ value: 0, get: () => 0, set: () => {} }) as unknown as SharedValue<number>;
 
+const NO_CARDS: readonly CardId[] = [];
+
 const inertValue = (): DragContextValue => ({
   isEnabled: false,
   isDragging: false,
@@ -95,6 +100,7 @@ const inertValue = (): DragContextValue => ({
   velocityX: inertSharedValue(),
   isCarried: () => false,
   isLanded: () => false,
+  landingRun: NO_CARDS,
   boardClipRef: createRef<ScrollRef['current']>(),
   measure: async () => null,
   registerZone: () => () => {},
@@ -158,6 +164,7 @@ export function DragProvider({
 }: Props) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [landedIds, setLandedIds] = useState<readonly CardId[]>([]);
+  const [landingRun, setLandingRun] = useState<readonly CardId[]>(NO_CARDS);
   const activeRef = useRef<ActiveDrag | null>(null);
   const zonesRef = useRef(new Set<ZoneRegistration>());
   const snapshotRef = useRef<Promise<Snapshot> | null>(null);
@@ -224,6 +231,7 @@ export function DragProvider({
       translationX.set(0);
       translationY.set(0);
       setLandedIds([]);
+      setLandingRun(NO_CARDS);
       update({
         cardId: grabbedId,
         carriedIds,
@@ -296,6 +304,9 @@ export function DragProvider({
           });
         } else {
           setLandedIds(drag.carriedIds);
+          if (destination?.kind === 'tableau' && drag.carriedIds.length > 1) {
+            setLandingRun(drag.carriedIds);
+          }
           update(null);
         }
       } else {
@@ -331,6 +342,12 @@ export function DragProvider({
     if ((blocked || keyChanged) && activeRef.current) cancelDrag();
   }, [blocked, resetKey, cancelDrag]);
 
+  useEffect(() => {
+    if (landingRun.length === 0) return;
+    const timeout = setTimeout(() => setLandingRun(NO_CARDS), RUN_FOLD_MS);
+    return () => clearTimeout(timeout);
+  }, [landingRun]);
+
   const isCarried = useCallback(
     (id: CardId) => activeDrag?.carriedIds.includes(id) ?? false,
     [activeDrag],
@@ -348,6 +365,7 @@ export function DragProvider({
       velocityX,
       isCarried,
       isLanded,
+      landingRun,
       boardClipRef,
       measure,
       registerZone,
@@ -366,6 +384,7 @@ export function DragProvider({
       velocityX,
       isCarried,
       isLanded,
+      landingRun,
       registerZone,
       startDrag,
       finishDrag,

@@ -165,6 +165,7 @@ export const de: Strings = {
       dragNearMiss: 'Fangbereich neben dem Ziel',
       dragThrowFlightMs: 'Flugdauer beim Wurf',
       dragTiltDegrees: 'Neigung beim Ziehen',
+      dragRunSpacing: 'Abstand im gezogenen Stapel',
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',
       boardStyle: 'Spielbrett',

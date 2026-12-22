@@ -4,15 +4,20 @@ import Animated, {
   Easing,
   interpolate,
   Extrapolation,
+  ReduceMotion,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CardView } from '../components/card-view';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
+import { closedCardOffset, closedRunCenterY, RUN_FOLD_MS } from '../layout/run-fold';
+import type { CardViewModel } from '../selectors/game-view-model';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
 
@@ -28,7 +33,9 @@ function leadingOffset(drag: ActiveDrag): number {
 export function DragLayer() {
   const { activeDrag, translationX, translationY, velocityX, measure, endReturn, config } =
     useDrag();
-  const { snapBackMs, ghostScale, tiltDegrees, throwFlightMs } = config;
+  const { snapBackMs, ghostScale, tiltDegrees, throwFlightMs, runSpacing } = config;
+  // How far a dragged run is closed: 0 at full column spacing, 1 closed.
+  const fold = useSharedValue(0);
   const lift = useSharedValue(1);
   const bounce = useSharedValue(1);
   const spin = useSharedValue(0);
@@ -119,6 +126,23 @@ export function DragLayer() {
     throwFlightMs,
   ]);
 
+  // The run has a ghost to animate only once its origin is measured.
+  const isShown = activeDrag !== null && activeDrag.origin !== null;
+
+  useEffect(() => {
+    if (!isShown) {
+      fold.set(0);
+      return;
+    }
+    const easing = Easing.out(Easing.cubic);
+    if (phase === 'dragging') {
+      fold.set(withTiming(1, { duration: RUN_FOLD_MS, easing, reduceMotion: ReduceMotion.Never }));
+      return;
+    }
+    // Opens together with the flight or the snap-back, without their overshoot.
+    fold.set(withTiming(0, { duration: phase === 'flying' ? throwFlightMs : snapBackMs, easing }));
+  }, [isShown, phase, fold, snapBackMs, throwFlightMs]);
+
   const ghostStyle = useAnimatedStyle(() => {
     const tilt =
       interpolate(
@@ -156,34 +180,81 @@ export function DragLayer() {
               left: origin.x - (layer?.x ?? 0),
               top: origin.y - leadingOffset(activeDrag) - (layer?.y ?? 0),
               width: activeDrag.cardWidth,
+              // Tilt and scale about the closed run; the layout box stays full height.
+              transformOrigin: [
+                '50%',
+                closedRunCenterY(
+                  activeDrag.cards.length,
+                  activeDrag.grabIndex ?? 0,
+                  activeDrag.cardWidth,
+                  activeDrag.cardHeight,
+                  runSpacing,
+                ),
+                0,
+              ],
             },
             ghostStyle,
           ]}
         >
           {activeDrag.cards.map((card, index) => (
-            <View
+            <GhostCard
               key={card.id}
-              style={{
-                marginTop:
-                  index === 0 ? 0 : -stackCardOffset(activeDrag.cardWidth, activeDrag.cardHeight),
-              }}
-            >
-              <CardView
-                card={{ ...card, selected: true }}
-                width={activeDrag.cardWidth}
-                height={activeDrag.cardHeight}
-                disabled
-                topStripHeight={
-                  card.faceUp && index < activeDrag.cards.length - 1
-                    ? tableauStripHeight(activeDrag.cardWidth)
-                    : undefined
-                }
-              />
-            </View>
+              card={card}
+              index={index}
+              covered={index < activeDrag.cards.length - 1}
+              grabIndex={activeDrag.grabIndex ?? 0}
+              cardWidth={activeDrag.cardWidth}
+              cardHeight={activeDrag.cardHeight}
+              runSpacing={runSpacing}
+              fold={fold}
+            />
           ))}
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+type GhostCardProps = {
+  readonly card: CardViewModel;
+  readonly index: number;
+  /** True when a card of the run lies on top of this one. */
+  readonly covered: boolean;
+  readonly grabIndex: number;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly runSpacing: number;
+  readonly fold: SharedValue<number>;
+};
+
+/** One carried card: it keeps its full-spacing layout, and only a transform closes the run. */
+function GhostCard({
+  card,
+  index,
+  covered,
+  grabIndex,
+  cardWidth,
+  cardHeight,
+  runSpacing,
+  fold,
+}: GhostCardProps) {
+  const offset = closedCardOffset(index, grabIndex, cardWidth, runSpacing);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: offset * fold.get() }] }));
+  const stripOpacity = useDerivedValue(() => (runSpacing < 1 ? 1 - fold.get() : 1));
+  return (
+    <Animated.View
+      testID={`drag-ghost-card-${card.id}`}
+      style={[{ marginTop: index === 0 ? 0 : -stackCardOffset(cardWidth, cardHeight) }, style]}
+    >
+      <CardView
+        card={{ ...card, selected: true }}
+        width={cardWidth}
+        height={cardHeight}
+        disabled
+        topStripHeight={card.faceUp && covered ? tableauStripHeight(cardWidth) : undefined}
+        stripOpacity={covered ? stripOpacity : undefined}
+      />
+    </Animated.View>
   );
 }
 
