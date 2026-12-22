@@ -76,14 +76,12 @@ export function SettingsScreen({
           onChoose={onLanguageChoose}
           testID="settings-language"
         />
-        {wordBanks.length > 0 ? (
-          <ChoiceGroup
-            label={strings.settings.wordBank.label}
-            choices={wordBanks}
-            onChoose={onWordBankChoose}
-            testID="settings-word-bank"
-          />
-        ) : null}
+        <ChoiceGroup
+          label={strings.settings.wordBank.label}
+          choices={wordBanks}
+          onChoose={onWordBankChoose}
+          testID="settings-word-bank"
+        />
         {wordBankNoticeVisible ? (
           <View style={styles.noticeBox} testID="settings-word-bank-notice">
             <Text style={styles.notice}>{strings.settings.wordBankNotice}</Text>

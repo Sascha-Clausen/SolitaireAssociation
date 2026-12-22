@@ -125,7 +125,7 @@ export const de: Strings = {
     },
     wordBank: {
       label: 'Wortbank',
-      choices: { english: 'Englisch', german: 'Deutsch' },
+      choices: { english: 'Englisch (klein)', german: 'Deutsch (klein)' },
     },
     theme: 'Thema',
     themes: { 'sunny-meadow': 'Sonnige Wiese', 'classic-felt': 'Klassischer Filz' },

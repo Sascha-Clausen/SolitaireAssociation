@@ -44,7 +44,7 @@ async function renderSettings(services: AppServices = makeServices([])) {
 }
 
 describe('Settings screen', () => {
-  it('shows the title and holds Sound, Drag help, Language and Theme and no Word bank or Board row', async () => {
+  it('shows the title and holds Sound, Drag help, Language, Word bank and Theme and no Board row', async () => {
     await renderSettings();
 
     expect(screen.getByText('Settings')).toBeOnTheScreen();
@@ -53,8 +53,9 @@ describe('Settings screen', () => {
     expect(screen.queryByTestId('settings-board')).toBeNull();
     expect(screen.queryByText('Board')).toBeNull();
     expect(screen.getByTestId('settings-language')).toBeOnTheScreen();
-    expect(screen.queryByTestId('settings-word-bank')).toBeNull();
-    expect(screen.queryByText('Word bank')).toBeNull();
+    expect(
+      within(screen.getByTestId('settings-word-bank')).getByText('Word bank'),
+    ).toBeOnTheScreen();
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
   });
 
@@ -180,6 +181,26 @@ describe('Settings screen', () => {
     expect(
       within(screen.getByTestId('settings-theme-sunny-meadow')).getByText('✓ Sonnige Wiese'),
     ).toBeOnTheScreen();
+  });
+
+  it('shows only the word bank of the language, marked, and a tap on it changes nothing', async () => {
+    const { user, services } = await renderSettings();
+    expect(
+      within(screen.getByTestId('settings-word-bank-english')).getByText('✓ English (small)'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-word-bank-german')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-word-bank-english'));
+
+    expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
+    expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-language-de'));
+
+    expect(
+      within(screen.getByTestId('settings-word-bank-german')).getByText('✓ Deutsch (klein)'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-word-bank-english')).toBeNull();
   });
 
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {
