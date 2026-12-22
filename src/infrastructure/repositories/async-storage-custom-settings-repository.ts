@@ -37,10 +37,13 @@ function decodeSettings(data: unknown): CustomSettings | null {
 /**
  * Stores the Custom generator's settings under their own key, apart from the game save and
  * progress. A missing, corrupt or other-version entry reads as `null`; a stored field that is missing or
- * invalid takes its starting value.
+ * invalid takes its starting value. The Custom screen saves every step, so writes can overlap: they
+ * run in order, and a read waits for the writes before it.
  */
 export class AsyncStorageCustomSettingsRepository implements CustomSettingsRepository {
   private readonly envelope;
+  /** Settles when the last write has; it never rejects. */
+  private writing: Promise<void> = Promise.resolve();
 
   constructor(storage?: KeyValueStorage) {
     this.envelope = createEnvelopeRepository<CustomSettings>({
@@ -52,10 +55,12 @@ export class AsyncStorageCustomSettingsRepository implements CustomSettingsRepos
   }
 
   load(): Promise<CustomSettings | null> {
-    return this.envelope.load();
+    return this.writing.then(() => this.envelope.load());
   }
 
   save(settings: CustomSettings): Promise<void> {
-    return this.envelope.save(settings);
+    const write = this.writing.then(() => this.envelope.save(settings));
+    this.writing = write.catch(() => undefined);
+    return write;
   }
 }
