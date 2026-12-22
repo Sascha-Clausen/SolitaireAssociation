@@ -245,19 +245,23 @@ describe('selectLanguageChoices', () => {
 });
 
 describe('selectWordBankChoices', () => {
-  it('has no choices while a language has one bank', () => {
-    expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, de)).toEqual([]);
-    expect(selectWordBankChoices(ENGLISH, en)).toEqual([]);
+  it('lists the only bank of a language, selected', () => {
+    expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, de)).toEqual([
+      { id: 'german', name: 'Deutsch (klein)', selected: true },
+    ]);
+    expect(selectWordBankChoices(ENGLISH, en)).toEqual([
+      { id: 'english', name: 'English (small)', selected: true },
+    ]);
   });
 
   it('lists two banks, named in the language of the strings, the current one selected', () => {
     expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, en, ['german', 'english'])).toEqual([
-      { id: 'german', name: 'German', selected: true },
-      { id: 'english', name: 'English', selected: false },
+      { id: 'german', name: 'German (small)', selected: true },
+      { id: 'english', name: 'English (small)', selected: false },
     ]);
     expect(selectWordBankChoices(ENGLISH, de, ['german', 'english'])).toEqual([
-      { id: 'german', name: 'Deutsch', selected: false },
-      { id: 'english', name: 'Englisch', selected: true },
+      { id: 'german', name: 'Deutsch (klein)', selected: false },
+      { id: 'english', name: 'Englisch (klein)', selected: true },
     ]);
   });
 });

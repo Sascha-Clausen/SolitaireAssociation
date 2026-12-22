@@ -128,7 +128,7 @@ export const en = {
     },
     wordBank: {
       label: 'Word bank',
-      choices: { english: 'English', german: 'German' },
+      choices: { english: 'English (small)', german: 'German (small)' },
     },
     theme: 'Theme',
     themes: { 'sunny-meadow': 'Sunny Meadow', 'classic-felt': 'Classic Felt' },

@@ -180,16 +180,13 @@ export function selectLanguageChoices(
 
 /**
  * The word banks of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
- * language only, and none while there is only one, because there is nothing to choose.
+ * language only. A single bank is listed too, so the screen says which words the game uses.
  */
 export function selectWordBankChoices(
   settings: PlayerSettings,
   strings: Strings,
   banks: readonly WordBankId[] = banksFor(settings.language),
 ): readonly SettingChoice<WordBankId>[] {
-  if (banks.length < 2) {
-    return [];
-  }
   const { choices } = strings.settings.wordBank;
   return banks.map((id) => ({ id, name: choices[id], selected: id === settings.wordBank }));
 }
