@@ -237,6 +237,6 @@ describe('Settings screen', () => {
     await renderSettings(services);
 
     expect(screen.getByText('Einstellungen')).toBeOnTheScreen();
-    expect(screen.getByText('Ziehhilfe')).toBeOnTheScreen();
+    expect(screen.getByText('Zielhilfe')).toBeOnTheScreen();
   });
 });

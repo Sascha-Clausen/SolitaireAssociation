@@ -115,7 +115,7 @@ describe('the game screen in German', () => {
 
     expect(screen.getByText('Menü')).toBeOnTheScreen();
     expect(screen.getByText('Level neu starten')).toBeOnTheScreen();
-    expect(screen.getByText('Zurück zum Start')).toBeOnTheScreen();
+    expect(screen.getByText('Zum Startbildschirm')).toBeOnTheScreen();
   });
 
   it('opens the rules in German', async () => {

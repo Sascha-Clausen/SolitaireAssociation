@@ -180,7 +180,7 @@ describe('New level from the win overlay', () => {
     const { user, onNewLevel } = await renderScreen(services, saved.level.id);
 
     expectLabel('completion-new-level-button', 'New level');
-    expectLabel('completion-levels-button', 'Home');
+    expectLabel('completion-levels-button', 'Home screen');
     expect(screen.queryByTestId('completion-next-button')).toBeNull();
     await press(user, 'completion-new-level-button');
 
@@ -255,7 +255,7 @@ describe('New level from the game menu', () => {
 
     await press(user, 'game-menu-button');
     expectLabel('menu-new-level-button', 'New level');
-    expectLabel('menu-exit-button', 'Back to home');
+    expectLabel('menu-exit-button', 'Home screen');
     await press(user, 'menu-new-level-button');
 
     expect(screen.queryByTestId('menu-modal')).toBeNull();
@@ -426,7 +426,7 @@ describe('New level and the screen', () => {
     const overlay = screen.getByTestId('out-of-moves-overlay');
     expect(within(overlay).queryByText('New level')).toBeNull();
     expect(screen.queryByTestId('completion-new-level-button')).toBeNull();
-    expectLabel('out-of-moves-levels-button', 'Home');
+    expectLabel('out-of-moves-levels-button', 'Home screen');
   });
 
   it('offers no New level in the menu of a Custom game', async () => {

@@ -4,10 +4,6 @@ describe('German strings', () => {
   it('formats picker and game text with the German plurals', () => {
     expect(de.picker.continue('Schwer')).toBe('Fortsetzen (Schwer)');
     expect(de.picker.customName).toBe('Eigenes Spiel');
-    expect(de.game.moves(1)).toBe('1 Zug');
-    expect(de.game.moves(5)).toBe('5 Züge');
-    expect(de.game.movesRemaining(1)).toBe('1 Zug übrig');
-    expect(de.game.movesRemaining(12)).toBe('12 Züge übrig');
     expect(de.game.categories(1, 3)).toBe('1 / 3 Kategorien');
     expect(de.game.categories(0, 1)).toBe('0 / 1 Kategorie');
     expect(de.game.cardsLeft(6)).toBe('6 übrig');
@@ -24,7 +20,13 @@ describe('German strings', () => {
     expect(de.game.sendBack).toBe('Zurücklegen');
     expect(de.feedback.stuck).toBe('Keine sinnvollen Züge mehr.');
     expect(de.feedback.sendBackPick).toBe('Tippe auf ein Feld, um seine Kategorie zurückzulegen.');
-    expect(de.overlays.completedBody('Leicht')).toBe('Du hast „Leicht“ geschafft.');
+    expect(de.overlays.completedBody(de.difficulty.easy)).toBe(
+      'Du hast dieses Level (Leicht) gelöst.',
+    );
+    expect(de.overlays.completedBody(de.difficulty.custom)).toBe(
+      'Du hast dieses Level (Eigenes Spiel) gelöst.',
+    );
+    expect(de.overlays.home).toBe('Zum Startbildschirm');
     expect(de.overlays.grantMoves).toBe('+5 Züge holen');
   });
 

@@ -9,8 +9,6 @@ describe('English strings', () => {
   it('formats game text', () => {
     expect(strings.game.level('First Bloom')).toBe('First Bloom');
     expect(strings.game.categories(1, 3)).toBe('1 / 3 categories');
-    expect(strings.game.moves(1)).toBe('1 move');
-    expect(strings.game.moves(5)).toBe('5 moves');
     expect(strings.game.cardsLeft(6)).toBe('6 left');
   });
 
@@ -21,7 +19,12 @@ describe('English strings', () => {
     expect(strings.feedback.movesGranted(5)).toBe('+5 moves added.');
     expect(strings.feedback.lockNeedsKeys(1)).toBe('Needs 1 more key.');
     expect(strings.feedback.lockNeedsKeys(3)).toBe('Needs 3 more keys.');
-    expect(strings.overlays.completedBody('First Bloom')).toBe('You finished First Bloom.');
+    expect(strings.overlays.completedBody(strings.difficulty.easy)).toBe(
+      'You solved this Easy level.',
+    );
+    expect(strings.overlays.completedBody(strings.difficulty.custom)).toBe(
+      'You solved this Custom level.',
+    );
   });
 
   it('formats each Custom setting value with its unit', () => {

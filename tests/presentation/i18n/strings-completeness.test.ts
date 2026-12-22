@@ -72,8 +72,7 @@ describe('the German strings against the English ones', () => {
   });
 
   it('writes the German plural for one and for several', () => {
-    expect(de.game.moves(1)).toBe('1 Zug');
-    expect(de.game.moves(5)).toBe('5 Züge');
+    expect(de.game.categories(1, 3)).toBe('1 / 3 Kategorien');
     expect(de.game.categories(1, 1)).toBe('1 / 1 Kategorie');
   });
 });
