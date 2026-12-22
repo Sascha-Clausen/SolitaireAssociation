@@ -132,10 +132,10 @@ function ratio(foreground: string, background: string): number {
   return contrast(over(foreground, background), over(background, background));
 }
 
-/** What a slot or a panel can lie on: the meadow's sky, a cloud and grass, or the plain felt. */
+/** What a slot or a panel can lie on: the meadow's sky, a cloud and grass, or the felt and its dark band. */
 const BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
   'sunny-meadow': ['#2F8EE6', '#7CC3F7', '#CDEBFF', '#FFFFFF', '#7CCB52', '#3A9137'],
-  'classic-felt': [classicFeltTheme.colors.screen],
+  'classic-felt': [classicFeltTheme.colors.screen, classicFeltTheme.colors.headerBar],
 };
 
 describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', (id, theme) => {
