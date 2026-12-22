@@ -61,7 +61,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
-| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027 and ADR-0039 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Amended by ADR-0038 | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
@@ -87,3 +87,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
 | [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |
 | [0038](0038-custom-game-is-for-every-player.md) | Accepted | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
+| [0039](0039-sounds-come-in-banks.md) | Accepted | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |

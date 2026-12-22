@@ -53,6 +53,7 @@ npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
+npm run render:sounds       # sound-sources/*.mid -> assets/sounds/<bank>/*.m4a; needs ffmpeg (-- --cue place)
 npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
@@ -112,7 +113,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Development options (time limits, selection knobs, undo rule, drag, the Board) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
+- Development options (time limits, selection knobs, undo rule, drag, the Board, the sound menu) have their own versioned entry too, read field by field; a build without development tools ignores it (`docs/level-format.md` §8).
 - Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Developer options Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.
