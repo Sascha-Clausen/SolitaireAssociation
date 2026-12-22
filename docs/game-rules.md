@@ -625,6 +625,7 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
+- The last line shows the latest sound playback failure since the app started, or none.
 - The player settings (Sound, Drag help, Language, Word bank, Theme) are not development options: they live on the Settings screen (section 12.7).
 
 ### 12.5 Sound
