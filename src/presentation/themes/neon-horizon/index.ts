@@ -13,6 +13,7 @@ const blueEdge = '#1E86FF';
 const gold = '#FFC107';
 const goldEdge = '#FFDB66';
 const pink = '#C2185B';
+const magenta = '#CE00A0';
 const white = '#FFFFFF';
 const glass = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 const deep = (alpha: number) => `rgba(8, 26, 92, ${alpha})`;
@@ -39,7 +40,8 @@ export const neonHorizonTheme: Theme = {
     categoryKicker: '#5C4300',
     cardBack: '#0A4FE0',
     cardBackPattern: cyan,
-    selection: navy,
+    // Reads on cream and gold cards and on the dark floor, where navy vanishes.
+    selection: magenta,
     landedGlow: '#00A8FF',
     wordCountPill: 'transparent',
     wordCountText: ink,

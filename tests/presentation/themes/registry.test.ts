@@ -219,6 +219,14 @@ describe('Neon Horizon text on the neon art', () => {
     expect(contrast(over(colors.textOnBackground, art), fill)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(over(colors.accent, art), fill)).toBeGreaterThanOrEqual(4.5);
   });
+
+  // The middle and the bottom of the floor, behind the tableau's front cards.
+  it.each(['#080C52', '#210B70'])(
+    'draws the selection ring at 3:1 over the dark floor %s, so it does not vanish there',
+    (floor) => {
+      expect(ratio(colors.selection, floor)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });
 
 describe('theme shadows', () => {
