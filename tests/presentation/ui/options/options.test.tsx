@@ -59,7 +59,7 @@ describe('Options screen', () => {
     expect(screen.getByTestId('option-dragGhostScale-value')).toHaveTextContent('105%');
   });
 
-  it('shows the latest sound failure, so a preview build can report it', async () => {
+  it('shows the latest sound failure, so a player can report it', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await renderOptions();
     expect(screen.getByTestId('options-sound-error')).toHaveTextContent('Last sound error: none');

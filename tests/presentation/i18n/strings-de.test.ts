@@ -60,6 +60,12 @@ describe('German strings', () => {
     expect(value.keys(3)).toBe('3 Schlüssel');
   });
 
+  it('names the last sound error, or none', () => {
+    const { lastSoundError } = de.advancedSettings;
+    expect(lastSoundError(null)).toBe('Letzter Tonfehler: keiner');
+    expect(lastSoundError('tap: no file')).toBe('Letzter Tonfehler: tap: no file');
+  });
+
   it('formats each advanced setting value with its unit, singular and plural', () => {
     const { value } = de.advancedSettings;
     expect(value.seconds(5000)).toBe('5 s');

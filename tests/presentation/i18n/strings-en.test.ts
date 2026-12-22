@@ -41,6 +41,12 @@ describe('English strings', () => {
     expect(value.keys(3)).toBe('3 keys');
   });
 
+  it('names the last sound error, or none', () => {
+    const { lastSoundError } = strings.advancedSettings;
+    expect(lastSoundError(null)).toBe('Last sound error: none');
+    expect(lastSoundError('tap: no file')).toBe('Last sound error: tap: no file');
+  });
+
   it('formats each advanced setting value with its unit, singular and plural', () => {
     const { value } = strings.advancedSettings;
     expect(value.seconds(5000)).toBe('5 s');

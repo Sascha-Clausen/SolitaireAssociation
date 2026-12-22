@@ -4,8 +4,9 @@ import type { OptionsRepository } from '../ports/options-repository';
 import { DEFAULT_APP_OPTIONS, type AppOptions } from './app-options';
 
 /**
- * The running app's options (`docs/adr/0040-advanced-settings-are-for-every-player.md`). Code reads `get()` when a unit
- * of work starts, never at import, so a change applies from the next request, undo or render.
+ * The running app's options, the Advanced settings
+ * (`docs/adr/0040-advanced-settings-are-for-every-player.md`). Code reads `get()` when a unit of
+ * work starts, never at import, so a change applies from the next request, undo or render.
  */
 export type OptionsStore = PersistedStore<AppOptions>;
 
