@@ -66,7 +66,9 @@ export const neonHorizonTheme: Theme = {
     movesBadgeBorder: goldEdge,
     movesBadgeText: ink,
     movesBadgeLabel: ink,
-    movesBadgeLow: pink,
+    // A lit warning sign: the gold badge goes dark and its edge glows pink.
+    movesBadgeLow: '#1A0226',
+    movesBadgeLowBorder: '#FF5CAB',
     movesBadgeLowText: white,
     movesBadgeLowLabel: white,
     countBadge: '#081A5C',
@@ -137,6 +139,7 @@ export const neonHorizonTheme: Theme = {
     button: glow('rgba(30, 134, 255, 0.8)', 9),
     headerPill: glow('rgba(34, 184, 255, 0.75)', 12),
     movesBadge: glow('rgba(255, 193, 7, 0.6)', 10),
+    movesBadgeLow: glow('rgba(255, 45, 135, 1)', 10),
   },
   backgroundTextShadow: {
     textShadowColor: 'rgba(5, 11, 58, 0.9)',

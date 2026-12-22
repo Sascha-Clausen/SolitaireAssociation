@@ -6,13 +6,13 @@ import { ThemeProvider, type Theme } from '@/presentation/themes';
 import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 
-async function renderWith(theme: Theme) {
+async function renderWith(theme: Theme, movesRemaining = 72) {
   await render(
     <ThemeProvider theme={theme}>
       <CardBack width={60} height={90} testID="back" />
       <GameHeader
         levelName="Easy"
-        movesRemaining={72}
+        movesRemaining={movesRemaining}
         completedCategories={0}
         totalCategories={3}
       />
@@ -30,6 +30,17 @@ describe('theme shadows', () => {
     expect(styleOf('back').boxShadow).toEqual(cardBack.boxShadow);
     expect(styleOf('game-status-pill').boxShadow).toEqual(headerPill.boxShadow);
     expect(styleOf('moves-pill').boxShadow).toEqual(movesBadge.boxShadow);
+  });
+
+  it('gives the moves badge its low edge and glow at 5 moves in Neon Horizon', async () => {
+    await renderWith(neonHorizonTheme, 5);
+
+    const { colors, shadows } = neonHorizonTheme;
+    expect(styleOf('moves-pill')).toMatchObject({
+      backgroundColor: colors.movesBadgeLow,
+      borderColor: colors.movesBadgeLowBorder,
+      boxShadow: shadows.movesBadgeLow.boxShadow,
+    });
   });
 
   it('keeps the card shadow and unshadowed pills in Sunny Meadow', async () => {

@@ -66,6 +66,7 @@ export const sunnyMeadowTheme: Theme = {
     movesBadgeText: '#3B2A00',
     movesBadgeLabel: '#5C4300',
     movesBadgeLow: '#C0392B',
+    movesBadgeLowBorder: sunEdge,
     movesBadgeLowText: white,
     movesBadgeLowLabel: white,
     countBadge: navy,
@@ -136,6 +137,7 @@ export const sunnyMeadowTheme: Theme = {
     },
     headerPill: {},
     movesBadge: {},
+    movesBadgeLow: {},
   },
   backgroundTextShadow: {
     textShadowColor: deep(0.9),
