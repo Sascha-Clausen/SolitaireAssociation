@@ -2,6 +2,7 @@ import {
   CHOICE_OPTIONS,
   isChoiceOption,
   NUMERIC_OPTION_RANGES,
+  SOUND_OPTION_KEYS,
   type AppOptionKey,
   type AppOptions,
   type NumericOptionKey,
@@ -65,6 +66,7 @@ export const OPTION_SECTIONS: readonly {
   },
   { title: devStrings.options.sections.motion, keys: ['joinAnimation', 'completeAnimation'] },
   { title: devStrings.options.sections.board, keys: ['boardStyle'] },
+  { title: devStrings.options.sections.sound, keys: SOUND_OPTION_KEYS },
 ];
 
 const { value } = devStrings.options;

@@ -130,6 +130,24 @@ describe('Options screen', () => {
     expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
   });
 
+  it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {
+    const { user, services } = await renderOptions();
+    expect(screen.getByText('Sound')).toBeVisible();
+    expect(screen.getByTestId('option-soundPlace-decrement')).toBeDisabled();
+
+    await user.press(screen.getByTestId('option-soundPlace-increment'));
+
+    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Marimba');
+    expect(screen.getByTestId('option-soundDraw-value')).toHaveTextContent('Classic');
+    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, soundPlace: 'marimba' });
+
+    await user.press(screen.getByTestId('options-reset'));
+    await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Classic');
+    expect(services.options.get().soundPlace).toBe('classic');
+  });
+
   it('resets every option to its default after confirming', async () => {
     const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, undoDepth: 9, dragMinDistance: 20 });
@@ -178,10 +196,9 @@ describe('Options route in a release build', () => {
 });
 
 describe('Options screen: player settings', () => {
-  it('shows no Sound section and no Word bank row', async () => {
+  it('shows no player setting: no Sound switch, Drag help or Word bank row', async () => {
     await renderOptions();
 
-    expect(screen.queryByText('Sound')).toBeNull();
     expect(screen.queryByTestId('option-soundEnabled')).toBeNull();
     expect(screen.queryByTestId('option-dragHelp')).toBeNull();
     expect(screen.queryByTestId('option-wordBank')).toBeNull();

@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_OPTIONS,
   NUMERIC_OPTION_RANGES,
   readAppOptions,
+  SOUND_OPTION_KEYS,
   stepAppOption,
   type AppOptions,
   type NumericOptionKey,
@@ -21,9 +22,28 @@ function isWithinRange(options: AppOptions): boolean {
     CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
     CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
     CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation) &&
-    CHOICE_OPTIONS.boardStyle.includes(options.boardStyle)
+    CHOICE_OPTIONS.boardStyle.includes(options.boardStyle) &&
+    SOUND_OPTION_KEYS.every((key) => CHOICE_OPTIONS[key].includes(options[key]))
   );
 }
+
+const CLASSIC_SOUNDS = {
+  soundTap: 'classic',
+  soundDraw: 'classic',
+  soundPlace: 'classic',
+  soundUndo: 'classic',
+  soundThud: 'classic',
+  soundRecycle: 'classic',
+  soundSendBack: 'classic',
+  soundRestart: 'classic',
+  soundDeal: 'classic',
+  soundError: 'classic',
+  soundUnlock: 'classic',
+  soundGrant: 'classic',
+  soundCategory: 'classic',
+  soundWin: 'classic',
+  soundLose: 'classic',
+} as const;
 
 describe('app options', () => {
   it('defaults to the values the app shipped with', () => {
@@ -48,6 +68,7 @@ describe('app options', () => {
       joinAnimation: 'dip',
       completeAnimation: 'dip',
       boardStyle: 'classic',
+      ...CLASSIC_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -79,6 +100,9 @@ describe('app options', () => {
         joinAnimation: 'glow',
         completeAnimation: 'glow',
         boardStyle: '3d',
+        ...CLASSIC_SOUNDS,
+        soundPlace: 'marimba',
+        soundLose: 'marimba',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -95,6 +119,9 @@ describe('app options', () => {
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
           boardStyle: 'auto',
+          soundTap: 'kalimba',
+          soundDraw: true,
+          soundWin: 'marimba',
           unsolvedRank: 'first',
           wordBank: 'german',
           extra: true,
@@ -103,6 +130,7 @@ describe('app options', () => {
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRank: 'first',
+        soundWin: 'marimba',
       });
     });
 
@@ -159,6 +187,15 @@ describe('app options', () => {
       expect(stepAppOption(board3d, 'boardStyle', 1).boardStyle).toBe('3d');
       expect(stepAppOption(board3d, 'boardStyle', -1).boardStyle).toBe('classic');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', -1).boardStyle).toBe('classic');
+    });
+
+    it('switches one sound between Classic and Marimba and leaves the others', () => {
+      for (const key of SOUND_OPTION_KEYS) {
+        const marimba = stepAppOption(DEFAULT_APP_OPTIONS, key, 1);
+        expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
+        expect(stepAppOption(marimba, key, 1)).toEqual(marimba);
+        expect(stepAppOption(marimba, key, -1)).toEqual(DEFAULT_APP_OPTIONS);
+      }
     });
 
     it('leaves the input unchanged', () => {
