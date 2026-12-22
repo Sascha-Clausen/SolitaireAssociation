@@ -4,7 +4,7 @@
 
 ## Status
 
-Quick play is the only flow: the player picks Easy, Medium or Hard and the app generates a level on the device. Every level is a generated level; there are no shipped levels, level select or completion progress (`docs/adr/0026-generated-levels-are-the-only-levels.md`). Decisions and their reasons are ADRs in `docs/adr/`; the rule docs describe the current state.
+The player picks Easy, Medium or Hard, or sets up a Custom game, and the app generates a level on the device. Every level is a generated level; there are no shipped levels, level select or completion progress (`docs/adr/0026-generated-levels-are-the-only-levels.md`). Decisions and their reasons are ADRs in `docs/adr/`; the rule docs describe the current state.
 
 ## Project documents
 
@@ -85,7 +85,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root (`createAppServices`) and the system generation clock. No React imports here.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` and `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx`, development tools only; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react-native';
+import { act, render, screen, waitFor, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
@@ -142,9 +142,12 @@ describe('GameView drag wiring', () => {
 
       await dragCard(top, 200, 0, false);
 
-      expect(
-        screen.queryByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
-      ).toBeNull();
+      // The strip leaves when the word has finished turning onto the face.
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId(`waste-strip-${buried}`, { includeHiddenElements: true }),
+        ).toBeNull(),
+      );
       const buriedCard = state.cards[buried];
       const buriedLabel = buriedCard.type === 'word' ? buriedCard.text : buriedCard.name;
       expect(

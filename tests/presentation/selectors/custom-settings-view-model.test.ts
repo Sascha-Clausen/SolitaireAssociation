@@ -13,11 +13,13 @@ import {
   stepCustomSetting,
   type CustomSettingRow,
 } from '@/presentation/selectors/custom-settings-view-model';
+import { de } from '@/presentation/i18n/strings-de';
+import { en } from '@/presentation/i18n/strings-en';
 
 const KEYS = Object.keys(CUSTOM_SETTING_RANGES) as CustomSettingKey[];
 
 function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRow {
-  const row = selectCustomSettingsViewModel(settings, { inProgressName: null }).rows.find(
+  const row = selectCustomSettingsViewModel(settings, { inProgressName: null }, en).rows.find(
     (candidate) => candidate.key === key,
   );
   if (!row) {
@@ -28,9 +30,11 @@ function rowOf(settings: CustomSettings, key: CustomSettingKey): CustomSettingRo
 
 describe('selectCustomSettingsViewModel', () => {
   it('lists the twelve settings in plan order, each with its label and value text', () => {
-    const { rows } = selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, {
-      inProgressName: null,
-    });
+    const { rows } = selectCustomSettingsViewModel(
+      DEFAULT_CUSTOM_SETTINGS,
+      { inProgressName: null },
+      en,
+    );
 
     expect(rows.map((row) => [row.key, row.label, row.valueText])).toEqual([
       ['foundationSlots', 'Foundation slots', '3 slots'],
@@ -39,12 +43,35 @@ describe('selectCustomSettingsViewModel', () => {
       ['drawPileMin', 'Minimum draw pile', '50 cards'],
       ['recycles', 'Recycles', '1 recycle'],
       ['mixing', 'Category mixing', '55%'],
-      ['mixingTolerance', 'Mixing window', '±15 points'],
+      ['mixingTolerance', 'Mixing tolerance', '±15 points'],
       ['minSolutionLength', 'Minimum solution length', '0 moves'],
-      ['slack', 'Slack', '35%'],
+      ['slack', 'Spare moves', '35%'],
       ['drawChance', 'Draw chance', '40%'],
       ['locks', 'Locks', '0 locks'],
       ['maxKeysPerLock', 'Most keys per lock', '2 keys'],
+    ]);
+  });
+
+  it('writes the labels and values in the language of the strings', () => {
+    const { rows } = selectCustomSettingsViewModel(
+      DEFAULT_CUSTOM_SETTINGS,
+      { inProgressName: null },
+      de,
+    );
+
+    expect(rows.map((row) => [row.label, row.valueText])).toEqual([
+      ['Zielfelder', '3 Felder'],
+      ['Spalten', '5 Spalten'],
+      ['Verdeckte Karten, erste Spalte', '2 Karten'],
+      ['Nachziehstapel, mindestens', '50 Karten'],
+      ['Ablagestapel aufnehmen', '1 Mal'],
+      ['Mischung der Kategorien', '55 %'],
+      ['Toleranz der Mischung', '±15 Punkte'],
+      ['Mindestlänge der Lösung', '0 Züge'],
+      ['Zugreserve', '35 %'],
+      ['Ziehchance', '40 %'],
+      ['Schlösser', '0 Schlösser'],
+      ['Schlüssel pro Schloss, höchstens', '2 Schlüssel'],
     ]);
   });
 
@@ -73,42 +100,45 @@ describe('selectCustomSettingsViewModel', () => {
 
   it('carries the name of the game in progress, for the replace dialog', () => {
     expect(
-      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: 'Custom' })
+      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: 'Custom' }, en)
         .inProgressName,
     ).toBe('Custom');
     expect(
-      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: null })
+      selectCustomSettingsViewModel(DEFAULT_CUSTOM_SETTINGS, { inProgressName: null }, en)
         .inProgressName,
     ).toBeNull();
   });
 });
 
 describe('describeCustomGenerationError', () => {
-  it('names the most-missed check and its count when the search times out', () => {
+  it('names the most-missed check when the search times out', () => {
     const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000);
 
-    expect(describeCustomGenerationError(error)).toBe(
-      'No level could be generated with these settings within 5 seconds. Category mixing missed 180 of 200 attempts.',
+    expect(describeCustomGenerationError(error, en)).toBe(
+      'No level was found with these settings within 5 seconds. Most common problem: Category mixing.',
+    );
+    expect(describeCustomGenerationError(error, de)).toBe(
+      'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Mischung der Kategorien.',
     );
   });
 
   it('words a timeout with no missed check without naming one', () => {
-    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 5000))).toBe(
-      'No level could be generated with these settings within 5 seconds.',
-    );
+    expect(
+      describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 5000), en),
+    ).toBe('No level was found with these settings within 5 seconds.');
   });
 
   it('names the time limit the search ran with', () => {
-    expect(describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 12000))).toBe(
-      'No level could be generated with these settings within 12 seconds.',
-    );
+    expect(
+      describeCustomGenerationError(new CustomGenerationTimedOutError(0, null, 12000), en),
+    ).toBe('No level was found with these settings within 12 seconds.');
   });
 
-  it('passes any other failure through its message', () => {
-    expect(describeCustomGenerationError(new Error('Could not read the word bank.'))).toBe(
-      'Could not read the word bank.',
+  it('words any other failure generally, never with its own message', () => {
+    expect(describeCustomGenerationError(new Error('Could not read the word bank.'), en)).toBe(
+      en.errors.unexpected,
     );
-    expect(describeCustomGenerationError('plain text')).toBe('plain text');
+    expect(describeCustomGenerationError('plain text', de)).toBe(de.errors.unexpected);
   });
 });
 

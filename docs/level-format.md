@@ -3,7 +3,7 @@
 **Status:** Canonical level schema
 **Location:** `src/infrastructure/data/word-bank.json` and `word-bank-de.json` (the English and German word banks for generated levels)
 
-Levels are data, not code. Every level is a generated level: built on the device from the word bank, at Easy, Medium or Hard (or Custom in development builds), with no level file (`docs/adr/0026-generated-levels-are-the-only-levels.md`). A generated level, and the level inside a game save, uses the `LevelDefinition` schema and validator below. See sections 9 and 10 and `docs/generation.md`.
+Levels are data, not code. Every level is a generated level: built on the device from the word bank, at Easy, Medium, Hard or Custom, with no level file (`docs/adr/0026-generated-levels-are-the-only-levels.md`). A generated level, and the level inside a game save, uses the `LevelDefinition` schema and validator below. See sections 9 and 10 and `docs/generation.md`.
 
 Levels must never be hardcoded into UI components.
 

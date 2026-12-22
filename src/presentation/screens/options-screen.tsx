@@ -6,6 +6,7 @@ import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import type { OptionsViewModel } from '../selectors/options-view-model';
+import { lastSoundError } from '../sound/sound-errors';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { devStrings } from '../i18n/dev-strings';
@@ -19,12 +20,13 @@ export type OptionsScreenProps = {
 
 /**
  * The development-only Options (`docs/game-rules.md` §12.4), styled like the Custom settings: one
- * stepper row per option, grouped in sections, and Reset to defaults. Its only state is whether
- * the reset dialog is open.
+ * stepper row per option, grouped in sections, and Reset to defaults. The last line
+ * shows the latest sound failure, as it was when the screen opened.
  */
 export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
   const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const [soundError] = useState(lastSoundError);
 
   const confirmReset = () => {
     setConfirmVisible(false);
@@ -76,6 +78,10 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
         >
           <Text style={styles.resetText}>{devStrings.options.reset}</Text>
         </SoundPressable>
+
+        <Text testID="options-sound-error" style={styles.subtitle}>
+          {devStrings.options.lastSoundError(soundError)}
+        </Text>
       </ScrollView>
 
       <ConfirmModal

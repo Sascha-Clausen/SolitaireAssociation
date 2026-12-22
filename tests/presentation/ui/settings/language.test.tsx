@@ -7,7 +7,7 @@ import { ServicesProvider } from '@/presentation/services-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
-import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
@@ -35,12 +35,14 @@ describe('the Language setting', () => {
       </TestSafeArea>,
     );
 
-    expect(await screen.findByText('Neues Spiel')).toBeOnTheScreen();
-    expect(screen.getByText('Wähle eine Schwierigkeit. Jedes Level ist neu.')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('difficulty-easy')).getByText('Leicht')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('difficulty-easy')).getByText('4 Spalten')).toBeOnTheScreen();
-    expect(screen.getByText('Spielanleitung')).toBeOnTheScreen();
-    expect(screen.getByText('Einstellungen')).toBeOnTheScreen();
+    expect(await screen.findByText('Leicht')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('difficulty-hard')).getByText('Schwer')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('custom-button')).getByText('Eigenes Spiel'),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('picker-settings-button')).getByText('Einstellungen'),
+    ).toBeOnTheScreen();
   });
 
   it('changes the start screen and the Settings screen at once, without a remount', async () => {
@@ -55,39 +57,23 @@ describe('the Language setting', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    expect(await screen.findByText('New Game')).toBeOnTheScreen();
-    expect(screen.getAllByText('Settings').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Easy')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('picker-settings-button')).getByText('Settings'),
+    ).toBeOnTheScreen();
 
     await user.press(screen.getByTestId('settings-language-decrement'));
 
-    expect(screen.getByText('Neues Spiel')).toBeOnTheScreen();
-    expect(screen.queryByText('New Game')).toBeNull();
+    expect(screen.getByText('Leicht')).toBeOnTheScreen();
+    expect(screen.queryByText('Easy')).toBeNull();
     expect(within(screen.getByTestId('difficulty-hard')).getByText('Schwer')).toBeOnTheScreen();
     expect(screen.queryByText('Settings')).toBeNull();
     expect(screen.getAllByText('Einstellungen').length).toBeGreaterThan(0);
 
     await user.press(screen.getByTestId('settings-language-increment'));
 
-    expect(screen.getByText('New Game')).toBeOnTheScreen();
+    expect(screen.getByText('Easy')).toBeOnTheScreen();
     expect(within(screen.getByTestId('difficulty-hard')).getByText('Hard')).toBeOnTheScreen();
-  });
-
-  it('opens the rules in German', async () => {
-    const user = userEvent.setup();
-    const services = withUiLanguage(makeServices([]), 'de');
-    const Wrapper = makeWrapper(services);
-    await render(
-      <TestSafeArea>
-        <Wrapper>
-          <HomeRoute />
-        </Wrapper>
-      </TestSafeArea>,
-    );
-
-    await user.press(await screen.findByTestId('how-to-play-button'));
-
-    expect(screen.getByText('Das Ziel')).toBeOnTheScreen();
-    expect(screen.getByText('Verstanden')).toBeOnTheScreen();
   });
 });
 
@@ -130,6 +116,18 @@ describe('the game screen in German', () => {
     expect(screen.getByText('Menü')).toBeOnTheScreen();
     expect(screen.getByText('Level neu starten')).toBeOnTheScreen();
     expect(screen.getByText('Zurück zum Start')).toBeOnTheScreen();
+  });
+
+  it('opens the rules in German', async () => {
+    const user = userEvent.setup();
+    await renderGerman();
+    await screen.findByText('Eigenes Spiel');
+
+    await user.press(screen.getByTestId('game-menu-button'));
+    await user.press(screen.getByTestId('menu-rules-button'));
+
+    expect(screen.getByText('Das Ziel')).toBeOnTheScreen();
+    expect(screen.getByText('Verstanden')).toBeOnTheScreen();
   });
 
   it('says "Zug rückgängig gemacht." after an undo', async () => {

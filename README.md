@@ -2,8 +2,8 @@
 
 Solitaire Associations is a portrait phone solitaire and word-association game. Move cards
 between tableau columns, activate category cards in the foundation, and assign the matching
-words to complete each category before you run out of moves. Pick Easy, Medium or Hard and the
-app builds a new level on the phone.
+words to complete each category before you run out of moves. Pick Easy, Medium or Hard, or set
+up a Custom game, and the app builds a new level on the phone.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ Presentation ──> Application ──> Domain
 
 ## How to play
 
-- Pick a difficulty on the home screen. **Continue** resumes the game in progress.
+- Pick a difficulty on the home screen, or **Custom game** to set up your own level. **Continue** resumes the game in progress.
 - **Restart level** plays the same level again. **New level** (game menu or win screen) builds another at the same difficulty.
 - Tap a card to select it, then tap a column or a foundation slot to move it there. Only the selected card is highlighted.
 - Or drag a face-up card (with the cards above it) onto a column or a foundation slot. Letting go anywhere else puts it back.

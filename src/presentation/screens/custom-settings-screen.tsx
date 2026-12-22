@@ -8,8 +8,7 @@ import { StepperRow } from '../components/stepper-row';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { spacing, typography } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
-import { devStrings } from '../i18n/dev-strings';
-import { en } from '../i18n/strings-en';
+import { useStrings } from '../i18n/strings-context';
 
 export type CustomSettingsScreenProps = {
   readonly viewModel: CustomSettingsViewModel;
@@ -26,8 +25,8 @@ export type CustomSettingsScreenProps = {
 };
 
 /**
- * The development-only Custom settings. It renders the view model: one stepper row per setting,
- * showing its value with its unit, and the Generate button. It holds no settings of its own.
+ * The Custom game screen. It renders the view model: one stepper row per setting, showing its value
+ * with its unit, and the Start game button. It holds no settings of its own.
  */
 export function CustomSettingsScreen({
   viewModel,
@@ -38,6 +37,7 @@ export function CustomSettingsScreen({
   generating,
   error,
 }: CustomSettingsScreenProps) {
+  const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   // Only a game in progress asks first; this is the one piece of state the screen keeps.
@@ -69,24 +69,24 @@ export function CustomSettingsScreen({
           testID="custom-back"
           style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.backText}>{devStrings.custom.back}</Text>
+          <Text style={styles.backText}>{strings.custom.back}</Text>
         </SoundPressable>
 
         <View style={styles.hero}>
-          <Text style={styles.title}>{devStrings.custom.title}</Text>
-          <Text style={styles.subtitle}>{devStrings.custom.subtitle}</Text>
+          <Text style={styles.title}>{strings.custom.title}</Text>
+          <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
         </View>
 
         {generating ? (
           <View style={styles.busyRow} testID="custom-busy">
             <ActivityIndicator color={theme.colors.accent} />
-            <Text style={styles.busyText}>{devStrings.custom.busy}</Text>
+            <Text style={styles.busyText}>{strings.custom.busy}</Text>
           </View>
         ) : null}
 
         {error ? (
           <View style={styles.errorBox} testID="custom-error">
-            <Text style={styles.errorTitle}>{devStrings.custom.errorTitle}</Text>
+            <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
           </View>
         ) : null}
@@ -116,16 +116,16 @@ export function CustomSettingsScreen({
             locked ? styles.disabled : null,
           ]}
         >
-          <Text style={styles.generateText}>{devStrings.custom.generate}</Text>
+          <Text style={styles.generateText}>{strings.custom.generate}</Text>
         </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
         visible={confirmVisible}
-        title={en.picker.replaceTitle}
-        body={en.picker.replaceBody(viewModel.inProgressName ?? '')}
-        confirmLabel={en.picker.replaceConfirm}
-        cancelLabel={en.picker.replaceCancel}
+        title={strings.picker.replaceTitle}
+        body={strings.picker.replaceBody(viewModel.inProgressName ?? '')}
+        confirmLabel={strings.picker.replaceConfirm}
+        cancelLabel={strings.picker.replaceCancel}
         onConfirm={confirmGenerate}
         onCancel={() => setConfirmVisible(false)}
         testID="replace-game-modal"

@@ -1,9 +1,5 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
-import {
-  DIFFICULTIES,
-  DIFFICULTY_CONFIG,
-  type Difficulty,
-} from '@/domain/generation/difficulty-config';
+import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { levelDisplayName } from '../i18n/level-name';
 import type { Strings } from '../i18n/types';
@@ -13,8 +9,6 @@ export type DifficultyPickerViewModel = {
   readonly options: readonly {
     readonly difficulty: Difficulty;
     readonly name: string;
-    /** Tableau columns: the one count a difficulty fixes, since categories vary per level. */
-    readonly columnCount: number;
   }[];
 };
 
@@ -44,7 +38,6 @@ export function selectDifficultyPickerViewModel(
     options: DIFFICULTIES.map((difficulty) => ({
       difficulty,
       name: strings.difficulty[difficulty],
-      columnCount: DIFFICULTY_CONFIG[difficulty].columns,
     })),
   };
 }
