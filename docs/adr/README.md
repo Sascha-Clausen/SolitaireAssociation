@@ -89,3 +89,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
 | [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
 | [0040](0040-advanced-settings-are-for-every-player.md) | Accepted | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
+| [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { useStrings } from '../i18n/strings-context';
 import {
   CARD_LABEL_MIN_SCALE,
@@ -33,6 +34,8 @@ export type CategoryCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
   /** The icon a face-down card shows when it is a buried lock or a key. */
   readonly lockMark?: LockMark | null;
   /** The `current / total` pill, drawn only while the full face shows. */
@@ -62,6 +65,7 @@ export function CategoryCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  stripOpacity,
   lockMark = null,
   wordCount,
   wordCountPopKey,
@@ -128,6 +132,7 @@ export function CategoryCardView({
             theme.cardLabelWidths.category,
           )}
           cardTestID={testID}
+          opacity={stripOpacity}
         />
       )}
       <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>

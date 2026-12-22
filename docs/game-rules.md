@@ -176,6 +176,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
+- **Dragged run:** on the classic board, a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected, and the 3D board ignores the setting.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
 - **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
@@ -215,6 +216,8 @@ A tableau move is valid only when all of the following are true:
 - The moved cards remain face-up.
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
+
+On the classic board, after a drag drops two or more cards onto a column without a flight, the lowest card is in its place at once and the others spread out from it in 150 ms, without blocking input.
 
 On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
@@ -620,6 +623,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
 | Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
 | Drag | Drag tilt | 10° | 0 – 25° | 1° |
+| Drag | Dragged run spacing | 25% | 10 – 100% | 5% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Board | Board | Classic | Classic / 3D | — |
