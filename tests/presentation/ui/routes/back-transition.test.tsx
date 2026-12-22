@@ -237,3 +237,27 @@ describe('Next level and New level replace the game', () => {
     expect(currentRouter.getPathname()).toBe('/');
   });
 });
+
+describe('The word bank notice on Settings', () => {
+  it('stays through a visit to Advanced settings and is gone after the start screen', async () => {
+    await startScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId('picker-settings-button'));
+    await advance(PAN_DURATION_MS * 2);
+    await user.press(screen.getByTestId('settings-language-en'));
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId('settings-advanced-button'));
+    await advance(PAN_DURATION_MS * 2);
+    await user.press(screen.getByTestId('options-back'));
+    await advance(PAN_DURATION_MS * 2);
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId('settings-back'));
+    await advance(PAN_DURATION_MS * 2);
+    await user.press(screen.getByTestId('picker-settings-button'));
+    await advance(PAN_DURATION_MS * 2);
+    expect(screen.getByTestId('settings-language-en')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
+  });
+});

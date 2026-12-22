@@ -1,4 +1,5 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
@@ -225,6 +226,17 @@ describe('Settings screen', () => {
         backgroundColor: DEFAULT_THEME.colors.backgroundButton,
       });
     }
+  });
+
+  it('gives the notice no border, so it does not look like a third language button', async () => {
+    const { user } = await renderSettings();
+
+    await user.press(screen.getByTestId('settings-language-de'));
+
+    const { borderWidth } = StyleSheet.flatten(
+      screen.getByTestId('settings-word-bank-notice').props.style,
+    );
+    expect(borderWidth ?? 0).toBe(0);
   });
 
   it('forgets the notice when the screen is left', async () => {
