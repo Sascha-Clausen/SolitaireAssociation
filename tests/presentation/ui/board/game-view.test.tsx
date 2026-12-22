@@ -7,9 +7,12 @@ import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
+import { useDrag, type DragContextValue } from '@/presentation/drag/drag-context';
 import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { en } from '@/presentation/i18n/strings-en';
+import type { TablePhase } from '@/presentation/models/table-motion';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { locateSelection } from '@/presentation/models/selection';
 import { DEFAULT_THEME } from '@/presentation/themes';
@@ -291,5 +294,31 @@ describe('GameView', () => {
 
     expect(screen.getByTestId('board-scroll')).toBeTruthy();
     expect(screen.queryByTestId('board3d')).toBeNull();
+  });
+});
+
+describe('GameView before a deal', () => {
+  it('scrolls to the top while the cards are covered, before the deal measures them', async () => {
+    const { level, state } = await loadLevel();
+    const viewModel = selectGameViewModel(state, level, { strings: en });
+    // Without a `DragProvider` every caller reads the same context, and so the board's scroll view.
+    let board: DragContextValue['boardClipRef'] | null = null;
+    const Probe = () => {
+      board = useDrag().boardClipRef;
+      return null;
+    };
+    const view = (phase: TablePhase) => (
+      <TestSafeArea>
+        <Probe />
+        <GameView viewModel={viewModel} motion={{ phase, onDealt: () => undefined }} />
+      </TestSafeArea>
+    );
+    const { rerender } = await render(view('fading'));
+    const scrollTo = jest.fn();
+    Object.assign(board!.current!, { scrollTo });
+
+    await rerender(view('covered'));
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 });
