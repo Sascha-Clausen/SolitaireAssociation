@@ -153,6 +153,7 @@ export function DifficultyPickerScreen({
           style={({ pressed }) => [styles.settingsButton, pressed ? styles.pressed : null]}
         >
           <SymbolIcon
+            testID="picker-settings-icon"
             android={CONTROL_ICONS.settings.android}
             ios={CONTROL_ICONS.settings.ios}
             size={20}

@@ -1,4 +1,6 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import type { Metrics } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
@@ -11,7 +13,6 @@ import { createAppServices } from '@/infrastructure/services/composition-root';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { freshSave } from '@tests/support/fixtures/generation';
-import type { Metrics } from 'react-native-safe-area-context';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -112,7 +113,7 @@ describe('Difficulty picker', () => {
     expect(screen.getByTestId(testID)).toHaveTextContent(`${name}›`);
   });
 
-  it('shows Settings as a small centred button without an arrow', async () => {
+  it('shows Settings as a small centred button with a gear, no arrow and the fill of the games', async () => {
     await renderReadyPicker(setup().services);
 
     const settings = screen.getByTestId('picker-settings-button');
@@ -120,6 +121,10 @@ describe('Difficulty picker', () => {
     expect(within(settings).queryByText('›')).toBeNull();
     expect(settings).toHaveStyle({ alignSelf: 'center', minHeight: 44 });
     expect(label).toHaveStyle({ fontSize: 16 });
+    expect(within(settings).getByTestId('picker-settings-icon')).toBeOnTheScreen();
+    const { backgroundColor } = StyleSheet.flatten(screen.getByTestId('custom-button').props.style);
+    expect(backgroundColor).toBeTruthy();
+    expect(settings).toHaveStyle({ backgroundColor });
   });
 
   it.each([
@@ -141,6 +146,17 @@ describe('Difficulty picker', () => {
       }
     },
   );
+
+  it('keeps room for Continue without a saved game, so the buttons never change size', async () => {
+    // The regular sizes would fit this height without Continue, but not with it.
+    await renderReadyPicker(setup().services, {
+      frame: { x: 0, y: 0, width: 360, height: 700 },
+      insets: { top: 24, left: 0, right: 0, bottom: 48 },
+    });
+
+    expect(screen.queryByTestId('continue-button')).toBeNull();
+    expect(screen.getByTestId('difficulty-easy')).toHaveStyle({ minHeight: 52 });
+  });
 
   it('shows only its name on Continue', async () => {
     await renderReadyPicker(setup(freshSave(7, 'hard')).services);
