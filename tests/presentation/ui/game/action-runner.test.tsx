@@ -282,7 +282,6 @@ describe('useGame action runner', () => {
       readonly selectedCardId: string | null;
       readonly feedback: string | null;
       readonly busy: boolean;
-      readonly newLevelPending: boolean;
       readonly newLevelError: string | null;
     }[] = [];
 
@@ -295,7 +294,6 @@ describe('useGame action runner', () => {
               selectedCardId: game.selectedCardId,
               feedback: game.feedback?.message ?? null,
               busy: game.busy,
-              newLevelPending: game.newLevelPending,
               newLevelError: game.newLevelError,
             });
           }
@@ -326,7 +324,6 @@ describe('useGame action runner', () => {
       selectedCardId: null,
       feedback: null,
       busy: false,
-      newLevelPending: false,
       newLevelError: null,
     });
   });

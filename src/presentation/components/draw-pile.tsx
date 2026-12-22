@@ -50,7 +50,7 @@ export function DrawPile({
         ]}
       >
         <FadingCards
-          region="other"
+          region="draw"
           placeholder={<EmptyCardPlace width={cardWidth} height={cardHeight} />}
         >
           {showBack ? (

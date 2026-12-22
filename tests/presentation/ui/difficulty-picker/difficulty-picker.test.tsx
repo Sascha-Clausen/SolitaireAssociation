@@ -3,7 +3,6 @@ import type { Metrics } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
-import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
@@ -13,12 +12,14 @@ import { createAppServices } from '@/infrastructure/services/composition-root';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { freshSave } from '@tests/support/fixtures/generation';
+import { newGame, NewGameProbe } from '@tests/support/ui/new-game-probe';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-let mockFocusEffect: () => void = () => undefined;
+type FocusEffect = () => void | (() => void);
+let mockFocusEffect: FocusEffect = () => undefined;
 
 // Like the real hook, the callback runs after mount; `refocus` runs it again.
 jest.mock('expo-router', () => {
@@ -28,7 +29,7 @@ jest.mock('expo-router', () => {
       push: (href: unknown) => mockPush(href),
       replace: (href: unknown) => mockReplace(href),
     },
-    useFocusEffect: (effect: () => void) => {
+    useFocusEffect: (effect: FocusEffect) => {
       mockFocusEffect = effect;
       useEffect(effect, [effect]);
     },
@@ -41,11 +42,8 @@ beforeEach(() => {
 });
 
 const gameRoute = (levelId: string) => ({ pathname: '/game/[levelId]', params: { levelId } });
-/** A game that was just created opens with a deal; Continue does not. */
-const newGameRoute = (levelId: string) => ({
-  pathname: '/game/[levelId]',
-  params: { levelId, deal: '1' },
-});
+/** A new game opens its screen at once; the level is searched for there. */
+const NEW_GAME = { pathname: '/game/[levelId]', params: { levelId: 'new' } };
 
 function setup(saved: GameSaveV2 | null = null) {
   const services = makeServices([], saved);
@@ -76,6 +74,7 @@ async function renderPicker(services: AppServices, metrics?: Metrics) {
     <TestSafeArea metrics={metrics}>
       <Wrapper>
         <HomeRoute />
+        <NewGameProbe />
       </Wrapper>
     </TestSafeArea>,
   );
@@ -170,17 +169,17 @@ describe('Difficulty picker', () => {
   });
 
   it.each(DIFFICULTIES)(
-    'starts a new %s game without asking when nothing is saved',
+    'asks for a new %s game without asking to confirm when nothing is saved',
     async (difficulty) => {
-      const { services, games } = setup();
+      const { services, generate } = setup();
       const user = await renderReadyPicker(services);
       expect(screen.queryByTestId('continue-button')).toBeNull();
 
       await user.press(screen.getByTestId(`difficulty-${difficulty}`));
 
-      await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-      expect(games.saved?.generation?.difficulty).toBe(difficulty);
-      expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
+      expect(mockPush.mock.calls).toEqual([[NEW_GAME]]);
+      expect(newGame.current!.request).toEqual({ mode: difficulty });
+      expect(generate).not.toHaveBeenCalled();
       expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     },
   );
@@ -211,8 +210,8 @@ describe('Difficulty picker', () => {
 
     await user.press(screen.getByTestId('difficulty-medium'));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('medium');
+    expect(mockPush).toHaveBeenCalledWith(NEW_GAME);
+    expect(newGame.current!.request).toEqual({ mode: 'medium' });
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
@@ -236,82 +235,76 @@ describe('Difficulty picker', () => {
     await user.press(screen.getByTestId('difficulty-easy'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('easy');
-    expect(games.saved?.generation?.difficulty).toBe('easy');
-    expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
+    expect(mockPush.mock.calls).toEqual([[NEW_GAME]]);
+    expect(newGame.current!.request).toEqual({ mode: 'easy' });
+    expect(games.saved).toBe(saved);
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
-  it('is busy and starts only one generation while generating', async () => {
-    const { services, generate } = setup(freshSave(7, 'hard'));
-    const pending = deferred<CreateGeneratedGameResult>();
-    generate.mockImplementation(() => pending.promise);
+  it('opens one game screen for two quick presses', async () => {
+    const { services } = setup();
     const user = await renderReadyPicker(services);
-    await screen.findByTestId('continue-button');
-    expect(screen.queryByTestId('picker-busy')).toBeNull();
 
     await user.press(screen.getByTestId('difficulty-medium'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-
-    expect(screen.getByTestId('picker-busy')).toBeVisible();
-    expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    expectDifficultiesDisabled();
-    expect(screen.getByTestId('continue-button')).toBeDisabled();
-
     await user.press(screen.getByTestId('difficulty-easy'));
-    await user.press(screen.getByTestId('continue-button'));
-    expect(generate).toHaveBeenCalledTimes(1);
-    expect(mockPush).not.toHaveBeenCalled();
 
-    await act(async () => {
-      pending.resolve({ levelId: 'gen-medium-1' });
-    });
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(newGameRoute('gen-medium-1')));
-    await waitFor(() => expect(screen.queryByTestId('picker-busy')).toBeNull());
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(newGame.current!.request).toEqual({ mode: 'medium' });
   });
 
-  it('shows a failed generation and retries the same difficulty without asking', async () => {
+  it('shows a failure on return and repeats the request without asking', async () => {
     const saved = freshSave(7, 'easy');
-    const { services, games, generate } = setup(saved);
-    generate.mockRejectedValueOnce(
-      new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'),
-    );
+    const { services } = setup(saved);
     const user = await renderReadyPicker(services);
     await screen.findByTestId('continue-button');
-
     await user.press(screen.getByTestId('difficulty-hard'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    await act(async () => {
+      newGame.current!.fail(new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'));
+      mockFocusEffect();
+    });
 
     const errorBox = await screen.findByTestId('picker-error');
     expect(within(errorBox).getByText('The level could not be loaded')).toBeVisible();
     expect(within(errorBox).getByText('Could not generate the Hard level.')).toBeVisible();
-    expect(screen.queryByTestId('picker-busy')).toBeNull();
-    expect(games.saved).toBe(saved);
-    expect(mockPush).not.toHaveBeenCalled();
-
     const retry = screen.getByTestId('picker-retry');
     expect(within(retry).getByText('Try again')).toBeVisible();
     await user.press(retry);
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate.mock.calls).toEqual([['hard'], ['hard']]);
-    expect(games.saved?.generation?.difficulty).toBe('hard');
-    expect(mockPush).toHaveBeenCalledWith(newGameRoute(games.saved!.level.id));
+    expect(mockPush.mock.calls).toEqual([[NEW_GAME], [NEW_GAME]]);
+    expect(newGame.current!.request).toEqual({ mode: 'hard' });
+    expect(screen.queryByTestId('picker-error')).toBeNull();
+  });
+
+  it('drops the failure when the player leaves the screen', async () => {
+    const { services } = setup();
+    const user = await renderReadyPicker(services);
+    await user.press(screen.getByTestId('difficulty-easy'));
+    await act(async () => newGame.current!.fail(new Error('nothing')));
+    let leave: void | (() => void);
+    await act(async () => {
+      leave = mockFocusEffect();
+    });
+    expect(await screen.findByTestId('picker-error')).toBeVisible();
+
+    await act(async () => {
+      if (leave) leave();
+    });
+
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
   it('waits for the saved game and reads it again on refocus', async () => {
-    const { services, games, generate } = setup();
+    const { services, games } = setup();
     const firstRead = deferred<GameSaveV2 | null>();
     const load = jest.spyOn(games, 'load').mockReturnValue(firstRead.promise);
     const user = await renderPicker(services);
 
     expectDifficultiesDisabled();
     await user.press(screen.getByTestId('difficulty-easy'));
-    expect(generate).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
 
     await act(async () => {
       firstRead.resolve(null);

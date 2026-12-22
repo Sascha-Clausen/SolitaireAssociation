@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
@@ -10,7 +10,7 @@ import { StepperRow } from '../components/stepper-row';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import type { CustomSettingsViewModel } from '../selectors/custom-settings-view-model';
 import { spacing, typography } from '../theme';
-import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
 
 export type CustomSettingsScreenProps = {
@@ -24,7 +24,6 @@ export type CustomSettingsScreenProps = {
   readonly onGenerate: () => void;
   readonly onBack: () => void;
   /** True while a level is being searched for. */
-  readonly generating: boolean;
   /** Why the last search failed, or `null`. */
   readonly error: string | null;
 };
@@ -41,16 +40,14 @@ export function CustomSettingsScreen({
   onReset,
   onGenerate,
   onBack,
-  generating,
   error,
 }: CustomSettingsScreenProps) {
   const strings = useStrings();
-  const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   // The two dialogs are the only state the screen keeps. Only a game in progress asks before Start.
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [resetVisible, setResetVisible] = useState(false);
-  const locked = loading || generating;
+  const locked = loading;
 
   const requestGenerate = () => {
     if (viewModel.inProgressName !== null) {
@@ -115,13 +112,6 @@ export function CustomSettingsScreen({
       </ScrollView>
 
       <View style={styles.footer} testID="custom-footer">
-        {generating ? (
-          <View style={styles.busyRow} testID="custom-busy">
-            <ActivityIndicator color={theme.colors.accent} />
-            <Text style={styles.busyText}>{strings.custom.busy}</Text>
-          </View>
-        ) : null}
-
         {error ? (
           <View style={styles.errorBox} testID="custom-error">
             <Text style={styles.errorTitle}>{strings.custom.errorTitle}</Text>
@@ -214,17 +204,6 @@ const makeStyles = (theme: Theme) =>
       ...theme.fonts.heavy,
       letterSpacing: 0.8,
       textTransform: 'uppercase',
-      ...theme.backgroundTextShadow,
-    },
-    busyRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.sm,
-    },
-    busyText: {
-      color: theme.colors.textOnBackgroundMuted,
-      fontSize: 14,
       ...theme.backgroundTextShadow,
     },
     errorBox: {

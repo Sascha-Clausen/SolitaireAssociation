@@ -15,7 +15,6 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { freshSave } from '@tests/support/fixtures/generation';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
@@ -392,20 +391,6 @@ describe('useGame sound', () => {
     await waitFor(() => expect(result.current.busy).toBe(false));
 
     expectOnly('grant');
-  });
-
-  it('leaves the Deal sound of a new level to the game screen', async () => {
-    const saved = freshSave(7, 'medium');
-    const { result } = await renderGame(saved.level, { saved });
-    play.mockClear();
-
-    let createdId: string | null = null;
-    await act(async () => {
-      createdId = await result.current.createNewLevel();
-    });
-
-    expect(createdId).not.toBeNull();
-    expect(play).not.toHaveBeenCalled();
   });
 
   it('plays nothing while Sound is off', async () => {

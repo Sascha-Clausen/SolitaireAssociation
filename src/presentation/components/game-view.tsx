@@ -34,7 +34,8 @@ import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
 import { KeyFlightLayer, type KeyFlight } from './key-flight-layer';
 import { Tableau } from './tableau';
-import { TablePhaseContext } from './table-motion-context';
+import { ShuffleLayer } from './shuffle-layer';
+import { TableMotionContext } from './table-motion-context';
 import { WastePile } from './waste-pile';
 
 /** Dragging a card onto a destination. Without it the board is tap-only. */
@@ -51,6 +52,8 @@ export type GameViewDrag = {
 /** Dealing a level (`docs/game-rules.md` §12.9). The classic board only. */
 export type GameViewMotion = {
   readonly phase: TablePhase;
+  /** True for a deal that follows a shuffle. */
+  readonly fromCentre?: boolean;
   /** The deal has ended, or the player tapped to skip it. */
   readonly onDealt: () => void;
 };
@@ -93,6 +96,8 @@ export type GameViewProps = {
   /** True while a menu, dialog or end overlay covers the board; nothing lifts then. */
   readonly dragBlocked?: boolean;
   readonly motion?: GameViewMotion;
+  /** True for the empty table before its level exists: the header counts are blank. */
+  readonly pending?: boolean;
 };
 
 /**
@@ -110,7 +115,7 @@ export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
 
 type ChromeProps = Pick<
   GameViewProps,
-  'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit'
+  'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit' | 'pending'
 > & {
   readonly dragging: boolean;
   /** The classic board's draw and waste piles, between the header and the board area. */
@@ -131,6 +136,7 @@ function GameChrome({
   actions = [],
   onMenuPress,
   onExit,
+  pending,
   dragging,
   pileRow,
   shield,
@@ -147,6 +153,7 @@ function GameChrome({
         totalCategories={viewModel.totalCategories}
         onMenuPress={onMenuPress}
         onBackPress={onExit}
+        pending={pending}
       />
       <View style={styles.table}>
         {pileRow}
@@ -257,7 +264,7 @@ function ClassicSurface({
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
   const cardSize = calculateCardSize(windowWidth, columnCount);
   const pileRef = useRef<ViewNode>(null);
-  const { phase, onDealt } = motion;
+  const { phase, onDealt, fromCentre = false } = motion;
   const dealing = phase === 'dealing';
 
   // Before the deal layer measures the cards, which is a passive effect.
@@ -291,6 +298,8 @@ function ClassicSurface({
     </View>
   );
 
+  const tableMotion = { phase, fromCentre };
+
   const shield =
     phase === 'rest' ? null : (
       <Pressable
@@ -308,8 +317,12 @@ function ClassicSurface({
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           pileRef={pileRef}
+          fromCentre={fromCentre}
           onDealt={onDealt}
         />
+      ) : null}
+      {phase === 'shuffling' ? (
+        <ShuffleLayer cardWidth={cardSize.width} cardHeight={cardSize.height} />
       ) : null}
       {withDragLayer ? <DragLayer /> : null}
       {keyFlights.length > 0 && onKeyFlightDone ? (
@@ -320,7 +333,7 @@ function ClassicSurface({
 
   return (
     <CardRectsProvider>
-      <TablePhaseContext.Provider value={phase}>
+      <TableMotionContext.Provider value={tableMotion}>
         <GameChrome
           {...props}
           dragging={isDragging}
@@ -359,7 +372,7 @@ function ClassicSurface({
             />
           </ScrollView>
         </GameChrome>
-      </TablePhaseContext.Provider>
+      </TableMotionContext.Provider>
     </CardRectsProvider>
   );
 }

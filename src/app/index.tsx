@@ -1,16 +1,17 @@
 import { useCallback, useRef } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { useDifficultyPicker } from '@/presentation/hooks/use-difficulty-picker';
-import { DEAL_PARAM } from '@/presentation/navigation/screen-transition';
+import { NEW_GAME_ID } from '@/presentation/navigation/new-game-route';
+import { useNewGame } from '@/presentation/new-game/new-game-context';
 import { DifficultyPickerScreen } from '@/presentation/screens/difficulty-picker-screen';
 
 function openLevel(levelId: string) {
   router.push({ pathname: '/game/[levelId]', params: { levelId } });
 }
 
-/** A game that was just created opens with a deal; Continue does not. */
-function openNewLevel(levelId: string) {
-  router.push({ pathname: '/game/[levelId]', params: { levelId, [DEAL_PARAM]: '1' } });
+/** The game screen opens at once and searches for the level itself. */
+function openNewGame() {
+  router.push({ pathname: '/game/[levelId]', params: { levelId: NEW_GAME_ID } });
 }
 
 function openCustom() {
@@ -22,8 +23,8 @@ function openSettings() {
 }
 
 export default function DifficultyPickerRoute() {
-  const { viewModel, loading, generating, error, generate, retry, reload } =
-    useDifficultyPicker(openNewLevel);
+  const { viewModel, loading, error, generate, retry, reload } = useDifficultyPicker(openNewGame);
+  const { clearFailure } = useNewGame();
   const focusedOnce = useRef(false);
 
   // Read the save again when returning from a game. The first focus is skipped because
@@ -35,14 +36,15 @@ export default function DifficultyPickerRoute() {
       } else {
         focusedOnce.current = true;
       }
-    }, [reload]),
+      // The error of a failed new game goes once the player leaves this screen.
+      return clearFailure;
+    }, [reload, clearFailure]),
   );
 
   return (
     <DifficultyPickerScreen
       viewModel={viewModel}
       loading={loading}
-      generating={generating}
       error={error}
       onNewGame={generate}
       onContinue={openLevel}

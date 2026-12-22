@@ -6,7 +6,12 @@ import { DealLayer } from '@/presentation/components/deal-layer';
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { en } from '@/presentation/i18n/strings-en';
-import { CARD_FLIGHT_MS, DEAL_MS, dealSchedule } from '@/presentation/layout/deal-timing';
+import {
+  CARD_FLIGHT_MS,
+  DEAL_MS,
+  DECK_MOVE_MS,
+  dealSchedule,
+} from '@/presentation/layout/deal-timing';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { cardId, createFixture } from '@tests/support/fixtures/engine';
 import {
@@ -44,13 +49,18 @@ function rectsOf(missing: CardId | null = null): CardRects {
   };
 }
 
-const layer = (onDealt: () => void, rects: CardRects = rectsOf()): ReactElement => (
+const layer = (
+  onDealt: () => void,
+  rects: CardRects = rectsOf(),
+  fromCentre = false,
+): ReactElement => (
   <CardRectsContext.Provider value={rects}>
     <DealLayer
       columns={tableauColumns}
       cardWidth={60}
       cardHeight={84}
       pileRef={pileRef}
+      fromCentre={fromCentre}
       onDealt={onDealt}
     />
   </CardRectsContext.Provider>
@@ -128,6 +138,29 @@ describe('DealLayer', () => {
     expect(within(locked).queryByText('Colors')).toBeNull();
     expect(screen.queryByTestId(`deal-front-${COLORS}`)).toBeNull();
     expect(screen.queryByTestId(`deal-back-${COLORS}`)).toBeNull();
+  });
+
+  it('moves the deck of a shuffle from the centre to the pile before the first card', async () => {
+    await render(layer(jest.fn(), rectsOf(), true));
+    const deck = screen.getByTestId('deal-deck');
+    const centre = { x: (LAYER.width - 60) / 2, y: (LAYER.height - 84) / 2 };
+
+    await pass(16);
+    expect(screen.getByTestId(`deal-card-${ROSE}`)).toHaveAnimatedStyle({ opacity: 0 });
+    await pass(DECK_MOVE_MS);
+
+    expect(deck).toHaveAnimatedStyle({
+      transform: [
+        { translateX: PILE.x - LAYER.x - centre.x },
+        { translateY: PILE.y - LAYER.y - centre.y },
+      ],
+    });
+  });
+
+  it('has no deck without a shuffle', async () => {
+    await render(layer(jest.fn()));
+
+    expect(screen.queryByTestId('deal-deck')).toBeNull();
   });
 
   it('ends at once when a card cannot be measured', async () => {

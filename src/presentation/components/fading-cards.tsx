@@ -7,11 +7,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { FADE_MS } from '../layout/deal-timing';
-import { useTablePhase } from './table-motion-context';
+import { useTableMotionPhase } from './table-motion-context';
 
 export type FadingCardsProps = {
-  /** The tableau stays hidden while the cards are dealt; the other piles show again. */
-  readonly region: 'tableau' | 'other';
+  /**
+   * The tableau stays hidden while the cards are dealt; the other piles show again. After a
+   * shuffle the draw pile too stays hidden, under the dealing deck.
+   */
+  readonly region: 'tableau' | 'draw' | 'other';
   /** Drawn behind the cards while the table is not at rest. */
   readonly placeholder: ReactNode;
   /** The corner the placeholder sits in; the waste pile is fanned from the right. */
@@ -29,10 +32,13 @@ export function FadingCards({
   placeholderSide = 'left',
   children,
 }: FadingCardsProps) {
-  const phase = useTablePhase();
+  const { phase, fromCentre } = useTableMotionPhase();
   const opacity = useSharedValue(1);
   // Static, so the real cards appear in the same frame in which the overlay goes.
-  const hidden = phase === 'covered' || (phase === 'dealing' && region === 'tableau');
+  const hidden =
+    phase === 'covered' ||
+    phase === 'shuffling' ||
+    (phase === 'dealing' && (region === 'tableau' || (region === 'draw' && fromCentre)));
 
   useEffect(() => {
     opacity.set(

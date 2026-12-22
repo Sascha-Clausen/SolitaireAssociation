@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { DEFAULT_APP_OPTIONS, type BoardStyle } from '@/application/options/app-options';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
@@ -76,4 +76,55 @@ describe('Game screen board choice (the Board advanced setting, ADR-0034)', () =
       expect(screen.queryByTestId('settings-modal')).toBeNull();
     },
   );
+});
+
+describe('A new level on the 3D board', () => {
+  it('waits on the spinner with a Back button, then shows the board without layers', async () => {
+    const services = makeServices([]);
+    await services.options.set({ ...DEFAULT_APP_OPTIONS, boardStyle: '3d' });
+    const onExit = jest.fn();
+    const Wrapper = makeWrapper(services);
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen levelId={null} request={{ mode: 'easy' }} onExit={onExit} />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+
+    const loading = screen.getByTestId('game-loading');
+    expect(within(loading).getByText('Dealing a new level…')).toBeTruthy();
+    expect(screen.getByTestId('game-loading-back')).toBeEnabled();
+    expect(screen.queryByTestId('shuffle-layer')).toBeNull();
+
+    expect(await screen.findByTestId('board3d')).toBeTruthy();
+    expect(screen.queryByTestId('deal-layer')).toBeNull();
+    expect(screen.queryByTestId('table-shield')).toBeNull();
+  });
+
+  it('cancels the search on Back', async () => {
+    const services = makeServices([]);
+    await services.options.set({ ...DEFAULT_APP_OPTIONS, boardStyle: '3d' });
+    jest
+      .spyOn(services, 'createGeneratedGame')
+      .mockImplementation(() => new Promise(() => undefined));
+    const onStartCancelled = jest.fn();
+    const Wrapper = makeWrapper(services);
+    const user = userEvent.setup();
+    await render(
+      <TestSafeArea>
+        <Wrapper>
+          <GameScreen
+            levelId={null}
+            request={{ mode: 'easy' }}
+            onStartCancelled={onStartCancelled}
+          />
+        </Wrapper>
+      </TestSafeArea>,
+    );
+
+    await user.press(screen.getByTestId('game-loading-back'));
+
+    expect(onStartCancelled).toHaveBeenCalledTimes(1);
+  });
 });

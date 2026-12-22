@@ -68,11 +68,14 @@ export function toError(cause: unknown): Error {
 }
 
 /**
- * Owns the `GameSession` of one level: loading, the busy guard, undo availability, the
+ * Owns the `GameSession` of one level (none for `null`): loading, the busy guard, undo availability, the
  * autosave flush when the app leaves the foreground, and `runOperation`, the
  * single path for every session call.
  */
-export function useGameSession(levelId: string, callbacks: SessionCallbacks): GameSessionHandle {
+export function useGameSession(
+  levelId: string | null,
+  callbacks: SessionCallbacks,
+): GameSessionHandle {
   const services = useServices();
   const { onBegin, onResult, onSettled } = callbacks;
   const sessionRef = useRef<GameSession | null>(null);
@@ -124,6 +127,9 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   });
 
   useEffect(() => {
+    if (levelId === null) {
+      return undefined;
+    }
     let cancelled = false;
     const session = services.createSession();
     sessionRef.current = session;

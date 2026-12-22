@@ -12,7 +12,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { tableauStripHeight } from '../layout/card-layout';
-import { DEAL_MS, dealSchedule, flightProgress, flipScale } from '../layout/deal-timing';
+import {
+  DEAL_MS,
+  DECK_MOVE_MS,
+  dealSchedule,
+  flightProgress,
+  flipScale,
+} from '../layout/deal-timing';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
 import { useCardRects } from './card-rects';
@@ -24,6 +30,8 @@ export type DealLayerProps = {
   readonly cardHeight: number;
   /** The draw pile, where the cards come from. */
   readonly pileRef: ViewRef;
+  /** True after a shuffle: the deck starts in the centre and moves to the pile first. */
+  readonly fromCentre?: boolean;
   /** The deal has ended, or nothing could be measured. */
   readonly onDealt: () => void;
 };
@@ -39,6 +47,8 @@ type Ghost = {
 
 type Plan = {
   readonly from: Point;
+  /** Where the deck of a shuffle rests: the centre of the layer. */
+  readonly centre: Point;
   readonly ghosts: readonly Ghost[];
   readonly flipStartMs: number;
 };
@@ -50,7 +60,7 @@ const originIn = (rect: Rect, layer: Rect): Point => ({ x: rect.x - layer.x, y: 
  * hidden below it. One clock drives every card. It never takes a touch.
  */
 export function DealLayer(props: DealLayerProps) {
-  const { cardWidth, cardHeight } = props;
+  const { cardWidth, cardHeight, fromCentre = false } = props;
   const layerRef: ViewRef = useRef(null);
   const rects = useCardRects();
   // The cards as they were when the deal started.
@@ -68,7 +78,7 @@ export function DealLayer(props: DealLayerProps) {
     const end = () => onDealt.current();
     const schedule = dealSchedule(
       columns.map((column) => column.cards.length),
-      false,
+      fromCentre,
     );
     const cards = schedule.flights.map(
       ({ columnIndex, rowIndex }) => columns[columnIndex].cards[rowIndex],
@@ -87,6 +97,7 @@ export function DealLayer(props: DealLayerProps) {
       }
       setPlan({
         from: originIn(pile, layer),
+        centre: { x: (layer.width - cardWidth) / 2, y: (layer.height - cardHeight) / 2 },
         flipStartMs: schedule.flipStartMs,
         ghosts: schedule.flights.map(({ columnIndex, rowIndex, startMs }, index) => ({
           card: cards[index],
@@ -110,7 +121,7 @@ export function DealLayer(props: DealLayerProps) {
       current = false;
     };
     // Measured once, when the deal starts.
-  }, [columns, rects, props.pileRef, clock]);
+  }, [columns, rects, props.pileRef, clock, fromCentre, cardWidth, cardHeight]);
 
   return (
     <View
@@ -120,6 +131,9 @@ export function DealLayer(props: DealLayerProps) {
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
     >
+      {fromCentre ? (
+        <DealDeck plan={plan} clock={clock} cardWidth={cardWidth} cardHeight={cardHeight} />
+      ) : null}
       {plan?.ghosts.map((ghost) => (
         <DealGhost
           key={ghost.card.id}
@@ -131,6 +145,38 @@ export function DealLayer(props: DealLayerProps) {
           cardHeight={cardHeight}
         />
       ))}
+    </View>
+  );
+}
+
+/**
+ * The deck a shuffle leaves in the centre. It is there from the first frame, also while the cards
+ * are measured, so nothing flickers; then it moves to the draw pile and stays there.
+ */
+function DealDeck({
+  plan,
+  clock,
+  cardWidth,
+  cardHeight,
+}: {
+  readonly plan: Plan | null;
+  readonly clock: SharedValue<number>;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+}) {
+  const x = plan ? plan.from.x - plan.centre.x : 0;
+  const y = plan ? plan.from.y - plan.centre.y : 0;
+  const style = useAnimatedStyle(() => {
+    const linear = Math.min(1, Math.max(0, clock.get() / DECK_MOVE_MS));
+    const progress = 1 - (1 - linear) ** 3;
+    return { transform: [{ translateX: x * progress }, { translateY: y * progress }] };
+  });
+
+  return (
+    <View style={styles.centred}>
+      <Animated.View testID="deal-deck" style={style}>
+        <CardBack width={cardWidth} height={cardHeight} />
+      </Animated.View>
     </View>
   );
 }
@@ -203,6 +249,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
+  },
+  centred: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   front: {
     position: 'absolute',

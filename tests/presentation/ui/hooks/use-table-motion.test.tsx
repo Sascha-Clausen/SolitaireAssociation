@@ -11,7 +11,12 @@ jest.mock('@/presentation/sound/sound-player', () => ({
 }));
 
 const play = soundPlayer.play as jest.Mock;
-const COVERED: TableMotionState = { phase: 'covered', kind: 'new', holding: false };
+const COVERED: TableMotionState = {
+  phase: 'covered',
+  kind: 'new',
+  holding: false,
+  fromCentre: false,
+};
 
 async function renderMotion({
   animated = true,
@@ -114,6 +119,20 @@ describe('useTableMotion', () => {
     await rerender({ ready: true });
 
     expect(result.current.phase).toBe('dealing');
+  });
+
+  it('shuffles until released, then deals from the centre', async () => {
+    const { result } = await renderMotion();
+    await act(async () => result.current.fade('new', () => result.current.shuffle()));
+    await pass(FADE_MS);
+    expect(result.current.phase).toBe('shuffling');
+    expect(play).not.toHaveBeenCalled();
+
+    await act(async () => result.current.release());
+
+    expect(result.current.phase).toBe('dealing');
+    expect(result.current.fromCentre).toBe(true);
+    expect(play.mock.calls).toEqual([['deal']]);
   });
 
   it('keeps the sound and skips the motion without animation', async () => {

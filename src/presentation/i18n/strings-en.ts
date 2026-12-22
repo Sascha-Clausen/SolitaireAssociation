@@ -11,7 +11,6 @@ export const en = {
   appName: 'Solitaire Associations',
   picker: {
     continue: (name: string) => `Continue (${name})`,
-    busy: 'Dealing a new level…',
     errorTitle: 'The level could not be loaded',
     retry: 'Try again',
     replaceTitle: 'Start a new game?',
@@ -26,7 +25,6 @@ export const en = {
     title: 'Custom game',
     subtitle: 'Set up your own level.',
     generate: 'Start game',
-    busy: 'Searching for a level…',
     errorTitle: 'The level could not be generated',
     labels: {
       foundationSlots: 'Foundation slots',
