@@ -136,8 +136,12 @@ export type ThemeRadii = {
 
 export type ThemeShadows = {
   readonly card: ViewStyle;
+  /** Face-down cards. The tableau clips at its edge, so a glow here is an inset one. */
+  readonly cardBack: ViewStyle;
   readonly floating: ViewStyle;
   readonly button: ViewStyle;
+  readonly headerPill: ViewStyle;
+  readonly movesBadge: ViewStyle;
 };
 
 /**

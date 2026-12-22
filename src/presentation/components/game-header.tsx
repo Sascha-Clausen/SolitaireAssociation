@@ -84,6 +84,7 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.headerPill,
       borderWidth: 2,
       borderColor: theme.colors.headerPillBorder,
+      ...theme.shadows.headerPill,
     },
     titleBlock: {
       flex: 1,
@@ -110,6 +111,7 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: spacing.md,
       paddingVertical: 3,
       minWidth: 64,
+      ...theme.shadows.movesBadge,
     },
     movesPillLow: {
       backgroundColor: theme.colors.movesBadgeLow,

@@ -676,14 +676,14 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
-- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font.
+- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a navy header pill and round buttons with glowing neon edges, a gold moves badge, cream word cards, gold category cards, bright blue diamond card backs with cyan lines, white dashed empty places and a magenta ring on the selected card, in Nunito.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
 
 ### 12.8 Screen transitions
 
 - Opening a screen from another (start screen to a game, to Settings, to Custom game or to Advanced settings) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
 - The background's position follows the screen's depth: the start screen is depth 0, every other screen, Settings and Advanced settings included, depth 1. Start game (Custom game to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
-- Classic Felt has a flat background, so only the screens move. The pan has no advanced setting and no Reduce Motion handling (ADR-0025).
+- Sunny Meadow and Neon Horizon pan. Classic Felt has a flat background, so only the screens move. The pan has no advanced setting and no Reduce Motion handling (ADR-0025).
 
 ---
 
