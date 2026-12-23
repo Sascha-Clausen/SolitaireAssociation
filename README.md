@@ -42,7 +42,7 @@ src/presentation/    screens, components, hooks, selectors, theme, strings
 src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
 src/infrastructure/  word banks, AsyncStorage repositories, composition root
-tests/               domain, application, presentation, gameplay, support
+tests/               one folder per src/ layer, plus gameplay, architecture, sweeps, support
 docs/                rules, level format, generator, UI map, architecture, decision records
 ```
 

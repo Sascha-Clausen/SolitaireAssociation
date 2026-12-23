@@ -20,7 +20,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 | `src/app/settings.tsx` | `SettingsScreen`, from `useSettingsScreen()`; in every build | Advanced settings row: `router.push('/options')`; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/custom.tsx` | `CustomSettingsScreen`, from `useCustomSettings(openLevel)`; in every build | Start game: `router.replace('/game/[levelId]')`, so Back returns to the start screen; Back: `router.back()`, or `replace('/')` with no history; cancels a level search on blur |
 | `src/app/options.tsx` | `OptionsScreen` (Advanced settings), from `useOptions()`; in every build | Back: as Custom |
-| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')` (the start screen enters like Back, `animationTypeForReplace: 'pop'`); next/new level: `router.replace` with `replaced=1`, so the new game appears with no slide (`animation: 'none'`); the route clears the mark when its transition ends, so Back from it slides |
+| `src/app/game/[levelId].tsx` | `GameScreen` | Exit: `router.back()` or `replace('/')` (the start screen enters like Back, `animationTypeForReplace: 'pop'`); New level: `router.replace` with `replaced=1`, so the new game appears with no slide (`animation: 'none'`); the route clears the mark when its transition ends, so Back from it slides |
 
 The root layout (`src/app/_layout.tsx`):
 
@@ -84,7 +84,7 @@ GameScreen (SafeAreaView top+bottom)
 - `hooks/use-options.ts` — steps an option or resets all through the options store; `hooks/use-settings-screen.ts` — the screen's rows (`selectSoundRow`, `selectDragHelpRow`, `selectLanguageChoices`, `selectWordBankChoices`; each takes the text table), the Theme choices and the word bank notice (shown while the word bank differs from the one the screen opened with), all saved through the player-settings store; `hooks/use-app-options.ts` — the live options (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
 - `hooks/use-word-turn.ts` — the turn of a waste or tableau card's word between its strip and its face: a Reanimated progress value (it continues from where it is when the direction changes) and a `turning` flag; a newly mounted card is at rest, and a new `dealKey` shows the resting state at once.
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps or resets values and saves each change (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
-- `hooks/use-game.ts` — the game controller, a thin facade over three hooks that keeps `UseGameResult`:
+- `hooks/use-game.ts` — the game controller, a thin facade over four hooks that keeps `UseGameResult`:
   - `use-game-session.ts` loads through a `GameSession`, owns the busy guard (held by New level only), `canUndo`, the flush on background and `runOperation`, the one path for every session call.
   - `use-game-interaction.ts` keeps `selectedCardId` (presentation state) and turns taps and drags into actions (`pressCard`, which answers a locked top lock with the "Needs N more keys." hint and no move, `beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent).
   - `use-game-cues.ts` holds the transient cues:

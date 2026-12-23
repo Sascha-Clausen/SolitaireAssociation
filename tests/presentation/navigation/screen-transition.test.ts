@@ -25,7 +25,7 @@ describe('backgroundDepth', () => {
     },
   );
 
-  it('keeps Generate and Next level at depth 1, so the background stays still', () => {
+  it('keeps Start game and New level at depth 1, so the background stays still', () => {
     expect(backgroundDepth('/custom')).toBe(backgroundDepth('/game/gen-hard-7'));
     expect(backgroundDepth('/game/gen-easy-1')).toBe(backgroundDepth('/game/gen-easy-2'));
   });

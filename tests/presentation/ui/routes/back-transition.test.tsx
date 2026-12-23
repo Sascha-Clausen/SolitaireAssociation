@@ -207,7 +207,7 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
   });
 });
 
-describe('Next level and New level replace the game', () => {
+describe('New level replaces the game', () => {
   async function replaceWithNewLevel(user: ReturnType<typeof userEvent.setup>) {
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByTestId('menu-new-level-button'));
