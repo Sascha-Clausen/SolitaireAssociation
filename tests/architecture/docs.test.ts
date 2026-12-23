@@ -9,27 +9,28 @@ import { basename, dirname, join, resolve } from 'node:path';
  * `docs/adr/`. A new document must be registered here with a budget, so size is
  * a decision rather than an accident. Every ADR shares ADR_BUDGET. Plans are not
  * kept in the repository: they live in a SOL ticket the user asked for, or in the
- * conversation, so no `-plan.md` file may exist anywhere in it.
+ * conversation, so no `-plan.md` file may exist anywhere in it. Budgets count
+ * words, because words cost context and a line can grow without end.
  */
 const ADR_INDEX = 'docs/adr/README.md';
-const ADR_BUDGET = 60;
+const ADR_BUDGET = 700;
 
-const LINE_BUDGETS: Record<string, number> = {
-  'AGENTS.md': 250,
-  'README.md': 150,
-  [ADR_INDEX]: 100,
-  'docs/architecture.md': 100,
-  'docs/game-rules.md': 720,
-  'docs/level-format.md': 420,
-  'docs/generation.md': 230,
-  'docs/ui.md': 170,
+const WORD_BUDGETS: Record<string, number> = {
+  'AGENTS.md': 2800,
+  'README.md': 550,
+  [ADR_INDEX]: 1600,
+  'docs/architecture.md': 850,
+  'docs/game-rules.md': 10000,
+  'docs/level-format.md': 3700,
+  'docs/generation.md': 3400,
+  'docs/ui.md': 5800,
 };
 
 function budgetOf(file: string): number | undefined {
   if (file.startsWith('docs/adr/') && file !== ADR_INDEX) {
     return ADR_BUDGET;
   }
-  return LINE_BUDGETS[file];
+  return WORD_BUDGETS[file];
 }
 
 const ROOT = process.cwd();
@@ -77,8 +78,8 @@ function read(file: string): string {
   return readFileSync(join(ROOT, file), 'utf8');
 }
 
-function lineCount(file: string): number {
-  return read(file).replace(/\n$/, '').split('\n').length;
+function wordCount(file: string): number {
+  return read(file).split(/\s+/).filter(Boolean).length;
 }
 
 /** Every version AGENTS.md states for a package, by the name it uses there. */
@@ -90,21 +91,21 @@ function documentedVersions(name: string): string[] {
 describe('documentation', () => {
   const files = docFiles();
 
-  it('keeps every document within its line budget', () => {
+  it('keeps every document within its word budget', () => {
     const over = files.flatMap((file) => {
-      const lines = lineCount(file);
+      const words = wordCount(file);
       const budget = budgetOf(file);
       if (budget === undefined) {
-        return [`${file}: ${lines} lines, but no budget is registered in docs.test.ts`];
+        return [`${file}: ${words} words, but no budget is registered in docs.test.ts`];
       }
-      return lines > budget ? [`${file}: ${lines} lines, budget ${budget}`] : [];
+      return words > budget ? [`${file}: ${words} words, budget ${budget}`] : [];
     });
 
     expect(over).toEqual([]);
   });
 
   it('has no budget for a document that no longer exists', () => {
-    const stale = Object.keys(LINE_BUDGETS).filter((file) => !existsSync(join(ROOT, file)));
+    const stale = Object.keys(WORD_BUDGETS).filter((file) => !existsSync(join(ROOT, file)));
 
     expect(stale).toEqual([]);
   });
