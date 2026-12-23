@@ -134,6 +134,7 @@ describe('composition root', () => {
     const error = new Error('write failed');
     storage.failSet = error;
     const result = await session.dispatch({ type: 'DRAW_CARD' });
+    await new Promise((resolve) => setImmediate(resolve));
 
     expect(result.state.movesRemaining).toBe(level.moves - 1);
     expect(logger.warnings).toHaveLength(1);
@@ -170,6 +171,7 @@ describe('composition root', () => {
       storage.failSet = new Error('write failed');
 
       await session.dispatch({ type: 'DRAW_CARD' });
+      await new Promise((resolve) => setImmediate(resolve));
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith('Failed to saveGame.', expect.any(Error));

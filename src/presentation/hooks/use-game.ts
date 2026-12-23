@@ -3,6 +3,7 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import { canSendBack } from '@/domain/rules/stuck';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { KeyFlight } from '../components/key-flight-layer';
@@ -147,12 +148,12 @@ export function useGame(levelId: string): UseGameResult {
   // While Send back is picking, a tap on the draw pile only ends the pick.
   const draw = useCallback(() => {
     if (!cancelPick()) {
-      void runAction({ type: 'DRAW_CARD' });
+      runAction({ type: 'DRAW_CARD' });
     }
   }, [runAction, cancelPick]);
   const recycle = useCallback(() => {
     if (!cancelPick()) {
-      void runAction({ type: 'RECYCLE_WASTE' });
+      runAction({ type: 'RECYCLE_WASTE' });
     }
   }, [runAction, cancelPick]);
   const toggleSendBack = useCallback(() => {
@@ -166,9 +167,13 @@ export function useGame(levelId: string): UseGameResult {
     }
   }, [sessionRef, isBusy, cancelPick, clearSelection, setPicking]);
   const grantMoves = useCallback(() => {
+    // The overlay still takes taps while it fades out; a second one must not grant again.
+    if (sessionRef.current?.getState().status !== GAME_STATUS.OUT_OF_MOVES) {
+      return;
+    }
     cancelPick();
-    void runOperation((current) => current.grantAdditionalMoves(5), silentIntent('grant'));
-  }, [runOperation, cancelPick]);
+    runOperation((current) => current.grantAdditionalMoves(5), silentIntent('grant'));
+  }, [sessionRef, runOperation, cancelPick]);
 
   const undo = useCallback(() => {
     const current = sessionRef.current;
@@ -177,18 +182,16 @@ export function useGame(levelId: string): UseGameResult {
     }
     cancelPick();
     clearCelebration();
-    void runOperation((s) => s.undo(), silentIntent('undo')).then((result) => {
-      if (result !== null && sessionRef.current === current) {
-        showFeedback(strings.feedback.moveUndone);
-      }
-    });
+    if (runOperation((s) => s.undo(), silentIntent('undo')) !== null) {
+      showFeedback(strings.feedback.moveUndone);
+    }
   }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback, strings, cancelPick]);
 
   const restart = useCallback(async () => {
     cancelPick();
     clearCelebration();
     setNewLevelError(null);
-    await runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
+    runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
   }, [runOperation, clearCelebration, cancelPick]);
 
   // A New level search never outlives the screen or the session that asked for it.

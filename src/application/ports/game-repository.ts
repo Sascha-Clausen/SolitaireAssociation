@@ -27,6 +27,10 @@ export type ActiveGame = Pick<GameSaveV2, 'level' | 'generation'>;
  *
  * `load` returns only a validated save: a missing, corrupt, outdated, or inconsistent one reads
  * as `null`.
+ *
+ * Writes take effect in call order, so callers may start one without waiting for it. A save that
+ * is still waiting may be replaced by a newer one. `load` and `clear` wait for the writes before
+ * them.
  */
 export interface GameRepository {
   load(): Promise<GameSaveV2 | null>;

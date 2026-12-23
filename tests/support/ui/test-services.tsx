@@ -31,34 +31,19 @@ import {
 import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
-/** Records every dispatched action; optionally holds dispatches until released. */
+/** Records every dispatched action. */
 export function createDispatchSpy() {
   const dispatched: GameAction[] = [];
-  const pending: (() => void)[] = [];
-  const gate = { hold: false };
 
   const wrapSession = (session: GameSession): GameSession => ({
     ...session,
     dispatch: (action) => {
       dispatched.push(action);
-      if (!gate.hold) {
-        return session.dispatch(action);
-      }
-      return new Promise((resolve, reject) => {
-        pending.push(() => {
-          session.dispatch(action).then(resolve, reject);
-        });
-      });
+      return session.dispatch(action);
     },
   });
 
-  const releaseAll = () => {
-    while (pending.length > 0) {
-      pending.shift()?.();
-    }
-  };
-
-  return { dispatched, gate, wrapSession, releaseAll };
+  return { dispatched, wrapSession };
 }
 
 /**

@@ -1,8 +1,5 @@
 import { useLayoutEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import type { GameSession } from '@/application/game-session';
-import type { GameSessionActionResult } from '@/application/game-session-types';
-import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { useGame } from '@/presentation/hooks/use-game';
@@ -12,48 +9,8 @@ import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engin
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
-/**
- * Wraps every session so dispatches can be held until the test releases them.
- */
-function createDispatchGate() {
-  const pending: (() => void)[] = [];
-  const dispatched: GameAction[] = [];
-  const restarts: number[] = [];
-  const gate = { hold: false };
-
-  const wrapSession = (session: GameSession): GameSession => ({
-    ...session,
-    dispatch: (action) => {
-      dispatched.push(action);
-      if (!gate.hold) {
-        return session.dispatch(action);
-      }
-      return new Promise<GameSessionActionResult>((resolve, reject) => {
-        pending.push(() => {
-          session.dispatch(action).then(resolve, reject);
-        });
-      });
-    },
-    restart: () => {
-      restarts.push(1);
-      return session.restart();
-    },
-  });
-
-  const releaseAll = () => {
-    while (pending.length > 0) {
-      pending.shift()?.();
-    }
-  };
-
-  return { gate, dispatched, restarts, wrapSession, releaseAll };
-}
-
-async function renderGame(
-  level: LevelDefinition,
-  wrapSession?: (session: GameSession) => GameSession,
-) {
-  const services = makeServices([level], null, wrapSession);
+async function renderGame(level: LevelDefinition) {
+  const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
   return rendered;
@@ -124,46 +81,6 @@ describe('useGame action runner', () => {
     expect(state.movesRemaining).toBe(initialMoves - 3);
   });
 
-  it('busy guard ignores a second action', async () => {
-    const control = createDispatchGate();
-    const { result } = await renderGame(createValidLevel(), control.wrapSession);
-    control.gate.hold = true;
-
-    await act(async () => {
-      result.current.draw();
-      result.current.draw();
-    });
-
-    expect(control.dispatched).toHaveLength(1);
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      control.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-    expect(control.dispatched).toHaveLength(1);
-  });
-
-  it('ignores card taps while an action is in flight', async () => {
-    const control = createDispatchGate();
-    const { result } = await renderGame(createValidLevel(), control.wrapSession);
-    control.gate.hold = true;
-
-    await act(async () => {
-      result.current.draw();
-    });
-    await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.tulip);
-    });
-
-    expect(result.current.selectedCardId).toBeNull();
-
-    await act(async () => {
-      control.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
   it('shows feedback for a rejected move', async () => {
     const { result } = await renderGame(createValidLevel());
 
@@ -203,6 +120,19 @@ describe('useGame action runner', () => {
     expect(result.current.feedback?.message).toBe(strings.feedback.movesGranted(5));
   });
 
+  it('grants once for two taps on the same out-of-moves dialog', async () => {
+    const { result } = await renderGame(oneMoveLevel());
+    await drawAndSettle(result);
+
+    await act(async () => {
+      result.current.grantMoves();
+      result.current.grantMoves();
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(currentState(result).movesRemaining).toBe(5);
+  });
+
   it('restart resets the board, selection, and feedback', async () => {
     const { result } = await renderGame(createValidLevel());
     const initialMoves = currentState(result).movesRemaining;
@@ -224,54 +154,6 @@ describe('useGame action runner', () => {
     expect(currentState(result).movesRemaining).toBe(initialMoves);
     expect(result.current.selectedCardId).toBeNull();
     expect(result.current.feedback).toBeNull();
-  });
-
-  it('restart is ignored while an action is in flight', async () => {
-    const control = createDispatchGate();
-    const { result } = await renderGame(createValidLevel(), control.wrapSession);
-    control.gate.hold = true;
-
-    await act(async () => {
-      result.current.draw();
-    });
-    await act(async () => {
-      await result.current.restart();
-    });
-
-    expect(control.restarts).toHaveLength(0);
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      control.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
-  it('drops a result that finishes after reload replaced the session', async () => {
-    const control = createDispatchGate();
-    const { result } = await renderGame(createValidLevel(), control.wrapSession);
-    const initialMoves = currentState(result).movesRemaining;
-    control.gate.hold = true;
-
-    await act(async () => {
-      result.current.draw();
-    });
-    await act(async () => {
-      result.current.reload();
-    });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
-    expect(result.current.busy).toBe(false);
-
-    await act(async () => {
-      control.releaseAll();
-    });
-
-    expect(currentState(result).movesRemaining).toBe(initialMoves);
-    expect(result.current.busy).toBe(false);
-
-    control.gate.hold = false;
-    await drawAndSettle(result);
-    expect(currentState(result).movesRemaining).toBe(initialMoves - 1);
   });
 
   it('resets selection and feedback before commit when switching levels', async () => {

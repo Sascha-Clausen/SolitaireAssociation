@@ -103,6 +103,7 @@ export class AsyncStorageGameRepository implements GameRepository {
       key: STORAGE_KEYS.game,
       version: GAME_SAVE_VERSION,
       readableVersions: READABLE_GAME_SAVE_VERSIONS,
+      newestOnly: true,
       decode: (stored, version) => {
         const data = upgradeToCurrentVersion(stored, version);
         // A shipped level's save from an older build has no generation metadata. It is expected

@@ -372,12 +372,10 @@ describe('GameSession.dispatch', () => {
     expect(games.saveCount).toBe(saveCount);
   });
 
-  it('throws when dispatching before loading', async () => {
+  it('throws when dispatching before loading', () => {
     const { session } = createTestSession();
 
-    await expect(session.dispatch({ type: 'DRAW_CARD' })).rejects.toBeInstanceOf(
-      GameSessionNotLoadedError,
-    );
+    expect(() => session.dispatch({ type: 'DRAW_CARD' })).toThrow(GameSessionNotLoadedError);
   });
 });
 
@@ -411,10 +409,10 @@ describe('GameSession.restart', () => {
     expect(logger.warnings[0]?.error).toBe(error);
   });
 
-  it('throws when restarting before loading', async () => {
+  it('throws when restarting before loading', () => {
     const { session } = createTestSession();
 
-    await expect(session.restart()).rejects.toBeInstanceOf(GameSessionNotLoadedError);
+    expect(() => session.restart()).toThrow(GameSessionNotLoadedError);
   });
 });
 
@@ -467,10 +465,10 @@ describe('GameSession.grantAdditionalMoves', () => {
     expect(games.saveCount).toBe(saveCount);
   });
 
-  it('throws when granting moves before loading', async () => {
+  it('throws when granting moves before loading', () => {
     const { session } = createTestSession();
 
-    await expect(session.grantAdditionalMoves(5)).rejects.toBeInstanceOf(GameSessionNotLoadedError);
+    expect(() => session.grantAdditionalMoves(5)).toThrow(GameSessionNotLoadedError);
   });
 });
 

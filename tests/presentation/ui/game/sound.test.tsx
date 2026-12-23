@@ -210,31 +210,6 @@ describe('useGame sound', () => {
     expectOnly('thud');
   });
 
-  it('plays nothing when a drop is refused because another action is in flight', async () => {
-    const spy = createDispatchSpy();
-    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level, {
-      wrapSession: spy.wrapSession,
-    });
-
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
-    spy.gate.hold = true;
-    await act(async () => {
-      result.current.draw();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(true));
-    play.mockClear();
-
-    await act(async () => {
-      await result.current.dropCard(null);
-    });
-    expect(play).not.toHaveBeenCalled();
-
-    await act(async () => {
-      spy.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
   it('plays nothing when a drag is cancelled by the system', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 

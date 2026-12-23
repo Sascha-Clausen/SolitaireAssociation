@@ -93,6 +93,8 @@ describe('options wiring', () => {
 
     const services = createAppServices({ storage });
 
+    await new Promise((resolve) => setImmediate(resolve));
+
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.options);
     await services.options.load();
     expect(services.options.get().candidateLimit).toBe(4);

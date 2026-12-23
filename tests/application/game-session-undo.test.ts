@@ -161,13 +161,13 @@ describe('GameSession undo', () => {
     expect(result.state.movesRemaining).toBe(1);
   });
 
-  it('throws when undoing before loading', async () => {
+  it('throws when undoing before loading', () => {
     const session = createGameSession({
       games: new InMemoryGameRepository(),
       wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
     });
 
-    await expect(session.undo()).rejects.toBeInstanceOf(GameSessionNotLoadedError);
+    expect(() => session.undo()).toThrow(GameSessionNotLoadedError);
     expect(session.canUndo()).toBe(false);
   });
 

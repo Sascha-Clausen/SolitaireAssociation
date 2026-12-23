@@ -37,6 +37,9 @@ export type GameSessionDependencies = {
  * Presentation code reads state through `getState` and sends intents through `dispatch`,
  * `restart`, `grantAdditionalMoves` or `undo`. It never calls the domain reducer or repositories.
  *
+ * An action changes the state before it returns; its save runs in the background. `flush` waits
+ * for the writes.
+ *
  * The session keeps an in-memory undo history: a snapshot before each applied card movement.
  * Incorrect associations and grants add none; `load` and `restart` clear it.
  */
@@ -44,11 +47,11 @@ export type GameSession = {
   load(levelId: string): Promise<GameSessionLoadResult>;
   getLevel(): LevelDefinition;
   getState(): GameState;
-  dispatch(action: GameAction): Promise<GameSessionActionResult>;
-  restart(): Promise<GameSessionActionResult>;
-  grantAdditionalMoves(amount: number): Promise<GameSessionActionResult>;
+  dispatch(action: GameAction): GameSessionActionResult;
+  restart(): GameSessionActionResult;
+  grantAdditionalMoves(amount: number): GameSessionActionResult;
   canUndo(): boolean;
-  undo(): Promise<GameSessionActionResult>;
+  undo(): GameSessionActionResult;
   flush(): Promise<GameSessionActionResult>;
 };
 
@@ -84,9 +87,9 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
-  const dispatch = async (action: GameAction): Promise<GameSessionActionResult> => {
+  const dispatch = (action: GameAction): GameSessionActionResult => {
     const previous = requireState();
-    const result = await applyGameAction(
+    const result = applyGameAction(
       dependencies,
       requireGame(),
       previous,
@@ -100,27 +103,21 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
-  const restart = async (): Promise<GameSessionActionResult> => {
-    const result = await restartLevel(dependencies, requireGame());
+  const restart = (): GameSessionActionResult => {
+    const result = restartLevel(dependencies, requireGame());
     state = result.state;
     history = [];
     return result;
   };
 
-  const grantMoves = async (amount: number): Promise<GameSessionActionResult> => {
-    const result = await grantAdditionalMoves(dependencies, requireGame(), requireState(), amount);
+  const grantMoves = (amount: number): GameSessionActionResult => {
+    const result = grantAdditionalMoves(dependencies, requireGame(), requireState(), amount);
     state = result.state;
     return result;
   };
 
-  const undo = async (): Promise<GameSessionActionResult> => {
-    const undone = await undoGameAction(
-      dependencies,
-      undoMode(),
-      requireGame(),
-      requireState(),
-      history,
-    );
+  const undo = (): GameSessionActionResult => {
+    const undone = undoGameAction(dependencies, undoMode(), requireGame(), requireState(), history);
     state = undone.result.state;
     history = undone.history;
     return undone.result;

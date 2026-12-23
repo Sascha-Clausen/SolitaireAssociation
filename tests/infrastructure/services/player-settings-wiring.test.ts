@@ -111,6 +111,8 @@ describe('player settings wiring', () => {
 
     const services = createAppServices({ storage });
 
+    await new Promise((resolve) => setImmediate(resolve));
+
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.playerSettings);
     await services.playerSettings.load();
     expect(services.playerSettings.get()).toEqual({

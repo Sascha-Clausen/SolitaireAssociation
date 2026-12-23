@@ -143,23 +143,6 @@ describe('useGame drag', () => {
       expect(await begin(result, faceUp)).toBeNull();
       expect(result.current.selectedCardId).toBeNull();
     });
-
-    it('refuses while an action is in flight', async () => {
-      const spy = createDispatchSpy();
-      const { result } = await renderGame(createValidLevel(), spy.wrapSession);
-      spy.gate.hold = true;
-      await act(async () => {
-        result.current.draw();
-      });
-
-      expect(await begin(result, TEST_CARD_IDS.categoryPets)).toBeNull();
-      expect(result.current.selectedCardId).toBeNull();
-
-      await act(async () => {
-        spy.releaseAll();
-      });
-      await waitFor(() => expect(result.current.busy).toBe(false));
-    });
   });
 
   describe('dropCard', () => {
@@ -229,31 +212,6 @@ describe('useGame drag', () => {
       expect(outcome).toBe('cancelled');
       expect(spy.dispatched).toHaveLength(0);
       expect(result.current.selectedCardId).toBeNull();
-    });
-
-    it('cancelled: a drop while another action is in flight dispatches nothing', async () => {
-      const spy = createDispatchSpy();
-      const { result } = await renderGame(createValidLevel(), spy.wrapSession);
-      expect(await begin(result, TEST_CARD_IDS.categoryPets)).not.toBeNull();
-      spy.gate.hold = true;
-      await act(async () => {
-        result.current.draw();
-      });
-
-      let outcome: DropResult | undefined;
-      await act(async () => {
-        outcome = await result.current.dropCard(SLOT_0);
-      });
-
-      expect(outcome).toBe('cancelled');
-      expect(spy.dispatched).toHaveLength(1);
-      expect(spy.dispatched[0]?.type).toBe('DRAW_CARD');
-      expect(result.current.selectedCardId).toBeNull();
-
-      await act(async () => {
-        spy.releaseAll();
-      });
-      await waitFor(() => expect(result.current.busy).toBe(false));
     });
   });
 

@@ -1,7 +1,6 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { GameSession } from '@/application/game-session';
-import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/presentation/services-context';
@@ -167,71 +166,6 @@ describe('useGame AppState flush', () => {
     });
 
     expect(flush).not.toHaveBeenCalled();
-  });
-
-  it('does not flush while a dispatch is in flight', async () => {
-    const flush = jest.fn();
-    let releaseDispatch: () => void = () => undefined;
-    const wrap = (session: GameSession): GameSession => ({
-      ...withFlushSpy(flush)(session),
-      dispatch: async (action) => {
-        await new Promise<void>((resolve) => {
-          releaseDispatch = resolve;
-        });
-        return session.dispatch(action);
-      },
-    });
-    const { result } = await renderPersistenceGame(wrap);
-
-    await act(async () => {
-      result.current.draw();
-    });
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      latestHandler()('background');
-    });
-    expect(flush).not.toHaveBeenCalled();
-
-    await act(async () => {
-      releaseDispatch();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
-  it('does not dispatch while a flush is in flight', async () => {
-    let releaseFlush: () => void = () => undefined;
-    const dispatch = jest.fn();
-    const wrap = (session: GameSession): GameSession => ({
-      ...session,
-      dispatch: (action) => {
-        dispatch(action);
-        return session.dispatch(action);
-      },
-      flush: async (): Promise<GameSessionActionResult> => {
-        await new Promise<void>((resolve) => {
-          releaseFlush = resolve;
-        });
-        return session.flush();
-      },
-    });
-    const { result } = await renderPersistenceGame(wrap);
-
-    await act(async () => {
-      latestHandler()('background');
-    });
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      result.current.draw();
-    });
-    expect(dispatch).not.toHaveBeenCalled();
-
-    await act(async () => {
-      releaseFlush();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-    expect(currentState(result).wastePile).toEqual([]);
   });
 
   it('a failed flush does not break the game', async () => {

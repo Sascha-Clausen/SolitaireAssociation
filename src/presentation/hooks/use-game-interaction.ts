@@ -140,7 +140,7 @@ export function useGameInteraction(
         columnIndex: targetColumn,
       });
       if (action !== null) {
-        void runAction(action);
+        runAction(action);
       }
     },
     [
@@ -177,7 +177,7 @@ export function useGameInteraction(
         columnIndex,
       });
       if (action !== null) {
-        void runAction(action);
+        runAction(action);
       }
     },
     [sessionRef, isBusy, selectionRef, setSelection, runAction, cancelPick],
@@ -193,7 +193,7 @@ export function useGameInteraction(
       if (pickingRef.current) {
         cancelPick();
         if (session.getState().foundation[slotIndex]?.categoryCardId) {
-          void runAction({ type: 'SEND_BACK_CATEGORY', slotIndex });
+          runAction({ type: 'SEND_BACK_CATEGORY', slotIndex });
         }
         return;
       }
@@ -212,7 +212,7 @@ export function useGameInteraction(
         return;
       }
 
-      void runAction(action);
+      runAction(action);
     },
     [sessionRef, isBusy, selectionRef, setSelection, runAction, pickingRef, cancelPick],
   );
@@ -261,7 +261,7 @@ export function useGameInteraction(
         return 'cancelled';
       }
 
-      const result = await runAction(action);
+      const result = runAction(action);
       if (result === null) {
         setSelection(null);
       }

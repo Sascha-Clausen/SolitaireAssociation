@@ -39,7 +39,7 @@ export type SessionCallbacks = {
 
 export type GameSessionHandle = {
   readonly sessionRef: RefObject<GameSession | null>;
-  /** True while an operation or New level holds the current session's busy guard. */
+  /** True while New level holds the current session's busy guard. */
   readonly isBusy: () => boolean;
   /** Changes with every new session; state tied to one session resets when it changes. */
   readonly sessionKey: string;
@@ -52,10 +52,10 @@ export type GameSessionHandle = {
   /** Sets or releases the busy guard outside `runOperation` (New level holds it). */
   readonly setBusy: (next: boolean) => void;
   readonly runOperation: (
-    operation: (session: GameSession) => Promise<GameSessionActionResult>,
+    operation: (session: GameSession) => GameSessionActionResult,
     intent?: OperationIntent,
-  ) => Promise<GameSessionActionResult | null>;
-  readonly runAction: (action: GameAction) => Promise<GameSessionActionResult | null>;
+  ) => GameSessionActionResult | null;
+  readonly runAction: (action: GameAction) => GameSessionActionResult | null;
 };
 
 /** The preset a generated game was made at. A Custom game has none, so it offers no New level. */
@@ -165,10 +165,9 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
     };
   }, [services, levelId, reloadToken]);
 
-  // Autosave already runs after every applied action; this flush covers the app being
-  // backgrounded or killed. The flush counts as a busy operation, so it never races a dispatch
-  // and a dispatch never starts during it. Skipping a flush while busy loses nothing, because
-  // the in-flight operation saves when it completes.
+  // Autosave already starts with every applied action; this flush saves the current state once
+  // more, which retries a failed write. It does not set the busy guard, so a slow write never
+  // blocks the board. While New level holds the guard, the old game must not save over the new one.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
@@ -180,19 +179,11 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
         return;
       }
 
-      setBusyBoth(true);
-      session
-        .flush()
-        .catch(() => undefined)
-        .finally(() => {
-          if (sessionRef.current === session) {
-            setBusyBoth(false);
-          }
-        });
+      session.flush().catch(() => undefined);
     });
 
     return () => subscription.remove();
-  }, [isBusy, setBusyBoth]);
+  }, [isBusy]);
 
   const reload = useCallback(() => {
     setLoaded(null);
@@ -201,48 +192,36 @@ export function useGameSession(levelId: string, callbacks: SessionCallbacks): Ga
   }, []);
 
   /**
-   * The single path for every session call. It ignores calls while another operation is in
-   * flight, and drops a result whose session was replaced by a reload or a level change.
+   * The single path for every session call. It runs to the end at once, and ignores calls while
+   * New level holds the busy guard.
    */
   const runOperation = useCallback(
-    async (
-      operation: (session: GameSession) => Promise<GameSessionActionResult>,
+    (
+      operation: (session: GameSession) => GameSessionActionResult,
       intent: OperationIntent = silentIntent(null),
-    ): Promise<GameSessionActionResult | null> => {
+    ): GameSessionActionResult | null => {
       const session = sessionRef.current;
       if (!session || isBusy()) {
         return null;
       }
 
-      const isCurrent = () => sessionRef.current === session;
-      const before = session.getState();
-
-      setBusyBoth(true);
       onBegin();
-
       try {
-        const result = await operation(session);
-        if (!isCurrent()) {
-          return null;
-        }
+        const before = session.getState();
+        const result = operation(session);
         setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
         setCanUndo(session.canUndo());
         setError(null);
         onResult(result, before, intent);
         return result;
       } catch (cause: unknown) {
-        if (isCurrent()) {
-          setError(toError(cause));
-        }
+        setError(toError(cause));
         return null;
       } finally {
-        if (isCurrent()) {
-          setBusyBoth(false);
-          onSettled();
-        }
+        onSettled();
       }
     },
-    [isBusy, setBusyBoth, onBegin, onResult, onSettled],
+    [isBusy, onBegin, onResult, onSettled],
   );
 
   const runAction = useCallback(

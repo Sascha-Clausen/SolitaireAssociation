@@ -16,16 +16,17 @@ export type ApplyGameActionDependencies = {
  * Validates and applies one player action.
  *
  * Rejected actions are returned without saving. `rules` sets the move costs that can change at
- * run time (`docs/game-rules.md` §9). Applied actions are saved immediately. Storage failures are
- * logged and never undo the applied state.
+ * run time (`docs/game-rules.md` §9). The save of an applied action starts at once and is not
+ * waited for (`docs/adr/0042-moves-apply-at-once-and-save-in-the-background.md`). Storage failures
+ * are logged and never undo the applied state.
  */
-export async function applyGameAction(
+export function applyGameAction(
   dependencies: ApplyGameActionDependencies,
   { level, generation }: ActiveGame,
   state: GameState,
   action: GameAction,
   rules: MoveRules = DEFAULT_MOVE_RULES,
-): Promise<GameSessionActionResult> {
+): GameSessionActionResult {
   const validation = validateGameAction(state, action);
   if (!validation.ok) {
     return {
@@ -37,7 +38,7 @@ export async function applyGameAction(
 
   const { state: nextState, outcome } = gameReducer(state, validation.action, rules);
 
-  await saveGame(dependencies.games, { level, generation, state: nextState }, dependencies.logger);
+  void saveGame(dependencies.games, { level, generation, state: nextState }, dependencies.logger);
 
   return {
     state: nextState,

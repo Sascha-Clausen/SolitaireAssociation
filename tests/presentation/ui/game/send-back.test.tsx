@@ -115,8 +115,10 @@ describe('GameScreen Send back', () => {
 
     expect(screen.getByText('38')).toBeTruthy();
     expect(within(slot()).getByText('+')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText(STUCK_HINT)).toBeNull());
-    expect(screen.queryByText(PICK_HINT)).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText(STUCK_HINT)).toBeNull();
+      expect(screen.queryByText(PICK_HINT)).toBeNull();
+    });
   });
 
   it('brings the card back last, with its count and the stack mark', async () => {

@@ -197,27 +197,6 @@ describe('useGame haptics', () => {
     expect(result.current.selectedCardId).toBeNull();
   });
 
-  it('fires no warning haptic for a drop refused while another action is in flight', async () => {
-    const spy = createDispatchSpy();
-    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level, spy.wrapSession);
-    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
-    spy.gate.hold = true;
-    await act(async () => {
-      result.current.draw();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(true));
-
-    await act(async () => {
-      await result.current.dropCard(null);
-    });
-    expect(warning).not.toHaveBeenCalled();
-
-    await act(async () => {
-      spy.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
   it('fires the success haptic when a category completes', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 

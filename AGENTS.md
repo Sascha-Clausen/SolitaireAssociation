@@ -109,7 +109,7 @@ Key decisions (the reasons are in `docs/adr/`):
 ## Persistence
 
 - AsyncStorage only; no backend.
-- Autosave after every applied action, plus a flush on AppState background.
+- Autosave after every applied action, plus a flush on AppState background. A move shows at once: the save runs in the background, in order, only the newest waiting state is written, and the flush waits for it (`docs/adr/0042-moves-apply-at-once-and-save-in-the-background.md`).
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
