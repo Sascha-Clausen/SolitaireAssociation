@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
@@ -7,6 +7,8 @@ import { useTheme, useThemedStyles, type Theme } from '../themes';
 export type OverlayFrameProps = {
   readonly visible: boolean;
   readonly onClose?: () => void;
+  /** A tap outside the card calls `onClose`. */
+  readonly dismissOnBackdrop?: boolean;
   readonly children: ReactNode;
   readonly testID?: string;
 };
@@ -15,7 +17,13 @@ export type OverlayFrameProps = {
  * A centered modal card over the darkened board. All overlays share this frame so their spacing
  * and dismissal behavior stay consistent.
  */
-export function OverlayFrame({ visible, onClose, children, testID }: OverlayFrameProps) {
+export function OverlayFrame({
+  visible,
+  onClose,
+  dismissOnBackdrop = false,
+  children,
+  testID,
+}: OverlayFrameProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   // The modal covers the whole window, system bars included. The context, not
@@ -37,6 +45,18 @@ export function OverlayFrame({ visible, onClose, children, testID }: OverlayFram
         testID={testID === undefined ? undefined : `${testID}-backdrop`}
         style={[styles.backdrop, clearOfBars]}
       >
+        {dismissOnBackdrop ? (
+          // A sibling behind the card, not its parent, so a tap on the card cannot close it.
+          // Not a screen reader or keyboard stop: Resume and Android Back are the accessible ways.
+          <Pressable
+            testID={testID === undefined ? undefined : `${testID}-dismiss`}
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessible={false}
+            focusable={false}
+            importantForAccessibility="no"
+          />
+        ) : null}
         <View testID={testID} style={[styles.card, theme.shadows.floating]}>
           {children}
         </View>

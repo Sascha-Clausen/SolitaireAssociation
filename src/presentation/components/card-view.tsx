@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { CategoryCardView } from './category-card-view';
@@ -20,6 +21,8 @@ export type CardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
   /** Set while the word turns between its strip and its face. */
   readonly wordTurn?: CardWordTurn;
 };
@@ -93,6 +96,7 @@ function CardFace({
   hidden = false,
   labelHidden = false,
   topStripHeight,
+  stripOpacity,
   wordTurn,
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
@@ -126,6 +130,7 @@ function CardFace({
         style={style}
         labelHidden={labelHidden}
         topStripHeight={topStripHeight}
+        stripOpacity={stripOpacity}
         lockMark={card.lockMark}
         wordCount={card.wordCount}
         stackMark={card.stackMark}
@@ -147,6 +152,7 @@ function CardFace({
       style={style}
       labelHidden={labelHidden}
       topStripHeight={topStripHeight}
+      stripOpacity={stripOpacity}
       lockMark={card.lockMark}
       wordTurn={wordTurn}
     />

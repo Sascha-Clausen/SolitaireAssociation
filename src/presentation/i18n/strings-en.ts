@@ -11,7 +11,6 @@ export const en = {
   appName: 'Solitaire Associations',
   picker: {
     continue: (name: string) => `Continue (${name})`,
-    busy: 'Dealing a new level…',
     errorTitle: 'The level could not be loaded',
     retry: 'Try again',
     replaceTitle: 'Start a new game?',
@@ -26,7 +25,6 @@ export const en = {
     title: 'Custom game',
     subtitle: 'Set up your own level.',
     generate: 'Start game',
-    busy: 'Searching for a level…',
     errorTitle: 'The level could not be generated',
     labels: {
       foundationSlots: 'Foundation slots',
@@ -169,6 +167,7 @@ export const en = {
       dragNearMiss: 'Near-miss reach',
       dragThrowFlightMs: 'Throw flight time',
       dragTiltDegrees: 'Drag tilt',
+      dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
       boardStyle: 'Board',
@@ -251,7 +250,7 @@ export const en = {
     sections: [
       {
         heading: 'The goal',
-        body: 'Complete every category. The yellow cards are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
+        body: 'Complete every category. The cards with a count, such as 0 / 5, are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
       },
       {
         heading: 'Moving cards',

@@ -1,4 +1,4 @@
-# ADR-0041: The vibration strength is an advanced setting
+# ADR-0043: The vibration strength is an advanced setting
 
 - **Status:** Accepted
 - **Decided:** 2026-12-22, by Erik (SOL-20)

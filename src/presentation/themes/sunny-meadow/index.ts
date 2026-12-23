@@ -41,6 +41,7 @@ export const sunnyMeadowTheme: Theme = {
     cardBack: '#1E6FD9',
     cardBackPattern: '#5AA0F2',
     selection: navy,
+    categorySelection: navy,
     landedGlow: '#FF9F1C',
     wordCountPill: 'transparent',
     wordCountText: '#3B2A00',
@@ -66,6 +67,7 @@ export const sunnyMeadowTheme: Theme = {
     movesBadgeText: '#3B2A00',
     movesBadgeLabel: '#5C4300',
     movesBadgeLow: '#C0392B',
+    movesBadgeLowBorder: sunEdge,
     movesBadgeLowText: white,
     movesBadgeLowLabel: white,
     countBadge: navy,
@@ -120,6 +122,7 @@ export const sunnyMeadowTheme: Theme = {
   shadows: {
     card: cardShadow,
     cardBack: cardShadow,
+    categoryCard: cardShadow,
     floating: {
       shadowColor: '#0B2545',
       shadowOffset: { width: 0, height: 8 },
@@ -136,6 +139,7 @@ export const sunnyMeadowTheme: Theme = {
     },
     headerPill: {},
     movesBadge: {},
+    movesBadgeLow: {},
   },
   backgroundTextShadow: {
     textShadowColor: deep(0.9),

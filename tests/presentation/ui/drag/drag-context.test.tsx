@@ -78,6 +78,7 @@ describe('drag config', () => {
       nearMiss: 1,
       throwFlightMs: 260,
       tiltDegrees: 10,
+      runSpacing: 0.25,
       help: true,
     });
     expect(dragConfigOf(DEFAULT_APP_OPTIONS, false).help).toBe(false);

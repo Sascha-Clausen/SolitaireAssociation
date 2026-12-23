@@ -1,6 +1,6 @@
 # ADR-0012: Player settings are separate from development options; sound is presentation-only
 
-- **Status:** Amended by ADR-0027 (every player setting lives in the Settings sheet), ADR-0039 (the cue table is one table per bank) and ADR-0041 (haptics have a strength setting)
+- **Status:** Amended by ADR-0027 (every player setting lives in the Settings sheet), ADR-0039 (the cue table is one table per bank) and ADR-0043 (haptics have a strength setting)
 - **Decided:** 2026-12-10, by Erik (the sound plan decisions)
 - **Origin:** PR #45
 - **Bounded context:** Presentation (sound), Persistence (player settings)

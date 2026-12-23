@@ -6,11 +6,13 @@ import {
   type GenerationFailureReason,
 } from '../../domain/generation/generate-level';
 import type { WordBank } from '../../domain/generation/word-bank';
+import { NewGameCancelledError } from '../errors';
 import type { SessionLogger } from '../game-session-types';
 import { readSave } from '../persistence';
 import type { GameRepository } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
+import type { SearchControl } from './search-control';
 import {
   candidateLimit,
   solveCandidate,
@@ -37,12 +39,14 @@ export type CandidateSearchOptions = {
   readonly onAttempt?: (report: AttemptReport) => void;
   /** Called with the reason when a seed makes no level. */
   readonly onFailure?: (reason: GenerationFailureReason) => void;
+  readonly control?: SearchControl;
 };
 
 /**
  * Draws seeds until `candidateLimit` of them make a level, the seed cap is reached or the time
  * limit has passed, and solves each level; the solver stops between branches once the time is up.
- * Yields to the UI between seeds. Returns no candidates when no seed made a level.
+ * Yields to the UI between seeds. Returns no candidates when no seed made a level. A cancelled
+ * search throws `NewGameCancelledError` before it draws another seed.
  */
 export async function searchCandidates(
   dependencies: CandidateSearchDependencies,
@@ -54,6 +58,9 @@ export async function searchCandidates(
   const timeIsUp = () => dependencies.clock.now() - started >= timeLimitMs;
   const candidates: SolvedCandidate[] = [];
   for (let draw = 1; ; draw += 1) {
+    if (options.control?.isCancelled()) {
+      throw new NewGameCancelledError();
+    }
     const seed = dependencies.seedSource() >>> 0;
     const generated = generateLevel(seed, mode, wordBank, {
       avoid,

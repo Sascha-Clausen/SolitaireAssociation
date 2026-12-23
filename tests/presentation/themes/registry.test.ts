@@ -164,7 +164,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', 
 
   it('draws the selection ring at 3:1 on both card faces', () => {
     expect(ratio(colors.selection, colors.cardFace)).toBeGreaterThanOrEqual(3);
-    expect(ratio(colors.selection, colors.categoryCard)).toBeGreaterThanOrEqual(3);
+    expect(ratio(colors.categorySelection, colors.categoryCard)).toBeGreaterThanOrEqual(3);
   });
 
   it('draws an empty slot at 3:1 over everything it can lie on', () => {
@@ -177,7 +177,10 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', 
 
   it('writes card labels and the moves badge at 4.5:1', () => {
     const pairs = [
+      [colors.cardText, colors.cardFace],
+      [colors.categoryText, colors.categoryCard],
       [colors.categoryKicker, colors.categoryCard],
+      [colors.wordCountText, mix(colors.wordCountPill, colors.categoryCard)],
       [colors.lockPillText, colors.lockPill],
       [colors.movesBadgeText, colors.movesBadge],
       [colors.movesBadgeLabel, colors.movesBadge],
@@ -222,36 +225,89 @@ describe('Neon Horizon text on the neon art', () => {
 
   // The middle and the bottom of the floor, behind the tableau's front cards.
   it.each(['#080C52', '#210B70'])(
-    'draws the selection ring at 3:1 over the dark floor %s, so it does not vanish there',
+    'draws both selection rings at 3:1 over the dark floor %s, so they do not vanish there',
     (floor) => {
       expect(ratio(colors.selection, floor)).toBeGreaterThanOrEqual(3);
+      expect(ratio(colors.categorySelection, floor)).toBeGreaterThanOrEqual(3);
     },
   );
 });
 
+describe('Neon Horizon palette', () => {
+  const { colors } = neonHorizonTheme;
+
+  it('puts the Synthwave Dream surfaces on the cards', () => {
+    expect(colors).toMatchObject({
+      cardFace: '#E2E8FF',
+      cardText: '#191747',
+      cardFaceBorder: '#B8B8EC',
+      categoryCard: '#D957E8',
+      categoryText: '#27103F',
+      categoryCardBorder: '#F3B8FA',
+      wordCountPill: '#F3B8FA',
+      cardBack: '#30266F',
+      cardBackPattern: '#21D9FF',
+    });
+  });
+
+  it('edges the card back at 3:1, so stacked backs stay apart', () => {
+    expect(ratio(colors.cardBackPattern, colors.cardBack)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('writes header, control and dialog text at 4.5:1', () => {
+    const pairs = [
+      [colors.headerText, colors.headerPill],
+      [colors.headerSubtext, colors.headerPill],
+      [colors.iconButtonText, colors.iconButton],
+      [colors.countBadgeText, colors.countBadge],
+      [colors.actionPillText, colors.actionPill],
+      [colors.actionPillText, colors.actionPillPressed],
+      [colors.buttonPrimaryText, colors.buttonPrimary],
+      [colors.dangerText, colors.danger],
+      [colors.dialogText, colors.dialog],
+      [colors.dialogTextMuted, colors.dialog],
+      [colors.accent, colors.dialog],
+    ] as const;
+    for (const [text, fill] of pairs) {
+      expect({ text, fill, ok: ratio(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
+    }
+  });
+});
+
 describe('theme shadows', () => {
   it.each(THEMES.map((theme) => [theme.id, theme] as const))(
-    '%s has exactly the six shadow roles',
+    '%s has exactly the eight shadow roles',
     (_name, theme) => {
       expect(Object.keys(theme.shadows).sort()).toEqual([
         'button',
         'card',
         'cardBack',
+        'categoryCard',
         'floating',
         'headerPill',
         'movesBadge',
+        'movesBadgeLow',
       ]);
     },
   );
 
   it.each([sunnyMeadowTheme, classicFeltTheme])(
-    'keeps the look of $id: card backs like cards, no shadow on the header pills',
+    'keeps the look of $id: every card casts the same shadow, no shadow on the header pills',
     ({ shadows }) => {
       expect(shadows.cardBack).toEqual(shadows.card);
+      expect(shadows.categoryCard).toEqual(shadows.card);
       expect(shadows.headerPill).toEqual({});
       expect(shadows.movesBadge).toEqual({});
+      expect(shadows.movesBadgeLow).toEqual({});
     },
   );
+
+  it('sets the Neon Horizon low-moves badge apart: a sign edged at 4.5:1 with a glow of its own', () => {
+    const { colors, shadows } = neonHorizonTheme;
+    expect(ratio(colors.movesBadgeLowBorder, colors.movesBadgeLow)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colors.movesBadgeLowBorder, colors.headerPill)).toBeGreaterThanOrEqual(4.5);
+    expect(shadows.movesBadgeLow.boxShadow).not.toEqual(shadows.movesBadge.boxShadow);
+  });
 
   it('never combines a Neon Horizon glow with elevation', () => {
     for (const shadow of Object.values(neonHorizonTheme.shadows)) {

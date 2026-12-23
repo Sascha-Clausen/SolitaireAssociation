@@ -10,7 +10,6 @@ export const de: Strings = {
   appName: 'Solitaire Associations',
   picker: {
     continue: (name: string) => `Fortsetzen (${name})`,
-    busy: 'Neues Level wird ausgeteilt…',
     errorTitle: 'Das Level konnte nicht geladen werden',
     retry: 'Erneut versuchen',
     replaceTitle: 'Neues Spiel starten?',
@@ -24,7 +23,6 @@ export const de: Strings = {
     title: 'Eigenes Spiel',
     subtitle: 'Stelle dein eigenes Level zusammen.',
     generate: 'Spiel starten',
-    busy: 'Level wird gesucht…',
     errorTitle: 'Das Level konnte nicht erstellt werden',
     labels: {
       foundationSlots: 'Zielfelder',
@@ -166,6 +164,7 @@ export const de: Strings = {
       dragNearMiss: 'Fangbereich neben dem Ziel',
       dragThrowFlightMs: 'Flugdauer beim Wurf',
       dragTiltDegrees: 'Neigung beim Ziehen',
+      dragRunSpacing: 'Abstand im gezogenen Stapel',
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',
       boardStyle: 'Spielbrett',
@@ -248,7 +247,7 @@ export const de: Strings = {
     sections: [
       {
         heading: 'Das Ziel',
-        body: 'Schließe jede Kategorie ab. Die gelben Karten sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
+        body: 'Schließe jede Kategorie ab. Die Karten mit einem Zähler, zum Beispiel 0 / 5, sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
       },
       {
         heading: 'Karten bewegen',

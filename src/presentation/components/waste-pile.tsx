@@ -10,6 +10,8 @@ import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
 import { CardView } from './card-view';
+import { EmptyCardPlace } from './empty-card-place';
+import { FadingCards } from './fading-cards';
 import { TurningStrip, type CardWordTurn } from './word-turn-views';
 
 export type WastePileProps = {
@@ -33,35 +35,31 @@ export function WastePile({
   onCardPress,
   testID,
 }: WastePileProps) {
-  const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
       {wastePile.isEmpty ? (
-        <View
-          style={[
-            styles.empty,
-            {
-              width: cardWidth,
-              height: cardHeight,
-              borderRadius: theme.radii.md,
-            },
-          ]}
-        />
+        <EmptyCardPlace width={cardWidth} height={cardHeight} style={styles.empty} />
       ) : (
-        <View testID="waste-row" style={styles.row}>
-          {wastePile.cards.map((card, index, cards) => (
-            <WasteCard
-              key={card.id}
-              card={card}
-              above={cards[index + 1]}
-              marginRight={index === 0 ? 0 : -wasteFanOffset(cardWidth)}
-              cardWidth={cardWidth}
-              cardHeight={cardHeight}
-              onCardPress={onCardPress}
-            />
-          ))}
-        </View>
+        <FadingCards
+          region="other"
+          placeholderSide="right"
+          placeholder={<EmptyCardPlace width={cardWidth} height={cardHeight} />}
+        >
+          <View testID="waste-row" style={styles.row}>
+            {wastePile.cards.map((card, index, cards) => (
+              <WasteCard
+                key={card.id}
+                card={card}
+                above={cards[index + 1]}
+                marginRight={index === 0 ? 0 : -wasteFanOffset(cardWidth)}
+                cardWidth={cardWidth}
+                cardHeight={cardHeight}
+                onCardPress={onCardPress}
+              />
+            ))}
+          </View>
+        </FadingCards>
       )}
     </View>
   );
@@ -251,12 +249,6 @@ const makeStyles = (theme: Theme) =>
     },
     empty: {
       alignSelf: 'flex-end',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.emptySlotBorder,
-      backgroundColor: theme.colors.emptySlotFill,
     },
     row: {
       flexDirection: 'row-reverse',

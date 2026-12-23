@@ -12,6 +12,8 @@ export type GameHeaderProps = {
   readonly totalCategories: number;
   readonly onMenuPress?: () => void;
   readonly onBackPress?: () => void;
+  /** True while the level does not exist yet: its counts are blank, in their usual places. */
+  readonly pending?: boolean;
 };
 
 /**
@@ -25,6 +27,7 @@ export function GameHeader({
   totalCategories,
   onMenuPress,
   onBackPress,
+  pending = false,
 }: GameHeaderProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
@@ -39,12 +42,19 @@ export function GameHeader({
           <Text numberOfLines={1} style={styles.title}>
             {strings.game.level(levelName)}
           </Text>
-          <Text numberOfLines={1} style={styles.subtitle}>
+          <Text numberOfLines={1} style={[styles.subtitle, pending ? styles.blank : null]}>
             {strings.game.categories(completedCategories, totalCategories)}
           </Text>
         </View>
 
-        <View testID="moves-pill" style={[styles.movesPill, lowMoves ? styles.movesPillLow : null]}>
+        <View
+          testID="moves-pill"
+          style={[
+            styles.movesPill,
+            lowMoves && !pending ? styles.movesPillLow : null,
+            pending ? styles.blank : null,
+          ]}
+        >
           <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
             {movesRemaining}
           </Text>
@@ -101,6 +111,9 @@ const makeStyles = (theme: Theme) =>
       fontSize: 13,
       ...theme.fonts.medium,
     },
+    blank: {
+      opacity: 0,
+    },
     movesPill: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -115,6 +128,8 @@ const makeStyles = (theme: Theme) =>
     },
     movesPillLow: {
       backgroundColor: theme.colors.movesBadgeLow,
+      borderColor: theme.colors.movesBadgeLowBorder,
+      ...theme.shadows.movesBadgeLow,
     },
     movesValue: {
       color: theme.colors.movesBadgeText,

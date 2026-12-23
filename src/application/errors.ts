@@ -54,3 +54,11 @@ export class CustomGenerationTimedOutError extends Error {
     this.timeLimitMs = timeLimitMs;
   }
 }
+
+/** The player left while a level was being searched for. Nothing was saved. */
+export class NewGameCancelledError extends Error {
+  constructor() {
+    super('The new game was cancelled.');
+    this.name = 'NewGameCancelledError';
+  }
+}

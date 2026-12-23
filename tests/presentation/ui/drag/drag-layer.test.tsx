@@ -7,7 +7,12 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { DragLayer } from '@/presentation/drag/drag-layer';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
-import { stackCardOffset, tableauStripHeight } from '@/presentation/layout/card-layout';
+import {
+  stackCardOffset,
+  stackCardStep,
+  tableauStripHeight,
+} from '@/presentation/layout/card-layout';
+import { closedCardStep, closedRunCenterY, RUN_FOLD_MS } from '@/presentation/layout/run-fold';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -196,5 +201,120 @@ describe('DragLayer', () => {
     });
     expect(drag.translationX.get()).toBe(0);
     expect(screen.queryByTestId('drag-ghost')).toBeNull();
+  });
+});
+
+describe('DragLayer run fold', () => {
+  const C = 'card-c' as CardId;
+  const run = [makeCard(A, 'Apple'), makeCard(B, 'Banana'), makeCard(C, 'Cherry')];
+  const closing = stackCardStep(W) - closedCardStep(W, CONFIG.runSpacing);
+  const animated = getAnimatedStyle as unknown as (element: unknown) => Record<string, unknown>;
+
+  const offsetOf = (id: CardId): number => {
+    const transform = animated(screen.getByTestId(`drag-ghost-card-${id}`)).transform;
+    return (transform as { translateY: number }[])[0].translateY;
+  };
+  const opacityOf = (id: CardId): unknown =>
+    animated(screen.getByTestId(`card-${id}-strip`)).opacity;
+
+  const advance = async (ms: number) => {
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+    await act(async () => {});
+  };
+
+  async function startRun(grabIndex: number, config = CONFIG) {
+    jest.useFakeTimers();
+    const zoneRef: ViewRef = { current: null };
+    const measure = async (ref: ViewRef) => {
+      if (ref === sourceRef) return SOURCE;
+      if (ref === zoneRef) return { x: 300, y: 200, width: W, height: H };
+      return LAYER;
+    };
+    await render(
+      <TestSafeArea>
+        <DragProvider
+          onDragStart={() => [A, B, C]}
+          onDrop={async (destination) => (destination ? 'moved' : 'rejected')}
+          measure={measure}
+          config={config}
+        >
+          <Probe />
+          <DragLayer />
+        </DragProvider>
+      </TestSafeArea>,
+    );
+    drag.registerZone({
+      destination: { kind: 'tableau', columnIndex: 1 },
+      ref: zoneRef,
+      legalRef: { current: true },
+    });
+    await act(async () => {
+      drag.startDrag({ cards: run, grabIndex, sourceRef, cardWidth: W, cardHeight: H });
+    });
+  }
+
+  it.each([0, 1, 2])('closes the run around the card grabbed at index %i', async (grabIndex) => {
+    await startRun(grabIndex);
+    await advance(RUN_FOLD_MS + 20);
+
+    run.forEach((card, index) => {
+      expect(offsetOf(card.id)).toBeCloseTo((grabIndex - index) * closing);
+    });
+    expect(opacityOf(A)).toBeCloseTo(0);
+    expect(opacityOf(B)).toBeCloseTo(0);
+    // The front card keeps its word on its face.
+    expect(screen.queryByTestId(`card-${C}-strip`)).toBeNull();
+    expect(screen.getByText('Cherry')).toBeTruthy();
+  });
+
+  it('tilts and scales about the centre of the closed run', async () => {
+    await startRun(1);
+    const origin = StyleSheet.flatten(screen.getByTestId('drag-ghost').props.style).transformOrigin;
+    expect(origin).toEqual(['50%', closedRunCenterY(3, 1, W, H, CONFIG.runSpacing), 0]);
+  });
+
+  it('opens the run again while it snaps back', async () => {
+    await startRun(1);
+    await advance(RUN_FOLD_MS + 20);
+    // A translation that is already home would end the snap-back at once.
+    await act(async () => {
+      drag.translationY.set(500);
+    });
+    await act(async () => {
+      await drag.finishDrag({ x: 0, y: 500 });
+    });
+    expect(drag.activeDrag?.phase).toBe('returning');
+
+    await advance(CONFIG.snapBackMs - 20);
+
+    run.forEach((card) => expect(offsetOf(card.id)).toBeCloseTo(0, 1));
+    expect(opacityOf(A)).toBeCloseTo(1, 1);
+  });
+
+  it('opens the run again while it flies to a column', async () => {
+    await startRun(1);
+    await advance(RUN_FOLD_MS + 20);
+    // Just right of the column, so the drop is forgiven and the run flies there.
+    await act(async () => {
+      await drag.finishDrag({ x: 260, y: 0 });
+    });
+    expect(drag.activeDrag?.phase).toBe('flying');
+
+    // The landing dip keeps the ghost on screen a little after the flight.
+    await advance(CONFIG.throwFlightMs + 40);
+
+    run.forEach((card) => expect(offsetOf(card.id)).toBeCloseTo(0));
+    expect(opacityOf(A)).toBeCloseTo(1);
+  });
+
+  it('neither moves nor fades anything at full spacing', async () => {
+    await startRun(1, { ...CONFIG, runSpacing: 1 });
+    await advance(RUN_FOLD_MS + 20);
+
+    run.forEach((card) => expect(offsetOf(card.id)).toBeCloseTo(0));
+    expect(opacityOf(A)).toBe(1);
+    expect(opacityOf(B)).toBe(1);
   });
 });

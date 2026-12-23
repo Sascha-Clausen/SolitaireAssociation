@@ -61,7 +61,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
 | [0010](0010-tap-and-drag-build-the-same-action.md) | Accepted | Presentation | Tap and drag build the same action; selection is presentation state |
 | [0011](0011-development-only-tuning.md) | Superseded by ADR-0015 | Application, presentation | Development-only tuning is gated by `__DEV__` and read when work starts |
-| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027, ADR-0039 and ADR-0041 | Presentation, persistence | Player settings are separate; sound is presentation-only |
+| [0012](0012-player-settings-and-sound.md) | Amended by ADR-0027, ADR-0039 and ADR-0043 | Presentation, persistence | Player settings are separate; sound is presentation-only |
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Superseded by ADR-0040 | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
@@ -76,12 +76,12 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
 | [0026](0026-generated-levels-are-the-only-levels.md) | Accepted | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
 | [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030 and ADR-0031 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
-| [0028](0028-one-meadow-pans-behind-the-screens.md) | Amended by ADR-0033 | Presentation | One background pans behind transparent screens; its position follows the stack depth |
+| [0028](0028-one-meadow-pans-behind-the-screens.md) | Amended by ADR-0033 and ADR-0042 | Presentation | One background pans behind transparent screens; its position follows the stack depth |
 | [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
 | [0030](0030-settings-is-a-route-that-slides-in.md) | Accepted | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
 | [0031](0031-german-is-the-default-language.md) | Amended by ADR-0038 and ADR-0040 | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
-| [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
+| [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Amended by ADR-0042 | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
 | [0034](0034-3d-board-is-shelved.md) | Amended by ADR-0040 | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
 | [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
@@ -89,4 +89,6 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
 | [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
 | [0040](0040-advanced-settings-are-for-every-player.md) | Accepted | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
-| [0041](0041-vibration-strength-is-an-advanced-setting.md) | Accepted | Presentation | The vibration strength is an advanced setting with four presets; Light is the default |
+| [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
+| [0042](0042-the-game-screen-opens-before-its-level.md) | Accepted | Presentation | A new game opens the game screen at once; the level is searched for there, behind a shuffle |
+| [0043](0043-vibration-strength-is-an-advanced-setting.md) | Accepted | Presentation | The vibration strength is an advanced setting with four presets; Light is the default |

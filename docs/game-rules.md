@@ -176,6 +176,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
+- **Dragged run:** on the classic board, a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected, and the 3D board ignores the setting.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
 - **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
@@ -215,6 +216,8 @@ A tableau move is valid only when all of the following are true:
 - The moved cards remain face-up.
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
+
+On the classic board, after a drag drops two or more cards onto a column without a flight, the lowest card is in its place at once and the others spread out from it in 150 ms, without blocking input.
 
 On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
 
@@ -502,6 +505,7 @@ This guarantees that a winning move which uses the last move completes the level
 - The move budget returns to the level's initial value.
 - The category and card state returns to the level's initial state.
 - Restart costs zero moves.
+- On screen the old cards fade and the level is dealt again (section 12.9).
 
 ### 10.6 Undo
 
@@ -561,14 +565,14 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
-- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
-- A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
+- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read.
+- Picking a difficulty opens the game screen at once, which searches for the level behind the shuffle (section 12.9). A failed search returns here and shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again. Leaving the screen clears it.
 
 ### 12.2 Game screen
 
 - The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
-- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation.
-- Win overlay: **New level**, **Play again** (restarts at once) and **Home screen**.
+- Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation. A tap outside the menu card, system bar strips included, closes the menu like **Resume**, without a sound; a tap on the card outside its buttons does nothing. The other dialogs and overlays do not close this way.
+- Win overlay: **New level**, **Play again** (restarts at once, section 12.9) and **Home screen**.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
@@ -576,10 +580,10 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color, on the classic board only; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
-- While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
-- A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
+- While a new level is generating, the old cards are gone behind the shuffle (section 12.9) and the old game accepts no action and saves nothing, so it cannot overwrite the new save. **Menu** is disabled.
+- A failed New level brings the old game back: after the menu, the confirmation dialog opens again with the error and **Try again**; after a win, the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
-- Opening a new level replaces the route, so Back returns to the start screen.
+- **Back** while a level is searched for cancels it: a new game returns to the screen that started it, New level returns to the old board. The hardware key and gesture do the same. Once the level is being saved, Back does nothing until the level shows.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 
 ### 12.3 Custom game
@@ -587,13 +591,13 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - The `/custom` screen, reached from the **Custom game** button on the start screen, in every build (ADR-0038). Its text follows the Language setting.
 - **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Twelve settings, each a stepper showing its value and unit. First the ones a player can picture: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, spare moves, locks and most keys per lock. Then, under the heading **Finishing touches** ("Feinschliff"), category mixing, mixing tolerance, minimum solution length and draw chance, each with one line of help. The heading does not say "Advanced", because Advanced settings (section 12.4) is another screen. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
-- A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load and while a level is being searched for.
+- A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Every step is saved at once, so the values are still there after leaving the screen or restarting the app.
 - **Reset to defaults**, below the last setting, asks first, then restores and saves all twelve starting values. It is disabled while every setting has its starting value, and whenever the steppers are.
-- **Start game** is pinned to the bottom of the screen, below the scrolling list of settings. The busy row and the error box show directly above it, so both are visible without scrolling.
-- **Start game** searches for a level (`docs/generation.md` section 4). The busy row shows while it searches. A found level opens as the game, named **Custom**; Back from it returns to the start screen.
+- **Start game** is pinned to the bottom of the screen, below the scrolling list of settings. The error box shows directly above it, so it is visible without scrolling.
+- **Start game** opens the game screen at once, in place of this one, and it searches for a level (`docs/generation.md` section 4). The level is named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm searches; Cancel changes nothing.
-- If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value clears the message. The game in progress is untouched.
+- If no level is found within the Custom time limit (section 12.4, default 5 seconds), this screen comes back with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value, Reset or leaving clears the message. The game in progress is untouched.
 - Start game is the retry.
 
 ### 12.4 Advanced settings
@@ -620,6 +624,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
 | Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
 | Drag | Drag tilt | 10° | 0 – 25° | 1° |
+| Drag | Dragged run spacing | 25% | 10 – 100% | 5% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Board | Board | Classic | Classic / 3D | — |
@@ -628,20 +633,10 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2). The Board row picks the look of the game board (section 12.6); a change applies at once, also to a game in progress.
 
-The Vibration strength row sets how strong every haptic of the game is:
-
-| Level | Select, draw, recycle | Move | Success, warning |
-|---|---|---|---|
-| Off | none | none | none |
-| Light | selection tick | light impact | success and warning notification |
-| Medium | medium impact | medium impact | success and warning notification |
-| Strong | heavy impact | heavy impact | two heavy impacts, further apart for warning than for success |
-
-A step on the row vibrates at once with the move haptic of the new level, and Off gives no vibration. A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
-
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
+- **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
 - The last line shows the latest sound playback failure since the app started, or none.
 - The player settings (Sound, Drag help, Language, Word bank, Theme) are not advanced settings: they live on the Settings screen (section 12.7).
@@ -662,7 +657,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 - Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4).
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
-- A rejection because the game is over plays nothing. **Deal** plays when a new level is ready: from the start screen, Custom or New level.
+- A rejection because the game is over plays nothing. **Deal** plays when the deal of a new level starts (section 12.9): from the start screen, Custom or New level. Restart and Play again keep the Restart sound.
 
 ### 12.6 3D board (shelved)
 
@@ -688,14 +683,23 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
-- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a navy header pill and round buttons with glowing neon edges, a gold moves badge, cream word cards, gold category cards, bright blue diamond card backs with cyan lines, white dashed empty places and a magenta ring on the selected card, in Nunito.
+- Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a violet header pill and round buttons with softly glowing cyan edges, a lavender moves badge that turns into a near-black sign with a glowing pink edge at 5 moves or fewer, icy lavender word cards, saturated orchid category cards with a soft pink edge and count pill, violet diamond card backs with cyan lines and a faint pink inner glow, cyan dashed empty places, cyan main buttons and a magenta ring on a selected word card and a white one on a selected category card, in Nunito.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
 
 ### 12.8 Screen transitions
 
 - Opening a screen from another (start screen to a game, to Settings, to Custom game or to Advanced settings) slides the new screen in from the right while the screen below moves out by a full width to the left; Back, the hardware back button and the back gesture play the same slide in reverse, 400 ms either way, and the leaving screen's content stays visible until it is off screen (ADR-0033). The theme's background stays behind the screens and scrolls the same way about a third of a screen width, slower than the screens, so the screens seem to pan across one landscape (ADR-0028).
-- The background's position follows the screen's depth: the start screen is depth 0, every other screen, Settings and Advanced settings included, depth 1. Start game (Custom game to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
+- The background's position follows the screen's depth: the start screen is depth 0, every other screen, Settings and Advanced settings included, depth 1. Start game (Custom game to game) replaces one screen with another at depth 1, sliding as when a screen opens while the background stays still, and **New level** stays on the game screen; the start screen always shows the same stretch of background.
 - Sunny Meadow and Neon Horizon pan. Classic Felt has a flat background, so only the screens move. The pan has no advanced setting and no Reduce Motion handling (ADR-0025).
+
+### 12.9 Dealing
+
+- A new game, **New level**, **Restart level** and **Play again** deal the level on the classic board. **Continue** shows the board at once. The 3D board has no deal.
+- While a level is searched for, the board is empty, the header shows no categories or moves, and a small deck is shuffled in the middle above "Dealing a new level…". It lasts as long as the search. The deal then moves the deck to the draw pile first. The 3D board shows a spinner with Back.
+- The deal starts once the screen has slid in. Cards fly from the draw pile face-down, row by row across the columns; then the top card of each column flips. A locked lock stays locked. It takes about 1.2 s at every difficulty.
+- A tap on the board, the piles or the bar finishes the deal at once and does not also play a card. **Menu** finishes it and opens; **Back** leaves.
+- Before the deal of a New level, Restart or Play again, the old cards fade out in about 0.15 s. Nothing can be played from that tap until the deal ends, and the win and out-of-moves overlays are gone.
+- There is no setting; the deal always plays (ADR-0025).
 
 ---
 

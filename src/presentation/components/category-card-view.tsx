@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { useStrings } from '../i18n/strings-context';
 import {
   CARD_LABEL_MIN_SCALE,
@@ -33,6 +34,8 @@ export type CategoryCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
   /** The icon a face-down card shows when it is a buried lock or a key. */
   readonly lockMark?: LockMark | null;
   /** The `current / total` pill, drawn only while the full face shows. */
@@ -46,8 +49,8 @@ export type CategoryCardViewProps = {
 };
 
 /**
- * A yellow category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
- * readably; narrower cards rely on the yellow face and the word count. A face-down category card
+ * A category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
+ * readably; narrower cards rely on the theme's category color and the word count. A face-down category card
  * renders the shared card back, so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
@@ -62,6 +65,7 @@ export function CategoryCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  stripOpacity,
   lockMark = null,
   wordCount,
   wordCountPopKey,
@@ -103,12 +107,12 @@ export function CategoryCardView({
       onPress={onPress}
       style={[
         styles.card,
-        theme.shadows.card,
+        theme.shadows.categoryCard,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? theme.colors.selection : theme.colors.categoryCardBorder,
+          borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
           borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
@@ -128,6 +132,7 @@ export function CategoryCardView({
             theme.cardLabelWidths.category,
           )}
           cardTestID={testID}
+          opacity={stripOpacity}
         />
       )}
       <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>

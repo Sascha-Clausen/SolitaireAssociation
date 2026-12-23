@@ -40,7 +40,7 @@ export function SlotTargetRing({ radius, testID }: SlotTargetRingProps) {
       style={[
         StyleSheet.absoluteFill,
         styles.ring,
-        { borderColor: theme.colors.selection, borderRadius: radius, opacity },
+        { borderColor: theme.colors.categorySelection, borderRadius: radius, opacity },
       ]}
     />
   );

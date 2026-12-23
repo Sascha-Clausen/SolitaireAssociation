@@ -66,6 +66,7 @@ export const OPTION_SECTIONS: readonly {
       'dragNearMiss',
       'dragThrowFlightMs',
       'dragTiltDegrees',
+      'dragRunSpacing',
     ],
   },
   { id: 'motion', keys: ['joinAnimation', 'completeAnimation'] },
@@ -90,6 +91,7 @@ const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value
   dragNearMiss: 'cardWidths',
   dragThrowFlightMs: 'milliseconds',
   dragTiltDegrees: 'degrees',
+  dragRunSpacing: 'scale',
 };
 
 function rowOf(options: AppOptions, key: AppOptionKey, strings: Strings): OptionRow {

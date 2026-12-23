@@ -73,6 +73,8 @@ export type AppOptions = {
   readonly dragNearMiss: number;
   readonly dragThrowFlightMs: number;
   readonly dragTiltDegrees: number;
+  /** The strip of a covered card in a dragged run, as a part of the normal strip. */
+  readonly dragRunSpacing: number;
   readonly joinAnimation: JoinAnimation;
   readonly completeAnimation: CompleteAnimation;
   readonly boardStyle: BoardStyle;
@@ -115,6 +117,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   dragNearMiss: 1,
   dragThrowFlightMs: 260,
   dragTiltDegrees: 10,
+  dragRunSpacing: 0.25,
   joinAnimation: 'dip',
   completeAnimation: 'dip',
   boardStyle: 'classic',
@@ -137,6 +140,7 @@ export const NUMERIC_OPTION_RANGES: Readonly<Record<NumericOptionKey, NumericOpt
   dragNearMiss: { min: 0, max: 2, step: 0.1 },
   dragThrowFlightMs: { min: 60, max: 800, step: 20 },
   dragTiltDegrees: { min: 0, max: 25, step: 1 },
+  dragRunSpacing: { min: 0.1, max: 1, step: 0.05 },
 };
 
 /** Each choice option's values, in the order its stepper walks them. */

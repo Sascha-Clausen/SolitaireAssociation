@@ -19,8 +19,10 @@ export type ThemeColors = {
   readonly categoryKicker: string;
   readonly cardBack: string;
   readonly cardBackPattern: string;
-  /** The ring of the selected card. */
+  /** The ring of the selected word card. */
   readonly selection: string;
+  /** The ring of the selected category card, and of a slot that Send back can empty. */
+  readonly categorySelection: string;
   /** The ring that flashes on a card that landed on a column. */
   readonly landedGlow: string;
   readonly wordCountPill: string;
@@ -51,7 +53,9 @@ export type ThemeColors = {
   readonly movesBadgeBorder: string;
   readonly movesBadgeText: string;
   readonly movesBadgeLabel: string;
+  /** The moves badge when few moves are left. */
   readonly movesBadgeLow: string;
+  readonly movesBadgeLowBorder: string;
   readonly movesBadgeLowText: string;
   readonly movesBadgeLowLabel: string;
   /** The "N left" pill on the draw pile. */
@@ -138,10 +142,14 @@ export type ThemeShadows = {
   readonly card: ViewStyle;
   /** Face-down cards. The tableau clips at its edge, so a glow here is an inset one. */
   readonly cardBack: ViewStyle;
+  /** Face-up category cards. */
+  readonly categoryCard: ViewStyle;
   readonly floating: ViewStyle;
   readonly button: ViewStyle;
   readonly headerPill: ViewStyle;
   readonly movesBadge: ViewStyle;
+  /** Laid over `movesBadge` when few moves are left; empty keeps that shadow. */
+  readonly movesBadgeLow: ViewStyle;
 };
 
 /**

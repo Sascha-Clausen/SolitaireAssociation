@@ -1,19 +1,23 @@
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import type { JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { usePulse } from './foundation-motion/slot-animation';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
+import { useLandingSpread } from '../drag/use-landing-spread';
 import { useDropZone } from '../drag/use-drop-zone';
 import { useWordTurn } from '../hooks/use-word-turn';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
-import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { useTheme } from '../themes';
 import { CardEnter } from './card-enter';
 import { useCardRects } from './card-rects';
 import { CardView } from './card-view';
+import { EmptyCardPlace } from './empty-card-place';
+import { FadingCards } from './fading-cards';
 import { DIP_MS, GLOW_MS } from './foundation-motion/pulse';
 import { LandedCardPulse } from './landed-card-pulse';
 
@@ -47,8 +51,6 @@ export function TableauColumnView({
   joinAnimation = 'dip',
   dealKey = 0,
 }: TableauColumnViewProps) {
-  const theme = useTheme();
-  const styles = useThemedStyles(makeStyles);
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
@@ -67,12 +69,9 @@ export function TableauColumnView({
         testID={testID ?? `tableau-column-${column.columnIndex}`}
         disabled={!onColumnPress}
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
-        style={[
-          styles.empty,
-          { width: cardWidth, height: cardHeight, borderRadius: theme.radii.md },
-        ]}
+        style={{ width: cardWidth, height: cardHeight }}
       >
-        <Text style={styles.emptyText}>+</Text>
+        <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
       </Pressable>
     );
   }
@@ -83,29 +82,36 @@ export function TableauColumnView({
       testID={testID ?? `tableau-column-${column.columnIndex}`}
       style={{ width: cardWidth }}
     >
-      {column.cards.map((card, index) => {
-        const landedIndex = column.pulseCardIds.indexOf(card.id);
-        return (
-          <TableauCard
-            key={card.id}
-            card={card}
-            above={column.cards[index + 1]}
-            // The whole stack this card drags, bottom to top: it starts at the run's lowest card.
-            run={column.cards.filter((candidate) => card.dragStackCardIds.includes(candidate.id))}
-            first={index === 0}
-            progress={progress}
-            joinAnimation={joinAnimation}
-            landed={landedIndex >= 0}
-            runOffset={
-              (landedIndex - (column.pulseCardIds.length - 1) / 2) * stackCardStep(cardWidth)
-            }
-            cardWidth={cardWidth}
-            cardHeight={cardHeight}
-            onCardPress={onCardPress}
-            dealKey={dealKey}
-          />
-        );
-      })}
+      <FadingCards
+        region="tableau"
+        placeholder={
+          <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+        }
+      >
+        {column.cards.map((card, index) => {
+          const landedIndex = column.pulseCardIds.indexOf(card.id);
+          return (
+            <TableauCard
+              key={card.id}
+              card={card}
+              above={column.cards[index + 1]}
+              // The whole stack this card drags, bottom to top: it starts at the run's lowest card.
+              run={column.cards.filter((candidate) => card.dragStackCardIds.includes(candidate.id))}
+              first={index === 0}
+              progress={progress}
+              joinAnimation={joinAnimation}
+              landed={landedIndex >= 0}
+              runOffset={
+                (landedIndex - (column.pulseCardIds.length - 1) / 2) * stackCardStep(cardWidth)
+              }
+              cardWidth={cardWidth}
+              cardHeight={cardHeight}
+              onCardPress={onCardPress}
+              dealKey={dealKey}
+            />
+          );
+        })}
+      </FadingCards>
     </View>
   );
 }
@@ -150,6 +156,7 @@ function TableauCard({
   const { isCarried, isLanded, activeDrag } = useDrag();
   const cardRects = useCardRects();
   const carried = isCarried(card.id);
+  const spreadStyle = useLandingSpread(card.id, cardWidth);
   // The card above is still in the player's hand: not landed, not flying, not snapping back. A
   // carried card keeps its word in its strip, under the cards carried with it.
   const aboveInHand =
@@ -170,28 +177,30 @@ function TableauCard({
         }
       : undefined;
   const content = (
-    // Every card keeps the same wrapper, so a pulse that ends never remounts the card.
-    <LandedCardPulse
-      progress={progress}
-      joinAnimation={joinAnimation}
-      active={landed}
-      runOffset={runOffset}
-      radius={theme.radii.md}
-    >
-      <CardEnter animate={!isLanded(card.id)}>
-        <CardView
-          card={card}
-          width={cardWidth}
-          height={cardHeight}
-          disabled={!card.faceUp && !card.locked}
-          onPress={onCardPress}
-          testID={`tableau-card-${card.id}`}
-          hidden={carried}
-          topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
-          wordTurn={wordTurn}
-        />
-      </CardEnter>
-    </LandedCardPulse>
+    // Every card keeps the same wrappers, so a spread or pulse that ends never remounts the card.
+    <Animated.View testID={`landing-spread-${card.id}`} style={spreadStyle}>
+      <LandedCardPulse
+        progress={progress}
+        joinAnimation={joinAnimation}
+        active={landed}
+        runOffset={runOffset}
+        radius={theme.radii.md}
+      >
+        <CardEnter animate={!isLanded(card.id)}>
+          <CardView
+            card={card}
+            width={cardWidth}
+            height={cardHeight}
+            disabled={!card.faceUp && !card.locked}
+            onPress={onCardPress}
+            testID={`tableau-card-${card.id}`}
+            hidden={carried}
+            topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
+            wordTurn={wordTurn}
+          />
+        </CardEnter>
+      </LandedCardPulse>
+    </Animated.View>
   );
   return (
     <View
@@ -215,20 +224,3 @@ function TableauCard({
     </View>
   );
 }
-
-const makeStyles = (theme: Theme) =>
-  StyleSheet.create({
-    empty: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.emptySlotBorder,
-      backgroundColor: theme.colors.emptySlotFill,
-    },
-    emptyText: {
-      color: theme.colors.emptySlotMark,
-      fontSize: 22,
-      ...theme.fonts.bold,
-    },
-  });

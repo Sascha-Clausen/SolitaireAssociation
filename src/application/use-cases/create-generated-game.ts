@@ -3,7 +3,7 @@ import type { GeneratedMode } from '../../domain/generation/generated-level-id';
 import type { GenerationFailureReason } from '../../domain/generation/generate-level';
 import type { LevelDefinition } from '../../domain/models/level-definition';
 import { initializeGameState } from '../../domain/services/game-initializer';
-import { LevelGenerationFailedError } from '../errors';
+import { LevelGenerationFailedError, NewGameCancelledError } from '../errors';
 import type { SessionLogger } from '../game-session-types';
 import { saveGame } from '../persistence';
 import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
@@ -11,6 +11,7 @@ import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { loadAvoidCategories, searchCandidates } from './search-candidates';
+import type { SearchControl } from './search-control';
 import { bestCandidate, type SelectionSettings } from './select-level';
 
 export type CreateGeneratedGameDependencies = {
@@ -51,11 +52,13 @@ export function freshGeneratedGame(
 
 /**
  * Generates candidate levels from new seeds and saves the most interesting as a fresh game. The saved level's categories are
- * left out where the bank allows (`docs/level-format.md` §9.4).
+ * left out where the bank allows (`docs/level-format.md` §9.4). A search cancelled through
+ * `control` writes no game save.
  */
 export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,
   difficulty: Difficulty,
+  control?: SearchControl,
 ): Promise<CreateGeneratedGameResult> {
   const avoid = await loadAvoidCategories(dependencies);
   const wordBank = await dependencies.wordBank.load();
@@ -70,12 +73,18 @@ export async function createGeneratedGame(
     onFailure: (reason) => {
       lastReason = reason;
     },
+    control,
   });
   if (candidates.length === 0) {
     throw new LevelGenerationFailedError(difficulty, lastReason);
   }
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
+  // No `await` between this check and the save.
+  if (control?.isCancelled()) {
+    throw new NewGameCancelledError();
+  }
+  control?.onSaving();
   await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, difficulty),

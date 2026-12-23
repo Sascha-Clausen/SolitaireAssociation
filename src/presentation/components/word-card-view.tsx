@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import {
   CARD_LABEL_MIN_SCALE,
   fitCardLabel,
@@ -27,6 +28,8 @@ export type WordCardViewProps = {
   readonly labelHidden?: boolean;
   /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
   readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
   /** The icon a face-down card shows when it is a buried lock or a key. */
   readonly lockMark?: LockMark | null;
   /** Set while the word turns between its strip and its face; a strip is then drawn too. */
@@ -34,7 +37,7 @@ export type WordCardViewProps = {
 };
 
 /**
- * A cream word card. Face-down cards render the shared card back instead of the word.
+ * A word card. Face-down cards render the shared card back instead of the word.
  */
 export function WordCardView({
   label,
@@ -48,6 +51,7 @@ export function WordCardView({
   style,
   labelHidden = false,
   topStripHeight,
+  stripOpacity,
   lockMark = null,
   wordTurn,
 }: WordCardViewProps) {
@@ -110,6 +114,7 @@ export function WordCardView({
           )}
           cardTestID={testID}
           turn={wordTurn}
+          opacity={stripOpacity}
         />
       )}
       <View style={styles.content}>
