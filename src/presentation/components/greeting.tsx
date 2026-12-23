@@ -33,8 +33,8 @@ const makeStyles = (theme: Theme) =>
       textAlign: 'center',
       fontSize: GREETING_SIZE,
       lineHeight: GREETING_LINE_HEIGHT,
-      color: theme.colors.textOnBackground,
+      color: theme.colors.greetingOnBackground,
       ...theme.fonts.greeting,
-      ...theme.backgroundTextShadow,
+      ...theme.greetingTextShadow,
     },
   });

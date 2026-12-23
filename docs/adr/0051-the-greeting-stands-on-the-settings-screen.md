@@ -7,16 +7,17 @@
 
 ## Context
 
-ADR-0050 put the greeting on the start screen, under the Settings button. Erik wants it at the top of the settings instead.
+ADR-0050 put the greeting on the start screen, under the Settings button. Erik wants it at the top of the settings instead. There Sunny Meadow's white cloud passes behind it, and white text runs into the cloud.
 
 ## Decision
 
 - The greeting stands on the Settings screen, under the title and above the first setting, and scrolls with them.
 - The start screen shows no greeting and reserves no height for it.
+- Each theme sets the greeting's color and halo: black without a halo in Sunny Meadow, white as before in Classic Felt and Neon Horizon, whose backgrounds are dark.
 
 ## Consequences
 
-- This amends ADR-0050. Its rules on the text, the font and the color stand.
+- This amends ADR-0050. Its rules on the text and the font stand; its rule on the color does not.
 - Do not put the greeting on a second screen.
 
 ## Rules

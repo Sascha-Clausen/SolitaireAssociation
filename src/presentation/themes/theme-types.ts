@@ -99,6 +99,8 @@ export type ThemeColors = {
   readonly accentOnBackground: string;
   /** The app's name on the start screen, drawn straight on the background art, clouds included. */
   readonly titleOnBackground: string;
+  /** The Settings screen's greeting, drawn straight on the background art, clouds included. */
+  readonly greetingOnBackground: string;
   /** The fill of an outlined button drawn straight on the background art. */
   readonly backgroundButton: string;
   readonly banner: string;
@@ -178,6 +180,8 @@ export type Theme = {
   readonly backgroundTextShadow: TextStyle;
   /** The halo of the text in `titleOnBackground`; empty for a plain background. */
   readonly titleTextShadow: TextStyle;
+  /** The halo of the text in `greetingOnBackground`; empty where the color reads without one. */
+  readonly greetingTextShadow: TextStyle;
   readonly statusBar: 'light' | 'dark';
   /** Drawn behind every screen, full size; it ignores touches. */
   readonly Background: ComponentType;
