@@ -84,8 +84,8 @@ export function useSessionKey(levelId: string | null): {
 }
 
 /**
- * Owns the `GameSession` of one level (none for `null`): loading, the hold of New level, undo availability, the
- * autosave flush when the app leaves the foreground, and `runOperation`, the
+ * Owns the `GameSession` of one level (none for `null`): loading, the hold of New level, undo
+ * availability, the autosave flush when the app leaves the foreground, and `runOperation`, the
  * single path for every session call.
  */
 export function useGameSession(

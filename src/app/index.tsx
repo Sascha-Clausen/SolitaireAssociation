@@ -28,7 +28,7 @@ export default function DifficultyPickerRoute() {
   const focusedOnce = useRef(false);
 
   // Read the save again when returning from a game. The first focus is skipped because
-  // `useDifficultyPicker` already reads it on mount. Losing focus cancels a level search.
+  // `useDifficultyPicker` already reads it on mount.
   useFocusEffect(
     useCallback(() => {
       if (focusedOnce.current) {

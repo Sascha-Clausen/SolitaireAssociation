@@ -138,7 +138,7 @@ Both use cases take an optional `AbortSignal`. They check it before each seed an
 
 `GameSession.load` for a `gen-` ID opens a game that was just created from memory, once, even when its save failed. After that it restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID that is neither held nor saved, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
-The save envelope is version 3 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
+The save envelope is version 4 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
 
 ### 4.1 Solver
 

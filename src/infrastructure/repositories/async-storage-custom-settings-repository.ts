@@ -35,8 +35,8 @@ function decodeSettings(data: unknown): CustomSettings | null {
 }
 
 /**
- * Stores the Custom generator's settings under their own key, apart from the game save and
- * progress. A missing, corrupt or other-version entry reads as `null`; a stored field that is missing or
+ * Stores the Custom generator's settings under their own key, apart from the game save. A
+ * missing, corrupt or other-version entry reads as `null`; a stored field that is missing or
  * invalid takes its starting value. The Custom screen saves every step, so writes can overlap: the
  * envelope repository runs them in order, and a read waits for the writes before it.
  */
