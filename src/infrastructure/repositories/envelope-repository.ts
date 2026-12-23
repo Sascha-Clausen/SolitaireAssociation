@@ -21,7 +21,6 @@ export type EnvelopeRepositoryOptions<T> = {
 export type EnvelopeRepository<T> = {
   load(): Promise<T | null>;
   save(value: T): Promise<void>;
-  clear(): Promise<void>;
 };
 
 /**
@@ -71,11 +70,6 @@ export function createEnvelopeRepository<T>({
       });
       waiting = newestOnly ? { save, written } : null;
       return written;
-    },
-    clear() {
-      // A later save must run after this clear, so it may not join a save queued before it.
-      waiting = null;
-      return enqueue(() => storage.removeItem(key));
     },
   };
 }

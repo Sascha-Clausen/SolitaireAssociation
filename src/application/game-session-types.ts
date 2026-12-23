@@ -10,7 +10,6 @@ export type PersistenceOperation =
   | 'saveCustomSettings'
   | 'loadOptions'
   | 'saveOptions'
-  | 'clearGame'
   | 'loadPlayerSettings'
   | 'savePlayerSettings';
 

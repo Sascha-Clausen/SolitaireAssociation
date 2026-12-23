@@ -223,27 +223,5 @@ describe('options in a build without __DEV__', () => {
       expect(words.length).toBeGreaterThan(0);
       expect(words.every((card) => english.has(card.text))).toBe(true);
     });
-
-    it('cancelGame logs a failing clear instead of throwing', async () => {
-      const storage = new MemoryStorage();
-      jest.spyOn(storage, 'removeItem').mockRejectedValue(new Error('disk'));
-      const logger = { warn: jest.fn() };
-      const services = createAppServices({ storage, logger });
-
-      await expect(services.cancelGame()).resolves.toBeUndefined();
-
-      expect(logger.warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('cancelGame clears the saved game', async () => {
-      const storage = new MemoryStorage();
-      const services = createAppServices({ storage, seedSource: countingSeeds() });
-      await services.createGeneratedGame('easy');
-      expect(await services.loadActiveSave()).not.toBeNull();
-
-      await services.cancelGame();
-
-      expect(await services.loadActiveSave()).toBeNull();
-    });
   });
 });

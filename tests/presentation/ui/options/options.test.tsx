@@ -5,6 +5,8 @@ import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-se
 import type { AppServices } from '@/application/app-services';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
 import { soundPlayer } from '@/presentation/sound/sound-player';
+import { savedGame } from '@tests/support/fixtures/generation';
+import { createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -217,8 +219,8 @@ describe('Options screen: player settings', () => {
   });
 
   it('resets the advanced settings and leaves every player setting and the game alone', async () => {
-    const services = makeServices([]);
-    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const level = createValidLevel();
+    const services = makeServices([level]);
     await services.playerSettings.set({
       ...DEFAULT_PLAYER_SETTINGS,
       soundEnabled: false,
@@ -238,7 +240,8 @@ describe('Options screen: player settings', () => {
       dragHelpEnabled: false,
       wordBank: 'german',
     });
-    expect(cancelGame).not.toHaveBeenCalled();
+    expect(services.stored.game.saved).toEqual(savedGame(level));
+    expect(services.stored.game.writeCount).toBe(0);
   });
 });
 

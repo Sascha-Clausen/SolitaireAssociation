@@ -4,6 +4,8 @@ import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import { DEFAULT_THEME } from '@/presentation/themes';
+import { savedGame } from '@tests/support/fixtures/generation';
+import { createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -220,8 +222,9 @@ describe('Settings screen', () => {
   });
 
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {
-    const { user, services } = await renderSettings();
-    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const level = createValidLevel();
+    const services = makeServices([level]);
+    const { user } = await renderSettings(services);
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
     await user.press(screen.getByTestId('settings-language-de'));
@@ -229,7 +232,8 @@ describe('Settings screen', () => {
     expect(services.playerSettings.get()).toMatchObject({ language: 'de', wordBank: 'german' });
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
     expect(screen.getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.')).toBeVisible();
-    expect(cancelGame).not.toHaveBeenCalled();
+    expect(services.stored.game.saved).toEqual(savedGame(level));
+    expect(services.stored.game.writeCount).toBe(0);
 
     await user.press(screen.getByTestId('settings-language-en'));
 

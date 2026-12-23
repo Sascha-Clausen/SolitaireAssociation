@@ -129,8 +129,4 @@ export class AsyncStorageGameRepository implements GameRepository {
   save(save: GameSaveV2): Promise<void> {
     return this.envelope.save(save);
   }
-
-  clear(): Promise<void> {
-    return this.envelope.clear();
-  }
 }

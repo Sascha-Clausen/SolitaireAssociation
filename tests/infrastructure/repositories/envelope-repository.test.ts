@@ -33,16 +33,9 @@ describe('createEnvelopeRepository', () => {
     await AsyncStorage.setItem(KEY, JSON.stringify({ version: 3, data: 'x' }));
     await expect(repository.load()).resolves.toBeNull();
   });
-
-  it('clears the entry', async () => {
-    await repository.save(5);
-    await repository.clear();
-
-    await expect(repository.load()).resolves.toBeNull();
-  });
 });
 
-/** Writes and removals that land only when the test settles them. */
+/** Writes that land only when the test settles them. */
 function createSlowStorage() {
   const values = new Map<string, string>();
   const writes: { land: () => void; fail: (error: Error) => void }[] = [];
@@ -59,7 +52,6 @@ function createSlowStorage() {
   const storage: KeyValueStorage = {
     getItem: async (key) => values.get(key) ?? null,
     setItem: (key, value) => hold(() => values.set(key, value)),
-    removeItem: (key) => hold(() => values.delete(key)),
   };
   return { storage, writes, values };
 }
@@ -133,38 +125,6 @@ describe('createEnvelopeRepository write order', () => {
 
     await expect(loaded).resolves.toBe(1);
     await saved;
-  });
-
-  it('is not undone by a save that was waiting when the entry was cleared', async () => {
-    const { entry, land, stored } = slowRepository(true);
-
-    const first = entry.save(1);
-    await tick();
-    const second = entry.save(2);
-    const cleared = entry.clear();
-    await land(0);
-    await land(1);
-    await land(2);
-
-    await Promise.all([first, second, cleared]);
-    expect(stored()).toBeNull();
-  });
-
-  it('keeps a save made after a clear', async () => {
-    const { entry, land, stored } = slowRepository(true);
-
-    const first = entry.save(1);
-    await tick();
-    const second = entry.save(2);
-    const cleared = entry.clear();
-    const third = entry.save(3);
-    await land(0);
-    await land(1);
-    await land(2);
-    await land(3);
-
-    await Promise.all([first, second, cleared, third]);
-    expect(stored()).toBe(3);
   });
 
   it('rejects a failed write and still runs the next one', async () => {

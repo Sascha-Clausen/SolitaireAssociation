@@ -366,24 +366,12 @@ describe('AsyncStorageGameRepository', () => {
       setItem: async (key) => {
         touched.push(key);
       },
-      removeItem: async (key) => {
-        touched.push(key);
-      },
     });
 
     await spying.save(createGeneratedSave());
     await spying.load();
-    await spying.clear();
 
     expect(new Set(touched)).toEqual(new Set([STORAGE_KEYS.game]));
-  });
-
-  it('clears the active save', async () => {
-    await repository.save(createGeneratedSave());
-
-    await repository.clear();
-
-    await expect(repository.load()).resolves.toBeNull();
   });
 
   it('propagates storage read failures to the application layer', async () => {
@@ -393,7 +381,6 @@ describe('AsyncStorageGameRepository', () => {
         throw error;
       },
       setItem: async () => undefined,
-      removeItem: async () => undefined,
     });
 
     await expect(failing.load()).rejects.toBe(error);
@@ -406,7 +393,6 @@ describe('AsyncStorageGameRepository', () => {
       setItem: async () => {
         throw error;
       },
-      removeItem: async () => undefined,
     });
 
     await expect(failing.save(createGeneratedSave())).rejects.toBe(error);

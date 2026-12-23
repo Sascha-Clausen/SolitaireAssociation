@@ -12,10 +12,8 @@ export class InMemoryGameRepository implements GameRepository {
   saved: GameSaveV2 | null = null;
   loadCount = 0;
   saveCount = 0;
-  clearCount = 0;
   failLoad: Error | null = null;
   failSave: Error | null = null;
-  failClear: Error | null = null;
 
   constructor(saved: GameSaveV2 | null = null) {
     this.saved = saved;
@@ -35,14 +33,6 @@ export class InMemoryGameRepository implements GameRepository {
       throw this.failSave;
     }
     this.saved = save;
-  }
-
-  async clear(): Promise<void> {
-    this.clearCount += 1;
-    if (this.failClear) {
-      throw this.failClear;
-    }
-    this.saved = null;
   }
 }
 

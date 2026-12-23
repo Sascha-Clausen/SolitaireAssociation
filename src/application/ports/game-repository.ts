@@ -29,11 +29,9 @@ export type ActiveGame = Pick<GameSaveV2, 'level' | 'generation'>;
  * as `null`.
  *
  * Writes take effect in call order, so callers may start one without waiting for it. A save that
- * is still waiting may be replaced by a newer one. `load` and `clear` wait for the writes before
- * them.
+ * is still waiting may be replaced by a newer one. `load` waits for the writes before it.
  */
 export interface GameRepository {
   load(): Promise<GameSaveV2 | null>;
   save(save: GameSaveV2): Promise<void>;
-  clear(): Promise<void>;
 }

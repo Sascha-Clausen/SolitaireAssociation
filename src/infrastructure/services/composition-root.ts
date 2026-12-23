@@ -15,7 +15,7 @@ import { createCustomGame } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
-import { readSave, reportPersistenceFailure } from '@/application/persistence';
+import { readSave } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import { systemGenerationClock } from '../clock/system-generation-clock';
 import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
@@ -132,13 +132,6 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
-    cancelGame: async () => {
-      try {
-        await games.clear();
-      } catch (error) {
-        reportPersistenceFailure(logger, 'clearGame', error);
-      }
-    },
     createGeneratedGame: async (difficulty, signal) => {
       const { selection, current } = await requestOptions();
       return createGeneratedGame(

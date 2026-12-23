@@ -44,14 +44,4 @@ describe('saving in the background', () => {
     expect(reloaded.state.wastePile).toHaveLength(3);
     expect((await services.createSession().load('gen-easy-7')).state).toEqual(session.getState());
   });
-
-  it('does not bring back a cancelled game', async () => {
-    const { storage, services, session } = await loadedGame();
-
-    session.dispatch({ type: 'DRAW_CARD' });
-    await services.cancelGame();
-    await storage.allLanded();
-
-    await expect(services.loadActiveSave()).resolves.toBeNull();
-  });
 });
