@@ -142,13 +142,11 @@ describe('Leaving a screen while a level is generated', () => {
       await user.press(screen.getByTestId('confirm-modal-confirm'));
       expect(mockGate.waiting).toHaveLength(1);
 
-      await act(async () => {
-        if (button === 'in-app') {
-          router.back();
-        } else {
-          pressHardwareBack();
-        }
-      });
+      if (button === 'in-app') {
+        await user.press(screen.getByTestId('custom-back'));
+      } else {
+        await act(async () => pressHardwareBack());
+      }
       await advance(PAN_DURATION_MS / 4);
       expect(mounted('custom-back')).toBe(true);
       await releaseSearch();

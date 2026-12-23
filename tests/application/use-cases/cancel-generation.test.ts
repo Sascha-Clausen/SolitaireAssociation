@@ -19,7 +19,6 @@ type Setup = {
   readonly seedSource: SeedSource;
   readonly clock?: FakeGenerationClock;
   readonly selection: SelectionSettings;
-  readonly signal: AbortSignal;
 };
 
 /** Both use cases that search for a level, started with a saved game. */
@@ -80,7 +79,6 @@ describe.each([
         seedSource,
         clock: new CancellingClock(controller),
         selection: { candidates: 10, branches: 1 },
-        signal: controller.signal,
       }),
       controller.signal,
     );
@@ -100,7 +98,7 @@ describe.each([
     const seedSource = countingSeeds();
 
     const request = create(
-      dependencies({ seedSource, selection: { candidates: 1 }, signal: controller.signal }),
+      dependencies({ seedSource, selection: { candidates: 1 } }),
       controller.signal,
     );
 
@@ -120,7 +118,7 @@ describe.each([
     });
 
     const request = create(
-      dependencies({ seedSource, selection: { candidates: 1 }, signal: controller.signal }),
+      dependencies({ seedSource, selection: { candidates: 1 } }),
       controller.signal,
     );
 
