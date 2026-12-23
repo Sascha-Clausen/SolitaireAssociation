@@ -111,7 +111,7 @@ describe('useGame: two inputs in one frame', () => {
     expect(result.current.newLevel.error).not.toBeNull();
 
     await act(async () => {
-      void result.current.commands.restart();
+      result.current.commands.restart();
     });
 
     expect(result.current.newLevel.error).toBeNull();
