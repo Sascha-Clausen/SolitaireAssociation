@@ -71,7 +71,10 @@ describe('GameView', () => {
     const viewModel = selectGameViewModel(state, level);
 
     await render(
-      <GameView viewModel={viewModel} feedback={{ message: 'Rose does not belong to Pets.' }} />,
+      <GameView
+        viewModel={viewModel}
+        cues={{ hint: { message: 'Rose does not belong to Pets.' } }}
+      />,
     );
 
     const banner = screen.getByTestId('feedback-banner');
@@ -92,7 +95,7 @@ describe('GameView', () => {
     const viewModel = selectGameViewModel(state, level);
     const message = 'Rose does not belong to Pets.';
 
-    await render(<GameView viewModel={viewModel} feedback={{ message }} />);
+    await render(<GameView viewModel={viewModel} cues={{ hint: { message } }} />);
 
     const banner = screen.getByTestId('feedback-banner');
     const pill = within(banner).getByTestId('feedback-pill');
@@ -119,8 +122,7 @@ describe('GameView', () => {
       <GameView
         viewModel={viewModel}
         onMenuPress={onMenuPress}
-        onDraw={onDraw}
-        onCardPress={onCardPress}
+        commands={{ draw: onDraw, pressCard: onCardPress }}
       />,
     );
 
@@ -207,7 +209,7 @@ describe('GameView', () => {
       }
       const viewModel = selectGameViewModel(drawn, level);
 
-      await render(<GameView viewModel={viewModel} onCardPress={jest.fn()} />);
+      await render(<GameView viewModel={viewModel} commands={{ pressCard: jest.fn() }} />);
 
       const newestThree = drawn.wastePile.slice(-3);
       const [oldestShown, middle, top] = newestThree;

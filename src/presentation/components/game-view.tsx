@@ -6,20 +6,20 @@ import type { DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
-import type { DropResult } from '../hooks/use-game';
+import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
+import { CategoryCelebration } from './category-celebration';
 import { DrawPile } from './draw-pile';
-import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
+import { FeedbackBanner } from './feedback-banner';
 import { CardRectsProvider } from './card-rects';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
-import { KeyFlightLayer, type KeyFlight } from './key-flight-layer';
+import { KeyFlightLayer } from './key-flight-layer';
 import { Tableau } from './tableau';
 import { WastePile } from './waste-pile';
 
@@ -34,31 +34,31 @@ export type GameViewDrag = {
   readonly config?: DragConfig;
 };
 
+/** Taps on the board. A missing one makes its part of the board do nothing. */
+export type GameViewCommands = Partial<
+  Pick<GameCommands, 'draw' | 'recycle' | 'pressCard' | 'pressColumn' | 'pressFoundationSlot'>
+>;
+
+/** The transient cues the board draws. Pulses and the held category come with the view model. */
+export type GameViewCues = Partial<
+  Pick<
+    GameCuesView,
+    'hint' | 'celebration' | 'onCompletionDone' | 'keyFlights' | 'onKeyFlightDone' | 'dealKey'
+  >
+>;
+
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
-  readonly feedback?: FeedbackViewModel | null;
-  readonly celebration?: CategoryCelebrationViewModel | null;
+  readonly commands?: GameViewCommands;
+  readonly cues?: GameViewCues;
   /** Buttons in the bar under the board, built by the screen. Blocked during a drag. */
   readonly actions?: readonly GameActionBarItem[];
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
   /** The Category completes style for the foundation slots (`docs/game-rules.md` §8.3). */
   readonly completeAnimation?: CompleteAnimation;
-  /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
-  readonly onCompletionDone?: (id: number) => void;
-  /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
-  readonly keyFlights?: readonly KeyFlight[];
-  /** A key flight has ended or could not start. */
-  readonly onKeyFlightDone?: (id: number) => void;
-  /** Counts restarts; a new value shows every tableau word at rest. */
-  readonly dealKey?: number;
   readonly onMenuPress?: () => void;
   readonly onExit?: () => void;
-  readonly onDraw?: () => void;
-  readonly onRecycle?: () => void;
-  readonly onCardPress?: (cardId: CardId) => void;
-  readonly onColumnPress?: (columnIndex: number) => void;
-  readonly onFoundationSlotPress?: (slotIndex: number) => void;
   readonly drag?: GameViewDrag;
   /** True while a menu, dialog or end overlay covers the board; nothing lifts then. */
   readonly dragBlocked?: boolean;
@@ -66,7 +66,7 @@ export type GameViewProps = {
 
 type ChromeProps = Pick<
   GameViewProps,
-  'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit'
+  'viewModel' | 'cues' | 'actions' | 'onMenuPress' | 'onExit'
 > & {
   readonly dragging: boolean;
   /** The draw and waste piles, between the header and the board area. */
@@ -80,8 +80,7 @@ type ChromeProps = Pick<
 /** The header, board area with floating hints, and action bar. */
 function GameChrome({
   viewModel,
-  feedback = null,
-  celebration = null,
+  cues = {},
   actions = [],
   onMenuPress,
   onExit,
@@ -91,6 +90,7 @@ function GameChrome({
   children,
 }: ChromeProps) {
   const styles = useThemedStyles(makeStyles);
+  const { hint = null, celebration = null } = cues;
   return (
     <View style={styles.root}>
       <GameHeader
@@ -104,7 +104,7 @@ function GameChrome({
       {pileRow}
       <View testID="board-area" style={styles.boardArea}>
         {children}
-        <FeedbackBanner feedback={feedback} />
+        <FeedbackBanner feedback={hint} />
         <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration} />
       </View>
       <GameActionBar items={actions} blocked={dragging} />
@@ -146,14 +146,13 @@ function BoardSurface({
   withDragLayer,
   joinAnimation = 'dip',
   completeAnimation = 'dip',
-  onCompletionDone,
-  keyFlights = [],
-  onKeyFlightDone,
-  dealKey,
+  commands = {},
   ...props
 }: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
-  const { viewModel, onCardPress } = props;
+  const { viewModel } = props;
+  const { onCompletionDone, keyFlights = [], onKeyFlightDone, dealKey } = props.cues ?? {};
+  const onCardPress = commands.pressCard;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
   const tableauScrollRef: ScrollRef = useRef(null);
@@ -177,8 +176,8 @@ function BoardSurface({
         canRecycle={viewModel.drawPile.canRecycle}
         cardWidth={cardSize.width}
         cardHeight={cardSize.height}
-        onDraw={props.onDraw}
-        onRecycle={props.onRecycle}
+        onDraw={commands.draw}
+        onRecycle={commands.recycle}
       />
     </View>
   );
@@ -208,7 +207,7 @@ function BoardSurface({
             screenWidth={windowWidth}
             cardWidth={cardSize.width}
             cardHeight={cardSize.height}
-            onSlotPress={props.onFoundationSlotPress}
+            onSlotPress={commands.pressFoundationSlot}
             scrollRef={foundationScrollRef}
             joinAnimation={joinAnimation}
             completeAnimation={completeAnimation}
@@ -219,7 +218,7 @@ function BoardSurface({
             cardWidth={cardSize.width}
             cardHeight={cardSize.height}
             onCardPress={onCardPress}
-            onColumnPress={props.onColumnPress}
+            onColumnPress={commands.pressColumn}
             scrollRef={tableauScrollRef}
             joinAnimation={joinAnimation}
             dealKey={dealKey}

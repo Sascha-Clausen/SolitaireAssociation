@@ -146,17 +146,13 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
         viewModel={viewModel}
+        cues={cues}
+        commands={commands}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
-        onCompletionDone={cues.onCompletionDone}
-        keyFlights={cues.keyFlights}
-        onKeyFlightDone={cues.onKeyFlightDone}
-        dealKey={cues.dealKey}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}
-        feedback={cues.hint}
-        celebration={cues.celebration}
         actions={[
           {
             id: 'undo',
@@ -179,11 +175,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
               ]
             : []),
         ]}
-        onDraw={commands.draw}
-        onRecycle={commands.recycle}
-        onCardPress={commands.pressCard}
-        onColumnPress={commands.pressColumn}
-        onFoundationSlotPress={commands.pressFoundationSlot}
         drag={{
           onStart: commands.beginDrag,
           onDrop: commands.dropCard,
