@@ -32,8 +32,8 @@ beforeEach(() => {
 async function renderGame(
   level: LevelDefinition,
   wrapSession?: (session: GameSession) => GameSession,
+  services = makeServices([level], null, wrapSession),
 ) {
-  const services = makeServices([level], null, wrapSession);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
   return hook;
@@ -238,5 +238,45 @@ describe('useGame haptics', () => {
 
     expect(success).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
+  });
+
+  it('passes the current strength for a selection, a move, a drag start and a missed drop', async () => {
+    const level = createEngineFixture().level;
+    const services = makeServices([level]);
+    await services.options.set({ ...services.options.get(), hapticStrength: 'strong' });
+    const { result } = await renderGame(level, undefined, services);
+
+    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
+    expect(select).toHaveBeenLastCalledWith('strong');
+
+    await act(async () => result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(move).toHaveBeenLastCalledWith('strong');
+
+    select.mockClear();
+    await act(async () => result.current.beginDrag(cardId(wordCardId('flowers', 'Tulip'))));
+    expect(select).toHaveBeenLastCalledWith('strong');
+
+    await act(async () => {
+      await result.current.dropCard(null);
+    });
+    expect(warning).toHaveBeenLastCalledWith('strong');
+  });
+
+  it('uses a strength changed while the game is running from the next haptic on', async () => {
+    const level = createEngineFixture().level;
+    const services = makeServices([level]);
+    const { result } = await renderGame(level, undefined, services);
+
+    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
+    expect(select).toHaveBeenLastCalledWith('light');
+
+    await act(async () => {
+      await services.options.set({ ...services.options.get(), hapticStrength: 'off' });
+    });
+    await act(async () => result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(move).toHaveBeenLastCalledWith('off');
   });
 });

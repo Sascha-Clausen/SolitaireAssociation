@@ -16,6 +16,9 @@ export type CompleteAnimation = 'dip' | 'glow';
 /** The look of the game board (`docs/game-rules.md` §12.6); the 3D board is shelved (ADR-0034). */
 export type BoardStyle = 'classic' | '3d';
 
+/** How strong the game vibrates (`docs/game-rules.md` §12.4). */
+export type HapticStrength = 'off' | 'light' | 'medium' | 'strong';
+
 /** A full set of sounds: today's files, or the game's own (`docs/adr/0039-sounds-come-in-banks.md`). */
 export type SoundBank = 'classic' | 'marimba';
 
@@ -75,6 +78,7 @@ export type AppOptions = {
   readonly joinAnimation: JoinAnimation;
   readonly completeAnimation: CompleteAnimation;
   readonly boardStyle: BoardStyle;
+  readonly hapticStrength: HapticStrength;
 } & Readonly<Record<SoundOptionKey, SoundBank>>;
 
 export type AppOptionKey = keyof AppOptions;
@@ -85,6 +89,7 @@ export type ChoiceOptionKey =
   | 'joinAnimation'
   | 'completeAnimation'
   | 'boardStyle'
+  | 'hapticStrength'
   | SoundOptionKey;
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
@@ -116,6 +121,7 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   joinAnimation: 'dip',
   completeAnimation: 'dip',
   boardStyle: 'classic',
+  hapticStrength: 'light',
   ...everySound('classic'),
 };
 
@@ -145,6 +151,7 @@ export const CHOICE_OPTIONS = {
   joinAnimation: ['dip', 'glow'],
   completeAnimation: ['dip', 'glow'],
   boardStyle: ['classic', '3d'],
+  hapticStrength: ['off', 'light', 'medium', 'strong'],
   ...everySound(['classic', 'marimba'] as const),
 } as const satisfies { readonly [K in ChoiceOptionKey]: readonly AppOptions[K][] };
 

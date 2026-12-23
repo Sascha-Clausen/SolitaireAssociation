@@ -23,6 +23,7 @@ function isWithinRange(options: AppOptions): boolean {
     CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
     CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation) &&
     CHOICE_OPTIONS.boardStyle.includes(options.boardStyle) &&
+    CHOICE_OPTIONS.hapticStrength.includes(options.hapticStrength) &&
     SOUND_OPTION_KEYS.every((key) => CHOICE_OPTIONS[key].includes(options[key]))
   );
 }
@@ -69,6 +70,7 @@ describe('app options', () => {
       joinAnimation: 'dip',
       completeAnimation: 'dip',
       boardStyle: 'classic',
+      hapticStrength: 'light',
       ...CLASSIC_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
@@ -102,6 +104,7 @@ describe('app options', () => {
         joinAnimation: 'glow',
         completeAnimation: 'glow',
         boardStyle: '3d',
+        hapticStrength: 'strong',
         ...CLASSIC_SOUNDS,
         soundPlace: 'marimba',
         soundLose: 'marimba',
@@ -121,6 +124,7 @@ describe('app options', () => {
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
           boardStyle: 'auto',
+          hapticStrength: 'max',
           soundTap: 'kalimba',
           soundDraw: true,
           soundWin: 'marimba',
@@ -189,6 +193,19 @@ describe('app options', () => {
       expect(stepAppOption(board3d, 'boardStyle', 1).boardStyle).toBe('3d');
       expect(stepAppOption(board3d, 'boardStyle', -1).boardStyle).toBe('classic');
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', -1).boardStyle).toBe('classic');
+    });
+
+    it('walks the vibration strength from off to strong and stops at both ends', () => {
+      const walk: string[] = [];
+      let options = stepAppOption(DEFAULT_APP_OPTIONS, 'hapticStrength', -1);
+      for (let step = 0; step < 4; step += 1) {
+        walk.push(options.hapticStrength);
+        options = stepAppOption(options, 'hapticStrength', 1);
+      }
+      expect(walk).toEqual(['off', 'light', 'medium', 'strong']);
+      expect(options.hapticStrength).toBe('strong');
+      const off: AppOptions = { ...DEFAULT_APP_OPTIONS, hapticStrength: 'off' };
+      expect(stepAppOption(off, 'hapticStrength', -1).hapticStrength).toBe('off');
     });
 
     it('switches one sound between Classic and Marimba and leaves the others', () => {
