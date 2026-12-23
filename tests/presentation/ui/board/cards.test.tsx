@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { CardBack } from '@/presentation/components/card-back';
 import { CardView } from '@/presentation/components/card-view';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
+import { LockedCardView } from '@/presentation/components/locked-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
 import { fitCardLabel, stripLabelWidth, textWidth } from '@/presentation/layout/card-label';
 import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
@@ -43,6 +44,43 @@ describe('card views', () => {
       backgroundColor: colors.cardFace,
     });
   });
+
+  it.each([
+    ['category', 'category-fruit-word-count'],
+    ['lock', 'lock-key-count'],
+  ])(
+    'keeps the %s count pill on one line inside a 36-point card at the Largest font size',
+    async (kind, pillID) => {
+      const count = { current: 2, total: 5 };
+      await render(
+        kind === 'category' ? (
+          <CategoryCardView
+            label="Fruit"
+            width={36}
+            height={50}
+            selected
+            wordCount={count}
+            testID="category-fruit"
+          />
+        ) : (
+          <LockedCardView
+            width={36}
+            height={50}
+            lockMark={{ role: 'lock', color: 'red' }}
+            keyCount={count}
+            testID="lock"
+          />
+        ),
+      );
+
+      const text = StyleSheet.flatten(screen.getByText('2 / 5').props.style);
+      const pill = StyleSheet.flatten(screen.getByTestId(pillID).props.style);
+      // Digits and the slash are at most 0.6 em wide in the card fonts, a space 0.26 em.
+      const textWide = (3 * 0.6 + 2 * 0.26) * text.fontSize * 1.3;
+      expect(screen.getByText('2 / 5')).toHaveProp('numberOfLines', 1);
+      expect(textWide + pill.paddingHorizontal * 2).toBeLessThanOrEqual(36 - 2 * 3);
+    },
+  );
 
   it('uses the muted border when a word card is not selected', async () => {
     await render(<WordCardView label="Rose" width={60} height={84} testID="word-card" />);

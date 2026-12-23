@@ -6,6 +6,7 @@ import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
+import { CardSplitProvider } from '../components/card-split-context';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
 import { GameOverlays } from '../components/game-overlays';
@@ -281,89 +282,91 @@ export function GameScreen({
   const menuAvailable = atRest || motion.phase === 'dealing';
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <GameView
-        viewModel={shown}
-        cues={atRest ? cues : { ...cues, hint: null, celebration: null }}
-        commands={commands}
-        pending={emptyTable !== null}
-        joinAnimation={options.joinAnimation}
-        completeAnimation={options.completeAnimation}
-        dragBlocked={dragBlocked}
-        motion={{ phase: motion.phase, fromCentre: motion.fromCentre, onDealt: motion.finish }}
-        onMenuPress={menuAvailable ? openMenu : undefined}
-        onExit={onBack}
-        actions={[
-          {
-            id: 'undo',
-            label: strings.game.undo,
-            icon: CONTROL_ICONS.undo,
-            disabled: !canUndo || emptyTable !== null,
-            onPress: commands.undo,
-            testID: 'undo-button',
-          },
-          ...(shown.canSendBack
-            ? [
-                {
-                  id: 'send-back',
-                  label: strings.game.sendBack,
-                  icon: CONTROL_ICONS.sendBack,
-                  active: board.sendBackPicking,
-                  onPress: commands.toggleSendBack,
-                  testID: 'send-back-button',
-                },
-              ]
-            : []),
-        ]}
-        drag={{
-          onStart: commands.beginDrag,
-          onDrop: commands.dropCard,
-          onCancel: commands.cancelDrag,
-          measure: dragMeasure,
-          resetKey: openLevelId ?? undefined,
-          config: dragConfig,
-        }}
-      />
-      <GameOverlays
-        viewModel={atRest ? shown : { ...shown, isLevelCompleted: false, isOutOfMoves: false }}
-        menuVisible={menuVisible}
-        rulesVisible={rulesVisible}
-        associationCost={options.associationCost}
-        onCloseMenu={() => setMenuVisible(false)}
-        onShowRules={handleShowRules}
-        onCloseRules={() => setRulesVisible(false)}
-        onRestart={requestRestart}
-        onReplay={handleReplay}
-        onExit={onBack}
-        onHome={onBack}
-        onNewLevel={newLevel.available ? () => startNewLevel(false) : undefined}
-        onMenuNewLevel={newLevel.available ? requestNewLevel : undefined}
-        newLevelError={newLevel.error}
-        onGrantMoves={commands.grantMoves}
-        onOutOfMovesUndo={canUndo ? commands.undo : undefined}
-      />
-      <ConfirmModal
-        visible={restartConfirmVisible}
-        title={strings.confirm.restartTitle}
-        body={strings.confirm.restartBody}
-        confirmLabel={strings.confirm.restartConfirm}
-        cancelLabel={strings.confirm.restartCancel}
-        onConfirm={confirmRestart}
-        onCancel={cancelRestart}
-        testID="restart-confirm-modal"
-      />
-      <ConfirmModal
-        visible={newLevelConfirmVisible}
-        title={strings.newLevel.confirmTitle}
-        body={strings.newLevel.confirmBody}
-        confirmLabel={newLevel.error !== null ? strings.newLevel.retry : strings.newLevel.label}
-        cancelLabel={strings.newLevel.cancel}
-        onConfirm={() => startNewLevel(true)}
-        onCancel={cancelNewLevel}
-        error={newLevel.error}
-        testID="new-level-confirm-modal"
-      />
-    </SafeAreaView>
+    <CardSplitProvider scale={options.cardSplitScale}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <GameView
+          viewModel={shown}
+          cues={atRest ? cues : { ...cues, hint: null, celebration: null }}
+          commands={commands}
+          pending={emptyTable !== null}
+          joinAnimation={options.joinAnimation}
+          completeAnimation={options.completeAnimation}
+          dragBlocked={dragBlocked}
+          motion={{ phase: motion.phase, fromCentre: motion.fromCentre, onDealt: motion.finish }}
+          onMenuPress={menuAvailable ? openMenu : undefined}
+          onExit={onBack}
+          actions={[
+            {
+              id: 'undo',
+              label: strings.game.undo,
+              icon: CONTROL_ICONS.undo,
+              disabled: !canUndo || emptyTable !== null,
+              onPress: commands.undo,
+              testID: 'undo-button',
+            },
+            ...(shown.canSendBack
+              ? [
+                  {
+                    id: 'send-back',
+                    label: strings.game.sendBack,
+                    icon: CONTROL_ICONS.sendBack,
+                    active: board.sendBackPicking,
+                    onPress: commands.toggleSendBack,
+                    testID: 'send-back-button',
+                  },
+                ]
+              : []),
+          ]}
+          drag={{
+            onStart: commands.beginDrag,
+            onDrop: commands.dropCard,
+            onCancel: commands.cancelDrag,
+            measure: dragMeasure,
+            resetKey: openLevelId ?? undefined,
+            config: dragConfig,
+          }}
+        />
+        <GameOverlays
+          viewModel={atRest ? shown : { ...shown, isLevelCompleted: false, isOutOfMoves: false }}
+          menuVisible={menuVisible}
+          rulesVisible={rulesVisible}
+          associationCost={options.associationCost}
+          onCloseMenu={() => setMenuVisible(false)}
+          onShowRules={handleShowRules}
+          onCloseRules={() => setRulesVisible(false)}
+          onRestart={requestRestart}
+          onReplay={handleReplay}
+          onExit={onBack}
+          onHome={onBack}
+          onNewLevel={newLevel.available ? () => startNewLevel(false) : undefined}
+          onMenuNewLevel={newLevel.available ? requestNewLevel : undefined}
+          newLevelError={newLevel.error}
+          onGrantMoves={commands.grantMoves}
+          onOutOfMovesUndo={canUndo ? commands.undo : undefined}
+        />
+        <ConfirmModal
+          visible={restartConfirmVisible}
+          title={strings.confirm.restartTitle}
+          body={strings.confirm.restartBody}
+          confirmLabel={strings.confirm.restartConfirm}
+          cancelLabel={strings.confirm.restartCancel}
+          onConfirm={confirmRestart}
+          onCancel={cancelRestart}
+          testID="restart-confirm-modal"
+        />
+        <ConfirmModal
+          visible={newLevelConfirmVisible}
+          title={strings.newLevel.confirmTitle}
+          body={strings.newLevel.confirmBody}
+          confirmLabel={newLevel.error !== null ? strings.newLevel.retry : strings.newLevel.label}
+          cancelLabel={strings.newLevel.cancel}
+          onConfirm={() => startNewLevel(true)}
+          onCancel={cancelNewLevel}
+          error={newLevel.error}
+          testID="new-level-confirm-modal"
+        />
+      </SafeAreaView>
+    </CardSplitProvider>
   );
 }
 

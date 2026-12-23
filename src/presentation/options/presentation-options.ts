@@ -5,6 +5,7 @@ import {
   type ChoiceOption,
   type OptionsOf,
 } from '@/application/options/option-group';
+import { DEFAULT_CARD_SPLIT_SCALE } from '../layout/card-label';
 
 /** How a foundation category card animates when a word joins it (`docs/game-rules.md` §8.2). */
 export type JoinAnimation = 'dip' | 'glow';
@@ -43,8 +44,10 @@ const SOUND_OPTIONS = Object.fromEntries(
   SOUND_OPTION_KEYS.map((key) => [key, choiceOption<SoundBank>('classic', ['classic', 'marimba'])]),
 ) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
 
-/** The Drag, Motion, Haptics and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */
+/** The Cards, Drag, Motion, Haptics and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */
 export const PRESENTATION_OPTIONS = {
+  /** A card word splits once it would shrink below this share of its size. */
+  cardSplitScale: numberOption(DEFAULT_CARD_SPLIT_SCALE, { min: 0.7, max: 1, step: 0.05 }),
   dragMinDistance: numberOption(7, { min: 0, max: 30, step: 1 }),
   dragSnapBackMs: numberOption(180, { min: 0, max: 600, step: 20 }),
   dragGhostScale: numberOption(1.05, { min: 1, max: 1.3, step: 0.01 }),

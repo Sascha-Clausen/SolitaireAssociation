@@ -9,7 +9,7 @@ const SOUND_BANK_NAMES = { classic: 'Classic', marimba: 'Marimba' } as const;
  */
 export const en = {
   appName: 'Solitaire Associations',
-  /** A dedication, the same in every language (ADR-0049). */
+  /** A dedication, the same in every language (ADR-0050). */
   greeting: 'Hab dich lieb 🫶 — Sascha',
   recovery: {
     title: 'Something went wrong',
@@ -150,6 +150,7 @@ export const en = {
     sections: {
       generation: 'Generation',
       gameplay: 'Gameplay',
+      cards: 'Cards',
       drag: 'Drag',
       motion: 'Motion',
       haptics: 'Haptics',
@@ -165,6 +166,7 @@ export const en = {
       associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
+      cardSplitScale: 'Break words below',
       dragMinDistance: 'Drag starts after',
       dragSnapBackMs: 'Snap-back time',
       dragGhostScale: 'Dragged card scale',

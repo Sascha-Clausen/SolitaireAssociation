@@ -96,7 +96,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - `GameAction` lives in `src/domain/models/`, because the domain reducer handles it.
 - `selectedCardId` is **presentation state** in `useGame`, not part of `GameState`.
 - Undo is an application-level snapshot stack in `GameSession` (card movements only, in memory). The session reads the budget rule (`charge` or `refund`) and the depth from the options at each undo (`docs/game-rules.md` §10.6).
-- Advanced settings (`options` in the code) live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import. The application defines the generation and gameplay options; drag, motion and sound options belong in `src/presentation/options/`, and the store carries them unread. Presentation code reads the store through `useAppOptions()` or `readAppOptions` (`docs/adr/0046-visual-options-belong-to-the-presentation.md`).
+- Advanced settings (`options` in the code) live in one `OptionsStore` (`src/application/options/`), created by the composition root. Code reads it when work starts, never at import. The application defines the generation and gameplay options; card, drag, motion and sound options belong in `src/presentation/options/`, and the store carries them unread. Presentation code reads the store through `useAppOptions()` or `readAppOptions` (`docs/adr/0046-visual-options-belong-to-the-presentation.md`).
 - Locks and collected keys live in `GameState` (`locks`, `collectedKeyIds`), so the reducer, validator and selectors work from the state alone; a lock is a face-down card, and the initializer, not the level definition, turns a lock face-down (`docs/adr/0036-locked-cards-and-key-cards.md`).
 - Saved words live in `GameState.savedWordIds`, keyed by category card; stuck is computed (`isStuck`), never stored (`docs/adr/0037-stuck-players-send-a-category-back.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
@@ -114,7 +114,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Advanced settings (time limits, selection knobs, undo rule, drag, the vibration strength, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
+- Advanced settings (time limits, selection knobs, undo rule, the word-break limit, drag, the vibration strength, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
 - Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.

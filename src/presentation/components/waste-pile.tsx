@@ -9,6 +9,7 @@ import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/c
 import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardEnter } from './card-enter';
+import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
@@ -88,6 +89,7 @@ function WasteCard({
   onCardPress,
 }: WasteCardProps) {
   const theme = useTheme();
+  const splitScale = useCardSplitScale();
   const { isCarried, activeDrag, config } = useDrag();
   const carried = isCarried(card.id);
   // The card above uncovers this one while it is dragged, until it snaps back.
@@ -116,6 +118,7 @@ function WasteCard({
           cardWidth,
           stripFont,
           widths: theme.cardLabelWidths,
+          splitScale,
         }),
       }
     : undefined;

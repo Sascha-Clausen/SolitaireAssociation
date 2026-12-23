@@ -8,7 +8,7 @@ const oneDecimal = (value: number) => value.toFixed(1).replace('.', ',');
 /** Der deutsche Text der Spielerbildschirme; die Form gibt `Strings` vor. */
 export const de: Strings = {
   appName: 'Solitaire Associations',
-  /** A dedication, the same in every language (ADR-0049). */
+  /** A dedication, the same in every language (ADR-0050). */
   greeting: 'Hab dich lieb 🫶 — Sascha',
   recovery: {
     title: 'Da ist etwas schiefgelaufen',
@@ -147,6 +147,7 @@ export const de: Strings = {
     sections: {
       generation: 'Levelerstellung',
       gameplay: 'Spielregeln',
+      cards: 'Karten',
       drag: 'Ziehen',
       motion: 'Bewegung',
       haptics: 'Haptik',
@@ -162,6 +163,7 @@ export const de: Strings = {
       associationCost: 'Falsche Zuordnung',
       undoMode: 'Rückgängig',
       undoDepth: 'Rückgängig, höchstens',
+      cardSplitScale: 'Wörter trennen unter',
       dragMinDistance: 'Ziehen beginnt nach',
       dragSnapBackMs: 'Dauer des Zurückspringens',
       dragGhostScale: 'Größe der gezogenen Karte',

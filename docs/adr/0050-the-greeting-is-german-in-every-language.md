@@ -1,4 +1,4 @@
-# ADR-0049: The greeting is German in every language
+# ADR-0050: The greeting is German in every language
 
 - **Status:** Accepted
 - **Decided:** 2026-12-23, by Erik (SOL-70)

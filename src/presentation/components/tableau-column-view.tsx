@@ -15,6 +15,7 @@ import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-vi
 import { useTheme } from '../themes';
 import { CardEnter } from './card-enter';
 import { useCardRects } from './card-rects';
+import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
@@ -153,6 +154,7 @@ function TableauCard({
   dealKey,
 }: TableauCardProps) {
   const theme = useTheme();
+  const splitScale = useCardSplitScale();
   const { isCarried, isLanded, activeDrag } = useDrag();
   const cardRects = useCardRects();
   const carried = isCarried(card.id);
@@ -173,6 +175,7 @@ function TableauCard({
             cardWidth,
             cardHeight,
             faceWidths: theme.cardLabelWidths.word,
+            splitScale,
           }),
         }
       : undefined;

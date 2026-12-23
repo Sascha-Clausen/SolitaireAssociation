@@ -24,15 +24,19 @@ describe('card layout', () => {
     expect(five.width).toBeGreaterThan(six.width);
     expect(six.width).toBeGreaterThan(seven.width);
     expect(five.height).toBeGreaterThanOrEqual(five.width);
-    expect(seven.width).toBeGreaterThanOrEqual(44);
+  });
+
+  it('sizes the cards for the foundation slots when there are more of them than columns', () => {
+    expect(calculateCardSize(390, 3, 6)).toEqual(calculateCardSize(390, 6));
+    expect(calculateCardSize(390, 6, 3)).toEqual(calculateCardSize(390, 6));
   });
 
   it('never returns a card wider than the maximum', () => {
     expect(calculateCardWidth(2048, 1)).toBeLessThanOrEqual(104);
   });
 
-  it('clamps to the minimum width for very narrow screens', () => {
-    expect(calculateCardWidth(120, 7)).toBe(44);
+  it('keeps shrinking on a narrow screen instead of overflowing it', () => {
+    expect(calculateCardWidth(360, 8)).toBe(36);
   });
 
   it('treats a non-positive column count as one column', () => {
@@ -41,21 +45,26 @@ describe('card layout', () => {
 });
 
 describe('card layout screen matrix', () => {
-  // At 320 px a 7-column board scrolls sideways instead of shrinking cards below 44 pt.
-  it.each([320, 375, 390, 430, 440, 768])('keeps cards usable at %i px', (width) => {
-    for (const columns of [5, 6, 7]) {
-      const cardWidth = calculateCardWidth(width, columns);
-      const total =
-        cardWidth * columns + cardLayout.columnGap * (columns - 1) + cardLayout.boardPadding * 2;
+  it.each([320, 360, 375, 390, 430, 440, 768])(
+    'fits every column and foundation slot count inside %i px',
+    (width) => {
+      for (let columns = 3; columns <= 8; columns += 1) {
+        for (let slots = 1; slots <= 6; slots += 1) {
+          const { width: cardWidth } = calculateCardSize(width, columns, slots);
+          const tableau =
+            cardWidth * columns +
+            cardLayout.columnGap * (columns - 1) +
+            cardLayout.boardPadding * 2;
+          const { gap, edge } = calculateFoundationSpacing(width, slots, cardWidth);
+          const foundation = cardWidth * slots + gap * (slots - 1) + edge * 2;
 
-      expect(cardWidth).toBeGreaterThanOrEqual(cardLayout.minCardWidth);
-      expect(cardWidth).toBeLessThanOrEqual(cardLayout.maxCardWidth);
-
-      if (width >= 375) {
-        expect(total).toBeLessThanOrEqual(width);
+          expect(cardWidth).toBeLessThanOrEqual(cardLayout.maxCardWidth);
+          expect(tableau).toBeLessThanOrEqual(width);
+          expect(foundation).toBeLessThanOrEqual(width);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('waste fan', () => {

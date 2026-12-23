@@ -41,6 +41,8 @@ export type WordTurnInput = {
   readonly stripFont: number;
   /** The letter widths of the theme's card fonts. */
   readonly widths: { readonly word: LetterWidths; readonly category: LetterWidths };
+  /** The share of its size below which the face word splits (`fitCardLabel`). */
+  readonly splitScale: number;
 };
 
 /**
@@ -53,6 +55,7 @@ export function wordTurnGeometry({
   cardWidth,
   stripFont,
   widths,
+  splitScale,
 }: WordTurnInput): WordTurnGeometry {
   const stripWidth = wasteStripWidth(cardWidth);
   // The same fit as the card face (`word-card-view.tsx`, `category-card-view.tsx`).
@@ -64,6 +67,7 @@ export function wordTurnGeometry({
           categoryCardFontSize(cardWidth),
           widths.category,
           CATEGORY_LABEL_MAX_LINES,
+          splitScale,
         ).fontSize
       : fitCardLabel(
           label,
@@ -71,6 +75,7 @@ export function wordTurnGeometry({
           wordCardFontSize(cardWidth),
           widths.word,
           WORD_LABEL_MAX_LINES,
+          splitScale,
         ).fontSize;
   return {
     offsetX: (cardWidth - stripWidth) / 2,
@@ -92,6 +97,8 @@ export type TableauWordTurnInput = {
   readonly cardHeight: number;
   /** The letter widths of the theme's word card font. */
   readonly faceWidths: LetterWidths;
+  /** The share of its size below which the face word splits (`fitCardLabel`). */
+  readonly splitScale: number;
 };
 
 /**
@@ -103,6 +110,7 @@ export function tableauWordTurnGeometry({
   cardWidth,
   cardHeight,
   faceWidths,
+  splitScale,
 }: TableauWordTurnInput): WordTurnGeometry {
   const faceFont = fitCardLabel(
     label,
@@ -110,6 +118,7 @@ export function tableauWordTurnGeometry({
     wordCardFontSize(cardWidth),
     faceWidths,
     WORD_LABEL_MAX_LINES,
+    splitScale,
   ).fontSize;
   // The strip word has the font of the face word, and its size unless it needs less to fit on one
   // line (`card-top-strip.tsx`).
