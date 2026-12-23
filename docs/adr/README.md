@@ -97,3 +97,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0046](0046-visual-options-belong-to-the-presentation.md) | Accepted | Presentation, Persistence | The application defines the generation and gameplay options; drag, motion, haptics and sound options belong to the presentation, in the same store and saved entry |
 | [0047](0047-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
 | [0048](0048-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
+| [0049](0049-the-greeting-is-german-in-every-language.md) | Accepted | Presentation | The start screen greets in German under the title, in Dancing Script, in every language and theme |

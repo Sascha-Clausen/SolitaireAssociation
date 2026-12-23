@@ -8,6 +8,8 @@ const oneDecimal = (value: number) => value.toFixed(1).replace('.', ',');
 /** Der deutsche Text der Spielerbildschirme; die Form gibt `Strings` vor. */
 export const de: Strings = {
   appName: 'Solitaire Associations',
+  /** A dedication, the same in every language (ADR-0049). */
+  greeting: 'Hab dich lieb 🫶',
   recovery: {
     title: 'Da ist etwas schiefgelaufen',
     body: 'Diese Ansicht konnte nicht gezeigt werden. Dein gespeichertes Spiel bleibt erhalten.',

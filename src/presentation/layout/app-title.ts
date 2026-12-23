@@ -27,6 +27,10 @@ export const TITLE_PADDING_BOTTOM = spacing.md;
 /** The word's line height as a multiple of its font size. */
 export const TITLE_WORD_LINE_HEIGHT = 1.2;
 
+/** The greeting under the word. Its line fits Dancing Script's tallest and lowest letters. */
+export const GREETING_SIZE = 24;
+export const GREETING_LINE_HEIGHT = 30;
+
 /** Sizes the title to fit between the start screen's side paddings. */
 export function appTitleSizes(windowWidth: number): AppTitleSizes {
   const inner = windowWidth - 2 * spacing.lg;
@@ -51,6 +55,8 @@ export function appTitleHeight(windowWidth: number): number {
     cardHeight +
     TITLE_GAP +
     wordSize * TITLE_WORD_LINE_HEIGHT +
+    TITLE_GAP +
+    GREETING_LINE_HEIGHT +
     TITLE_PADDING_BOTTOM
   );
 }

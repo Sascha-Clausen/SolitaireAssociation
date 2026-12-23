@@ -7,6 +7,7 @@ export const SYSTEM_FONTS: ThemeFonts = {
   medium: { fontWeight: '600' },
   bold: { fontWeight: '700' },
   heavy: { fontWeight: '800' },
+  greeting: { fontStyle: 'italic' },
 };
 
 /** The card label widths of the phone's own font. */

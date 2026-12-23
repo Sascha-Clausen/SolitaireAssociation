@@ -36,8 +36,6 @@ export const GAME_GAP = spacing.sm;
 /** Settings follows the games after a wider gap. */
 export const SETTINGS_EXTRA_GAP = spacing.sm;
 export const SETTINGS_HEIGHT = 44;
-/** Kept free under the title for the greeting of SOL-70, gap included. */
-const GREETING_HEIGHT = 36;
 
 const GAME_COUNT = 4;
 
@@ -49,7 +47,6 @@ export function pickerHeight(windowWidth: number, sizes: PickerSizes): number {
   return (
     sizes.paddingTop +
     appTitleHeight(windowWidth) +
-    GREETING_HEIGHT +
     sizes.gap +
     sizes.continueHeight +
     sizes.gap +

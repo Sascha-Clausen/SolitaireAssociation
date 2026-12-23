@@ -1,5 +1,7 @@
 import { render, screen, within } from '@testing-library/react-native';
 import { AppTitle } from '@/presentation/components/app-title';
+import { STRINGS, StringsTableProvider } from '@/presentation/i18n/strings-context';
+import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
 
 describe('AppTitle', () => {
   it('spells "Solitaire" as nine letter cards, with "Associations" under them', async () => {
@@ -19,5 +21,22 @@ describe('AppTitle', () => {
     expect(screen.getByRole('header', { name: 'Solitaire Associations' })).toBe(
       screen.getByTestId('app-title'),
     );
+  });
+
+  it.each(['de', 'en'] as const)('greets in German under the name in %s', async (language) => {
+    await render(
+      <StringsTableProvider strings={STRINGS[language]}>
+        <AppTitle />
+      </StringsTableProvider>,
+    );
+
+    expect(screen.getByTestId('app-title-greeting')).toHaveTextContent('Hab dich lieb 🫶');
+    expect(screen.getByTestId('app-title-greeting')).toHaveStyle(sunnyMeadowTheme.fonts.greeting);
+  });
+
+  it('keeps the greeting outside the heading, so a screen reader reads it too', async () => {
+    await render(<AppTitle />);
+
+    expect(within(screen.getByTestId('app-title')).queryByTestId('app-title-greeting')).toBeNull();
   });
 });

@@ -117,6 +117,8 @@ export type ThemeFonts = {
   readonly medium: TextStyle;
   readonly bold: TextStyle;
   readonly heavy: TextStyle;
+  /** The start screen's greeting, in a script font (ADR-0049). */
+  readonly greeting: TextStyle;
 };
 
 /**

@@ -560,7 +560,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 ### 12.1 Difficulty picker (start screen)
 
-- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
+- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. Under it stands the greeting "Hab dich lieb 🫶" in a script font (Dancing Script), in every language and theme (ADR-0049). There is no How to play button; How to play is in the game menu (section 12.2).
 - Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high.
 - On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
