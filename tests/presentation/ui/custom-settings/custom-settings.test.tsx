@@ -12,10 +12,6 @@ import type { CreateCustomGameResult } from '@/application/use-cases/create-cust
 import CustomRoute from '@/app/custom';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import type { AppServices } from '@/application/app-services';
-import type {
-  InMemoryCustomSettingsRepository,
-  InMemoryGameRepository,
-} from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -52,7 +48,7 @@ beforeEach(() => {
 
 function setup(saved: CustomSettings | null = null) {
   const services = makeServices([], null);
-  (services.customSettings as InMemoryCustomSettingsRepository).saved = saved;
+  services.stored.customSettings.saved = saved;
   return { services };
 }
 
@@ -119,9 +115,19 @@ function deferred<T>() {
 }
 
 describe('Custom settings Generate', () => {
+  it('searches for as long as the Custom time limit in Advanced settings', async () => {
+    const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 400 });
+    await services.options.set({ ...services.options.get(), customTimeLimitMs: 10_000 });
+    const user = await renderReadyCustom(services);
+
+    await user.press(screen.getByTestId('custom-generate'));
+
+    expect(await screen.findByTestId('custom-error')).toHaveTextContent(/within 10 seconds/);
+  });
+
   it('keeps a timed-out set saved, so reopening the screen shows it', async () => {
     const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 390 });
-    const games = services.games as InMemoryGameRepository;
+    const games = services.stored.game;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-minSolutionLength-increment'));
@@ -137,8 +143,8 @@ describe('Custom settings Generate', () => {
 
   it('saves the values, generates the level, and replaces this screen with the game', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
-    const games = services.games as InMemoryGameRepository;
+    const customSettings = services.stored.customSettings;
+    const games = services.stored.game;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -149,7 +155,7 @@ describe('Custom settings Generate', () => {
       params: { levelId: 'gen-custom-1' },
     });
     expect(mockPush).not.toHaveBeenCalled();
-    expect(customSettings.saveCount).toBe(1);
+    expect(customSettings.writeCount).toBe(1);
     expect(customSettings.saved).toEqual(DEFAULT_CUSTOM_SETTINGS);
     expect(games.saved?.level.id).toBe('gen-custom-1');
     expect(games.saved?.generation?.difficulty).toBe('custom');
@@ -343,7 +349,7 @@ describe('Custom settings screen in German', () => {
 
   it('asks in German before replacing a game in progress', async () => {
     const { services } = setup(null);
-    (services.games as InMemoryGameRepository).saved = freshSave(7, 'hard');
+    services.stored.game.saved = freshSave(7, 'hard');
     const user = await renderReadyCustom(withUiLanguage(services, 'de'));
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -357,7 +363,7 @@ describe('Custom settings screen in German', () => {
 describe('Custom settings replace dialog', () => {
   it('asks before replacing a game in progress, and generates only when confirmed', async () => {
     const { services } = setup(null);
-    const games = services.games as InMemoryGameRepository;
+    const games = services.stored.game;
     const inProgress = freshSave(7, 'hard');
     games.saved = inProgress;
     const createCustomGame = jest.spyOn(services, 'createCustomGame');
@@ -373,7 +379,8 @@ describe('Custom settings replace dialog', () => {
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     expect(createCustomGame).not.toHaveBeenCalled();
-    expect(games.saved).toBe(inProgress);
+    expect(games.saved).toEqual(inProgress);
+    expect(games.writeCount).toBe(0);
     expect(mockReplace).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -428,18 +435,18 @@ describe('Custom settings steppers', () => {
 
   it('saves nothing when the screen is only opened and left', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-back'));
     await screen.unmount();
 
-    expect(customSettings.saveCount).toBe(0);
+    expect(customSettings.writeCount).toBe(0);
   });
 
   it('counts two taps that arrive before the screen renders again', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     await renderReadyCustom(services);
     const increment = screen.getByTestId('custom-drawPileMin-increment');
 
@@ -489,7 +496,7 @@ describe('Custom settings reset', () => {
 
   it('restores and saves all twelve starting values after Confirm', async () => {
     const { services } = setup(changed);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-reset'));
@@ -505,14 +512,14 @@ describe('Custom settings reset', () => {
 
   it('changes and saves nothing on Cancel', async () => {
     const { services } = setup(changed);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-reset'));
     await user.press(screen.getByTestId('confirm-modal-cancel'));
 
     expect(screen.queryByTestId('reset-custom-modal')).toBeNull();
-    expect(customSettings.saveCount).toBe(0);
+    expect(customSettings.writeCount).toBe(0);
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('6 columns');
   });
 

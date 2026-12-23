@@ -18,6 +18,9 @@ export const TEST_CARD_IDS = {
   cat: unsafeCardId('word-pets-cat'),
 } as const;
 
+/** A Custom game's ID, so a save of any fixture level passes the real repository. */
+export const FIXTURE_LEVEL_ID = 'gen-custom-1';
+
 /**
  * A small but complete level used by domain tests.
  *
@@ -71,7 +74,7 @@ export function createValidLevel(): LevelDefinition {
   ];
 
   return {
-    id: 'level-test',
+    id: FIXTURE_LEVEL_ID,
     name: 'Test Level',
     moves: 20,
     foundationSlots: 2,

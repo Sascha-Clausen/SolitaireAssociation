@@ -7,7 +7,7 @@ import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
-import { withClassicBoard } from '@tests/support/ui/test-services';
+import { withTestPlayerSettings } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
@@ -22,7 +22,7 @@ const play = soundPlayer.play as jest.Mock;
 async function openMenu() {
   const storage = new MemoryStorage();
   const { id } = await seedBloomGame(storage);
-  const services = withClassicBoard(createAppServices({ storage }));
+  const services = withTestPlayerSettings(createAppServices({ storage }));
   const user = userEvent.setup();
   await render(
     <TestSafeArea>

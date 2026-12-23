@@ -1,34 +1,34 @@
-import { createOptionsStore } from '@/application/options/options-store';
 import {
   DEFAULT_PLAYER_SETTINGS,
   withLanguage,
 } from '@/application/player-settings/player-settings';
-import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
-import { createGameSession, type GameSession } from '@/application/game-session';
-import { createNewGameHolder } from '@/application/new-game-holder';
+import type { GameSession } from '@/application/game-session';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
-import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
-import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
-import { readSave } from '@/application/persistence';
-import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
-import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
+import { CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import type { AppServices } from '@/application/app-services';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import type { Language } from '@/domain/generation/word-bank';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { generatedLevelId } from '@/domain/generation/generated-level-id';
 import type { GameAction } from '@/domain/models/game-action';
 import type { LevelDefinition } from '@/domain/models/level-definition';
+import { validateGameState } from '@/domain/services/game-state-validator';
+import { validateLevelDefinition } from '@/domain/services/level-validator';
+import {
+  CUSTOM_SETTINGS_VERSION,
+  GAME_SAVE_VERSION,
+  STORAGE_KEYS,
+} from '@/infrastructure/repositories/save-envelope';
+import { createAppServices } from '@/infrastructure/services/composition-root';
 import {
   FakeGenerationClock,
-  InMemoryCustomSettingsRepository,
-  InMemoryGameRepository,
-  InMemoryPlayerSettingsRepository,
   InMemoryWordBankRepository,
 } from '@tests/support/fakes/in-memory-repositories';
+import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { StoredEntry } from '@tests/support/fakes/stored-entry';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
@@ -51,7 +51,9 @@ export function createDispatchSpy() {
  * UI tests run in English with Drag help on. Setting the store applies at once, before any saved
  * settings load.
  */
-export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(services: T): T {
+export function withTestPlayerSettings<T extends Pick<AppServices, 'playerSettings'>>(
+  services: T,
+): T {
   void services.playerSettings.set({
     ...DEFAULT_PLAYER_SETTINGS,
     dragHelpEnabled: true,
@@ -73,12 +75,29 @@ export function withUiLanguage<T extends Pick<AppServices, 'playerSettings'>>(
   return services;
 }
 
-/** The services plus the in-memory repositories behind them, for tests that seed or inspect storage. */
+/** The services plus the storage behind them, for tests that seed or inspect what is saved. */
 export type TestServices = ReturnType<typeof makeServices>;
 
+/** The checks `AsyncStorageGameRepository` makes on load. */
+function assertLoadable({ level, generation, state }: GameSaveV2): void {
+  if (level.id !== generatedLevelId(generation.difficulty, generation.seed)) {
+    throw new Error(`The save of "${level.id}" does not match its generation metadata.`);
+  }
+  const checkedLevel = validateLevelDefinition(level);
+  const checkedState = validateGameState(state, level);
+  const issues = [
+    ...(checkedLevel.ok ? [] : checkedLevel.issues),
+    ...(checkedState.ok ? [] : checkedState.issues),
+  ];
+  if (issues.length > 0) {
+    throw new Error(`The app would discard this save: ${JSON.stringify(issues)}`);
+  }
+}
+
 /**
- * Every game starts from a save, so the first of `levels` is seeded as a fresh Custom game unless
- * `saved` is given. No levels and no save means no game, as on a first launch.
+ * The real services (`createAppServices`) on a `MemoryStorage`. Every game starts from a save, so
+ * the first of `levels` is seeded as a fresh Custom game unless `saved` is given. No levels and no
+ * save means no game, as on a first launch. A save the app would discard throws.
  */
 export function makeServices(
   levels: readonly LevelDefinition[],
@@ -87,61 +106,39 @@ export function makeServices(
   undoMode?: UndoMode,
 ) {
   const [firstLevel] = levels;
-  const games = new InMemoryGameRepository(
-    saved ?? (firstLevel === undefined ? null : savedGame(firstLevel)),
+  const seed = saved ?? (firstLevel === undefined ? null : savedGame(firstLevel));
+  const storage = new MemoryStorage();
+  const game = new StoredEntry<GameSaveV2>(
+    storage,
+    STORAGE_KEYS.game,
+    GAME_SAVE_VERSION,
+    assertLoadable,
   );
+  const customSettings = new StoredEntry<CustomSettings>(
+    storage,
+    STORAGE_KEYS.customSettings,
+    CUSTOM_SETTINGS_VERSION,
+  );
+  if (seed !== null) {
+    game.saved = seed;
+  }
   const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
-  const newGames = createNewGameHolder();
-  const seedSource = () => 1;
-  const customSettings = new InMemoryCustomSettingsRepository();
-  // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
-  const clock = new FakeGenerationClock(CUSTOM_TIME_LIMIT_MS);
-  const options = createOptionsStore({
-    repository: null,
-    initial: undoMode === undefined ? {} : { undoMode },
+  const services = createAppServices({
+    storage,
+    seedSource: () => 1,
+    // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
+    clock: new FakeGenerationClock(CUSTOM_TIME_LIMIT_MS),
+    wordBanks: { english: wordBank, german: wordBank },
+    options: undoMode === undefined ? {} : { undoMode },
   });
-  const playerSettings = createPlayerSettingsStore({
-    repository: new InMemoryPlayerSettingsRepository(),
-  });
-  withClassicBoard({ playerSettings });
+  withTestPlayerSettings(services);
 
-  const services = {
-    games,
-    wordBank,
-    seedSource,
-    customSettings,
-    clock,
-    options,
-    playerSettings,
-    createSession: () =>
-      wrapSession(
-        createGameSession({
-          games,
-          wordBank,
-          newGames,
-          getAssociationCost: () => options.get().associationCost,
-          getUndoMode: () => options.get().undoMode,
-          getUndoDepth: () => options.get().undoDepth,
-        }),
-      ),
-    loadActiveSave: () => readSave({ games }),
-    cancelGame: () => games.clear(),
-    createGeneratedGame: (difficulty: Difficulty, signal?: AbortSignal) =>
-      createGeneratedGame({ games, newGames, wordBank, seedSource, clock }, difficulty, signal),
-    loadCustomSettings: () => loadCustomSettings({ customSettings }),
-    saveCustomSettings: (settings: CustomSettings) =>
-      saveCustomSettings({ customSettings }, settings),
-    createCustomGame: (settings: CustomSettings, signal?: AbortSignal) =>
-      createCustomGame(
-        { customSettings, games, newGames, wordBank, seedSource, clock },
-        settings,
-        signal,
-      ),
+  return {
+    ...services,
+    createSession: () => wrapSession(services.createSession()),
+    storage,
+    stored: { game, customSettings },
   };
-  // The test services must stay assignable to the contract presentation sees.
-  const contract: AppServices = services;
-  void contract;
-  return services;
 }
 
 export function makeWrapper(services: AppServices) {

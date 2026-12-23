@@ -20,13 +20,12 @@ function createStackLevel(): LevelDefinition {
   const { categoryFlowers, tulip, rose, categoryPets, dog, cat } = TEST_CARD_IDS;
   return {
     ...base,
-    id: 'level-stack',
     cards: base.cards.map((card) =>
       card.id === tulip || card.id === categoryFlowers || card.id === rose
         ? { ...card, faceUp: true }
         : card,
     ),
-    tableau: [[tulip, categoryFlowers], [rose], [categoryPets, cat]],
+    tableau: [[tulip, categoryFlowers], [rose], [cat, categoryPets]],
     drawPile: [dog],
   };
 }
@@ -40,11 +39,10 @@ function createWordStackLevel(): LevelDefinition {
   const { categoryFlowers, tulip, rose, categoryPets, cat, dog } = TEST_CARD_IDS;
   return {
     ...base,
-    id: 'level-word-stack-drag',
     cards: base.cards.map((card) =>
       card.id === tulip || card.id === rose ? { ...card, faceUp: true } : card,
     ),
-    tableau: [[tulip, rose], [], [categoryPets, cat]],
+    tableau: [[tulip, rose], [], [cat, categoryPets]],
     drawPile: [dog, categoryFlowers],
   };
 }
@@ -57,13 +55,12 @@ function createMixedRunLevel(): LevelDefinition {
   const { categoryFlowers, tulip, rose, categoryPets, cat, dog } = TEST_CARD_IDS;
   return {
     ...base,
-    id: 'level-mixed-run-drag',
     cards: base.cards.map((card) =>
       card.id === categoryFlowers || card.id === tulip || card.id === rose
         ? { ...card, faceUp: true }
         : card,
     ),
-    tableau: [[tulip, rose, categoryFlowers], [], [categoryPets, cat]],
+    tableau: [[tulip, rose, categoryFlowers], [], [cat, categoryPets]],
     drawPile: [dog],
   };
 }
@@ -97,7 +94,7 @@ async function renderDragGame(gameLevel: LevelDefinition) {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText(gameLevel.name);
+  await screen.findByText('Custom');
 }
 
 /** Drags a card by (translationX, translationY) from its source centre (25, 335) and drops it. */
@@ -246,7 +243,7 @@ describe('GameScreen drag', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     const minDistance = () =>
       (
         getByGestureTestId(`drag-card-${TEST_CARD_IDS.categoryPets}`) as unknown as {

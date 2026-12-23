@@ -221,9 +221,7 @@ describe('useGame sound', () => {
   });
 
   it('plays error for a charged incorrect association', async () => {
-    const { result } = await renderGame(
-      createLevelFromSpec({ ...ASSOCIATION_SPEC, id: 'sound-charged' }),
-    );
+    const { result } = await renderGame(createLevelFromSpec({ ...ASSOCIATION_SPEC }));
 
     await act(async () => result.current.pressCard(cardId(FLOWERS)));
     await act(async () => result.current.pressFoundationSlot(0));
@@ -238,12 +236,9 @@ describe('useGame sound', () => {
   });
 
   it('plays thud for a free incorrect association', async () => {
-    const { result } = await renderGame(
-      createLevelFromSpec({ ...ASSOCIATION_SPEC, id: 'sound-free' }),
-      {
-        free: true,
-      },
-    );
+    const { result } = await renderGame(createLevelFromSpec({ ...ASSOCIATION_SPEC }), {
+      free: true,
+    });
 
     await act(async () => result.current.pressCard(cardId(FLOWERS)));
     await act(async () => result.current.pressFoundationSlot(0));
@@ -280,7 +275,7 @@ describe('useGame sound', () => {
   });
 
   it('plays win only when the last category completes', async () => {
-    const { result } = await renderGame(createLevelFromSpec({ ...WIN_SPEC, id: 'sound-win' }));
+    const { result } = await renderGame(createLevelFromSpec({ ...WIN_SPEC }));
 
     await act(async () => result.current.pressCard(cardId(FLOWERS)));
     await act(async () => result.current.pressFoundationSlot(0));

@@ -4,7 +4,7 @@ import { ServicesProvider } from '@/presentation/services-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
-import { withClassicBoard } from '@tests/support/ui/test-services';
+import { withTestPlayerSettings } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
@@ -13,7 +13,7 @@ jest.setTimeout(20000);
 async function renderGame(onExit?: () => void, levelId?: string) {
   const storage = new MemoryStorage();
   const { id } = await seedBloomGame(storage);
-  const services = withClassicBoard(createAppServices({ storage }));
+  const services = withTestPlayerSettings(createAppServices({ storage }));
 
   return render(
     <TestSafeArea>

@@ -5,15 +5,13 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import GameRoute from '@/app/game/[levelId]';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
-import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
+import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
-import { replaySolution } from '@/domain/generation/replay-solution';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { AppServices } from '@/application/app-services';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
-import { freshSave } from '@tests/support/fixtures/generation';
+import { completedSave, freshSave } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -93,20 +91,6 @@ function deferred<T>() {
 
 const generationError = () => new LevelGenerationFailedError('easy', 'NO_COMPATIBLE_CATEGORIES');
 
-/** A generated game finished with the generator's own solution. */
-function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 {
-  const generated = generateLevel(seed, difficulty, TEST_WORD_BANK);
-  if (!generated.ok) {
-    throw new Error(`Seed ${seed} (${difficulty}) failed: ${generated.reason}`);
-  }
-  const replayed = replaySolution(generated.level, generated.solution);
-  if (!replayed.ok) {
-    throw new Error(`Seed ${seed} (${difficulty}) did not replay: ${replayed.reason}`);
-  }
-
-  return { ...freshSave(seed, difficulty), state: replayed.state };
-}
-
 /** A Custom game as `createCustomGame` saves it: the first seed that makes a level from the starting settings. */
 function customSave(): GameSaveV2 {
   const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
@@ -132,7 +116,7 @@ function setup(saved: GameSaveV2 | null) {
 
   return {
     services: { ...services, createGeneratedGame: generate },
-    games: services.games as InMemoryGameRepository,
+    games: services.stored.game,
     generate,
     create,
   };
@@ -255,6 +239,7 @@ describe('New level from the game menu', () => {
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(games.saved?.state.movesRemaining).toBe(saved.level.moves - 1));
     const inProgress = games.saved;
+    const writes = games.writeCount;
 
     await press(user, 'game-menu-button');
     expectLabel('menu-new-level-button', 'New level');
@@ -270,7 +255,8 @@ describe('New level from the game menu', () => {
 
     expect(screen.queryByTestId('new-level-confirm-modal')).toBeNull();
     expect(generate).not.toHaveBeenCalled();
-    expect(games.saved).toBe(inProgress);
+    expect(games.saved).toEqual(inProgress);
+    expect(games.writeCount).toBe(writes);
 
     await openMenuNewLevel(user);
     await press(user, 'confirm-modal-confirm');
@@ -332,7 +318,8 @@ describe('New level from the game menu', () => {
     await press(user, 'confirm-modal-cancel');
 
     expect(screen.queryByTestId('new-level-confirm-modal')).toBeNull();
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(games.saved?.state.movesRemaining).toBe(saved.level.moves - 1));
     expect(games.saved?.level.id).toBe(saved.level.id);
@@ -353,14 +340,14 @@ describe('New level from the game menu', () => {
     const { user, onNewLevel } = await renderScreen(services, saved.level.id);
     // Before New level, a background event does flush the game.
     await enterBackground();
-    await waitFor(() => expect(games.saveCount).toBe(1));
+    await waitFor(() => expect(games.writeCount).toBe(1));
 
     await openMenuNewLevel(user);
     await press(user, 'confirm-modal-confirm');
     await enterBackground();
     await user.press(screen.getByTestId('draw-pile-button', { includeHiddenElements: true }));
 
-    expect(games.saveCount).toBe(1);
+    expect(games.writeCount).toBe(1);
 
     // The new game is saved, but the screen has not been told yet.
     await act(async () => {
@@ -378,7 +365,7 @@ describe('New level from the game menu', () => {
     await enterBackground();
 
     expect(games.saved?.level.id).toBe('gen-hard-1');
-    expect(games.saveCount).toBe(2);
+    expect(games.writeCount).toBe(2);
   });
 });
 
@@ -402,7 +389,8 @@ describe('New level and the screen', () => {
       );
     });
 
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     expect(onNewLevel).not.toHaveBeenCalled();
   });
 

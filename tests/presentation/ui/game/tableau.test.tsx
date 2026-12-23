@@ -303,7 +303,6 @@ const RED = wordCardId('colors', 'Red');
  * face-up Lily, column 2 is empty, and column 3 holds a lone Red.
  */
 const TABLEAU_SPEC: LevelSpec = {
-  id: 'level-tableau',
   name: 'Tableau Level',
   moves: 20,
   foundationSlots: 2,
@@ -407,7 +406,6 @@ describe('useGame tableau moves', () => {
   it('a word stack dropped on its own category card is rejected with the cap message', async () => {
     const level = createLevelFromSpec({
       ...TABLEAU_SPEC,
-      id: 'level-tableau-cap',
       tableau: [[DOG, TULIP, ROSE], [CAT, categoryCardId('flowers')], [], [RED]],
       drawPile: [
         LILY,
@@ -448,7 +446,7 @@ describe('GameScreen tableau taps', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText('Tableau Level');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
     await user.press(screen.getByTestId('tableau-column-2'));

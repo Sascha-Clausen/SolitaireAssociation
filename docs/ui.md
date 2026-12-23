@@ -126,7 +126,7 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 
 - `tests/presentation/` — pure selectors, models, layout, strings (`i18n/`: German has every English key), haptics, drop zones. Use fixtures from `@tests/support/fixtures/` (`levels.ts`, `engine.ts`) and real domain `validateGameAction` + `gameReducer` to build states.
 - `tests/presentation/ui/` — RNTL 14: `await render(...)`, `screen`, `userEvent`, `within`, `waitFor`. Wrap screens in `TestSafeArea` (`@tests/support/ui/test-utils`), which also provides the gesture root.
-- Services: `makeServices(levels, save)` and `makeWrapper(services)` from `@tests/support/ui/test-services`, backed by the in-memory fakes. Hooks: `renderHook(() => useGame(id), { wrapper })`.
+- Services: `makeServices(levels, save)` and `makeWrapper(services)` from `@tests/support/ui/test-services`. `makeServices` builds the real services (`createAppServices`) on a `MemoryStorage`, with a fixed seed, a fake clock and the test word bank; `services.stored.game` and `services.stored.customSettings` seed and inspect what is saved. Hooks: `renderHook(() => useGame(id), { wrapper })`.
 - Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `expo-haptics`, `expo-audio`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
 - Drag: pass a fake `drag.measure` to `GameView` (`dragMeasure` to `GameScreen`) that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`) Give new interactive elements a `testID`.

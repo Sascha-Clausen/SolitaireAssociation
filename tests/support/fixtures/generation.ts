@@ -1,7 +1,7 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
-import { generatedLevelId } from '@/domain/generation/generated-level-id';
+import { generatedLevelId, parseGeneratedLevelId } from '@/domain/generation/generated-level-id';
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import type { GameAction } from '@/domain/models/game-action';
@@ -32,15 +32,34 @@ export function freshSave(seed: number, difficulty: Difficulty): GameSaveV2 {
   };
 }
 
+/** A generated game finished with the generator's own solution. */
+export function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 {
+  const generated = generateLevel(seed, difficulty, TEST_WORD_BANK);
+  if (!generated.ok) {
+    throw new Error(`Seed ${seed} (${difficulty}) failed: ${generated.reason}`);
+  }
+  const replayed = replaySolution(generated.level, generated.solution);
+  if (!replayed.ok) {
+    throw new Error(`Seed ${seed} (${difficulty}) did not replay: ${replayed.reason}`);
+  }
+
+  return { ...freshSave(seed, difficulty), state: replayed.state };
+}
+
 /**
  * A save of a game in `level`, the way every game now starts: a fixture level played as a Custom
- * game. A fresh state unless `state` is given. The level keeps its own ID; use `asGeneratedLevel`
- * first when the save goes through the real repository, which checks the ID against the metadata.
+ * game. A fresh state unless `state` is given. The metadata follows the level ID, so the real
+ * repository accepts the save of a level with a generated ID.
  */
 export function savedGame(level: LevelDefinition, state?: GameState): GameSaveV2 {
+  const id = parseGeneratedLevelId(level.id);
   return {
     level,
-    generation: { seed: 1, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
+    generation: {
+      seed: id?.seed ?? 1,
+      difficulty: id?.mode ?? 'custom',
+      generatorVersion: GENERATOR_VERSION,
+    },
     state: state ?? initializeGameState(level),
   };
 }

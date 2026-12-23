@@ -46,7 +46,7 @@ describe('GameView', () => {
 
     await render(<GameView viewModel={viewModel} />);
 
-    expect(screen.getByText(level.name)).toBeTruthy();
+    expect(screen.getByText('Custom')).toBeTruthy();
     expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(viewModel.tableauColumns.length);
     expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
   });

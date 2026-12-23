@@ -32,7 +32,6 @@ const CAT = wordCardId('pets', 'Cat');
  * Two foundation slots start empty.
  */
 const FOUNDATION_SPEC: LevelSpec = {
-  id: 'level-foundation',
   name: 'Foundation Level',
   moves: 20,
   foundationSlots: 2,
@@ -49,7 +48,6 @@ const FOUNDATION_SPEC: LevelSpec = {
  * foundation slots start empty.
  */
 const CATEGORY_STACK_SPEC: LevelSpec = {
-  id: 'level-category-stack',
   name: 'Category Stack Level',
   moves: 20,
   foundationSlots: 2,
@@ -67,7 +65,6 @@ const CATEGORY_STACK_SPEC: LevelSpec = {
  * column 1, so it can be activated first. Three Flowers words keep the category incomplete.
  */
 const WORD_STACK_SPEC: LevelSpec = {
-  id: 'level-word-stack',
   name: 'Word Stack Level',
   moves: 20,
   foundationSlots: 2,
@@ -85,7 +82,6 @@ const WORD_STACK_SPEC: LevelSpec = {
  * holds a face-down pets card. Two foundation slots start empty.
  */
 const CATEGORY_RUN_SPEC: LevelSpec = {
-  id: 'level-category-run',
   name: 'Category Run Level',
   moves: 20,
   foundationSlots: 2,
@@ -240,7 +236,7 @@ describe('GameScreen foundation taps', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     return level;
   }
 

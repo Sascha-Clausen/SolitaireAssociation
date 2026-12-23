@@ -7,6 +7,7 @@ import { initializeGameState } from '@/domain/services/game-initializer';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import { unsafeCardId, type CardId } from '@/domain/value-objects/card-id';
 import { unsafeCategoryId, type CategoryId } from '@/domain/value-objects/category-id';
+import { FIXTURE_LEVEL_ID } from '@tests/support/fixtures/levels';
 
 export type CategorySpec = {
   readonly id: string;
@@ -113,7 +114,7 @@ export function createLevelFromSpec(spec: LevelSpec): LevelDefinition {
   });
 
   const result = validateLevelDefinition({
-    id: spec.id ?? 'level-engine',
+    id: spec.id ?? FIXTURE_LEVEL_ID,
     name: spec.name ?? 'Engine Test Level',
     moves: spec.moves ?? 40,
     foundationSlots: spec.foundationSlots ?? 2,
@@ -149,7 +150,6 @@ export function createFixture(spec: LevelSpec): { level: LevelDefinition; state:
  * card in the draw pile. It can be completed by script.
  */
 export const ENGINE_SPEC: LevelSpec = {
-  id: 'level-engine',
   name: 'Engine Level',
   moves: 40,
   foundationSlots: 2,
@@ -202,7 +202,6 @@ export function engineSolution(): GameAction[] {
  * render the whole board. Each category card starts on top of a column with two of its words.
  */
 export const BLOOM_SPEC: LevelSpec = {
-  id: 'level-bloom',
   name: 'First Bloom',
   moves: 80,
   foundationSlots: 3,
@@ -237,7 +236,6 @@ export function createBloomFixture(): { level: LevelDefinition; state: GameState
  * (bottom to next drawable), which makes the recycle order easy to assert.
  */
 export const RECYCLE_SPEC: LevelSpec = {
-  id: 'level-recycle',
   name: 'Recycle Level',
   moves: 20,
   foundationSlots: 1,

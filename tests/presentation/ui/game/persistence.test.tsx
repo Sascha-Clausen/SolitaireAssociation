@@ -7,7 +7,6 @@ import { ServicesProvider } from '@/presentation/services-context';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { BLUE, COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -18,7 +17,7 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { makeServices, makeWrapper, withClassicBoard } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withTestPlayerSettings } from '@tests/support/ui/test-services';
 
 const TULIP = wordCardId('flowers', 'Tulip');
 const ROSE = wordCardId('flowers', 'Rose');
@@ -26,7 +25,6 @@ const DOG = wordCardId('pets', 'Dog');
 const CAT = wordCardId('pets', 'Cat');
 
 const PERSISTENCE_SPEC: LevelSpec = {
-  id: 'level-persistence',
   name: 'Persistence Level',
   moves: 20,
   foundationSlots: 2,
@@ -61,30 +59,30 @@ async function renderPersistenceGame(wrapSession?: (session: GameSession) => Gam
   const services = makeServices([level], null, wrapSession);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
-  return { ...rendered, games: services.games as InMemoryGameRepository };
+  return { ...rendered, games: services.stored.game };
 }
 
 describe('useGame autosave', () => {
   it('applied action saves', async () => {
     const { result, games } = await renderPersistenceGame();
-    const before = games.saveCount;
+    const before = games.writeCount;
 
     await settle(result, () => result.current.draw());
 
     expect(currentState(result).wastePile).toEqual([ROSE]);
-    expect(games.saveCount).toBe(before + 1);
+    expect(games.writeCount).toBe(before + 1);
   });
 
   it('rejected action does not save', async () => {
     const { result, games } = await renderPersistenceGame();
-    const before = games.saveCount;
+    const before = games.writeCount;
     const movesBefore = currentState(result).movesRemaining;
 
     // Recycling while the draw pile still has cards is rejected by the engine.
     await settle(result, () => result.current.recycle());
 
     expect(currentState(result).movesRemaining).toBe(movesBefore);
-    expect(games.saveCount).toBe(before);
+    expect(games.writeCount).toBe(before);
   });
 });
 
@@ -191,7 +189,7 @@ describe('GameScreen resume', () => {
     const user = userEvent.setup();
     const storage = new MemoryStorage();
     const { id } = await seedBloomGame(storage);
-    const services = withClassicBoard(
+    const services = withTestPlayerSettings(
       createAppServices({
         storage,
         logger: { warn: () => undefined },
@@ -242,10 +240,8 @@ describe('useGame Send back autosave', () => {
     await settle(first.result, () => first.result.current.toggleSendBack());
     await settle(first.result, () => first.result.current.pressFoundationSlot(0));
 
-    const games = services.games as InMemoryGameRepository;
-    await waitFor(async () =>
-      expect((await games.load())?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }),
-    );
+    const games = services.stored.game;
+    await waitFor(() => expect(games.saved?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }));
     await first.unmount();
 
     const second = await renderHook(() => useGame(level.id), { wrapper });

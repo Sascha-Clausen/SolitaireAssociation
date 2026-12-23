@@ -1,12 +1,11 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { withClassicBoard, makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { withTestPlayerSettings, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { ServicesProvider } from '@/presentation/services-context';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixtures/engine';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -41,16 +40,16 @@ async function emit(status: AppStateStatus) {
 async function renderGame() {
   const { level } = createEngineFixture();
   const services = makeServices([level]);
-  const games = services.games as InMemoryGameRepository;
+  const games = services.stored.game;
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
-  return { ...hook, games };
+  return { ...hook, games, services };
 }
 
 describe('QA hardening', () => {
   it('flushes once per rapid background cycle', async () => {
     const { result, games } = await renderGame();
-    const before = games.saveCount;
+    const before = games.writeCount;
 
     for (let cycle = 0; cycle < 5; cycle += 1) {
       await emit('background');
@@ -58,17 +57,17 @@ describe('QA hardening', () => {
       await emit('active');
     }
 
-    expect(games.saveCount - before).toBe(5);
+    expect(games.writeCount - before).toBe(5);
   });
 
   it('survives a background flush failure', async () => {
-    const { result, games } = await renderGame();
+    const { result, games, services } = await renderGame();
     const moves = result.current.state?.movesRemaining;
-    const before = games.saveCount;
-    games.failSave = new Error('disk full');
+    const before = games.writeCount;
+    services.storage.failSet = new Error('disk full');
 
     await emit('background');
-    await waitFor(() => expect(games.saveCount).toBe(before + 1));
+    await waitFor(() => expect(games.writeCount).toBe(before + 1));
     await waitFor(() => expect(result.current.busy).toBe(false));
 
     expect(result.current.phase).toBe('ready');
@@ -77,13 +76,13 @@ describe('QA hardening', () => {
 
   it('neither saves nor reloads when returning to active', async () => {
     const { games } = await renderGame();
-    const saves = games.saveCount;
-    const loads = games.loadCount;
+    const saves = games.writeCount;
+    const loads = games.readCount;
 
     await emit('active');
 
-    expect(games.saveCount).toBe(saves);
-    expect(games.loadCount).toBe(loads);
+    expect(games.writeCount).toBe(saves);
+    expect(games.readCount).toBe(loads);
   });
 
   it('removes the AppState listener on unmount', async () => {
@@ -101,7 +100,7 @@ describe('QA hardening', () => {
     const renderScreen = (services: ReturnType<typeof createAppServices>) =>
       render(
         <TestSafeArea>
-          <ServicesProvider services={withClassicBoard(services)}>
+          <ServicesProvider services={withTestPlayerSettings(services)}>
             <GameScreen levelId={id} />
           </ServicesProvider>
         </TestSafeArea>,

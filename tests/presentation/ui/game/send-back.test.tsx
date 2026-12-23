@@ -1,9 +1,21 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
-import { savedGame } from '@tests/support/fixtures/generation';
-import { BLUE, COLORS, DOG, STUCK_SPEC, TULIP } from '@tests/support/fixtures/stuck';
+import { createLevelFromSpec } from '@tests/support/fixtures/engine';
+import {
+  APPLE,
+  BLUE,
+  CAT,
+  COLORS,
+  DOG,
+  FLOWERS,
+  FRUITS,
+  PEAR,
+  PETS,
+  RED,
+  ROSE,
+  STUCK_SPEC,
+  TULIP,
+} from '@tests/support/fixtures/stuck';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 
@@ -22,7 +34,7 @@ async function renderGame({ german = false } = {}) {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('Stuck Level');
+  await screen.findByText(german ? 'Eigenes Spiel' : 'Custom');
   return user;
 }
 
@@ -192,17 +204,18 @@ describe('GameScreen Send back', () => {
   });
 
   it('keeps the short hint and no button when stuck with no occupied slot', async () => {
-    const level = createLevelFromSpec(STUCK_SPEC);
-    const saved = savedGame(level);
-    const services = makeServices([level], {
-      ...saved,
-      state: {
-        ...saved.state,
-        tableau: [[cardId(DOG)], [cardId(TULIP)]],
-        drawPile: [],
-        foundation: [createEmptyFoundationSlot()],
-      },
+    // Every category card is face down under a word, and the words on top and in the draw pile do
+    // not match.
+    const level = createLevelFromSpec({
+      ...STUCK_SPEC,
+      tableau: [
+        [PETS, COLORS, RED, BLUE, CAT, DOG],
+        [FLOWERS, FRUITS, PEAR, ROSE, TULIP],
+      ],
+      drawPile: [APPLE],
+      faceUp: {},
     });
+    const services = makeServices([level]);
     const Wrapper = makeWrapper(services);
     await render(
       <TestSafeArea>
@@ -211,7 +224,7 @@ describe('GameScreen Send back', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText('Stuck Level');
+    await screen.findByText('Custom');
 
     expect(board().getByText('No useful moves left.')).toBeTruthy();
     expect(screen.queryByTestId('send-back-button')).toBeNull();

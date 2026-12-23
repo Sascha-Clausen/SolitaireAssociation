@@ -25,7 +25,6 @@ const CAT = wordCardId('pets', 'Cat');
  * empty, and column 2 ends in Red (colors).
  */
 const PILES_SPEC: LevelSpec = {
-  id: 'level-piles',
   name: 'Piles Level',
   moves: 20,
   foundationSlots: 2,

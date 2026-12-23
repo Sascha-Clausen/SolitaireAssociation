@@ -48,7 +48,9 @@ describe('selectGameViewModel', () => {
   it('keeps the name of a level that is not a generated one', () => {
     const { level, state } = createEngineFixture();
 
-    expect(selectGameViewModel(state, level, { strings: de }).levelName).toBe('Engine Level');
+    const other = { ...level, id: 'level-engine' };
+
+    expect(selectGameViewModel(state, other, { strings: de }).levelName).toBe('Engine Level');
   });
 
   it('labels an empty foundation slot in the language of the strings', () => {
@@ -65,8 +67,8 @@ describe('selectGameViewModel', () => {
 
     const viewModel = selectGameViewModel(state, level);
 
-    expect(viewModel.levelId).toBe('level-engine');
-    expect(viewModel.levelName).toBe('Engine Level');
+    expect(viewModel.levelId).toBe('gen-custom-1');
+    expect(viewModel.levelName).toBe('Custom');
     expect(viewModel.movesRemaining).toBe(40);
     expect(viewModel.tableauColumns).toHaveLength(4);
     expect(viewModel.tableauColumns[0].cards.map((card) => card.label)).toEqual([

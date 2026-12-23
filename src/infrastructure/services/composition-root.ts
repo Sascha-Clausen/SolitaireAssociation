@@ -46,6 +46,10 @@ export type CreateAppServicesOptions = {
   readonly seedSource?: SeedSource;
   /** Starting options over the defaults, for tests. */
   readonly options?: Partial<AppOptions>;
+  /** The clock of the level search; the system clock when omitted. */
+  readonly clock?: GenerationClock;
+  /** Replaces the bundled word banks, for tests. */
+  readonly wordBanks?: Readonly<Record<WordBankId, WordBankRepository>>;
 };
 
 export const consoleLogger: SessionLogger = {
@@ -67,13 +71,13 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   // Shared by the create use cases and every session, so a new game opens from memory.
   const newGames = createNewGameHolder();
   // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
-  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = {
+  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = options.wordBanks ?? {
     german: new JsonWordBankRepository(germanWordBank),
     english: new JsonWordBankRepository(englishWordBank),
   };
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
-  const clock = systemGenerationClock;
+  const clock = options.clock ?? systemGenerationClock;
   const appOptions = createOptionsStore({
     repository: new AsyncStorageOptionsRepository(storage),
     logger,

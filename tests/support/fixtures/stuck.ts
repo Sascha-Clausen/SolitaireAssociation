@@ -25,7 +25,6 @@ export const FRUITS = categoryCardId('fruits');
 
 /** One slot, two columns. Activating Colors, which holds Blue, leaves no useful move. */
 export const STUCK_SPEC: LevelSpec = {
-  id: 'level-stuck',
   name: 'Stuck Level',
   moves: 40,
   foundationSlots: 1,

@@ -23,7 +23,6 @@ const PETS = categoryCardId('pets');
 
 /** One move only: the first draw (Rose) runs the budget out. Cat is drawn after a grant. */
 const ONE_MOVE_SPEC: LevelSpec = {
-  id: 'level-one-move',
   name: 'One Move Level',
   moves: 1,
   foundationSlots: 2,
@@ -46,7 +45,7 @@ async function renderOneMoveGame() {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('One Move Level');
+  await screen.findByText('Custom');
   return user;
 }
 

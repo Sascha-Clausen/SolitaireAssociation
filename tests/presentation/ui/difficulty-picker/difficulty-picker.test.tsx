@@ -6,13 +6,12 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
-import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import type { AppServices } from '@/application/app-services';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import { freshSave } from '@tests/support/fixtures/generation';
+import { completedSave, freshSave } from '@tests/support/fixtures/generation';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -47,13 +46,17 @@ function setup(saved: GameSaveV2 | null = null) {
   const generate = jest.fn(services.createGeneratedGame);
   return {
     services: { ...services, createGeneratedGame: generate },
-    games: services.games as InMemoryGameRepository,
+    games: services.stored.game,
     generate,
   };
 }
 
-function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
-  return { ...save, state: { ...save.state, status } };
+/** A save the app keeps: an out-of-moves game also has no moves left. */
+function outOfMoves(save: GameSaveV2): GameSaveV2 {
+  return {
+    ...save,
+    state: { ...save.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
+  };
 }
 
 function deferred<T>() {
@@ -184,7 +187,8 @@ describe('Difficulty picker', () => {
     { status: GAME_STATUS.PLAYING, difficulty: 'hard' as const, label: 'Continue (Hard)' },
     { status: GAME_STATUS.OUT_OF_MOVES, difficulty: 'easy' as const, label: 'Continue (Easy)' },
   ])('continues a $status game without generating', async ({ status, difficulty, label }) => {
-    const saved = withStatus(freshSave(7, difficulty), status);
+    const fresh = freshSave(7, difficulty);
+    const saved = status === GAME_STATUS.OUT_OF_MOVES ? outOfMoves(fresh) : fresh;
     const { services, generate } = setup(saved);
     const user = await renderReadyPicker(services);
 
@@ -198,9 +202,7 @@ describe('Difficulty picker', () => {
   });
 
   it('offers no Continue and no confirmation after a completed game', async () => {
-    const { services, generate } = setup(
-      withStatus(freshSave(7, 'easy'), GAME_STATUS.LEVEL_COMPLETED),
-    );
+    const { services, generate } = setup(completedSave(7, 'easy'));
     const user = await renderReadyPicker(services);
     expect(screen.queryByTestId('continue-button')).toBeNull();
 
@@ -225,7 +227,8 @@ describe('Difficulty picker', () => {
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     expect(generate).not.toHaveBeenCalled();
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('difficulty-easy'));
@@ -287,7 +290,8 @@ describe('Difficulty picker', () => {
     expect(within(errorBox).getByText('The level could not be loaded')).toBeVisible();
     expect(within(errorBox).getByText('Could not generate the Hard level.')).toBeVisible();
     expect(screen.queryByTestId('picker-busy')).toBeNull();
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     const retry = screen.getByTestId('picker-retry');
@@ -308,7 +312,7 @@ describe('Difficulty picker', () => {
   it('waits for the saved game and reads it again on refocus', async () => {
     const { services, games, generate } = setup();
     const firstRead = deferred<GameSaveV2 | null>();
-    const load = jest.spyOn(games, 'load').mockReturnValue(firstRead.promise);
+    const load = jest.spyOn(services.games, 'load').mockReturnValue(firstRead.promise);
     const user = await renderPicker(services);
 
     expectDifficultiesDisabled();

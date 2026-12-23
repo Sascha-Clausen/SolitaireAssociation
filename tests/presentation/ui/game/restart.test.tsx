@@ -23,7 +23,6 @@ const PETS = categoryCardId('pets');
 
 function specWithMoves(moves: number): LevelSpec {
   return {
-    id: `level-restart-${moves}`,
     name: 'Restart Level',
     moves,
     foundationSlots: 2,
@@ -51,7 +50,7 @@ async function renderGame(level: LevelDefinition, saved: GameSaveV2 | null = nul
 
 async function renderNormalGame() {
   const user = await renderGame(createLevelFromSpec(specWithMoves(10)));
-  await screen.findByText('Restart Level');
+  await screen.findByText('Custom');
   return user;
 }
 
@@ -111,7 +110,7 @@ describe('GameScreen restart confirmation', () => {
         drawPile: [FLOWERS, PETS, CAT, DOG],
       }),
     );
-    await screen.findByText('Restart Level');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId(`tableau-card-${ROSE}`));
     await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
     const texts = () => within(screen.getByTestId(`tableau-card-${TULIP}`)).getAllByText('Tulip');
@@ -129,7 +128,7 @@ describe('GameScreen restart confirmation', () => {
 
   it('out-of-moves restart also confirms', async () => {
     const user = await renderGame(createLevelFromSpec(specWithMoves(1)));
-    await screen.findByText('Restart Level');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(screen.getByTestId('out-of-moves-overlay')).toBeVisible());
 

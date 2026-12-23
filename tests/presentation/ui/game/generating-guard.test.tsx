@@ -16,7 +16,7 @@ jest.mock('@/presentation/sound/sound-player', () => ({
 
 /** A ready game that can ask for a New level, whose search never finishes. */
 async function renderGeneratingGame() {
-  const level = createValidLevel();
+  const level = { ...createValidLevel(), id: 'gen-easy-7' };
   const dispatched: GameAction[] = [];
   const restart = jest.fn();
   const wrapSession = (session: GameSession): GameSession => ({
@@ -30,15 +30,11 @@ async function renderGeneratingGame() {
       return session.restart();
     },
   });
-  const save = {
-    ...savedGame(level),
-    generation: { seed: 7, difficulty: 'easy' as const, generatorVersion: 1 },
-  };
-  const services = makeServices([level], save, wrapSession);
+  const services = makeServices([level], savedGame(level), wrapSession);
   services.createGeneratedGame = () => new Promise(() => undefined);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
-  return { ...rendered, games: services.games, dispatched, restart };
+  return { ...rendered, games: services.stored.game, dispatched, restart };
 }
 
 type Hook = Awaited<ReturnType<typeof renderGeneratingGame>>['result'];
@@ -54,7 +50,7 @@ describe('useGame while a new level is generated', () => {
   it('ignores draw, a card tap, a drag and restart', async () => {
     const { result, games, dispatched, restart } = await renderGeneratingGame();
     await startNewLevel(result);
-    const saves = games.saveCount;
+    const saves = games.writeCount;
 
     let stack: unknown;
     await act(async () => {
@@ -67,7 +63,7 @@ describe('useGame while a new level is generated', () => {
     expect(stack).toBeNull();
     expect(dispatched).toEqual([]);
     expect(restart).not.toHaveBeenCalled();
-    expect(games.saveCount).toBe(saves);
+    expect(games.writeCount).toBe(saves);
     expect(result.current.selectedCardId).toBeNull();
   });
 

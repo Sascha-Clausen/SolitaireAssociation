@@ -8,7 +8,6 @@ import { useGame, type DropResult } from '@/presentation/hooks/use-game';
 import { RECYCLE_SPEC, cardId, createLevelFromSpec } from '@tests/support/fixtures/engine';
 import { COLORS, STUCK_SPEC, TULIP } from '@tests/support/fixtures/stuck';
 import { TEST_CARD_IDS, createValidLevel } from '@tests/support/fixtures/levels';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 const SLOT_0: Destination = { kind: 'foundation', slotIndex: 0 };
@@ -20,7 +19,7 @@ async function renderGame(
   const services = makeServices([level], null, wrapSession);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
-  return { ...rendered, games: services.games as InMemoryGameRepository };
+  return { ...rendered, games: services.stored.game };
 }
 
 type Hook = Awaited<ReturnType<typeof renderGame>>['result'];
@@ -127,7 +126,7 @@ describe('useGame drag', () => {
     });
 
     it('refuses when the game is out of moves', async () => {
-      const level = createLevelFromSpec({ ...RECYCLE_SPEC, id: 'level-one-move', moves: 1 });
+      const level = createLevelFromSpec({ ...RECYCLE_SPEC, moves: 1 });
       const { result } = await renderGame(level);
       await act(async () => {
         result.current.draw();
@@ -149,13 +148,13 @@ describe('useGame drag', () => {
     it('moved: a legal drop applies the action, costs one move and autosaves', async () => {
       const { result, games } = await renderGame();
       const before = currentState(result).movesRemaining;
-      const saves = games.saveCount;
+      const saves = games.writeCount;
 
       const outcome = await drag(result, TEST_CARD_IDS.categoryPets, SLOT_0);
 
       expect(outcome).toBe('moved');
       expect(currentState(result).movesRemaining).toBe(before - 1);
-      expect(games.saveCount).toBeGreaterThan(saves);
+      expect(games.writeCount).toBeGreaterThan(saves);
       expect(result.current.selectedCardId).toBeNull();
     });
 
@@ -163,7 +162,7 @@ describe('useGame drag', () => {
       const { result, games } = await renderGame();
       expect(await drag(result, TEST_CARD_IDS.categoryPets, SLOT_0)).toBe('moved');
       const before = currentState(result).movesRemaining;
-      const saves = games.saveCount;
+      const saves = games.writeCount;
 
       const outcome = await drag(result, TEST_CARD_IDS.tulip, SLOT_0);
 
@@ -171,20 +170,20 @@ describe('useGame drag', () => {
       expect(outcome).toBe('incorrect');
       expect(state.movesRemaining).toBe(before - 1);
       expect(state.tableau.flat()).toContain(TEST_CARD_IDS.tulip);
-      expect(games.saveCount).toBeGreaterThan(saves);
+      expect(games.writeCount).toBeGreaterThan(saves);
       expect(result.current.selectedCardId).toBeNull();
     });
 
     it('rejected: an illegal drop costs nothing and does not autosave', async () => {
       const { result, games } = await renderGame();
       const before = currentState(result).movesRemaining;
-      const saves = games.saveCount;
+      const saves = games.writeCount;
 
       const outcome = await drag(result, TEST_CARD_IDS.tulip, SLOT_0);
 
       expect(outcome).toBe('rejected');
       expect(currentState(result).movesRemaining).toBe(before);
-      expect(games.saveCount).toBe(saves);
+      expect(games.writeCount).toBe(saves);
       expect(result.current.selectedCardId).toBeNull();
     });
 
@@ -192,14 +191,14 @@ describe('useGame drag', () => {
       const spy = createDispatchSpy();
       const { result, games } = await renderGame(createValidLevel(), spy.wrapSession);
       const before = currentState(result).movesRemaining;
-      const saves = games.saveCount;
+      const saves = games.writeCount;
 
       const outcome = await drag(result, TEST_CARD_IDS.tulip, null);
 
       expect(outcome).toBe('cancelled');
       expect(spy.dispatched).toHaveLength(0);
       expect(currentState(result).movesRemaining).toBe(before);
-      expect(games.saveCount).toBe(saves);
+      expect(games.writeCount).toBe(saves);
       expect(result.current.selectedCardId).toBeNull();
     });
 

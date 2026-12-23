@@ -27,7 +27,7 @@ describe('validateLevelDefinition', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.level.id).toBe('level-test');
+      expect(result.level.id).toBe('gen-custom-1');
       expect(result.level.name).toBe('Test Level');
       expect(result.level.moves).toBe(20);
       expect(result.level.foundationSlots).toBe(2);

@@ -1,12 +1,18 @@
-import { GenerationCancelledError } from '@/application/errors';
+import { CustomGenerationTimedOutError, GenerationCancelledError } from '@/application/errors';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
+import type { WordBank } from '@/domain/generation/word-bank';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { systemGenerationClock } from '@/infrastructure/clock/system-generation-clock';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { RecordingLogger } from '@tests/support/fakes/in-memory-repositories';
+import {
+  FakeGenerationClock,
+  InMemoryWordBankRepository,
+  RecordingLogger,
+} from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 describe('composition root', () => {
   it('plays a generated game to the end, saves every action, and restores the game', async () => {
@@ -243,5 +249,30 @@ describe('composition root', () => {
     await services.createGeneratedGame('easy');
     const saved = await services.loadActiveSave();
     expect(saved?.level.id).toBe('gen-easy-7');
+  });
+
+  it('gives an injected clock to the Custom search', async () => {
+    const clock = new FakeGenerationClock(5000);
+    const services = createAppServices({ storage: new MemoryStorage(), clock });
+
+    await expect(
+      services.createCustomGame({ ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 400 }),
+    ).rejects.toBeInstanceOf(CustomGenerationTimedOutError);
+    expect(clock.yields).toBeGreaterThan(0);
+  });
+
+  it('loads the injected word bank that the Word bank setting names', async () => {
+    const german: WordBank = { ...TEST_WORD_BANK, language: 'de' };
+    const services = createAppServices({
+      storage: new MemoryStorage(),
+      wordBanks: {
+        german: new InMemoryWordBankRepository(german),
+        english: new InMemoryWordBankRepository(TEST_WORD_BANK),
+      },
+    });
+
+    expect(await services.wordBank.load()).toBe(german);
+    await services.playerSettings.set({ ...services.playerSettings.get(), wordBank: 'english' });
+    expect(await services.wordBank.load()).toBe(TEST_WORD_BANK);
   });
 });

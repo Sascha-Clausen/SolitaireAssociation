@@ -221,7 +221,7 @@ describe('GameScreen completing category', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await act(async () => {});
 
     await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
@@ -278,7 +278,7 @@ describe('GameScreen Word joins category option', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
     await user.press(screen.getByTestId('foundation-slot-0'));
 
@@ -300,7 +300,6 @@ function dipRuns(timing: jest.SpyInstance) {
 
 describe('GameScreen tableau pulse', () => {
   const level = createLevelFromSpec({
-    id: 'level-waste-move',
     name: 'Waste Move',
     moves: 20,
     foundationSlots: 1,
@@ -324,7 +323,7 @@ describe('GameScreen tableau pulse', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await act(async () => {});
     return view;
   }

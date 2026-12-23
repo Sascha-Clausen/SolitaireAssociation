@@ -34,7 +34,7 @@ async function drawAndSettle(result: {
 }
 
 function oneMoveLevel(): LevelDefinition {
-  return createLevelFromSpec({ ...RECYCLE_SPEC, id: 'level-one-move', moves: 1 });
+  return createLevelFromSpec({ ...RECYCLE_SPEC, moves: 1 });
 }
 
 describe('useGame action runner', () => {
@@ -157,8 +157,8 @@ describe('useGame action runner', () => {
   });
 
   it('resets selection and feedback before commit when switching levels', async () => {
-    const levelA: LevelDefinition = { ...createValidLevel(), id: 'level-a' };
-    const levelB: LevelDefinition = { ...createValidLevel(), id: 'level-b' };
+    const levelA: LevelDefinition = { ...createValidLevel(), id: 'gen-custom-1' };
+    const levelB: LevelDefinition = { ...createValidLevel(), id: 'gen-custom-2' };
     const services = makeServices([levelA]);
     const commitsForB: {
       readonly selectedCardId: string | null;
@@ -199,7 +199,7 @@ describe('useGame action runner', () => {
     expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
     // Every game loads from the one active save, so the second level takes its place.
-    services.games.saved = savedGame(levelB);
+    services.stored.game.saved = savedGame(levelB);
     await rerender({ levelId: levelB.id });
     await waitFor(() => expect(result.current.level?.id).toBe(levelB.id));
 
