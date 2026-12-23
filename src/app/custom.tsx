@@ -2,25 +2,26 @@ import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { useCustomSettings } from '@/presentation/hooks/use-custom-settings';
 import { goBack } from '@/presentation/navigation/go-back';
+import { NEW_GAME_ID } from '@/presentation/navigation/new-game-route';
+import { useNewGame } from '@/presentation/new-game/new-game-context';
 import { CustomSettingsScreen } from '@/presentation/screens/custom-settings-screen';
 
 /** The game replaces this screen, so Back from the game returns to the start screen. */
-function openLevel(levelId: string) {
-  router.replace({ pathname: '/game/[levelId]', params: { levelId } });
+function openNewGame() {
+  router.replace({ pathname: '/game/[levelId]', params: { levelId: NEW_GAME_ID } });
 }
 
 export default function CustomRoute() {
-  const { viewModel, loading, generating, error, step, reset, generate, cancel } =
-    useCustomSettings(openLevel);
+  const { viewModel, loading, error, step, reset, generate } = useCustomSettings(openNewGame);
+  const { clearFailure } = useNewGame();
 
-  // On blur, not only on unmount: the leaving screen stays mounted for its slide (ADR-0033).
-  useFocusEffect(useCallback(() => cancel, [cancel]));
+  // The error of a failed Custom game goes once the player leaves this screen.
+  useFocusEffect(useCallback(() => clearFailure, [clearFailure]));
 
   return (
     <CustomSettingsScreen
       viewModel={viewModel}
       loading={loading}
-      generating={generating}
       error={error}
       onStep={step}
       onReset={reset}

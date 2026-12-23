@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { AppTitle } from '../components/app-title';
@@ -22,7 +22,6 @@ import type { DifficultyPickerViewModel } from '../selectors/difficulty-picker-v
 export type DifficultyPickerScreenProps = {
   readonly viewModel: DifficultyPickerViewModel;
   readonly loading: boolean;
-  readonly generating: boolean;
   readonly error: string | null;
   readonly onNewGame: (difficulty: Difficulty) => void;
   readonly onContinue: (levelId: string) => void;
@@ -40,7 +39,6 @@ export type DifficultyPickerScreenProps = {
 export function DifficultyPickerScreen({
   viewModel,
   loading,
-  generating,
   error,
   onNewGame,
   onContinue,
@@ -53,7 +51,7 @@ export function DifficultyPickerScreen({
   const styles = useThemedStyles(makeStyles);
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
-  const disabled = loading || generating;
+  const disabled = loading;
   const frame = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const sizes = pickerSizes(frame.width, frame.height - insets.top - insets.bottom);
@@ -85,13 +83,6 @@ export function DifficultyPickerScreen({
         showsVerticalScrollIndicator={false}
       >
         <AppTitle />
-
-        {generating ? (
-          <View style={styles.busyRow} testID="picker-busy">
-            <ActivityIndicator color={theme.colors.accent} />
-            <Text style={styles.busyText}>{strings.picker.busy}</Text>
-          </View>
-        ) : null}
 
         {error ? (
           <View style={styles.errorBox} testID="picker-error">
@@ -149,13 +140,8 @@ export function DifficultyPickerScreen({
 
         <SoundPressable
           onPress={onSettings}
-          disabled={generating}
           testID="picker-settings-button"
-          style={({ pressed }) => [
-            styles.settingsButton,
-            pressed ? styles.pressed : null,
-            generating ? styles.disabled : null,
-          ]}
+          style={({ pressed }) => [styles.settingsButton, pressed ? styles.pressed : null]}
         >
           <SymbolIcon
             testID="picker-settings-icon"
@@ -223,17 +209,6 @@ const makeStyles = (theme: Theme) =>
     },
     content: {
       paddingHorizontal: spacing.lg,
-    },
-    busyRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.sm,
-    },
-    busyText: {
-      color: theme.colors.textOnBackgroundMuted,
-      fontSize: 14,
-      ...theme.backgroundTextShadow,
     },
     errorBox: {
       gap: spacing.sm,

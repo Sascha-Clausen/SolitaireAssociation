@@ -48,12 +48,11 @@ async function renderGame() {
 
 describe('QA hardening', () => {
   it('flushes once per rapid background cycle', async () => {
-    const { result, games } = await renderGame();
+    const { games } = await renderGame();
     const before = games.writeCount;
 
     for (let cycle = 0; cycle < 5; cycle += 1) {
       await emit('background');
-      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       await emit('active');
     }
 
@@ -68,7 +67,6 @@ describe('QA hardening', () => {
 
     await emit('background');
     await waitFor(() => expect(games.writeCount).toBe(before + 1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(result.current.board.phase).toBe('ready');
     expect(result.current.board.state?.movesRemaining).toBe(moves);

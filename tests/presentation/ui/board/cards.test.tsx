@@ -73,7 +73,7 @@ describe('card views', () => {
     expect(screen.getByTestId('word-card')).toBeTruthy();
   });
 
-  it('renders a yellow category card with its name', async () => {
+  it('renders a category card with its name', async () => {
     await render(
       <CategoryCardView label="Flowers" width={70} height={98} testID="category-card" />,
     );

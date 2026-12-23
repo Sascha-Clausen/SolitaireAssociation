@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, BackHandler, Platform } from 'react-native';
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { userEvent } from '@testing-library/react-native';
+import { DEAL_CAP_MS } from '@/presentation/layout/deal-timing';
 import { PAN_DURATION_MS } from '@/presentation/navigation/screen-transition';
 import { router } from 'expo-router';
 
@@ -75,11 +76,16 @@ const boardCards = () => screen.queryAllByTestId('board-area', HIDDEN_TOO);
 /** Starts an Easy game from the start screen and lets the slide-in finish. */
 async function startEasyGame(user: ReturnType<typeof userEvent.setup>) {
   await user.press(screen.getByTestId('difficulty-easy'));
-  await waitFor(() => expect(currentRouter.getPathname()).toMatch(/^\/game\/gen-easy-/), {
+  await waitFor(() => expect(currentRouter.getPathname()).toBe('/game/new'), {
     timeout: 60000,
   });
   await advance(PAN_DURATION_MS * 2);
-  await waitFor(() => expect(boardCards().length).toBeGreaterThan(0), { timeout: 30000 });
+  // The empty table shows first; the level is there once its cards are and the deal has ended.
+  await waitFor(() => expect(screen.queryAllByTestId(/^tableau-card-/).length).toBeGreaterThan(0), {
+    timeout: 30000,
+  });
+  await advance(DEAL_CAP_MS);
+  await waitFor(() => expect(screen.queryByTestId('table-shield')).toBeNull());
 }
 
 /** Opens a route from the start screen and lets the slide-in finish. */
@@ -198,36 +204,6 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
 
     await user.press(screen.getByTestId('game-menu-button'));
     await user.press(screen.getByTestId('menu-exit-button'));
-    await advance(HALF_SLIDE_MS);
-    expect(boardCards().length).toBeGreaterThan(0);
-
-    await advance(PAN_DURATION_MS);
-    expect(boardCards()).toHaveLength(0);
-    expect(currentRouter.getPathname()).toBe('/');
-  });
-});
-
-describe('New level replaces the game', () => {
-  async function replaceWithNewLevel(user: ReturnType<typeof userEvent.setup>) {
-    await user.press(screen.getByTestId('game-menu-button'));
-    await user.press(screen.getByTestId('menu-new-level-button'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-    await waitFor(() => expect(currentRouter.getSearchParams().replaced).toBe('1'));
-  }
-
-  it('clears the replaced mark once the new game has appeared, and Back then slides', async () => {
-    await startScreen();
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await startEasyGame(user);
-    const firstPath = currentRouter.getPathname();
-
-    await replaceWithNewLevel(user);
-    expect(currentRouter.getPathname()).not.toBe(firstPath);
-    await advance(PAN_DURATION_MS * 2);
-    await waitFor(() => expect(currentRouter.getSearchParams().replaced).toBeUndefined());
-    await waitFor(() => expect(boardCards().length).toBeGreaterThan(0));
-
-    await user.press(screen.getByTestId('game-back-button'));
     await advance(HALF_SLIDE_MS);
     expect(boardCards().length).toBeGreaterThan(0);
 

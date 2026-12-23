@@ -9,7 +9,7 @@ export type RecoveryScreenProps = {
 };
 
 /**
- * Shown in place of a screen that could not be drawn (`docs/game-rules.md` §12.9). It reads only
+ * Shown in place of a screen that could not be drawn (`docs/game-rules.md` §12.10). It reads only
  * the theme and the text table, which both have a default outside their providers, so it also
  * works when a provider is what failed. Keep it free of services, settings and the game.
  */

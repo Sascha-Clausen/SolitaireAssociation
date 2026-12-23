@@ -71,6 +71,7 @@ describe('app options', () => {
       dragRunSpacing: 0.25,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
+      hapticStrength: 'light',
       ...CLASSIC_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
@@ -103,6 +104,7 @@ describe('app options', () => {
         dragRunSpacing: 0.5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
+        hapticStrength: 'strong',
         ...CLASSIC_SOUNDS,
         soundPlace: 'marimba',
         soundLose: 'marimba',
@@ -121,6 +123,7 @@ describe('app options', () => {
           associationCost: 'refund',
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
+          hapticStrength: 'max',
           soundTap: 'kalimba',
           soundDraw: true,
           soundWin: 'marimba',
@@ -184,6 +187,19 @@ describe('app options', () => {
       expect(completeGlow.completeAnimation).toBe('glow');
       expect(completeGlow.joinAnimation).toBe('dip');
       expect(stepAppOption(completeGlow, 'completeAnimation', -1).completeAnimation).toBe('dip');
+    });
+
+    it('walks the vibration strength from off to strong and stops at both ends', () => {
+      const walk: string[] = [];
+      let options = stepAppOption(DEFAULT_APP_OPTIONS, 'hapticStrength', -1);
+      for (let step = 0; step < 4; step += 1) {
+        walk.push(options.hapticStrength);
+        options = stepAppOption(options, 'hapticStrength', 1);
+      }
+      expect(walk).toEqual(['off', 'light', 'medium', 'strong']);
+      expect(options.hapticStrength).toBe('strong');
+      const off: AppOptions = { ...DEFAULT_APP_OPTIONS, hapticStrength: 'off' };
+      expect(stepAppOption(off, 'hapticStrength', -1).hapticStrength).toBe('off');
     });
 
     it('switches one sound between Classic and Marimba and leaves the others', () => {

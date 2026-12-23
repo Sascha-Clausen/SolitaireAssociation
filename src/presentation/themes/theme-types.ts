@@ -19,8 +19,10 @@ export type ThemeColors = {
   readonly categoryKicker: string;
   readonly cardBack: string;
   readonly cardBackPattern: string;
-  /** The ring of the selected card. */
+  /** The ring of the selected word card. */
   readonly selection: string;
+  /** The ring of the selected category card, and of a slot that Send back can empty. */
+  readonly categorySelection: string;
   /** The ring that flashes on a card that landed on a column. */
   readonly landedGlow: string;
   readonly wordCountPill: string;
@@ -140,6 +142,8 @@ export type ThemeShadows = {
   readonly card: ViewStyle;
   /** Face-down cards. The tableau clips at its edge, so a glow here is an inset one. */
   readonly cardBack: ViewStyle;
+  /** Face-up category cards. */
+  readonly categoryCard: ViewStyle;
   readonly floating: ViewStyle;
   readonly button: ViewStyle;
   readonly headerPill: ViewStyle;

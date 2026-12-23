@@ -32,8 +32,8 @@ beforeEach(() => {
 async function renderGame(
   level: LevelDefinition,
   wrapSession?: (session: GameSession) => GameSession,
+  services = makeServices([level], null, wrapSession),
 ) {
-  const services = makeServices([level], null, wrapSession);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return hook;
@@ -73,7 +73,6 @@ describe('useGame haptics', () => {
     await waitFor(() =>
       expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(move).toHaveBeenCalledTimes(1);
     expect(success).not.toHaveBeenCalled();
@@ -84,7 +83,6 @@ describe('useGame haptics', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
@@ -96,11 +94,9 @@ describe('useGame haptics', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
     await act(async () => result.current.commands.recycle());
     await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
@@ -112,10 +108,8 @@ describe('useGame haptics', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
     await act(async () => result.current.commands.draw());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(warning).toHaveBeenCalledTimes(1);
     expect(select).not.toHaveBeenCalled();
@@ -127,11 +121,9 @@ describe('useGame haptics', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
     move.mockClear();
     await act(async () => result.current.commands.draw());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(warning).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
@@ -223,5 +215,45 @@ describe('useGame haptics', () => {
 
     expect(success).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
+  });
+
+  it('passes the current strength for a selection, a move, a drag start and a missed drop', async () => {
+    const level = createEngineFixture().level;
+    const services = makeServices([level]);
+    await services.options.set({ ...services.options.get(), hapticStrength: 'strong' });
+    const { result } = await renderGame(level, undefined, services);
+
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+    expect(select).toHaveBeenLastCalledWith('strong');
+
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    expect(move).toHaveBeenLastCalledWith('strong');
+
+    select.mockClear();
+    await act(async () =>
+      result.current.commands.beginDrag(cardId(wordCardId('flowers', 'Tulip'))),
+    );
+    expect(select).toHaveBeenLastCalledWith('strong');
+
+    await act(async () => {
+      await result.current.commands.dropCard(null);
+    });
+    expect(warning).toHaveBeenLastCalledWith('strong');
+  });
+
+  it('uses a strength changed while the game is running from the next haptic on', async () => {
+    const level = createEngineFixture().level;
+    const services = makeServices([level]);
+    const { result } = await renderGame(level, undefined, services);
+
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+    expect(select).toHaveBeenLastCalledWith('light');
+
+    await act(async () => {
+      await services.options.set({ ...services.options.get(), hapticStrength: 'off' });
+    });
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+
+    expect(move).toHaveBeenLastCalledWith('off');
   });
 });

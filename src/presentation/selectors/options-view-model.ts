@@ -69,6 +69,7 @@ export const OPTION_SECTIONS: readonly {
     ],
   },
   { id: 'motion', keys: ['joinAnimation', 'completeAnimation'] },
+  { id: 'haptics', keys: ['hapticStrength'] },
   { id: 'sound', keys: SOUND_OPTION_KEYS },
 ];
 

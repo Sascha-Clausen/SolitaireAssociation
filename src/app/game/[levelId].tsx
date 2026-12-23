@@ -1,44 +1,40 @@
-import { useEffect } from 'react';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useState } from 'react';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
 import { goBack } from '@/presentation/navigation/go-back';
-import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
+import { useScreenEntered } from '@/presentation/hooks/use-screen-entered';
 import { useStrings } from '@/presentation/i18n/strings-context';
+import { NEW_GAME_ID } from '@/presentation/navigation/new-game-route';
+import { useNewGame } from '@/presentation/new-game/new-game-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
-
-/** The one stack event this route listens to. */
-type StackEvents = {
-  addListener(
-    event: 'transitionEnd',
-    listener: (event: { data?: { closing?: boolean } }) => void,
-  ): () => void;
-};
 
 export default function GameRoute() {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
-  const params = useLocalSearchParams<{ levelId?: string | string[]; replaced?: string }>();
+  const params = useLocalSearchParams<{ levelId?: string | string[] }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
-  const replaced = Boolean(params.replaced);
-  const navigation = useNavigation<StackEvents>();
+  const entered = useScreenEntered();
+  const { request: nextRequest, fail } = useNewGame();
+  // The request of this screen; a later one opens another screen.
+  const [request] = useState(nextRequest);
+  const isNewGame = levelId === NEW_GAME_ID;
 
-  // A game that replaced another keeps the default animation while it appears (`_layout.tsx`).
-  // The mark goes only once that transition has ended (as Expo Router does with its own
-  // no-animation param): cleared earlier, the stack could slide the game in after all. Without
-  // it, Back from this game slides like any other.
-  useEffect(() => {
-    if (!replaced) {
-      return undefined;
+  /** A new game that does not start returns to where it was asked for. */
+  const leaveNewGame = () => {
+    if (request?.mode === 'custom') {
+      router.replace('/custom');
+      return;
     }
-    return navigation.addListener('transitionEnd', (event) => {
-      if (!event.data?.closing) {
-        router.setParams({ [REPLACED_PARAM]: undefined });
-      }
-    });
-  }, [replaced, navigation]);
+    goBack();
+  };
+
+  const failNewGame = (cause: unknown) => {
+    fail(cause);
+    leaveNewGame();
+  };
 
   if (!levelId) {
     return (
@@ -50,16 +46,22 @@ export default function GameRoute() {
     );
   }
 
-  // `replace` keeps one game screen on the stack, so Back from a new level returns to the home
-  // picker rather than to the level before it.
-  const openLevel = (otherLevelId: string) => {
-    router.replace({
-      pathname: '/game/[levelId]',
-      params: { levelId: otherLevelId, [REPLACED_PARAM]: '1' },
-    });
-  };
+  // The request lives in memory only, so `/game/new` opened without one has nothing to do.
+  if (isNewGame && request === null) {
+    return <Redirect href="/" />;
+  }
 
-  return <GameScreen levelId={levelId} onExit={goBack} onNewLevel={openLevel} />;
+  return (
+    <GameScreen
+      key={levelId}
+      levelId={isNewGame ? null : levelId}
+      request={isNewGame ? request : null}
+      entered={entered}
+      onExit={goBack}
+      onStartCancelled={leaveNewGame}
+      onStartFailed={failNewGame}
+    />
+  );
 }
 
 const makeStyles = (theme: Theme) =>

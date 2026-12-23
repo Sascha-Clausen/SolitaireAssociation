@@ -17,7 +17,7 @@ export type ApplyGameActionDependencies = {
  *
  * Rejected actions are returned without saving. `rules` sets the move costs that can change at
  * run time (`docs/game-rules.md` §9). The save of an applied action starts at once and is not
- * waited for (`docs/adr/0042-moves-apply-at-once-and-save-in-the-background.md`). Storage failures
+ * waited for (`docs/adr/0047-moves-apply-at-once-and-save-in-the-background.md`). Storage failures
  * are logged and never undo the applied state.
  */
 export function applyGameAction(

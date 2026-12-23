@@ -22,7 +22,6 @@ export type GameOverlaysProps = {
   readonly onHome?: () => void;
   /** New level from the win overlay. Only given for a generated game. */
   readonly onNewLevel?: () => void;
-  readonly newLevelPending?: boolean;
   readonly newLevelError?: string | null;
   /** Undo from the out-of-moves overlay; given only when undo is available there. */
   readonly onOutOfMovesUndo?: () => void;
@@ -44,7 +43,6 @@ export function GameOverlays({
   onReplay,
   onHome,
   onNewLevel,
-  newLevelPending,
   newLevelError,
   onOutOfMovesUndo,
   onGrantMoves,
@@ -70,7 +68,6 @@ export function GameOverlays({
         onReplay={onReplay}
         onHome={onHome}
         onNewLevel={onNewLevel}
-        newLevelPending={newLevelPending}
         newLevelError={newLevelError}
       />
       <OutOfMovesOverlay

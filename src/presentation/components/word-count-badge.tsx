@@ -10,19 +10,19 @@ export type WordCountBadgeProps = {
   readonly testID?: string;
   /** A new value pops the pill to 1.3× and back (`docs/game-rules.md` §8.2). */
   readonly popKey?: number | null;
-  /** `lock` is the dark pill on a locked card; `gold` is the category word count. */
-  readonly tone?: 'gold' | 'lock';
+  /** `lock` is the dark pill on a locked card; `category` is the category word count. */
+  readonly tone?: 'category' | 'lock';
 };
 
 /**
- * The gold `current / total` pill at the bottom of a category card, in a foundation slot or on
+ * The `current / total` pill at the bottom of a category card, in a foundation slot or on
  * the board.
  */
 export function WordCountBadge({
   wordCount,
   testID,
   popKey = null,
-  tone = 'gold',
+  tone = 'category',
 }: WordCountBadgeProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);

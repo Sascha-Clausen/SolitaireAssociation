@@ -65,7 +65,6 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 async function drawRose(result: GameResult) {

@@ -14,7 +14,7 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   configureAudio: jest.fn(),
 }));
 
-/** A ready game that can ask for a New level, whose search never finishes. */
+/** A ready game that can ask for a New level. */
 async function renderGeneratingGame() {
   const level = { ...createValidLevel(), id: 'gen-easy-7' };
   const dispatched: GameAction[] = [];
@@ -31,7 +31,6 @@ async function renderGeneratingGame() {
     },
   });
   const services = makeServices([level], savedGame(level), wrapSession);
-  services.createGeneratedGame = () => new Promise(() => undefined);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
   await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return { ...rendered, games: services.stored.game, dispatched, restart };
@@ -39,14 +38,14 @@ async function renderGeneratingGame() {
 
 type Hook = Awaited<ReturnType<typeof renderGeneratingGame>>['result'];
 
+/** The search itself belongs to the screen. */
 async function startNewLevel(result: Hook) {
   await act(async () => {
-    void result.current.newLevel.create();
+    expect(result.current.newLevel.begin()).toBe('easy');
   });
-  expect(result.current.newLevel.pending).toBe(true);
 }
 
-describe('useGame while a new level is generated', () => {
+describe('useGame while a new level is searched for', () => {
   it('ignores draw, a card tap, a drag and restart', async () => {
     const { result, games, dispatched, restart } = await renderGeneratingGame();
     await startNewLevel(result);

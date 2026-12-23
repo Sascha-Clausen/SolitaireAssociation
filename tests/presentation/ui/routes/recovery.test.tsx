@@ -10,7 +10,7 @@ import { en } from '@/presentation/i18n/strings-en';
 import { freshSave } from '@tests/support/fixtures/generation';
 
 // The real layout, routes and storage: a part that cannot be drawn must leave a way back to the
-// start screen (`docs/game-rules.md` §12.9).
+// start screen (`docs/game-rules.md` §12.10).
 const routes = {
   _layout: require('@/app/_layout'),
   index: require('@/app/index'),
@@ -129,10 +129,11 @@ describe('a screen that cannot be drawn', () => {
     mockBroken.clear();
     await press('difficulty-easy');
     await press('confirm-modal-confirm');
-    await waitFor(() => expect(currentRouter.getPathname()).toMatch(/^\/game\/gen-easy-/), {
-      timeout: 60_000,
-    });
-    await screen.findByTestId('board-area');
+    expect(currentRouter.getPathname()).toBe('/game/new');
+    await waitFor(
+      () => expect(screen.queryAllByTestId(/^tableau-card-/).length).toBeGreaterThan(0),
+      { timeout: 60_000 },
+    );
   }, 90_000);
 
   it('leads to the start screen when there is none below', async () => {

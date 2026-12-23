@@ -2,11 +2,9 @@ import { Animated } from 'react-native';
 import { isWorkletFunction } from 'react-native-worklets';
 import {
   backgroundDepth,
-  gameAnimation,
   PAN_DURATION_MS,
   PAN_FRACTION,
   panOffset,
-  REPLACED_PARAM,
   SLIDE_EASING,
   slideInterpolator,
   slideTransitionSpec,
@@ -25,7 +23,7 @@ describe('backgroundDepth', () => {
     },
   );
 
-  it('keeps Start game and New level at depth 1, so the background stays still', () => {
+  it('keeps a Custom start at depth 1, so the background stays still', () => {
     expect(backgroundDepth('/custom')).toBe(backgroundDepth('/game/gen-hard-7'));
     expect(backgroundDepth('/game/gen-easy-1')).toBe(backgroundDepth('/game/gen-easy-2'));
   });
@@ -101,17 +99,6 @@ describe('slideInterpolator', () => {
       expect(spec.config).toMatchObject({ duration: PAN_DURATION_MS });
     }
     expect(PAN_DURATION_MS).toBe(400);
-  });
-});
-
-describe('gameAnimation', () => {
-  it('slides a game in from the right and back out again', () => {
-    expect(gameAnimation(undefined)).toBe('default');
-    expect(gameAnimation({ levelId: 'gen-easy-1' })).toBe('default');
-  });
-
-  it('gives a game that replaced another game no slide', () => {
-    expect(gameAnimation({ levelId: 'gen-easy-2', [REPLACED_PARAM]: '1' })).toBe('none');
   });
 });
 

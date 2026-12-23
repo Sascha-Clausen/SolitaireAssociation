@@ -56,7 +56,7 @@ export type UseGameResult = {
  * the other commands (`useGameButtons`), New level (`useNewLevel`) and the transient cues
  * (`useGameCues`).
  */
-export function useGame(levelId: string): UseGameResult {
+export function useGame(levelId: string | null): UseGameResult {
   const strings = useStrings();
   const { sessionKey, reload } = useSessionKey(levelId);
   const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(sessionKey);
@@ -75,7 +75,7 @@ export function useGame(levelId: string): UseGameResult {
   const { restart: restartLevel } = buttons;
   const restart = useCallback(() => {
     clearNewLevelError();
-    restartLevel();
+    return restartLevel();
   }, [clearNewLevelError, restartLevel]);
 
   const level = session.loaded?.level ?? null;

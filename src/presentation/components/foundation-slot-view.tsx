@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
+import { cardRadius, useTheme } from '../themes';
 import { CategoryCardView } from './category-card-view';
+import { EmptyCardPlace } from './empty-card-place';
+import { FadingCards } from './fading-cards';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { SlotTargetRing } from './slot-target-ring';
 
@@ -41,7 +43,6 @@ export function FoundationSlotView({
   onCompletionDone,
 }: FoundationSlotViewProps) {
   const theme = useTheme();
-  const styles = useThemedStyles(makeStyles);
   const dropRef = useDropZone(
     { kind: 'foundation', slotIndex: slot.slotIndex },
     {
@@ -50,6 +51,9 @@ export function FoundationSlotView({
     },
   );
   const cardSize = { width: cardWidth, height: cardHeight };
+  const emptyPlace = (
+    <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
+  );
 
   if (slot.isEmpty) {
     const completing = slot.completing ?? null;
@@ -65,25 +69,25 @@ export function FoundationSlotView({
         style={cardSize}
       >
         {completing === null ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyPlus}>+</Text>
-          </View>
+          emptyPlace
         ) : (
-          <CompleteAnimationView
-            key={completing.key}
-            playKey={completing.key}
-            radius={cardRadius(cardWidth, theme)}
-            playOnMount
-            onDone={() => onCompletionDone?.(completing.key)}
-          >
-            <CategoryCardView
-              label={completing.categoryName}
-              width={cardWidth}
-              height={cardHeight}
-              disabled
-              wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
-            />
-          </CompleteAnimationView>
+          <FadingCards region="other" placeholder={emptyPlace}>
+            <CompleteAnimationView
+              key={completing.key}
+              playKey={completing.key}
+              radius={cardRadius(cardWidth, theme)}
+              playOnMount
+              onDone={() => onCompletionDone?.(completing.key)}
+            >
+              <CategoryCardView
+                label={completing.categoryName}
+                width={cardWidth}
+                height={cardHeight}
+                disabled
+                wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+              />
+            </CompleteAnimationView>
+          </FadingCards>
         )}
       </Pressable>
     );
@@ -97,17 +101,19 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
-        <CategoryCardView
-          testID={`foundation-category-${slot.slotIndex}`}
-          label={slot.categoryName ?? ''}
-          width={cardWidth}
-          height={cardHeight}
-          disabled
-          wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
-          wordCountPopKey={slot.pulseKey}
-        />
-      </JoinAnimationView>
+      <FadingCards region="other" placeholder={emptyPlace}>
+        <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
+          <CategoryCardView
+            testID={`foundation-category-${slot.slotIndex}`}
+            label={slot.categoryName ?? ''}
+            width={cardWidth}
+            height={cardHeight}
+            disabled
+            wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
+            wordCountPopKey={slot.pulseKey}
+          />
+        </JoinAnimationView>
+      </FadingCards>
       {slot.sendBackTarget ? (
         <SlotTargetRing
           radius={cardRadius(cardWidth, theme)}
@@ -117,23 +123,3 @@ export function FoundationSlotView({
     </Pressable>
   );
 }
-
-const makeStyles = (theme: Theme) =>
-  StyleSheet.create({
-    empty: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.emptySlotBorder,
-      borderRadius: theme.radii.md,
-      backgroundColor: theme.colors.emptySlotFill,
-    },
-    emptyPlus: {
-      color: theme.colors.emptySlotMark,
-      fontSize: 28,
-      ...theme.fonts.bold,
-      lineHeight: 32,
-    },
-  });

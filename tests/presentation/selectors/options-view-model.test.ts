@@ -5,6 +5,7 @@ import {
 } from '@/application/player-settings/player-settings';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
+import type { Strings } from '@/presentation/i18n/types';
 import {
   selectLanguageChoices,
   selectOptionsViewModel,
@@ -12,7 +13,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in five sections, in screen order', () => {
+  it('groups the options in six sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -43,6 +44,7 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
+      ['Haptics', ['hapticStrength']],
       [
         'Sound',
         [
@@ -92,6 +94,7 @@ describe('selectOptionsViewModel', () => {
       ['Dragged run spacing', '25%'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
+      ['Vibration strength', 'Light'],
       ['Tap', 'Classic'],
       ['Draw', 'Classic'],
       ['Place', 'Classic'],
@@ -169,6 +172,24 @@ describe('selectOptionsViewModel', () => {
       soundWin: [true, false],
     });
   });
+
+  it.each([
+    ['off', 'Off', 'Aus', false, true],
+    ['light', 'Light', 'Leicht', true, true],
+    ['medium', 'Medium', 'Mittel', true, true],
+    ['strong', 'Strong', 'Stark', true, false],
+  ] as const)(
+    'names the vibration strength %s and bounds its stepper',
+    (hapticStrength, english, german, canDecrement, canIncrement) => {
+      const rowIn = (strings: Strings) =>
+        selectOptionsViewModel({ ...DEFAULT_APP_OPTIONS, hapticStrength }, strings)
+          .sections.flatMap((section) => section.rows)
+          .find((row) => row.key === 'hapticStrength');
+
+      expect(rowIn(en)).toMatchObject({ valueText: english, canDecrement, canIncrement });
+      expect(rowIn(de)).toMatchObject({ valueText: german });
+    },
+  );
 });
 
 describe('selectOptionsViewModel in German', () => {
@@ -180,6 +201,7 @@ describe('selectOptionsViewModel in German', () => {
       'Spielregeln',
       'Ziehen',
       'Bewegung',
+      'Haptik',
       'Ton',
     ]);
   });
@@ -208,6 +230,7 @@ describe('selectOptionsViewModel in German', () => {
       ['Abstand im gezogenen Stapel', '25 %'],
       ['Wort kommt zur Kategorie', 'Eintauchen'],
       ['Kategorie abgeschlossen', 'Eintauchen'],
+      ['Vibrationsstärke', 'Leicht'],
       ['Tippen', 'Klassisch'],
       ['Ziehen', 'Klassisch'],
       ['Ablegen', 'Klassisch'],

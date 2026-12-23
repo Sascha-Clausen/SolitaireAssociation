@@ -21,6 +21,18 @@ describe('useGame', () => {
     return { services: createAppServices({ storage }), levelId: id };
   }
 
+  it('loads nothing while there is no level yet', async () => {
+    const { services } = await createGameServices();
+    const createSession = jest.spyOn(services, 'createSession');
+
+    const { result } = await renderHook(() => useGame(null), { wrapper: makeWrapper(services) });
+    await act(async () => undefined);
+
+    expect(result.current.board.phase).toBe('loading');
+    expect(result.current.board.viewModel).toBeNull();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
   it('loads a level and projects the board', async () => {
     const { services, levelId } = await createGameServices();
 

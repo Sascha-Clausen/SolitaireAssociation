@@ -1,47 +1,40 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSave } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
 import { errorText } from '../i18n/error-text';
+import { useNewGame } from '../new-game/new-game-context';
 import { useStrings } from '../i18n/strings-context';
 import {
   selectDifficultyPickerViewModel,
   type DifficultyPickerViewModel,
 } from '../selectors/difficulty-picker-view-model';
-import { useGenerationRequest } from './use-generation-request';
-import { useSound } from './use-sound';
 
 export type UseDifficultyPickerResult = {
   readonly viewModel: DifficultyPickerViewModel;
   /** True until the saved game has been read. */
   readonly loading: boolean;
-  readonly generating: boolean;
+  /** Why the last new game of a difficulty could not be made, or `null`. */
   readonly error: string | null;
   readonly generate: (difficulty: Difficulty) => void;
-  /** Generates again at the difficulty that failed. */
+  /** Asks again for the difficulty that failed. */
   readonly retry: () => void;
   readonly reload: () => void;
-  /** Cancels the running search: no game is saved, opened or reported as failed. */
-  readonly cancel: () => void;
 };
 
-type GenerationFailure = { readonly difficulty: Difficulty; readonly cause: unknown };
-
 /**
- * Reads the active save for the difficulty picker and generates new games. `onGenerated` receives
- * the ID of each level that was generated; its save may still be running.
+ * Reads the active save for the difficulty picker and asks for new games. The level itself is
+ * searched for on the game screen, which `onOpenNewGame` opens (ADR-0042).
  */
-export function useDifficultyPicker(
-  onGenerated: (levelId: string) => void,
-): UseDifficultyPickerResult {
+export function useDifficultyPicker(onOpenNewGame: () => void): UseDifficultyPickerResult {
   const services = useServices();
   const strings = useStrings();
-  const playSound = useSound();
+  const { failure, open } = useNewGame();
   const [saved, setSaved] = useState<GameSave | null>(null);
   const [loading, setLoading] = useState(true);
-  const { generating, isGenerating, run, cancel } = useGenerationRequest();
-  const [failure, setFailure] = useState<GenerationFailure | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  // Stops a second press before the game screen covers this one.
+  const openingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,32 +53,26 @@ export function useDifficultyPicker(
   }, [services, reloadToken]);
 
   const reload = useCallback(() => {
+    openingRef.current = false;
     setLoading(true);
-    setFailure(null);
     setReloadToken((token) => token + 1);
   }, []);
 
   const generate = useCallback(
     (difficulty: Difficulty) => {
-      if (isGenerating()) {
+      if (openingRef.current) {
         return;
       }
-      setFailure(null);
-
-      run((signal) => services.createGeneratedGame(difficulty, signal), {
-        onFound: (levelId) => {
-          playSound('deal');
-          onGenerated(levelId);
-        },
-        onFailed: (cause) => setFailure({ difficulty, cause }),
-      });
+      openingRef.current = true;
+      open({ mode: difficulty });
+      onOpenNewGame();
     },
-    [services, onGenerated, playSound, isGenerating, run],
+    [open, onOpenNewGame],
   );
 
   const retry = useCallback(() => {
-    if (failure) {
-      generate(failure.difficulty);
+    if (failure && failure.request.mode !== 'custom') {
+      generate(failure.request.mode);
     }
   }, [failure, generate]);
 
@@ -95,12 +82,15 @@ export function useDifficultyPicker(
   );
   // Shown in the player's language; the application's own message is English (`errorText`).
   const error = useMemo(
-    () => (failure === null ? null : errorText(failure.cause, strings)),
+    () =>
+      failure === null || failure.request.mode === 'custom'
+        ? null
+        : errorText(failure.cause, strings),
     [failure, strings],
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, generate, retry, reload, cancel }),
-    [viewModel, loading, generating, error, generate, retry, reload, cancel],
+    () => ({ viewModel, loading, error, generate, retry, reload }),
+    [viewModel, loading, error, generate, retry, reload],
   );
 }

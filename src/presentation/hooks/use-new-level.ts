@@ -1,80 +1,58 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
-import { useServices } from '../services-context';
 import type { GameSessionHandle } from './use-game-session';
 import { useResetOnChange } from './use-reset-on-change';
-import { useSound } from './use-sound';
 
 export type NewLevel = {
   /** True for a generated game, which can be followed by a new level at its difficulty. */
   readonly available: boolean;
-  /** Stays true after success: this screen is waiting to be replaced. */
-  readonly pending: boolean;
   readonly error: string | null;
-  /** Generates a new level and starts its save. Resolves with its ID, or `null` when there is none to open. */
-  readonly create: () => Promise<string | null>;
+  /**
+   * Holds the session for a New level and returns its difficulty, or `null` when there is none to
+   * make. While it is held the old game accepts no action and saves nothing.
+   */
+  readonly begin: () => Difficulty | null;
+  /** Releases the session after a New level that was cancelled or failed, keeping the failure. */
+  readonly end: (cause?: unknown) => void;
   readonly clearError: () => void;
 };
 
-/** The New level search of a game. It never outlives the screen or the session that asked for it. */
+/** The New level of a game: what the old game does while the screen searches for the next one. */
 export function useNewLevel(
   sessionKey: string,
   { getSession, loaded, hold, release }: GameSessionHandle,
   onStart: () => void,
 ): NewLevel {
-  const services = useServices();
   const strings = useStrings();
-  const playSound = useSound();
-  const [pending, setPending] = useState(false);
   // The failure itself is kept, so its text follows the player's language (`errorText`).
   const [failure, setFailure] = useState<{ readonly cause: unknown } | null>(null);
-  const requestRef = useRef<AbortController | null>(null);
   const difficulty = loaded?.difficulty ?? null;
 
-  useResetOnChange(sessionKey, () => {
-    setPending(false);
-    setFailure(null);
-  });
+  useResetOnChange(sessionKey, () => setFailure(null));
 
-  useEffect(
-    () => () => {
-      requestRef.current?.abort();
-      requestRef.current = null;
-    },
-    [sessionKey],
-  );
-
-  const create = useCallback(async (): Promise<string | null> => {
+  // After a success the session stays held: the new level's save has been started, and the old
+  // game must never overwrite it.
+  const begin = useCallback((): Difficulty | null => {
     if (difficulty === null || getSession() === null) {
       return null;
     }
-
     onStart();
     hold();
-    setPending(true);
     setFailure(null);
-    const request = new AbortController();
-    requestRef.current = request;
+    return difficulty;
+  }, [difficulty, getSession, hold, onStart]);
 
-    try {
-      const created = await services.createGeneratedGame(difficulty, request.signal);
-      if (request.signal.aborted) {
-        return null;
-      }
-      // The session stays held: the new level's save has been started, and the old game must
-      // never overwrite it.
-      playSound('deal');
-      return created.levelId;
-    } catch (cause: unknown) {
-      if (!request.signal.aborted) {
+  const end = useCallback(
+    (cause?: unknown) => {
+      release();
+      if (cause !== undefined) {
         setFailure({ cause });
-        setPending(false);
-        release();
       }
-      return null;
-    }
-  }, [services, difficulty, getSession, hold, release, onStart, playSound]);
+    },
+    [release],
+  );
 
   const clearError = useCallback(() => setFailure(null), []);
   const error = useMemo(
@@ -82,5 +60,5 @@ export function useNewLevel(
     [failure, strings],
   );
 
-  return { available: difficulty !== null, pending, error, create, clearError };
+  return { available: difficulty !== null, error, begin, end, clearError };
 }

@@ -4,6 +4,7 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { savedGame, solveFixtureLevel } from '@tests/support/fixtures/generation';
+import { skipDeal } from '@tests/support/ui/skip-deal';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
   categoryCardId,
@@ -95,6 +96,7 @@ describe('GameScreen restart confirmation', () => {
     await openMenuRestart(user);
 
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+    await skipDeal(user);
 
     expect(screen.queryByTestId('restart-confirm-modal')).toBeNull();
     await waitFor(() => expect(screen.getByText('10')).toBeTruthy());
@@ -121,6 +123,7 @@ describe('GameScreen restart confirmation', () => {
     await openMenuRestart(user);
 
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+    await skipDeal(user);
 
     await waitFor(() => expect(screen.getByText('10')).toBeTruthy());
     expect(screen.queryByTestId(`tableau-card-${TULIP}-strip`)).toBeNull();
@@ -138,6 +141,7 @@ describe('GameScreen restart confirmation', () => {
     expect(screen.getByText('0')).toBeTruthy();
 
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+    await skipDeal(user);
 
     await waitFor(() => expect(screen.queryByTestId('out-of-moves-overlay')).toBeNull());
     expect(screen.getByText('1')).toBeTruthy();
@@ -154,6 +158,7 @@ describe('GameScreen restart confirmation', () => {
     await user.press(screen.getByTestId('completion-replay-button'));
 
     expect(screen.queryByTestId('restart-confirm-modal')).toBeNull();
+    await skipDeal(user);
     await waitFor(() => expect(screen.queryByTestId('level-completed-overlay')).toBeNull());
     expect(screen.getByText('0 / 3 categories')).toBeTruthy();
     expect(screen.getByText(String(level.moves))).toBeTruthy();

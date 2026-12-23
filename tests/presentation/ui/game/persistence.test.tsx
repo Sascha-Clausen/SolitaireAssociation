@@ -51,7 +51,6 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 async function renderPersistenceGame(wrapSession?: (session: GameSession) => GameSession) {
@@ -176,7 +175,6 @@ describe('useGame AppState flush', () => {
     await act(async () => {
       latestHandler()('background');
     });
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(result.current.board.phase).toBe('ready');
     await settle(result, () => result.current.commands.draw());

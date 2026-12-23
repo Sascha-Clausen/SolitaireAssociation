@@ -86,7 +86,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators, and `generation/` (seeded RNG, word bank validator, difficulty config, generator, solution replay). **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here, and never call `Math.random`.**
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — the word banks (JSON) and their repository, AsyncStorage repositories, composition root (`createAppServices`) and the system generation clock. No React imports here.
-- `src/presentation/` — screens, components, hooks, selectors, drag, theme, `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
+- `src/presentation/` — screens, components, hooks, selectors, drag, theme, `new-game/` (the request behind `/game/new`), `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
 - `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx` Advanced settings; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
@@ -110,11 +110,11 @@ Key decisions (the reasons are in `docs/adr/`):
 ## Persistence
 
 - AsyncStorage only; no backend.
-- Autosave after every applied action, plus a flush on AppState background. A move shows at once: the save runs in the background, in order, only the newest waiting state is written, and the flush waits for it (`docs/adr/0042-moves-apply-at-once-and-save-in-the-background.md`).
+- Autosave after every applied action, plus a flush on AppState background. A move shows at once: the save runs in the background, in order, only the newest waiting state is written, and the flush waits for it (`docs/adr/0047-moves-apply-at-once-and-save-in-the-background.md`).
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Advanced settings (time limits, selection knobs, undo rule, drag, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
+- Advanced settings (time limits, selection knobs, undo rule, drag, the vibration strength, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
 - Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.

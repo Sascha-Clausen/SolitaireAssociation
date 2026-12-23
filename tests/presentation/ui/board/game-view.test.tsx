@@ -6,7 +6,11 @@ import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
+import { useDrag, type DragContextValue } from '@/presentation/drag/drag-context';
 import { GameView } from '@/presentation/components/game-view';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { en } from '@/presentation/i18n/strings-en';
+import type { TablePhase } from '@/presentation/models/table-motion';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { locateSelection } from '@/presentation/models/selection';
 import { DEFAULT_THEME } from '@/presentation/themes';
@@ -230,4 +234,33 @@ describe('GameView', () => {
       expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
   });
+});
+
+describe('GameView before a deal', () => {
+  it.each(['covered', 'shuffling'] as const)(
+    'scrolls to the top in `%s`, before the deal measures the cards',
+    async (hidden) => {
+      const { level, state } = await loadLevel();
+      const viewModel = selectGameViewModel(state, level, { strings: en });
+      // Without a `DragProvider` every caller reads the same context, and so the board's scroll view.
+      let board: DragContextValue['boardClipRef'] | null = null;
+      const Probe = () => {
+        board = useDrag().boardClipRef;
+        return null;
+      };
+      const view = (phase: TablePhase) => (
+        <TestSafeArea>
+          <Probe />
+          <GameView viewModel={viewModel} motion={{ phase, onDealt: () => undefined }} />
+        </TestSafeArea>
+      );
+      const { rerender } = await render(view('fading'));
+      const scrollTo = jest.fn();
+      Object.assign(board!.current!, { scrollTo });
+
+      await rerender(view(hidden));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    },
+  );
 });

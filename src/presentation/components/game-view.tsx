@@ -1,13 +1,21 @@
-import { useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { DragConfig } from '../drag/drag-config';
-import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
+import {
+  DragProvider,
+  useDrag,
+  type ScrollRef,
+  type ViewNode,
+  type ViewRef,
+} from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
 import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
+import type { TablePhase } from '../models/table-motion';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
@@ -16,11 +24,14 @@ import { CategoryCelebration } from './category-celebration';
 import { DrawPile } from './draw-pile';
 import { FeedbackBanner } from './feedback-banner';
 import { CardRectsProvider } from './card-rects';
+import { DealLayer } from './deal-layer';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
 import { KeyFlightLayer } from './key-flight-layer';
+import { ShuffleLayer } from './shuffle-layer';
 import { Tableau } from './tableau';
+import { TableMotionContext } from './table-motion-context';
 import { WastePile } from './waste-pile';
 
 /** Dragging a card onto a destination. Without it the board is tap-only. */
@@ -47,6 +58,17 @@ export type GameViewCues = Partial<
   >
 >;
 
+/** Dealing a level (`docs/game-rules.md` §12.9). */
+export type GameViewMotion = {
+  readonly phase: TablePhase;
+  /** True for a deal that follows a shuffle. */
+  readonly fromCentre?: boolean;
+  /** The deal has ended, or the player tapped to skip it. */
+  readonly onDealt: () => void;
+};
+
+const AT_REST: GameViewMotion = { phase: 'rest', onDealt: () => undefined };
+
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
   readonly commands?: GameViewCommands;
@@ -62,15 +84,20 @@ export type GameViewProps = {
   readonly drag?: GameViewDrag;
   /** True while a menu, dialog or end overlay covers the board; nothing lifts then. */
   readonly dragBlocked?: boolean;
+  readonly motion?: GameViewMotion;
+  /** True for the empty table before its level exists: the header counts are blank. */
+  readonly pending?: boolean;
 };
 
 type ChromeProps = Pick<
   GameViewProps,
-  'viewModel' | 'cues' | 'actions' | 'onMenuPress' | 'onExit'
+  'viewModel' | 'cues' | 'actions' | 'onMenuPress' | 'onExit' | 'pending'
 > & {
   readonly dragging: boolean;
   /** The draw and waste piles, between the header and the board area. */
   readonly pileRow?: ReactNode;
+  /** Takes every touch under the header, over the piles, the board and the action bar. */
+  readonly shield?: ReactNode;
   /** Drawn above everything else (the carried cards). */
   readonly overlay?: ReactNode;
   /** The board surface. */
@@ -84,8 +111,10 @@ function GameChrome({
   actions = [],
   onMenuPress,
   onExit,
+  pending,
   dragging,
   pileRow,
+  shield,
   overlay,
   children,
 }: ChromeProps) {
@@ -100,14 +129,18 @@ function GameChrome({
         totalCategories={viewModel.totalCategories}
         onMenuPress={onMenuPress}
         onBackPress={onExit}
+        pending={pending}
       />
-      {pileRow}
-      <View testID="board-area" style={styles.boardArea}>
-        {children}
-        <FeedbackBanner feedback={hint} />
-        <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration} />
+      <View style={styles.table}>
+        {pileRow}
+        <View testID="board-area" style={styles.boardArea}>
+          {children}
+          <FeedbackBanner feedback={hint} />
+          <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration} />
+        </View>
+        <GameActionBar items={actions} blocked={dragging} />
+        {shield}
       </View>
-      <GameActionBar items={actions} blocked={dragging} />
       {overlay}
     </View>
   );
@@ -147,6 +180,7 @@ function BoardSurface({
   joinAnimation = 'dip',
   completeAnimation = 'dip',
   commands = {},
+  motion = AT_REST,
   ...props
 }: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
@@ -160,6 +194,21 @@ function BoardSurface({
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
   const cardSize = calculateCardSize(windowWidth, columnCount);
 
+  const pileRef = useRef<ViewNode>(null);
+  // Shared, so the deal takes over the deck where the shuffle left it.
+  const shuffleRound = useSharedValue(0);
+  const { phase, onDealt, fromCentre = false } = motion;
+  const dealing = phase === 'dealing';
+
+  // As soon as the cards are out of sight: a scroll reaches the measured positions only after the
+  // native view has reported it, so scrolling when the deal starts could come too late.
+  const covered = phase === 'covered' || phase === 'shuffling';
+  useLayoutEffect(() => {
+    if (covered) {
+      boardClipRef.current?.scrollTo?.({ y: 0, animated: false });
+    }
+  }, [covered, boardClipRef]);
+
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>
       <View style={styles.wasteSlot}>
@@ -170,20 +219,51 @@ function BoardSurface({
           onCardPress={onCardPress}
         />
       </View>
-      <DrawPile
-        remainingCount={viewModel.drawPile.remainingCount}
-        canDraw={viewModel.drawPile.canDraw}
-        canRecycle={viewModel.drawPile.canRecycle}
-        cardWidth={cardSize.width}
-        cardHeight={cardSize.height}
-        onDraw={commands.draw}
-        onRecycle={commands.recycle}
-      />
+      <View ref={pileRef} collapsable={false}>
+        <DrawPile
+          remainingCount={viewModel.drawPile.remainingCount}
+          canDraw={viewModel.drawPile.canDraw}
+          canRecycle={viewModel.drawPile.canRecycle}
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          onDraw={commands.draw}
+          onRecycle={commands.recycle}
+        />
+      </View>
     </View>
   );
 
+  const tableMotion = { phase, fromCentre };
+
+  const shield =
+    phase === 'rest' ? null : (
+      <Pressable
+        testID="table-shield"
+        onPress={dealing ? onDealt : undefined}
+        style={StyleSheet.absoluteFill}
+      />
+    );
+
   const overlay = (
     <>
+      {dealing ? (
+        <DealLayer
+          columns={viewModel.tableauColumns}
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          pileRef={pileRef}
+          fromCentre={fromCentre}
+          shuffleRound={shuffleRound}
+          onDealt={onDealt}
+        />
+      ) : null}
+      {phase === 'shuffling' ? (
+        <ShuffleLayer
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          round={shuffleRound}
+        />
+      ) : null}
       {withDragLayer ? <DragLayer /> : null}
       {keyFlights.length > 0 && onKeyFlightDone ? (
         <KeyFlightLayer flights={keyFlights} onFlightDone={onKeyFlightDone} />
@@ -193,38 +273,46 @@ function BoardSurface({
 
   return (
     <CardRectsProvider>
-      <GameChrome {...props} dragging={isDragging} pileRow={pileRow} overlay={overlay}>
-        <ScrollView
-          ref={boardClipRef}
-          testID="board-scroll"
-          scrollEnabled={!isDragging}
-          style={styles.board}
-          contentContainerStyle={styles.boardContent}
-          showsVerticalScrollIndicator={false}
+      <TableMotionContext.Provider value={tableMotion}>
+        <GameChrome
+          {...props}
+          dragging={isDragging}
+          pileRow={pileRow}
+          shield={shield}
+          overlay={overlay}
         >
-          <Foundation
-            slots={viewModel.foundationSlots}
-            screenWidth={windowWidth}
-            cardWidth={cardSize.width}
-            cardHeight={cardSize.height}
-            onSlotPress={commands.pressFoundationSlot}
-            scrollRef={foundationScrollRef}
-            joinAnimation={joinAnimation}
-            completeAnimation={completeAnimation}
-            onCompletionDone={onCompletionDone}
-          />
-          <Tableau
-            columns={viewModel.tableauColumns}
-            cardWidth={cardSize.width}
-            cardHeight={cardSize.height}
-            onCardPress={onCardPress}
-            onColumnPress={commands.pressColumn}
-            scrollRef={tableauScrollRef}
-            joinAnimation={joinAnimation}
-            dealKey={dealKey}
-          />
-        </ScrollView>
-      </GameChrome>
+          <ScrollView
+            ref={boardClipRef}
+            testID="board-scroll"
+            scrollEnabled={!isDragging}
+            style={styles.board}
+            contentContainerStyle={styles.boardContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <Foundation
+              slots={viewModel.foundationSlots}
+              screenWidth={windowWidth}
+              cardWidth={cardSize.width}
+              cardHeight={cardSize.height}
+              onSlotPress={commands.pressFoundationSlot}
+              scrollRef={foundationScrollRef}
+              joinAnimation={joinAnimation}
+              completeAnimation={completeAnimation}
+              onCompletionDone={onCompletionDone}
+            />
+            <Tableau
+              columns={viewModel.tableauColumns}
+              cardWidth={cardSize.width}
+              cardHeight={cardSize.height}
+              onCardPress={onCardPress}
+              onColumnPress={commands.pressColumn}
+              scrollRef={tableauScrollRef}
+              joinAnimation={joinAnimation}
+              dealKey={dealKey}
+            />
+          </ScrollView>
+        </GameChrome>
+      </TableMotionContext.Provider>
     </CardRectsProvider>
   );
 }
@@ -234,6 +322,9 @@ const makeStyles = (theme: Theme) =>
     root: {
       flex: 1,
       backgroundColor: 'transparent',
+    },
+    table: {
+      flex: 1,
     },
     boardArea: {
       flex: 1,

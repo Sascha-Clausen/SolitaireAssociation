@@ -45,7 +45,6 @@ async function drop(result: Hook, destination: Destination | null): Promise<Drop
   await act(async () => {
     outcome = await result.current.commands.dropCard(destination);
   });
-  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
   if (outcome === undefined) {
     throw new Error('dropCard did not resolve.');
   }
@@ -88,11 +87,9 @@ describe('useGame drag', () => {
       await act(async () => {
         result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       await act(async () => {
         result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       const [buried] = currentState(result).wastePile;
 
       expect(await begin(result, buried)).toBeNull();
@@ -131,7 +128,6 @@ describe('useGame drag', () => {
       await act(async () => {
         result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       const state = currentState(result);
       expect(state.status).toBe('OUT_OF_MOVES');
       const faceUp = state.tableau.flat().find((id) => state.cards[id].faceUp);

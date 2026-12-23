@@ -36,7 +36,6 @@ describe('useGame with a save that never finishes', () => {
     await act(async () => result.current.commands.draw());
 
     expect(result.current.board.state?.movesRemaining).toBe(moves - 1);
-    expect(result.current.newLevel.pending).toBe(false);
   });
 
   it('counts two quick moves', async () => {
@@ -54,7 +53,6 @@ describe('useGame with a save that never finishes', () => {
     const { result, moves } = await renderGameWithHangingSave();
 
     await act(async () => handlers.at(-1)?.('background'));
-    expect(result.current.newLevel.pending).toBe(false);
     await act(async () => result.current.commands.draw());
 
     expect(result.current.board.state?.movesRemaining).toBe(moves - 1);

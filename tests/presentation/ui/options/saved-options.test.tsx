@@ -31,6 +31,7 @@ const SAVED = {
   dragRunSpacing: 0.5,
   joinAnimation: 'glow',
   completeAnimation: 'glow',
+  hapticStrength: 'strong',
   soundTap: 'marimba',
   soundDraw: 'marimba',
   soundPlace: 'marimba',

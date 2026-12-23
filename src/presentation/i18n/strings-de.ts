@@ -15,7 +15,6 @@ export const de: Strings = {
   },
   picker: {
     continue: (name: string) => `Fortsetzen (${name})`,
-    busy: 'Neues Level wird ausgeteilt…',
     errorTitle: 'Das Level konnte nicht geladen werden',
     retry: 'Erneut versuchen',
     replaceTitle: 'Neues Spiel starten?',
@@ -29,7 +28,6 @@ export const de: Strings = {
     title: 'Eigenes Spiel',
     subtitle: 'Stelle dein eigenes Level zusammen.',
     generate: 'Spiel starten',
-    busy: 'Level wird gesucht…',
     errorTitle: 'Das Level konnte nicht erstellt werden',
     labels: {
       foundationSlots: 'Zielfelder',
@@ -149,6 +147,7 @@ export const de: Strings = {
       gameplay: 'Spielregeln',
       drag: 'Ziehen',
       motion: 'Bewegung',
+      haptics: 'Haptik',
       sound: 'Ton',
     },
     labels: {
@@ -172,6 +171,7 @@ export const de: Strings = {
       dragRunSpacing: 'Abstand im gezogenen Stapel',
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',
+      hapticStrength: 'Vibrationsstärke',
       soundTap: 'Tippen',
       soundDraw: 'Ziehen',
       soundPlace: 'Ablegen',
@@ -194,6 +194,7 @@ export const de: Strings = {
       undoMode: { charge: 'Zug bleibt verbraucht', refund: 'Zug kommt zurück' },
       joinAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
       completeAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
+      hapticStrength: { off: 'Aus', light: 'Leicht', medium: 'Mittel', strong: 'Stark' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,
@@ -248,7 +249,7 @@ export const de: Strings = {
     sections: [
       {
         heading: 'Das Ziel',
-        body: 'Schließe jede Kategorie ab. Die gelben Karten sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
+        body: 'Schließe jede Kategorie ab. Die Karten mit einem Zähler, zum Beispiel 0 / 5, sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
       },
       {
         heading: 'Karten bewegen',

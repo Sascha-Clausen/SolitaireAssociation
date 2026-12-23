@@ -15,7 +15,8 @@ export type GameButtons = {
   readonly grantMoves: () => void;
   /** Takes back the last card movement and shows "Move undone." */
   readonly undo: () => void;
-  readonly restart: () => void;
+  /** False when the level could not be reinitialized. */
+  readonly restart: () => boolean;
   /** Starts the Send back pick, or ends it. */
   readonly toggleSendBack: () => void;
 };
@@ -77,7 +78,12 @@ export function useGameButtons(
   const restart = useCallback(() => {
     endSendBack();
     clearCelebration();
-    runOperation((session) => session.restart(), { ...silentIntent('restart'), newDeal: true });
+    return (
+      runOperation((session) => session.restart(), {
+        ...silentIntent('restart'),
+        newDeal: true,
+      }) !== null
+    );
   }, [runOperation, clearCelebration, endSendBack]);
 
   return { draw, recycle, grantMoves, undo, restart, toggleSendBack };

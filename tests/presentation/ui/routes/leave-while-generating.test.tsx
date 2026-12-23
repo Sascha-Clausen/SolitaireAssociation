@@ -2,14 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, BackHandler, Platform } from 'react-native';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { userEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-storage-game-repository';
 import { asyncStorageAdapter } from '@/infrastructure/storage/key-value-storage';
 import { PAN_DURATION_MS } from '@/presentation/navigation/screen-transition';
 import { freshSave } from '@tests/support/fixtures/generation';
 
-// The real layout, routes and stack: a level search must end with the screen that started it, also
-// while that screen is still mounted for its slide out (ADR-0033).
+// The real layout, routes and stack: a level search must end when the player leaves the game
+// screen, also while that screen is still mounted for its slide out (ADR-0033).
 const routes = {
   _layout: require('@/app/_layout'),
   index: require('@/app/index'),
@@ -89,14 +88,6 @@ const savedLevelId = async () =>
 const mounted = (testId: string) =>
   screen.queryAllByTestId(testId, { includeHiddenElements: true }).length > 0;
 
-/** Opens a route from the start screen and lets the slide-in finish. */
-async function open(href: string) {
-  await act(async () => {
-    router.push(href as never);
-  });
-  await advance(PAN_DURATION_MS * 2);
-}
-
 function useJsDrivenAnimations() {
   const timing = Animated.timing;
   jest
@@ -129,48 +120,39 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('Leaving a screen while a level is generated', () => {
-  it.each(['in-app', 'hardware'])(
-    'cancels the Custom search on %s Back and keeps the saved game',
-    async (button) => {
-      await startScreen();
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const oldLevelId = await savedLevelId();
-      await user.press(screen.getByTestId('custom-button'));
-      await advance(PAN_DURATION_MS * 2);
-      await user.press(screen.getByTestId('custom-generate'));
-      await user.press(screen.getByTestId('confirm-modal-confirm'));
-      expect(mockGate.waiting).toHaveLength(1);
-
-      if (button === 'in-app') {
-        await user.press(screen.getByTestId('custom-back'));
-      } else {
-        await act(async () => pressHardwareBack());
-      }
-      await advance(PAN_DURATION_MS / 4);
-      expect(mounted('custom-back')).toBe(true);
-      await releaseSearch();
-      await advance(PAN_DURATION_MS * 2);
-
-      expect(currentRouter.getPathname()).toBe('/');
-      expect(await savedLevelId()).toBe(oldLevelId);
-      expect(screen.getByTestId('continue-button')).toHaveTextContent(/Schwer/);
-    },
-  );
-
-  it('cancels the search when another screen opens over the start screen', async () => {
+describe('Leaving the game screen while its level is searched for', () => {
+  it.each([
+    ['Custom', 'in-app', '/custom'],
+    ['Custom', 'hardware', '/custom'],
+    ['Easy', 'in-app', '/'],
+    ['Easy', 'hardware', '/'],
+  ])('cancels a new %s game on %s Back and keeps the saved game', async (game, button, path) => {
     await startScreen();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const oldLevelId = await savedLevelId();
-    await user.press(screen.getByTestId('difficulty-easy'));
+    if (game === 'Custom') {
+      await user.press(screen.getByTestId('custom-button'));
+      await advance(PAN_DURATION_MS * 2);
+      await user.press(screen.getByTestId('custom-generate'));
+    } else {
+      await user.press(screen.getByTestId('difficulty-easy'));
+    }
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+    await advance(PAN_DURATION_MS * 2);
     expect(mockGate.waiting).toHaveLength(1);
 
-    await open('/settings');
+    if (button === 'in-app') {
+      await user.press(screen.getByTestId('game-back-button'));
+    } else {
+      await act(async () => pressHardwareBack());
+    }
+    await advance(PAN_DURATION_MS / 4);
+    expect(mounted('shuffle-layer')).toBe(true);
     await releaseSearch();
     await advance(PAN_DURATION_MS * 2);
 
-    expect(currentRouter.getPathname()).toBe('/settings');
+    expect(currentRouter.getPathname()).toBe(path);
+    expect(mounted('shuffle-layer')).toBe(false);
     expect(await savedLevelId()).toBe(oldLevelId);
   });
 });

@@ -16,7 +16,6 @@ export const en = {
   },
   picker: {
     continue: (name: string) => `Continue (${name})`,
-    busy: 'Dealing a new level…',
     errorTitle: 'The level could not be loaded',
     retry: 'Try again',
     replaceTitle: 'Start a new game?',
@@ -31,7 +30,6 @@ export const en = {
     title: 'Custom game',
     subtitle: 'Set up your own level.',
     generate: 'Start game',
-    busy: 'Searching for a level…',
     errorTitle: 'The level could not be generated',
     labels: {
       foundationSlots: 'Foundation slots',
@@ -152,6 +150,7 @@ export const en = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
+      haptics: 'Haptics',
       sound: 'Sound',
     },
     labels: {
@@ -175,6 +174,7 @@ export const en = {
       dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
+      hapticStrength: 'Vibration strength',
       soundTap: 'Tap',
       soundDraw: 'Draw',
       soundPlace: 'Place',
@@ -197,6 +197,7 @@ export const en = {
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
+      hapticStrength: { off: 'Off', light: 'Light', medium: 'Medium', strong: 'Strong' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,
@@ -251,7 +252,7 @@ export const en = {
     sections: [
       {
         heading: 'The goal',
-        body: 'Complete every category. The yellow cards are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
+        body: 'Complete every category. The cards with a count, such as 0 / 5, are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
       },
       {
         heading: 'Moving cards',

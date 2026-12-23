@@ -12,6 +12,9 @@ export type JoinAnimation = 'dip' | 'glow';
 /** How a completed category card animates before it leaves (`docs/game-rules.md` §8.3). */
 export type CompleteAnimation = 'dip' | 'glow';
 
+/** How strong the game vibrates (`docs/game-rules.md` §12.4). */
+export type HapticStrength = 'off' | 'light' | 'medium' | 'strong';
+
 /** A full set of sounds: today's files, or the game's own (`docs/adr/0039-sounds-come-in-banks.md`). */
 export type SoundBank = 'classic' | 'marimba';
 
@@ -40,7 +43,7 @@ const SOUND_OPTIONS = Object.fromEntries(
   SOUND_OPTION_KEYS.map((key) => [key, choiceOption<SoundBank>('classic', ['classic', 'marimba'])]),
 ) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
 
-/** The Drag, Motion and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */
+/** The Drag, Motion, Haptics and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */
 export const PRESENTATION_OPTIONS = {
   dragMinDistance: numberOption(7, { min: 0, max: 30, step: 1 }),
   dragSnapBackMs: numberOption(180, { min: 0, max: 600, step: 20 }),
@@ -54,6 +57,7 @@ export const PRESENTATION_OPTIONS = {
   dragRunSpacing: numberOption(0.25, { min: 0.1, max: 1, step: 0.05 }),
   joinAnimation: choiceOption<JoinAnimation>('dip', ['dip', 'glow']),
   completeAnimation: choiceOption<CompleteAnimation>('dip', ['dip', 'glow']),
+  hapticStrength: choiceOption<HapticStrength>('light', ['off', 'light', 'medium', 'strong']),
   ...SOUND_OPTIONS,
 };
 

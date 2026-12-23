@@ -1,6 +1,6 @@
 # ADR-0028: One background pans behind the screens
 
-- **Status:** Amended by ADR-0033
+- **Status:** Amended by ADR-0033 and ADR-0042
 - **Decided:** 2026-12-18, by Erik
 - **Origin:** SOL-47, the pull request that adds the pan
 - **Bounded context:** Presentation

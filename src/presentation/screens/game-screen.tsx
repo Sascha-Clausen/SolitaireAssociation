@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
@@ -16,25 +16,54 @@ import type { Rect } from '../drag/drop-zones';
 import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useGame } from '../hooks/use-game';
+import { useHardwareBack } from '../hooks/use-hardware-back';
+import { useNewGameSearch } from '../hooks/use-new-game-search';
+import { useTableMotion } from '../hooks/use-table-motion';
+import { TABLE_AT_REST } from '../models/table-motion';
+import type { NewGameRequest } from '../new-game/new-game-context';
+import { selectEmptyTable } from '../selectors/empty-table-view-model';
 
 export type GameScreenProps = {
-  readonly levelId: string;
+  /** `null` for a new game: its level is searched for on this screen (ADR-0042). */
+  readonly levelId: string | null;
+  /** What to search for when there is no level yet. Read once, at mount. */
+  readonly request?: NewGameRequest | null;
+  /** True once the screen has finished sliding in; the deal waits for it. */
+  readonly entered?: boolean;
   readonly onExit?: () => void;
-  /** Called with the ID of a new level that has been generated; its save may still be running. */
-  readonly onNewLevel?: (levelId: string) => void;
+  /** Back was pressed while the first level of a new game was still searched for. */
+  readonly onStartCancelled?: () => void;
+  /** The first level of a new game could not be made. */
+  readonly onStartFailed?: (cause: unknown) => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };
 
 /**
  * Thin game container: it owns navigation-adjacent UI state (menu and rules visibility), loads
- * the level through the application session, and hands a pure view model to `GameView`.
+ * the level through the application session, and hands a pure view model to `GameView`. It also
+ * searches for the level of a new game and of New level, while the deck shuffles.
  */
-export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScreenProps) {
+export function GameScreen({
+  levelId,
+  request = null,
+  entered = true,
+  onExit,
+  onStartCancelled,
+  onStartFailed,
+  dragMeasure,
+}: GameScreenProps) {
   const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { board, commands, cues, newLevel } = useGame(levelId);
+  // New level opens the next level on this same screen.
+  const [openLevelId, setOpenLevelId] = useState(levelId);
+  // What the empty table is laid out for while a level is searched for.
+  const [tableRequest, setTableRequest] = useState(request);
+  const { board, commands, cues, newLevel } = useGame(openLevelId);
   const { phase, viewModel, error, canUndo } = board;
+  const search = useNewGameSearch();
+  // The new game was cancelled or failed; the screen only slides out now.
+  const [leaving, setLeaving] = useState(false);
   const options = useAppOptions();
   const { dragHelpEnabled } = usePlayerSettings();
   const dragConfig = useMemo(
@@ -45,6 +74,62 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   const [rulesVisible, setRulesVisible] = useState(false);
   const [restartConfirmVisible, setRestartConfirmVisible] = useState(false);
   const [newLevelConfirmVisible, setNewLevelConfirmVisible] = useState(false);
+  const motion = useTableMotion({
+    initial:
+      levelId === null
+        ? { phase: 'shuffling', kind: 'new', holding: true, fromCentre: false }
+        : TABLE_AT_REST,
+    ready: phase === 'ready' && viewModel !== null && entered,
+  });
+  const { reset: resetMotion, release: releaseMotion } = motion;
+  const atRest = motion.phase === 'rest';
+  /** True while a level is being searched for, or is about to be. */
+  const searching = motion.holding && motion.kind === 'new';
+
+  // A game that cannot be shown has nothing to deal.
+  useEffect(() => {
+    if (phase === 'error') {
+      resetMotion();
+    }
+  }, [phase, resetMotion]);
+
+  const showLevel = useCallback(
+    (foundLevelId: string) => {
+      setOpenLevelId(foundLevelId);
+      releaseMotion();
+    },
+    [releaseMotion],
+  );
+
+  // The first level of a new game, searched for once.
+  const { start: startSearch } = search;
+  const startFailed = useRef(onStartFailed);
+  useEffect(() => {
+    startFailed.current = onStartFailed;
+  }, [onStartFailed]);
+  const [firstRequest] = useState(levelId === null ? request : null);
+  useEffect(() => {
+    if (firstRequest !== null) {
+      startSearch(firstRequest, {
+        onFound: showLevel,
+        onFailed: (cause) => {
+          setLeaving(true);
+          startFailed.current?.(cause);
+        },
+      });
+    }
+  }, [firstRequest, startSearch, showLevel]);
+
+  /** Fades the old cards, restarts the level and deals it again. */
+  const dealAgain = () => {
+    motion.fade('restart', () => {
+      if (commands.restart()) {
+        motion.release();
+      } else {
+        motion.reset();
+      }
+    });
+  };
 
   /** Restarting mid-level discards progress, so the menu and out-of-moves paths confirm first. */
   const requestRestart = () => {
@@ -56,12 +141,12 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
 
   const confirmRestart = () => {
     setRestartConfirmVisible(false);
-    commands.restart();
+    dealAgain();
   };
 
   /** Replay after completion has nothing left to lose, so it restarts immediately. */
   const handleReplay = () => {
-    commands.restart();
+    dealAgain();
   };
 
   /** A new level from the menu discards the game in progress, so it confirms first. */
@@ -75,16 +160,28 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     newLevel.clearError();
   };
 
-  const startNewLevel = async () => {
-    const newLevelId = await newLevel.create();
-    if (newLevelId !== null) {
-      setNewLevelConfirmVisible(false);
-      onNewLevel?.(newLevelId);
+  /** Fades the board, shuffles and searches. `fromMenu`: a failure reopens the dialog. */
+  const startNewLevel = (fromMenu: boolean) => {
+    const difficulty = newLevel.begin();
+    if (difficulty === null) {
+      return;
     }
-  };
-
-  const handleNewLevel = () => {
-    void startNewLevel();
+    const next: NewGameRequest = { mode: difficulty };
+    setNewLevelConfirmVisible(false);
+    setTableRequest(next);
+    motion.fade('new', () => {
+      motion.shuffle();
+      startSearch(next, {
+        onFound: showLevel,
+        onFailed: (cause) => {
+          newLevel.end(cause);
+          resetMotion();
+          if (fromMenu) {
+            setNewLevelConfirmVisible(true);
+          }
+        },
+      });
+    });
   };
 
   const handleShowRules = () => {
@@ -92,7 +189,35 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     setRulesVisible(true);
   };
 
-  if (phase === 'loading' || (phase === 'ready' && viewModel === null)) {
+  /** Back cancels a search instead of leaving the game. */
+  const handleBack = () => {
+    if (leaving) {
+      return;
+    }
+    if (!searching) {
+      onExit?.();
+      return;
+    }
+    search.cancel();
+    if (openLevelId === null) {
+      setLeaving(true);
+      onStartCancelled?.();
+      return;
+    }
+    newLevel.end();
+    resetMotion();
+  };
+  useHardwareBack(searching && !leaving, handleBack);
+  const onBack = onExit || searching ? handleBack : undefined;
+
+  // The table without a level, while the deck shuffles.
+  const emptyTable =
+    motion.phase === 'shuffling' && tableRequest !== null
+      ? selectEmptyTable(tableRequest, strings)
+      : null;
+  const shown = emptyTable ?? viewModel;
+
+  if (emptyTable === null && (phase === 'loading' || (phase === 'ready' && viewModel === null))) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-loading">
@@ -103,7 +228,7 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     );
   }
 
-  if (phase === 'error' || viewModel === null) {
+  if (phase === 'error' || shown === null) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateBox} testID="game-error">
@@ -133,36 +258,46 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
     );
   }
 
-  // Nothing lifts while a menu, dialog or end overlay covers the board.
+  // Nothing lifts while a menu, dialog or end overlay covers the board, or while it is dealt.
   const dragBlocked =
+    !atRest ||
     menuVisible ||
     rulesVisible ||
     restartConfirmVisible ||
     newLevelConfirmVisible ||
-    viewModel.isLevelCompleted ||
-    viewModel.isOutOfMoves;
+    shown.isLevelCompleted ||
+    shown.isOutOfMoves;
+
+  // Menu is disabled while the old cards fade, and finishes a deal before it opens.
+  const openMenu = () => {
+    motion.finish();
+    setMenuVisible(true);
+  };
+  const menuAvailable = atRest || motion.phase === 'dealing';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
-        viewModel={viewModel}
-        cues={cues}
+        viewModel={shown}
+        cues={atRest ? cues : { ...cues, hint: null, celebration: null }}
         commands={commands}
+        pending={emptyTable !== null}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
         dragBlocked={dragBlocked}
-        onMenuPress={() => setMenuVisible(true)}
-        onExit={onExit}
+        motion={{ phase: motion.phase, fromCentre: motion.fromCentre, onDealt: motion.finish }}
+        onMenuPress={menuAvailable ? openMenu : undefined}
+        onExit={onBack}
         actions={[
           {
             id: 'undo',
             label: strings.game.undo,
             icon: CONTROL_ICONS.undo,
-            disabled: !canUndo,
+            disabled: !canUndo || emptyTable !== null,
             onPress: commands.undo,
             testID: 'undo-button',
           },
-          ...(viewModel.canSendBack
+          ...(shown.canSendBack
             ? [
                 {
                   id: 'send-back',
@@ -180,12 +315,12 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
           onDrop: commands.dropCard,
           onCancel: commands.cancelDrag,
           measure: dragMeasure,
-          resetKey: levelId,
+          resetKey: openLevelId ?? undefined,
           config: dragConfig,
         }}
       />
       <GameOverlays
-        viewModel={viewModel}
+        viewModel={atRest ? shown : { ...shown, isLevelCompleted: false, isOutOfMoves: false }}
         menuVisible={menuVisible}
         rulesVisible={rulesVisible}
         associationCost={options.associationCost}
@@ -194,11 +329,10 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         onCloseRules={() => setRulesVisible(false)}
         onRestart={requestRestart}
         onReplay={handleReplay}
-        onExit={onExit}
-        onHome={onExit}
-        onNewLevel={newLevel.available ? handleNewLevel : undefined}
+        onExit={onBack}
+        onHome={onBack}
+        onNewLevel={newLevel.available ? () => startNewLevel(false) : undefined}
         onMenuNewLevel={newLevel.available ? requestNewLevel : undefined}
-        newLevelPending={newLevel.pending}
         newLevelError={newLevel.error}
         onGrantMoves={commands.grantMoves}
         onOutOfMovesUndo={canUndo ? commands.undo : undefined}
@@ -217,16 +351,10 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         visible={newLevelConfirmVisible}
         title={strings.newLevel.confirmTitle}
         body={strings.newLevel.confirmBody}
-        confirmLabel={
-          newLevel.pending
-            ? strings.newLevel.busy
-            : newLevel.error !== null
-              ? strings.newLevel.retry
-              : strings.newLevel.label
-        }
+        confirmLabel={newLevel.error !== null ? strings.newLevel.retry : strings.newLevel.label}
         cancelLabel={strings.newLevel.cancel}
-        onConfirm={newLevel.pending ? undefined : handleNewLevel}
-        onCancel={newLevel.pending ? undefined : cancelNewLevel}
+        onConfirm={() => startNewLevel(true)}
+        onCancel={cancelNewLevel}
         error={newLevel.error}
         testID="new-level-confirm-modal"
       />

@@ -5,6 +5,7 @@ import { GameScreen } from '@/presentation/screens/game-screen';
 import { createBloomFixture } from '@tests/support/fixtures/engine';
 import { savedGame, solveFixtureLevel } from '@tests/support/fixtures/generation';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { skipDeal } from '@tests/support/ui/skip-deal';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 async function renderCompletedGame(level: LevelDefinition, props: { onExit?: () => void } = {}) {
@@ -39,6 +40,7 @@ describe('GameScreen completion', () => {
     const user = await renderCompletedGame(level, { onExit });
 
     await user.press(screen.getByTestId('completion-replay-button'));
+    await skipDeal(user);
     await waitFor(() => expect(screen.queryByTestId('level-completed-overlay')).toBeNull());
     expect(screen.getByText(String(level.moves))).toBeTruthy();
     expect(onExit).not.toHaveBeenCalled();

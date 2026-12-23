@@ -9,6 +9,7 @@ import type { UndoMode } from '@/application/undo-mode';
 import { CUSTOM_TIME_LIMIT_MS } from '@/domain/generation/selection-config';
 import type { AppServices } from '@/application/app-services';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
+import { NewGameProvider } from '@/presentation/new-game/new-game-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import type { Language } from '@/domain/generation/word-bank';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
@@ -145,7 +146,9 @@ export function makeWrapper(services: AppServices) {
   return function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <ServicesProvider services={services}>
-        <StringsProvider>{children}</StringsProvider>
+        <StringsProvider>
+          <NewGameProvider>{children}</NewGameProvider>
+        </StringsProvider>
       </ServicesProvider>
     );
   };

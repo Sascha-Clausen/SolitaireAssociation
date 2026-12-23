@@ -8,6 +8,7 @@ import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { KeyFlight } from '../components/key-flight-layer';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
+import { readAppOptions } from '../options/app-options';
 import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
 import { useStrings } from '../i18n/strings-context';
@@ -233,7 +234,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
       );
 
       for (const haptic of hapticsOf(result, intent.appliedCue)) {
-        haptics[haptic]();
+        haptics[haptic](readAppOptions(services.options.get()).hapticStrength);
       }
     },
     [services, playSound, strings],

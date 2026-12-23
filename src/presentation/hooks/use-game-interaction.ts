@@ -10,6 +10,8 @@ import { haptics } from '../haptics';
 import { useStrings } from '../i18n/strings-context';
 import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
+import { readAppOptions } from '../options/app-options';
+import { useServices } from '../services-context';
 import type { BoardPick, BoardPickHandle } from './use-board-pick';
 import type { GameSessionHandle } from './use-game-session';
 import { useSound } from './use-sound';
@@ -65,6 +67,8 @@ export function useGameInteraction(
 ): GameInteraction {
   const playSound = useSound();
   const { lockNeedsKeys } = useStrings().feedback;
+  const { options } = useServices();
+  const hapticStrength = useCallback(() => readAppOptions(options.get()).hapticStrength, [options]);
 
   const pressCard = useCallback(
     (cardId: CardId) => {
@@ -96,7 +100,7 @@ export function useGameInteraction(
         const located = locateSelection(state, cardId);
         if (located !== null) {
           selectCard(located);
-          haptics.select();
+          haptics.select(hapticStrength());
           playSound('select');
         }
         return;
@@ -134,6 +138,7 @@ export function useGameInteraction(
       runAction,
       showFeedback,
       lockNeedsKeys,
+      hapticStrength,
     ],
   );
 
@@ -217,11 +222,11 @@ export function useGameInteraction(
         return null;
       }
       selectCard(located);
-      haptics.select();
+      haptics.select(hapticStrength());
       playSound('select');
       return stack;
     },
-    [getSession, selectCard, endSendBack, playSound],
+    [getSession, selectCard, endSendBack, playSound, hapticStrength],
   );
 
   const dropCard = useCallback(
@@ -234,7 +239,7 @@ export function useGameInteraction(
           : null;
       if (action === null) {
         if (session !== null && current !== null) {
-          haptics.warning();
+          haptics.warning(hapticStrength());
           playSound('thud');
         }
         clearPick();
@@ -247,7 +252,7 @@ export function useGameInteraction(
       }
       return dropResultOf(result);
     },
-    [getSession, getPick, clearPick, playSound, runAction],
+    [getSession, getPick, clearPick, playSound, runAction, hapticStrength],
   );
 
   return {

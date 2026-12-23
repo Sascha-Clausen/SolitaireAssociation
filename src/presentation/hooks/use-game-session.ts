@@ -65,7 +65,7 @@ function presetOf(generation: GenerationMetadata): Difficulty | null {
  * Names the current session. It changes with another level, a reload and rebuilt services, and
  * state tied to one session resets when it changes.
  */
-export function useSessionKey(levelId: string): {
+export function useSessionKey(levelId: string | null): {
   readonly sessionKey: string;
   readonly reload: () => void;
 } {
@@ -84,12 +84,12 @@ export function useSessionKey(levelId: string): {
 }
 
 /**
- * Owns the `GameSession` of one level: loading, the hold of New level, undo availability, the
+ * Owns the `GameSession` of one level (none for `null`): loading, the hold of New level, undo availability, the
  * autosave flush when the app leaves the foreground, and `runOperation`, the
  * single path for every session call.
  */
 export function useGameSession(
-  levelId: string,
+  levelId: string | null,
   sessionKey: string,
   { onBegin, onResult, onSettled }: SessionCallbacks,
 ): GameSessionHandle {
@@ -116,6 +116,9 @@ export function useGameSession(
   }, []);
 
   useEffect(() => {
+    if (levelId === null) {
+      return undefined;
+    }
     let cancelled = false;
     const session = services.createSession();
     heldRef.current = false;

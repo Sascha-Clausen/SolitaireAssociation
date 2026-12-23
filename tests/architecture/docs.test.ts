@@ -23,7 +23,7 @@ const WORD_BUDGETS: Record<string, number> = {
   'docs/game-rules.md': 10000,
   'docs/level-format.md': 3700,
   'docs/generation.md': 3400,
-  'docs/ui.md': 5800,
+  'docs/ui.md': 6000,
 };
 
 function budgetOf(file: string): number | undefined {

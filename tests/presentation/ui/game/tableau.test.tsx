@@ -343,7 +343,6 @@ async function press(result: GameResult, id: string) {
   await act(async () => {
     result.current.commands.pressCard(cardId(id));
   });
-  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 describe('useGame tableau moves', () => {
@@ -381,7 +380,6 @@ describe('useGame tableau moves', () => {
     await act(async () => {
       result.current.commands.pressColumn(2);
     });
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     const after = currentState(result);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);

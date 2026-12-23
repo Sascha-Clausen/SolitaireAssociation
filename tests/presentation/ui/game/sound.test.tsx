@@ -15,7 +15,6 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { freshSave } from '@tests/support/fixtures/generation';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
@@ -129,7 +128,6 @@ describe('useGame sound', () => {
     await waitFor(() =>
       expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('place');
   });
@@ -148,7 +146,6 @@ describe('useGame sound', () => {
     await waitFor(() =>
       expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
     );
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('place');
   });
@@ -158,7 +155,6 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('draw');
   });
@@ -168,11 +164,9 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     play.mockClear();
     await act(async () => result.current.commands.recycle());
     await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('recycle');
   });
@@ -182,10 +176,8 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     play.mockClear();
     await act(async () => result.current.commands.draw());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('thud');
   });
@@ -236,7 +228,6 @@ describe('useGame sound', () => {
     play.mockClear();
     await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.cues.feedback).not.toBeNull());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('error');
   });
@@ -255,7 +246,6 @@ describe('useGame sound', () => {
     play.mockClear();
     await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.cues.feedback).not.toBeNull());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('thud');
   });
@@ -279,7 +269,6 @@ describe('useGame sound', () => {
     play.mockClear();
     await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.board.state?.completedCategoryIds).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('category');
   });
@@ -308,7 +297,6 @@ describe('useGame sound', () => {
     await waitFor(() =>
       expect(result.current.board.state?.status).toBe(GAME_STATUS.LEVEL_COMPLETED),
     );
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('win');
   });
@@ -318,7 +306,6 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('lose');
   });
@@ -328,10 +315,8 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     play.mockClear();
     await act(async () => result.current.commands.draw());
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(play).not.toHaveBeenCalled();
   });
@@ -345,7 +330,6 @@ describe('useGame sound', () => {
     play.mockClear();
     await act(async () => result.current.commands.undo());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(0));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('undo');
   });
@@ -355,13 +339,11 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     play.mockClear();
     await act(async () => {
       await result.current.commands.restart();
     });
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(0));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('restart');
   });
@@ -371,27 +353,11 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     play.mockClear();
     await act(async () => result.current.commands.grantMoves());
     await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.PLAYING));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('grant');
-  });
-
-  it('plays deal when a new level is ready', async () => {
-    const saved = freshSave(7, 'medium');
-    const { result } = await renderGame(saved.level, { saved });
-    play.mockClear();
-
-    let createdId: string | null = null;
-    await act(async () => {
-      createdId = await result.current.newLevel.create();
-    });
-
-    expect(createdId).not.toBeNull();
-    expectOnly('deal');
   });
 
   it('plays nothing while Sound is off', async () => {
@@ -406,7 +372,6 @@ describe('useGame sound', () => {
 
     await act(async () => result.current.commands.draw());
     await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(play).not.toHaveBeenCalled();
   });
@@ -436,13 +401,11 @@ describe('useGame Send back sound', () => {
     await act(async () => result.current.commands.pressCard(cardId(COLORS)));
     await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.board.viewModel?.canSendBack).toBe(true));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     await act(async () => result.current.commands.toggleSendBack());
     play.mockClear();
 
     await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(4));
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expectOnly('sendBack');
   });

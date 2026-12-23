@@ -12,7 +12,7 @@ export type CardBackProps = {
 };
 
 /**
- * The blue patterned card back. It draws its pattern with plain views so it needs no asset and
+ * The patterned card back. It draws its pattern with plain views so it needs no asset and
  * scales cleanly to the small 7-column layout.
  */
 export function CardBack({ width, height, testID, lockMark = null }: CardBackProps) {

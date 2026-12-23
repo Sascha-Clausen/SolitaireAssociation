@@ -27,7 +27,6 @@ async function drawAndSettle(result: { readonly current: UseGameResult }) {
   await act(async () => {
     result.current.commands.draw();
   });
-  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 function oneMoveLevel(): LevelDefinition {
@@ -70,7 +69,6 @@ describe('useGame action runner', () => {
     await act(async () => {
       result.current.commands.recycle();
     });
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     const state = currentState(result);
     expect(state.drawPile).toHaveLength(2);
@@ -109,7 +107,6 @@ describe('useGame action runner', () => {
     await act(async () => {
       result.current.commands.grantMoves();
     });
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     const state = currentState(result);
     expect(state.movesRemaining).toBe(5);
@@ -125,7 +122,6 @@ describe('useGame action runner', () => {
       result.current.commands.grantMoves();
       result.current.commands.grantMoves();
     });
-    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(currentState(result).movesRemaining).toBe(5);
   });
@@ -160,8 +156,6 @@ describe('useGame action runner', () => {
     const commitsForB: {
       readonly selectedCardId: string | null;
       readonly feedback: string | null;
-      readonly busy: boolean;
-      readonly newLevelPending: boolean;
       readonly newLevelError: string | null;
     }[] = [];
 
@@ -173,8 +167,6 @@ describe('useGame action runner', () => {
             commitsForB.push({
               selectedCardId: game.board.selectedCardId,
               feedback: game.cues.feedback?.message ?? null,
-              busy: game.newLevel.pending,
-              newLevelPending: game.newLevel.pending,
               newLevelError: game.newLevel.error,
             });
           }
@@ -204,8 +196,6 @@ describe('useGame action runner', () => {
     expect(commitsForB[0]).toEqual({
       selectedCardId: null,
       feedback: null,
-      busy: false,
-      newLevelPending: false,
       newLevelError: null,
     });
   });

@@ -1,4 +1,4 @@
-# ADR-0042: A move applies at once and saves in the background
+# ADR-0047: A move applies at once and saves in the background
 
 - **Status:** Accepted
 - **Decided:** 2026-12-23, by Erik (SOL-84)
