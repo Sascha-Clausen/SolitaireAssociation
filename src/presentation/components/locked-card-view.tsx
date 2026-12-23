@@ -62,6 +62,7 @@ export function LockedCardView({
       {keyCount ? (
         <WordCountBadge
           wordCount={keyCount}
+          cardWidth={width}
           popKey={keyCount.current}
           tone="lock"
           testID={testID ? `${testID}-key-count` : undefined}

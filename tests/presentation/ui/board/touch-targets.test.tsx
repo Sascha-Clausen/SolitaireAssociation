@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Foundation } from '@/presentation/components/foundation';
 import { GameHeader } from '@/presentation/components/game-header';
 import { Tableau } from '@/presentation/components/tableau';
@@ -67,6 +68,15 @@ describe('screen sizes', () => {
     await render(<Tableau columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
 
     expect(screen.getByTestId('tableau-scroll')).toHaveProp('horizontal', true);
+  });
+
+  it('centres the columns, for cards sized for more foundation slots than columns', async () => {
+    await render(<Tableau columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
+
+    const scroll = screen.getByTestId('tableau-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toEqual(
+      expect.objectContaining({ justifyContent: 'center' }),
+    );
   });
 
   it('scrolls the foundation horizontally', async () => {

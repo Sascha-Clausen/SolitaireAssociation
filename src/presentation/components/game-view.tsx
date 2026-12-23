@@ -174,7 +174,7 @@ type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked'> & {
   readonly withDragLayer: boolean;
 };
 
-/** All sizing is derived from the current window and the level's column count. */
+/** All sizing is derived from the current window and the level's column and slot counts. */
 function BoardSurface({
   withDragLayer,
   joinAnimation = 'dip',
@@ -192,7 +192,7 @@ function BoardSurface({
   const tableauScrollRef: ScrollRef = useRef(null);
   const { width: windowWidth } = useWindowDimensions();
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
-  const cardSize = calculateCardSize(windowWidth, columnCount);
+  const cardSize = calculateCardSize(windowWidth, columnCount, viewModel.foundationSlots.length);
 
   const pileRef = useRef<ViewNode>(null);
   // Shared, so the deal takes over the deck where the shuffle left it.

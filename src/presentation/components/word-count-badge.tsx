@@ -2,11 +2,14 @@ import { Animated, StyleSheet, Text } from 'react-native';
 import { usePulse } from './foundation-motion/slot-animation';
 import type { WordCount } from '../selectors/game-view-model';
 import { useStrings } from '../i18n/strings-context';
+import { wordCountPillSize } from '../layout/card-layout';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
 export type WordCountBadgeProps = {
   readonly wordCount: WordCount;
+  /** The width of the card the pill sits on; a narrow card gets a smaller pill. */
+  readonly cardWidth: number;
   readonly testID?: string;
   /** A new value pops the pill to 1.3× and back (`docs/game-rules.md` §8.2). */
   readonly popKey?: number | null;
@@ -20,21 +23,30 @@ export type WordCountBadgeProps = {
  */
 export function WordCountBadge({
   wordCount,
+  cardWidth,
   testID,
   popKey = null,
   tone = 'category',
 }: WordCountBadgeProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
+  const { fontSize, paddingHorizontal } = wordCountPillSize(cardWidth);
   const progress = usePulse(popKey, 300);
   const scale = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.3, 1] });
   return (
     <Animated.View
       testID={testID}
       pointerEvents="none"
-      style={[styles.badge, tone === 'lock' ? styles.lockBadge : null, { transform: [{ scale }] }]}
+      style={[
+        styles.badge,
+        tone === 'lock' ? styles.lockBadge : null,
+        { paddingHorizontal, transform: [{ scale }] },
+      ]}
     >
-      <Text style={[styles.text, tone === 'lock' ? styles.lockText : null]}>
+      <Text
+        numberOfLines={1}
+        style={[styles.text, tone === 'lock' ? styles.lockText : null, { fontSize }]}
+      >
         {strings.game.wordCount(wordCount.current, wordCount.total)}
       </Text>
     </Animated.View>
@@ -49,7 +61,6 @@ const makeStyles = (theme: Theme) =>
       alignSelf: 'center',
       borderRadius: theme.radii.pill,
       backgroundColor: theme.colors.wordCountPill,
-      paddingHorizontal: spacing.sm,
       paddingVertical: 1,
     },
     lockBadge: {
@@ -60,7 +71,6 @@ const makeStyles = (theme: Theme) =>
     },
     text: {
       color: theme.colors.wordCountText,
-      fontSize: 9,
       ...theme.fonts.bold,
     },
   });

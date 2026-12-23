@@ -29,6 +29,7 @@ import {
 } from '@/presentation/layout/card-label';
 import {
   calculateCardWidth,
+  cardLabelPadding,
   categoryCardFontSize,
   SELECTED_CARD_BORDER,
   wordCardFontSize,
@@ -36,8 +37,7 @@ import {
 
 import metrics from './roboto-metrics.json';
 
-/** The card views' padding and unselected border, each side (`word-card-view.tsx`). */
-const LABEL_PADDING = 4;
+/** The card views' unselected border, each side (`word-card-view.tsx`). */
 const UNSELECTED_BORDER = 1;
 /** Android's shrink step for `adjustsFontSizeToFit`, in points. */
 const SHRINK_STEP = 1;
@@ -176,7 +176,7 @@ function check(
   const card = CARD[kind];
   const fitted = fitCardLabel(label, cardWidth, card.baseSize(cardWidth), undefined, card.maxLines);
   const border = selected ? SELECTED_CARD_BORDER : UNSELECTED_BORDER;
-  const width = cardWidth - 2 * (border + LABEL_PADDING);
+  const width = cardWidth - 2 * (border + cardLabelPadding(cardWidth));
   const planned = fitted.fontSize * fontScale;
   const smallest = Math.max(planned * CARD_LABEL_MIN_SCALE, 4);
   let size = planned;
