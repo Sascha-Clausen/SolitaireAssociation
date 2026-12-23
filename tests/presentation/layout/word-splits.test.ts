@@ -7,6 +7,7 @@ import {
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 import {
+  CARD_LABEL_SPLIT_SCALE,
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
   fitCardLabel,
@@ -102,6 +103,40 @@ function labelsOverflowingACard(wordBank: Bank, widths: CardLabelWidths): string
   return [...overflowing].sort();
 }
 
+/**
+ * Words that stay on one line, however small: one syllable, or no split point that reads well.
+ */
+const UNSPLIT_WORDS: readonly string[] = ['Cheeses', 'Schlucht', 'Schmuck', 'Schrank'];
+
+/**
+ * The bank's words that shrink below the split scale on some card and have no split point. A
+ * category name of two words is left out: its two lines are taken, so it cannot split.
+ */
+function wordsMissingASplitPoint(wordBank: Bank, widths: CardLabelWidths): string[] {
+  const missing = new Set<string>();
+  const check = (label: string, labelWidth: number, fontSize: number, letters: LetterWidths) => {
+    for (const word of label.split(' ')) {
+      const wide = textWidth(word, fontSize * CARD_LABEL_SPLIT_SCALE, letters) > labelWidth;
+      if (wide && !word.includes('-') && splitPointOf(word) === undefined) missing.add(word);
+    }
+  };
+  for (let windowWidth = MIN_WINDOW_WIDTH; windowWidth <= MAX_WINDOW_WIDTH; windowWidth++) {
+    for (const columns of COLUMN_COUNTS) {
+      const cardWidth = calculateCardWidth(windowWidth, columns);
+      const labelWidth = cardLabelWidth(cardWidth);
+      for (const { name, words } of wordBank.categories) {
+        if (!name.includes(' ')) {
+          check(name, labelWidth, categoryCardFontSize(cardWidth), widths.category);
+        }
+        for (const word of words) {
+          check(word, labelWidth, wordCardFontSize(cardWidth), widths.word);
+        }
+      }
+    }
+  }
+  return [...missing].filter((word) => !UNSPLIT_WORDS.includes(word)).sort();
+}
+
 describe('splitPointOf', () => {
   it('returns the index where a listed word splits, and undefined for an unlisted word', () => {
     expect(splitPointOf('Screwdriver')).toBe(5);
@@ -127,6 +162,13 @@ describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
     'fits every bank word and category name, within its line limit and with no break inside a word, on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
     (_font, widths) => {
       expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
+    },
+  );
+
+  it.each(CARD_FONTS)(
+    'has a split point for every word that would shrink below 85% in the %s card fonts',
+    (_font, widths) => {
+      expect(wordsMissingASplitPoint(wordBank, widths)).toEqual([]);
     },
   );
 });

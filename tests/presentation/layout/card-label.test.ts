@@ -27,9 +27,10 @@ describe('fitCardLabel', () => {
   });
 
   it('shrinks a word that is too wide to the largest size that fits the label width', () => {
-    const fit = fitCardLabel('Hammer', CARD_WIDTH, FONT);
+    // 'Schmuck' has no split point, so it stays on one line.
+    const fit = fitCardLabel('Schmuck', CARD_WIDTH, FONT);
 
-    expect(fit.text).toBe('Hammer');
+    expect(fit.text).toBe('Schmuck');
     expect(fit.fontSize).toBeLessThan(FONT);
     expect(fit.fontSize).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
     expect(textWidth(fit.text, fit.fontSize)).toBeCloseTo(LABEL_WIDTH);
@@ -87,8 +88,8 @@ describe('fitCardLabel', () => {
 });
 
 describe('fitCardLabel splitting', () => {
-  it('splits a listed word still too wide at 70% with a hyphen on the first line', () => {
-    // 'Screwdriver' is about 44.7 points at 70% of 11, more than the 37-point label. Its halves are
+  it('splits a listed word too wide at 85% with a hyphen on the first line', () => {
+    // 'Screwdriver' is about 54 points at 85% of 11, more than the 37-point label. Its halves are
     // 'Screw-' (35.2 points at 11) and 'driver', so both fit at full size.
     expect(fitCardLabel('Screwdriver', CARD_WIDTH, FONT)).toEqual({
       text: 'Screw-\ndriver',
@@ -96,12 +97,27 @@ describe('fitCardLabel splitting', () => {
     });
   });
 
-  it('shrinks a listed word that fits at 70% instead of splitting it', () => {
+  it('splits a listed word that would fit at 70% but not at 85%', () => {
+    // An 80-point card leaves 66 points: 'Screwdriver' (5.80 em) needs 71% of 16.
+    expect(fitCardLabel('Screwdriver', 80, 16)).toEqual({
+      text: 'Screw-\ndriver',
+      fontSize: 16,
+    });
+  });
+
+  it('shrinks a listed word that fits at 85% instead of splitting it', () => {
     // A 104-point card leaves 90 points, and 'Screwdriver' is 5.80 em wide.
     const fit = fitCardLabel('Screwdriver', 104, 16);
 
     expect(fit.text).toBe('Screwdriver');
     expect(fit.fontSize).toBeCloseTo(90 / 5.8);
+  });
+
+  it('keeps a listed word whole when its halves would not be larger', () => {
+    // A hyphen as wide as the rest of the word makes 'Screw-' wider than 'Screwdriver'.
+    const wideHyphen = { ...SYSTEM_BOLD_WIDTHS, '-': 4 };
+
+    expect(fitCardLabel('Screwdriver', 80, 16, wideHyphen).text).toBe('Screwdriver');
   });
 
   it('shrinks a half that is still too wide after the split to the size that fits', () => {
@@ -121,6 +137,13 @@ describe('fitCardLabel splitting', () => {
 });
 
 describe('fitCardLabel line limit', () => {
+  it('never puts another word on a line with half of a split word', () => {
+    // On a 59-point card 'shop Tools' would fit one line at about 72%.
+    expect(fitCardLabel('Workshop Tools', 59, 12, SYSTEM_BOLD_WIDTHS, 2).text).toBe(
+      'Workshop\nTools',
+    );
+  });
+
   it('exports the line limits of the word and category card texts', () => {
     expect(WORD_LABEL_MAX_LINES).toBe(3);
     expect(CATEGORY_LABEL_MAX_LINES).toBe(2);

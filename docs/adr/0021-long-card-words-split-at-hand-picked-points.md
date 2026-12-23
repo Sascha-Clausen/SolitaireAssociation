@@ -1,6 +1,6 @@
 # ADR-0021: A long card word splits at a hand-picked point, never inside a word by chance
 
-- **Status:** Amended by ADR-0035 (the fitter places every line break, not only the split)
+- **Status:** Amended by ADR-0035 (the fitter places every line break, not only the split) and ADR-0049 (a word splits below 85%, not 70%)
 - **Decided:** 2026-12-12, by Erik
 - **Origin:** PR #73 (SOL-5)
 - **Bounded context:** Presentation

@@ -81,7 +81,7 @@ describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidt
     expect(offsetY).toBeLessThan(0);
   });
 
-  it.each(['Cat', 'Seestern'])('keeps the size of %s, which fits on one line', (label) => {
+  it.each(['Cat', 'Schmuck'])('keeps the size of %s, which fits on one line', (label) => {
     const { faceScale, stripScale } = tableauWordTurnGeometry({
       label,
       cardWidth,

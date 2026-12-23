@@ -69,7 +69,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Amended by ADR-0040 | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0032 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Amended by ADR-0040 | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
-| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Amended by ADR-0035 | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
+| [0021](0021-long-card-words-split-at-hand-picked-points.md) | Amended by ADR-0035, ADR-0049 | Presentation | A long card word splits at a hand-picked point, never inside a word by chance |
 | [0022](0022-forgiving-drag-throw-and-near-misses.md) | Accepted | Presentation | A drag helps the player aim: the pile under the finger wins, tableau aim is legal-only, foundation aim is by position |
 | [0023](0023-selectable-word-banks.md) | Amended by ADR-0027 | Level generation, Presentation | Several word banks ship; the choice is a player setting (ADR-0027) |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
@@ -97,3 +97,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0046](0046-visual-options-belong-to-the-presentation.md) | Accepted | Presentation, Persistence | The application defines the generation and gameplay options; drag, motion, haptics and sound options belong to the presentation, in the same store and saved entry |
 | [0047](0047-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
 | [0048](0048-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
+| [0049](0049-a-card-word-splits-below-85-percent.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below 85%, when that draws it larger |
