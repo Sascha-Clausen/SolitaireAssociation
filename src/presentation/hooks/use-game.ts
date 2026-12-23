@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
-import { canSendBack } from '@/domain/rules/stuck';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { KeyFlight } from '../components/key-flight-layer';
-import { silentIntent } from '../game-feedback';
 import {
   selectGameViewModel,
   type GameViewModel,
@@ -15,15 +12,13 @@ import {
   type ColumnPulse,
   type SlotPulse,
 } from '../selectors/game-view-model';
-import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
-import { useServices } from '../services-context';
+import { useBoardPick } from './use-board-pick';
+import { useGameButtons } from './use-game-buttons';
 import { useGameCues } from './use-game-cues';
-import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
-import { useGameSession } from './use-game-session';
-import { useResetOnChange } from './use-reset-on-change';
-import { useSendBackPick } from './use-send-back-pick';
-import { useSound } from './use-sound';
+import { useGameInteraction, type DropResult } from './use-game-interaction';
+import { useGameSession, useSessionKey } from './use-game-session';
+import { useNewLevel } from './use-new-level';
 import type { Destination } from '../models/destination';
 
 export type { DropResult } from './use-game-interaction';
@@ -80,7 +75,7 @@ export type UseGameResult = {
   readonly dropCard: (destination: Destination | null) => Promise<DropResult>;
   readonly cancelDrag: () => void;
   readonly reload: () => void;
-  readonly restart: () => Promise<void>;
+  readonly restart: () => void;
   /** True for a generated game, which can be followed by a new level at its difficulty. */
   readonly canCreateNewLevel: boolean;
   /** Stays true after success: this screen is waiting to be replaced. */
@@ -93,157 +88,37 @@ export type UseGameResult = {
 
 /**
  * Loads one level through `GameSession` and projects it into a view model. It composes the
- * session (`useGameSession`), taps and drags (`useGameInteraction`) and the transient cues
- * (`useGameCues`), and adds the game-level commands: draw, recycle, undo, restart, New level.
+ * session (`useGameSession`), the pick (`useBoardPick`), taps and drags (`useGameInteraction`),
+ * the other commands (`useGameButtons`), New level (`useNewLevel`) and the transient cues
+ * (`useGameCues`).
  */
 export function useGame(levelId: string): UseGameResult {
-  const services = useServices();
   const strings = useStrings();
-  const playSound = useSound();
-  const cues = useGameCues();
-  const selectionState = useSelectionState();
-  const { selection, setSelection, resetSelectionState, clearSelectionRef } = selectionState;
-  const sendBack = useSendBackPick();
-  const { setPicking, cancelPick, resetPickState, clearPickingRef } = sendBack;
-  const [newLevelPending, setNewLevelPending] = useState(false);
-  // The failure itself is kept, so its text follows the player's language (`errorText`).
-  const [newLevelFailure, setNewLevelError] = useState<{ readonly cause: unknown } | null>(null);
-
-  const { reset: resetCues, begin: beginCues, applyResult } = cues;
-  const clearSelection = useCallback(() => setSelection(null), [setSelection]);
-
-  const session = useGameSession(levelId, {
-    onBegin: beginCues,
+  const { sessionKey, reload } = useSessionKey(levelId);
+  const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(sessionKey);
+  const boardPick = useBoardPick(sessionKey);
+  const { pick, clearPick, endSendBack } = boardPick;
+  const session = useGameSession(levelId, sessionKey, {
+    onBegin: begin,
     onResult: applyResult,
-    onSettled: clearSelection,
+    onSettled: clearPick,
   });
+  const interaction = useGameInteraction(session, boardPick, showFeedback);
+  const buttons = useGameButtons(session, boardPick, { showFeedback, clearCelebration });
+  const newLevel = useNewLevel(sessionKey, session, endSendBack);
 
-  useResetOnChange(session.sessionKey, () => {
-    resetSelectionState();
-    resetPickState();
-    resetCues();
-    setNewLevelPending(false);
-    setNewLevelError(null);
-  });
+  const { clearError: clearNewLevelError } = newLevel;
+  const { restart: restartLevel } = buttons;
+  const restart = useCallback(() => {
+    clearNewLevelError();
+    restartLevel();
+  }, [clearNewLevelError, restartLevel]);
 
-  // A layout effect, so the ref is clear before any event can reach the new session.
-  useLayoutEffect(() => {
-    clearSelectionRef();
-    clearPickingRef();
-  }, [session.sessionKey, clearSelectionRef, clearPickingRef]);
-
-  const { sessionRef, isBusy, runOperation, runAction, setBusy, loaded, isCurrentLevel } = session;
-  const { clearCelebration, showFeedback } = cues;
-  const interaction = useGameInteraction(
-    session,
-    selectionState,
-    playSound,
-    showFeedback,
-    strings.feedback.lockNeedsKeys,
-    sendBack,
-  );
-  const difficulty = loaded?.difficulty ?? null;
-
-  // While Send back is picking, a tap on the draw pile only ends the pick.
-  const draw = useCallback(() => {
-    if (!cancelPick()) {
-      runAction({ type: 'DRAW_CARD' });
-    }
-  }, [runAction, cancelPick]);
-  const recycle = useCallback(() => {
-    if (!cancelPick()) {
-      runAction({ type: 'RECYCLE_WASTE' });
-    }
-  }, [runAction, cancelPick]);
-  const toggleSendBack = useCallback(() => {
-    const current = sessionRef.current;
-    if (!current || isBusy() || cancelPick()) {
-      return;
-    }
-    if (canSendBack(current.getState())) {
-      clearSelection();
-      setPicking(true);
-    }
-  }, [sessionRef, isBusy, cancelPick, clearSelection, setPicking]);
-  const grantMoves = useCallback(() => {
-    // The overlay still takes taps while it fades out; a second one must not grant again.
-    if (sessionRef.current?.getState().status !== GAME_STATUS.OUT_OF_MOVES) {
-      return;
-    }
-    cancelPick();
-    runOperation((current) => current.grantAdditionalMoves(5), silentIntent('grant'));
-  }, [sessionRef, runOperation, cancelPick]);
-
-  const undo = useCallback(() => {
-    const current = sessionRef.current;
-    if (!current || isBusy() || !current.canUndo()) {
-      return;
-    }
-    cancelPick();
-    clearCelebration();
-    if (runOperation((s) => s.undo(), silentIntent('undo')) !== null) {
-      showFeedback(strings.feedback.moveUndone);
-    }
-  }, [sessionRef, isBusy, runOperation, clearCelebration, showFeedback, strings, cancelPick]);
-
-  const restart = useCallback(async () => {
-    cancelPick();
-    clearCelebration();
-    setNewLevelError(null);
-    runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
-  }, [runOperation, clearCelebration, cancelPick]);
-
-  // A New level search never outlives the screen or the session that asked for it.
-  const newLevelRequestRef = useRef<AbortController | null>(null);
-  useEffect(
-    () => () => {
-      newLevelRequestRef.current?.abort();
-      newLevelRequestRef.current = null;
-    },
-    [session.sessionKey],
-  );
-
-  // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
-  const createNewLevel = useCallback(async (): Promise<string | null> => {
-    const current = sessionRef.current;
-    if (!current || difficulty === null || isBusy()) {
-      return null;
-    }
-
-    const isCurrent = () => sessionRef.current === current;
-    cancelPick();
-    setBusy(true);
-    setNewLevelPending(true);
-    setNewLevelError(null);
-    const request = new AbortController();
-    newLevelRequestRef.current = request;
-
-    try {
-      const created = await services.createGeneratedGame(difficulty, request.signal);
-      // The guard is not released: the new level's save has been started, and the old game must
-      // never overwrite it.
-      if (!isCurrent()) {
-        return null;
-      }
-      playSound('deal');
-      return created.levelId;
-    } catch (cause: unknown) {
-      if (isCurrent()) {
-        setNewLevelError({ cause });
-        setNewLevelPending(false);
-        setBusy(false);
-      }
-      return null;
-    }
-  }, [services, sessionRef, isBusy, setBusy, difficulty, playSound, cancelPick]);
-
-  const level = isCurrentLevel ? (loaded?.level ?? null) : null;
-  const state = isCurrentLevel ? (loaded?.state ?? null) : null;
+  const level = session.loaded?.level ?? null;
+  const state = session.loaded?.state ?? null;
+  const selection = pick?.kind === 'card' ? pick.selection : null;
+  const picking = pick?.kind === 'send-back';
   const { pulse, completing, columnPulse } = cues;
-  const newLevelError = useMemo(
-    () => (newLevelFailure === null ? null : errorText(newLevelFailure.cause, strings)),
-    [newLevelFailure, strings],
-  );
 
   const viewModel = useMemo(
     () =>
@@ -253,15 +128,15 @@ export function useGame(levelId: string): UseGameResult {
             pulse,
             completing,
             columnPulse,
-            sendBackPicking: sendBack.picking,
+            sendBackPicking: picking,
             strings,
           })
         : null,
-    [level, state, selection, pulse, completing, columnPulse, sendBack.picking, strings],
+    [level, state, selection, pulse, completing, columnPulse, picking, strings],
   );
 
   // A pick never outlives the stuck state it was started in.
-  const sendBackPicking = sendBack.picking && (viewModel?.canSendBack ?? false);
+  const sendBackPicking = picking && (viewModel?.canSendBack ?? false);
   // Stable objects: the banner fades a hint in again whenever it gets a new one.
   const offersSendBack = viewModel?.canSendBack ?? false;
   const stuckHint = useMemo(
@@ -274,37 +149,25 @@ export function useGame(levelId: string): UseGameResult {
     : (cues.feedback ?? (viewModel?.isStuck ? stuckHint : null));
 
   return {
-    phase: session.error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading',
+    phase: session.error !== null ? 'error' : session.loaded !== null ? 'ready' : 'loading',
     level,
     state,
     viewModel,
     error: session.error,
     selectedCardId: selection?.cardId ?? null,
-    feedback: cues.feedback,
+    ...cues,
     hint,
     sendBackPicking,
-    toggleSendBack,
-    celebration: cues.celebration,
-    pulse,
-    completing,
-    onCompletionDone: cues.onCompletionDone,
-    columnPulse,
-    keyFlights: cues.keyFlights,
-    onKeyFlightDone: cues.onKeyFlightDone,
-    dealKey: cues.dealKey,
-    busy: session.busy,
-    draw,
-    recycle,
-    grantMoves,
+    busy: newLevel.pending,
     canUndo: session.canUndo,
-    undo,
     ...interaction,
-    reload: session.reload,
+    ...buttons,
     restart,
-    canCreateNewLevel: isCurrentLevel && difficulty !== null,
-    newLevelPending,
-    newLevelError,
-    createNewLevel,
-    clearNewLevelError: () => setNewLevelError(null),
+    reload,
+    canCreateNewLevel: newLevel.available,
+    newLevelPending: newLevel.pending,
+    newLevelError: newLevel.error,
+    createNewLevel: newLevel.create,
+    clearNewLevelError: newLevel.clearError,
   };
 }
