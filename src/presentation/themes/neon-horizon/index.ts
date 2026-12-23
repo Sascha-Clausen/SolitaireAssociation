@@ -3,132 +3,124 @@ import { NUNITO_CARD_LABEL_WIDTHS, NUNITO_FONT_ASSETS, NUNITO_FONTS } from '../n
 import { SYSTEM_FONTS } from '../system-fonts';
 import type { Theme } from '../theme-types';
 import { NeonHorizonBackground } from './neon-horizon-background';
-
-const navy = '#0A1A5C';
-const ink = '#0A1445';
-const night = '#0A1763';
-const royal = '#1A36A8';
-const cyan = '#22B8FF';
-const blueEdge = '#1E86FF';
-const gold = '#FFC107';
-const goldEdge = '#FFDB66';
-const pink = '#C2185B';
-const magenta = '#CE00A0';
-const white = '#FFFFFF';
-const glass = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
-const deep = (alpha: number) => `rgba(8, 26, 92, ${alpha})`;
+import { palette, withAlpha } from './palette';
 
 /** An even glow around a control, or along the inside of its edge (`inset`). */
 const glow = (color: string, blurRadius: number, inset = false): ViewStyle => ({
   boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius, color, inset }],
 });
 
+/** The soft shadow under a face-up card. */
+const cardShadow = (color: string): ViewStyle => ({
+  shadowColor: color,
+  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.45,
+  shadowRadius: 4,
+  elevation: 4,
+});
+
 /**
- * Neon Horizon: a night sky over a glowing grid floor, navy controls with neon edges, a gold moves
- * badge, cream word cards, gold category cards, bright blue card backs and Nunito type.
+ * Neon Horizon: a night sky over a glowing grid floor, violet controls with cyan edges, cream word
+ * cards, lavender category cards with a pink edge, violet card backs and Nunito type. The
+ * surroundings are neon and the cards are calm pastels, so the board is easy to scan.
  */
 export const neonHorizonTheme: Theme = {
   id: 'neon-horizon',
   colors: {
     screen: '#080C52',
-    cardFace: '#FDF0DC',
-    cardFaceBorder: '#EBD3C6',
-    cardText: navy,
-    categoryCard: gold,
-    categoryCardBorder: goldEdge,
-    categoryText: ink,
-    categoryKicker: '#5C4300',
-    cardBack: '#0A4FE0',
-    cardBackPattern: cyan,
-    // Reads on cream and gold cards and on the dark floor, where navy vanishes.
-    selection: magenta,
-    landedGlow: '#00A8FF',
-    wordCountPill: 'transparent',
-    wordCountText: ink,
-    lockedCard: '#0B1238',
-    lockedCardBorder: '#4A6BFF',
-    lockPill: '#24358F',
-    lockPillText: white,
+    cardFace: palette.softCream,
+    cardFaceBorder: '#EBD3DC',
+    cardText: palette.deepInk,
+    categoryCard: palette.dreamLavender,
+    categoryCardBorder: palette.hotPink,
+    categoryText: palette.deepInk,
+    categoryKicker: palette.deepPink,
+    cardBack: palette.nebulaViolet,
+    cardBackPattern: palette.electricCyan,
+    // Reads on cream and lavender cards, where hot pink is too pale, and on the dark floor.
+    selection: palette.magenta,
+    landedGlow: palette.electricCyan,
+    wordCountPill: palette.dustyLavender,
+    wordCountText: palette.deepInk,
+    lockedCard: palette.midnightIndigo,
+    lockedCardBorder: palette.softViolet,
+    lockPill: palette.brightViolet,
+    lockPillText: palette.white,
     lockMarkBackdrop: 'rgba(5, 11, 58, 0.7)',
-    emptySlotFill: deep(0.6),
-    emptySlotBorder: white,
-    emptySlotMark: white,
+    emptySlotFill: withAlpha(palette.midnightIndigo, 0.65),
+    emptySlotBorder: palette.electricCyan,
+    emptySlotMark: palette.electricCyan,
     headerBar: 'transparent',
     headerBarBorder: 'transparent',
-    headerPill: night,
-    headerPillBorder: cyan,
-    headerText: white,
-    headerSubtext: '#C9DBFF',
-    iconButton: night,
-    iconButtonBorder: blueEdge,
-    iconButtonText: white,
-    movesBadge: gold,
-    movesBadgeBorder: goldEdge,
-    movesBadgeText: ink,
-    movesBadgeLabel: ink,
-    // A lit warning sign: the gold badge goes dark and its edge glows pink.
+    headerPill: palette.nebulaViolet,
+    headerPillBorder: palette.electricCyan,
+    headerText: palette.white,
+    headerSubtext: palette.dreamLavender,
+    iconButton: palette.nebulaViolet,
+    iconButtonBorder: palette.electricCyan,
+    iconButtonText: palette.white,
+    movesBadge: palette.dreamLavender,
+    movesBadgeBorder: palette.paleLavender,
+    movesBadgeText: palette.deepInk,
+    movesBadgeLabel: palette.deepInk,
+    // A lit warning sign: the lavender badge goes dark and its edge glows pink.
     movesBadgeLow: '#1A0226',
-    movesBadgeLowBorder: '#FF5CAB',
-    movesBadgeLowText: white,
-    movesBadgeLowLabel: white,
-    countBadge: '#081A5C',
-    countBadgeBorder: '#3D8BFF',
-    countBadgeText: white,
+    movesBadgeLowBorder: palette.hotPink,
+    movesBadgeLowText: palette.white,
+    movesBadgeLowLabel: palette.white,
+    countBadge: palette.midnightIndigo,
+    countBadgeBorder: palette.electricCyan,
+    countBadgeText: palette.white,
     actionBar: 'transparent',
     actionBarBorder: 'transparent',
-    actionPill: night,
-    actionPillBorder: blueEdge,
-    actionPillPressed: royal,
-    actionPillText: white,
-    textOnBackground: white,
-    textOnBackgroundMuted: glass(0.9),
-    textOnBackgroundFaint: glass(0.75),
-    panel: deep(0.85),
-    panelBorder: 'rgba(61, 139, 255, 0.6)',
-    panelStrong: royal,
-    panelHighlight: royal,
-    panelHighlightBorder: cyan,
+    actionPill: palette.nebulaViolet,
+    actionPillBorder: palette.electricCyan,
+    actionPillPressed: palette.brightViolet,
+    actionPillText: palette.white,
+    textOnBackground: palette.white,
+    textOnBackgroundMuted: withAlpha(palette.white, 0.9),
+    textOnBackgroundFaint: withAlpha(palette.white, 0.75),
+    panel: withAlpha(palette.deepInk, 0.88),
+    panelBorder: withAlpha(palette.softViolet, 0.7),
+    panelStrong: palette.brightViolet,
+    panelHighlight: palette.brightViolet,
+    panelHighlightBorder: palette.electricCyan,
     dangerPanel: 'rgba(122, 12, 58, 0.88)',
     successPanel: 'rgba(11, 92, 84, 0.92)',
-    divider: glass(0.2),
-    dialog: '#0B1A6B',
-    dialogBorder: cyan,
-    dialogText: white,
-    dialogTextMuted: glass(0.85),
+    divider: withAlpha(palette.dreamLavender, 0.2),
+    dialog: palette.cosmicPurple,
+    dialogBorder: palette.electricCyan,
+    dialogText: palette.white,
+    dialogTextMuted: withAlpha(palette.white, 0.85),
     overlay: 'rgba(3, 6, 36, 0.65)',
-    buttonPrimary: gold,
-    buttonPrimaryText: ink,
-    buttonSecondary: 'rgba(61, 139, 255, 0.22)',
-    buttonSecondaryBorder: 'rgba(120, 180, 255, 0.6)',
-    buttonSecondaryText: white,
-    danger: pink,
-    dangerText: white,
+    buttonPrimary: palette.electricCyan,
+    buttonPrimaryText: palette.deepInk,
+    buttonSecondary: withAlpha(palette.softViolet, 0.25),
+    buttonSecondaryBorder: withAlpha(palette.dustyLavender, 0.6),
+    buttonSecondaryText: palette.white,
+    danger: '#C2185B',
+    dangerText: palette.white,
     success: '#0FA36B',
-    accent: gold,
+    accent: palette.electricCyan,
     accentOnBackground: '#8CE6FF',
-    titleOnBackground: white,
-    backgroundButton: deep(0.85),
-    banner: 'rgba(5, 11, 58, 0.88)',
-    bannerText: white,
-    celebration: 'rgba(8, 20, 84, 0.95)',
-    celebrationText: white,
+    titleOnBackground: palette.white,
+    backgroundButton: withAlpha(palette.deepInk, 0.88),
+    banner: withAlpha(palette.midnightIndigo, 0.92),
+    bannerText: palette.white,
+    celebration: withAlpha(palette.midnightIndigo, 0.95),
+    celebrationText: palette.white,
     shadow: '#02062B',
   },
-  locks: { red: '#FF7A8A', orange: '#FF9A1F', violet: '#D0A0FF', white },
+  locks: { red: '#FF7A8A', orange: '#FF9A1F', violet: '#D0A0FF', white: palette.white },
   fonts: NUNITO_FONTS,
   fontAssets: NUNITO_FONT_ASSETS,
   fallbackFonts: SYSTEM_FONTS,
   cardLabelWidths: NUNITO_CARD_LABEL_WIDTHS,
   radii: { sm: 6, md: 12, lg: 18, xl: 24, pill: 999, cardRatio: 0.14 },
   shadows: {
-    card: {
-      shadowColor: '#02062B',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.35,
-      shadowRadius: 4,
-      elevation: 4,
-    },
-    cardBack: glow('rgba(34, 184, 255, 0.85)', 7, true),
+    card: cardShadow(palette.cosmicPurple),
+    cardBack: glow(withAlpha(palette.hotPink, 0.45), 8, true),
+    categoryCard: cardShadow(palette.hotPink),
     floating: {
       shadowColor: '#02062B',
       shadowOffset: { width: 0, height: 8 },
@@ -136,9 +128,9 @@ export const neonHorizonTheme: Theme = {
       shadowRadius: 14,
       elevation: 10,
     },
-    button: glow('rgba(30, 134, 255, 0.8)', 9),
-    headerPill: glow('rgba(34, 184, 255, 0.75)', 12),
-    movesBadge: glow('rgba(255, 193, 7, 0.6)', 10),
+    button: glow(withAlpha(palette.electricCyan, 0.45), 8),
+    headerPill: glow(withAlpha(palette.electricCyan, 0.45), 8),
+    movesBadge: glow(withAlpha(palette.dreamLavender, 0.45), 8),
     movesBadgeLow: glow('rgba(255, 45, 135, 1)', 10),
   },
   backgroundTextShadow: {

@@ -112,6 +112,7 @@ export const classicFeltTheme: Theme = {
   shadows: {
     card: shadows.card,
     cardBack: shadows.card,
+    categoryCard: shadows.card,
     floating: shadows.floating,
     button: {},
     headerPill: {},

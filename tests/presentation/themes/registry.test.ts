@@ -177,7 +177,10 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', 
 
   it('writes card labels and the moves badge at 4.5:1', () => {
     const pairs = [
+      [colors.cardText, colors.cardFace],
+      [colors.categoryText, colors.categoryCard],
       [colors.categoryKicker, colors.categoryCard],
+      [colors.wordCountText, mix(colors.wordCountPill, colors.categoryCard)],
       [colors.lockPillText, colors.lockPill],
       [colors.movesBadgeText, colors.movesBadge],
       [colors.movesBadgeLabel, colors.movesBadge],
@@ -229,14 +232,54 @@ describe('Neon Horizon text on the neon art', () => {
   );
 });
 
+describe('Neon Horizon palette', () => {
+  const { colors } = neonHorizonTheme;
+
+  it('puts the Synthwave Dream surfaces on the cards', () => {
+    expect(colors).toMatchObject({
+      cardFace: '#FFF0E8',
+      cardText: '#191747',
+      categoryCard: '#E9DDFB',
+      categoryText: '#191747',
+      categoryCardBorder: '#FF55CE',
+      cardBack: '#30266F',
+      cardBackPattern: '#21D9FF',
+    });
+  });
+
+  it('edges the card back at 3:1, so stacked backs stay apart', () => {
+    expect(ratio(colors.cardBackPattern, colors.cardBack)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('writes header, control and dialog text at 4.5:1', () => {
+    const pairs = [
+      [colors.headerText, colors.headerPill],
+      [colors.headerSubtext, colors.headerPill],
+      [colors.iconButtonText, colors.iconButton],
+      [colors.countBadgeText, colors.countBadge],
+      [colors.actionPillText, colors.actionPill],
+      [colors.actionPillText, colors.actionPillPressed],
+      [colors.buttonPrimaryText, colors.buttonPrimary],
+      [colors.dangerText, colors.danger],
+      [colors.dialogText, colors.dialog],
+      [colors.dialogTextMuted, colors.dialog],
+      [colors.accent, colors.dialog],
+    ] as const;
+    for (const [text, fill] of pairs) {
+      expect({ text, fill, ok: ratio(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
+    }
+  });
+});
+
 describe('theme shadows', () => {
   it.each(THEMES.map((theme) => [theme.id, theme] as const))(
-    '%s has exactly the seven shadow roles',
+    '%s has exactly the eight shadow roles',
     (_name, theme) => {
       expect(Object.keys(theme.shadows).sort()).toEqual([
         'button',
         'card',
         'cardBack',
+        'categoryCard',
         'floating',
         'headerPill',
         'movesBadge',
@@ -246,9 +289,10 @@ describe('theme shadows', () => {
   );
 
   it.each([sunnyMeadowTheme, classicFeltTheme])(
-    'keeps the look of $id: card backs like cards, no shadow on the header pills',
+    'keeps the look of $id: every card casts the same shadow, no shadow on the header pills',
     ({ shadows }) => {
       expect(shadows.cardBack).toEqual(shadows.card);
+      expect(shadows.categoryCard).toEqual(shadows.card);
       expect(shadows.headerPill).toEqual({});
       expect(shadows.movesBadge).toEqual({});
       expect(shadows.movesBadgeLow).toEqual({});

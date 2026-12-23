@@ -121,6 +121,7 @@ export const sunnyMeadowTheme: Theme = {
   shadows: {
     card: cardShadow,
     cardBack: cardShadow,
+    categoryCard: cardShadow,
     floating: {
       shadowColor: '#0B2545',
       shadowOffset: { width: 0, height: 8 },
