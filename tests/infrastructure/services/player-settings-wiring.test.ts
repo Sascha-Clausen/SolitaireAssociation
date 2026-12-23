@@ -31,7 +31,7 @@ describe('player settings wiring', () => {
     });
   });
 
-  it('ignores a saved boardStyle, so an update from an older build lands on Classic', async () => {
+  it('ignores a boardStyle that an older build saved, and keeps the other settings', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       STORAGE_KEYS.playerSettings,

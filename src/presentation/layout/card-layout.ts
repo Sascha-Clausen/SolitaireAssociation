@@ -16,7 +16,7 @@ export const SELECTED_CARD_BORDER = 3;
 /** The border of a card face at rest, in points. */
 export const CARD_BORDER = 1;
 
-export type CardSize = {
+type CardSize = {
   readonly width: number;
   readonly height: number;
 };
