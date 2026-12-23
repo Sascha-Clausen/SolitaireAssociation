@@ -84,9 +84,7 @@ Rules for every placement on a column:
 - **Empty columns.** Empty columns are filled before tableau placements run out, so no column starts empty.
 - **Mixing.** Each card lands on a column whose top is the same or another category, whichever brings the measured mixing closer to its target, among columns with room. It falls back to an empty column, then to any column with room.
 - **Recycles.** Waste placements are split into `recycles + 1` non-empty groups. Between groups the whole waste is un-drawn and un-recycled, so every pass of the draw pile holds a card the solution uses.
-- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the un-move steps cannot apply. The witness solution is exactly the lower bound.
-
-The generator does not use the inverse steps `UNMOVE_STACK` and `UNMOVE_WASTE`: its placements bury the old top, so the un-move steps cannot apply (see Extra moves above). They stay in `reverse-construction.ts` with their tests.
+- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the solution never moves a card between columns or from the waste to a column. The witness solution is exactly the lower bound.
 
 The forward solution flips each face-down card when the card above it leaves, at no cost (`docs/game-rules.md` §5.5). Players may use tableau moves the witness does not need.
 
