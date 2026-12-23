@@ -1,6 +1,6 @@
 import { CustomGenerationTimedOutError } from '@/application/errors';
 import { createGameSession } from '@/application/game-session';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
@@ -92,7 +92,7 @@ function firstSeedReusing(avoid: readonly string[]): number {
 }
 
 type SetUpOptions = {
-  readonly saved?: GameSaveV2 | null;
+  readonly saved?: GameSave | null;
   readonly wordBank?: WordBank;
   readonly seedSource: SeedSource;
   readonly clock?: FakeGenerationClock;

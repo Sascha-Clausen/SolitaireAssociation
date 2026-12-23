@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
 import { errorText } from '../i18n/error-text';
@@ -37,7 +37,7 @@ export function useDifficultyPicker(
   const services = useServices();
   const strings = useStrings();
   const playSound = useSound();
-  const [saved, setSaved] = useState<GameSaveV2 | null>(null);
+  const [saved, setSaved] = useState<GameSave | null>(null);
   const [loading, setLoading] = useState(true);
   const { generating, isGenerating, run, cancel } = useGenerationRequest();
   const [failure, setFailure] = useState<GenerationFailure | null>(null);

@@ -1,6 +1,6 @@
 import { createGameSession } from '@/application/game-session';
 import type { GameSession } from '@/application/game-session';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
@@ -18,7 +18,7 @@ async function sessionWithHangingSave() {
     wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
   });
   await session.load(level.id);
-  const save = jest.fn((_save: GameSaveV2) => new Promise<void>(() => undefined));
+  const save = jest.fn((_save: GameSave) => new Promise<void>(() => undefined));
   games.save = save;
   return { session, save, moves: session.getState().movesRemaining };
 }

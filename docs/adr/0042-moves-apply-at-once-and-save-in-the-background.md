@@ -12,7 +12,7 @@ Every move waited for its save before it reached the screen. A save holds the fu
 ## Decision
 
 - A move, an undo, a restart and a grant are applied in memory first and never wait for storage.
-- Each storage entry has one write queue, in its repository. Writes take effect in call order, and `load` and `clear` wait for the writes before them.
+- Each storage entry has one write queue, in its repository. Writes take effect in call order, and `load` waits for the writes before it.
 - The game save keeps only the newest waiting state.
 - A failed write is logged and never undoes a move.
 - A write has no timeout: writing past a hung write could bring back an older state.

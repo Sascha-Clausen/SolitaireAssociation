@@ -4,7 +4,7 @@ import {
 } from '@/application/player-settings/player-settings';
 import type { ReactNode } from 'react';
 import type { GameSession } from '@/application/game-session';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
 import { CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import type { AppServices } from '@/application/app-services';
@@ -79,7 +79,7 @@ export function withUiLanguage<T extends Pick<AppServices, 'playerSettings'>>(
 export type TestServices = ReturnType<typeof makeServices>;
 
 /** The checks `AsyncStorageGameRepository` makes on load. */
-function assertLoadable({ level, generation, state }: GameSaveV2): void {
+function assertLoadable({ level, generation, state }: GameSave): void {
   if (level.id !== generatedLevelId(generation.difficulty, generation.seed)) {
     throw new Error(`The save of "${level.id}" does not match its generation metadata.`);
   }
@@ -101,14 +101,14 @@ function assertLoadable({ level, generation, state }: GameSaveV2): void {
  */
 export function makeServices(
   levels: readonly LevelDefinition[],
-  saved: GameSaveV2 | null = null,
+  saved: GameSave | null = null,
   wrapSession: (session: GameSession) => GameSession = (session) => session,
   undoMode?: UndoMode,
 ) {
   const [firstLevel] = levels;
   const seed = saved ?? (firstLevel === undefined ? null : savedGame(firstLevel));
   const storage = new MemoryStorage();
-  const game = new StoredEntry<GameSaveV2>(
+  const game = new StoredEntry<GameSave>(
     storage,
     STORAGE_KEYS.game,
     GAME_SAVE_VERSION,

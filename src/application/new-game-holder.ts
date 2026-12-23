@@ -1,17 +1,17 @@
-import type { GameSaveV2 } from './ports/game-repository';
+import type { GameSave } from './ports/game-repository';
 
 /**
  * Keeps the newest created game in memory until a session opens it, so it opens as it was made even
  * when its first save failed. It never holds a game that has been played: `take` hands it out once.
  */
 export type NewGameHolder = {
-  hold(game: GameSaveV2): void;
+  hold(game: GameSave): void;
   /** The held game when it has this level ID, else `null`. A game that is handed out is forgotten. */
-  take(levelId: string): GameSaveV2 | null;
+  take(levelId: string): GameSave | null;
 };
 
 export function createNewGameHolder(): NewGameHolder {
-  let held: GameSaveV2 | null = null;
+  let held: GameSave | null = null;
 
   return {
     hold: (game) => {

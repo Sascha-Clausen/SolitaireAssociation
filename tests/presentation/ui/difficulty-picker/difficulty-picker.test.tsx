@@ -2,7 +2,7 @@ import { act, render, screen, userEvent, waitFor, within } from '@testing-librar
 import type { Metrics } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
@@ -41,7 +41,7 @@ beforeEach(() => {
 
 const gameRoute = (levelId: string) => ({ pathname: '/game/[levelId]', params: { levelId } });
 
-function setup(saved: GameSaveV2 | null = null) {
+function setup(saved: GameSave | null = null) {
   const services = makeServices([], saved);
   const generate = jest.fn(services.createGeneratedGame);
   return {
@@ -52,7 +52,7 @@ function setup(saved: GameSaveV2 | null = null) {
 }
 
 /** A save the app keeps: an out-of-moves game also has no moves left. */
-function outOfMoves(save: GameSaveV2): GameSaveV2 {
+function outOfMoves(save: GameSave): GameSave {
   return {
     ...save,
     state: { ...save.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
@@ -311,7 +311,7 @@ describe('Difficulty picker', () => {
 
   it('waits for the saved game and reads it again on refocus', async () => {
     const { services, games, generate } = setup();
-    const firstRead = deferred<GameSaveV2 | null>();
+    const firstRead = deferred<GameSave | null>();
     const load = jest.spyOn(services.games, 'load').mockReturnValue(firstRead.promise);
     const user = await renderPicker(services);
 

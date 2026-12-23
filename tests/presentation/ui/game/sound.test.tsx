@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSession } from '@/application/game-session';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useGame } from '@/presentation/hooks/use-game';
@@ -70,7 +70,7 @@ async function renderGame(
     wrapSession,
   }: {
     readonly free?: boolean;
-    readonly saved?: GameSaveV2 | null;
+    readonly saved?: GameSave | null;
     readonly wrapSession?: (session: GameSession) => GameSession;
   } = {},
 ) {

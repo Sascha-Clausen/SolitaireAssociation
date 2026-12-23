@@ -4,7 +4,7 @@ import {
   LevelGenerationFailedError,
   LevelNotFoundError,
 } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { generateLevel } from '@/domain/generation/generate-level';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { gameReducer } from '@/domain/services/game-reducer';
@@ -57,7 +57,7 @@ const ASSOCIATION_SPEC: LevelSpec = {
 type TestSessionOptions = {
   readonly level?: LevelDefinition;
   /** The active save. Defaults to a fresh game in `level`; `null` means no save. */
-  readonly saved?: GameSaveV2 | null;
+  readonly saved?: GameSave | null;
   readonly logger?: RecordingLogger;
   readonly wordBank?: WordBank;
 };
@@ -75,7 +75,7 @@ function createTestSession(options: TestSessionOptions = {}) {
 }
 
 /** A save as `createGeneratedGame` would write it for a `gen-` level. */
-function generatedSave(): GameSaveV2 {
+function generatedSave(): GameSave {
   const level = { ...createEngineFixture().level, id: 'gen-easy-7' };
   const state = applyDirectly(initializeGameState(level), { type: 'DRAW_CARD' });
   return { level, generation: { seed: 7, difficulty: 'easy', generatorVersion: 1 }, state };
@@ -131,7 +131,7 @@ describe('GameSession.load', () => {
     { ...initializeGameState(rebuilt), levelId: 'gen-custom-3' },
   );
 
-  it.each<{ when: string; seed: number; difficulty: 'easy' | 'medium'; saved: GameSaveV2 | null }>([
+  it.each<{ when: string; seed: number; difficulty: 'easy' | 'medium'; saved: GameSave | null }>([
     { when: 'there is no save', seed: 11, difficulty: 'medium', saved: null },
     { when: 'the save holds another level', seed: 7, difficulty: 'easy', saved: otherSave },
   ])(

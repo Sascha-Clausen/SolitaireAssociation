@@ -3,7 +3,7 @@ import type { Difficulty } from '../domain/generation/difficulty-config';
 import type { GameSession } from './game-session';
 import type { OptionsStore } from './options/options-store';
 import type { PlayerSettingsStore } from './player-settings/player-settings-store';
-import type { GameSaveV2 } from './ports/game-repository';
+import type { GameSave } from './ports/game-repository';
 import type { CreateCustomGameResult } from './use-cases/create-custom-game';
 import type { CreateGeneratedGameResult } from './use-cases/create-generated-game';
 
@@ -18,7 +18,7 @@ export type AppServices = {
   readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
   /** The active game save, or null when none is saved or the read failed. */
-  readonly loadActiveSave: () => Promise<GameSaveV2 | null>;
+  readonly loadActiveSave: () => Promise<GameSave | null>;
   /** An aborted `signal` ends the search with `GenerationCancelledError` and no game save. */
   readonly createGeneratedGame: (
     difficulty: Difficulty,

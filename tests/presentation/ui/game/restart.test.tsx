@@ -1,5 +1,5 @@
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -35,7 +35,7 @@ function specWithMoves(moves: number): LevelSpec {
   };
 }
 
-async function renderGame(level: LevelDefinition, saved: GameSaveV2 | null = null) {
+async function renderGame(level: LevelDefinition, saved: GameSave | null = null) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(makeServices([level], saved));
   await render(

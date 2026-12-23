@@ -1,7 +1,7 @@
 import type { SessionLogger } from '../game-session-types';
 import type { NewGameHolder } from '../new-game-holder';
 import { saveGame } from '../persistence';
-import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
+import type { GameRepository, GameSave } from '../ports/game-repository';
 
 export type StartNewGameDependencies = {
   readonly games: GameRepository;
@@ -16,7 +16,7 @@ export type StartNewGameDependencies = {
  */
 export function startNewGame(
   { games, logger, newGames }: StartNewGameDependencies,
-  game: GameSaveV2,
+  game: GameSave,
 ): { readonly levelId: string } {
   newGames?.hold(game);
   void saveGame(games, game, logger);

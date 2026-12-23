@@ -1,4 +1,4 @@
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { parseGeneratedLevelId } from '@/domain/generation/generated-level-id';
@@ -22,7 +22,7 @@ export function generatedLevel(seed: number, difficulty: Difficulty) {
 }
 
 /** The save expected for a new game from this seed and difficulty with `TEST_WORD_BANK`. */
-export function freshSave(seed: number, difficulty: Difficulty): GameSaveV2 {
+export function freshSave(seed: number, difficulty: Difficulty): GameSave {
   const level = generatedLevel(seed, difficulty);
 
   return {
@@ -33,7 +33,7 @@ export function freshSave(seed: number, difficulty: Difficulty): GameSaveV2 {
 }
 
 /** A generated game finished with the generator's own solution. */
-export function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 {
+export function completedSave(seed: number, difficulty: Difficulty): GameSave {
   const generated = generateLevel(seed, difficulty, TEST_WORD_BANK);
   if (!generated.ok) {
     throw new Error(`Seed ${seed} (${difficulty}) failed: ${generated.reason}`);
@@ -51,7 +51,7 @@ export function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 
  * game. A fresh state unless `state` is given. The metadata follows the level ID, so the real
  * repository accepts the save of a level with a generated ID.
  */
-export function savedGame(level: LevelDefinition, state?: GameState): GameSaveV2 {
+export function savedGame(level: LevelDefinition, state?: GameState): GameSave {
   const id = parseGeneratedLevelId(level.id);
   return {
     level,

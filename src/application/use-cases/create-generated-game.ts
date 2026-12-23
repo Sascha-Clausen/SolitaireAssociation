@@ -6,7 +6,7 @@ import { initializeGameState } from '../../domain/services/game-initializer';
 import { LevelGenerationFailedError } from '../errors';
 import type { SessionLogger } from '../game-session-types';
 import type { NewGameHolder } from '../new-game-holder';
-import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
+import type { GameRepository, GameSave } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
@@ -44,7 +44,7 @@ export function freshGeneratedGame(
   level: LevelDefinition,
   seed: number,
   mode: GeneratedMode,
-): GameSaveV2 {
+): GameSave {
   return {
     level,
     generation: { seed, difficulty: mode, generatorVersion: GENERATOR_VERSION },

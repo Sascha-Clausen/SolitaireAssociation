@@ -1,5 +1,5 @@
 import { LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import {
   createGeneratedGame,
   QUICK_PLAY_TIME_LIMIT_MS,
@@ -82,7 +82,7 @@ describe('createGeneratedGame', () => {
 
   const generated = freshSave(7, 'easy');
 
-  it.each<{ previousGame: string; previous: GameSaveV2 }>([
+  it.each<{ previousGame: string; previous: GameSave }>([
     { previousGame: 'a generated game in progress', previous: generated },
     {
       previousGame: 'a completed generated game',

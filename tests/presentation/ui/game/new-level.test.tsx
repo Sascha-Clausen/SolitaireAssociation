@@ -1,7 +1,7 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { GenerationCancelledError, LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import GameRoute from '@/app/game/[levelId]';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
@@ -92,7 +92,7 @@ function deferred<T>() {
 const generationError = () => new LevelGenerationFailedError('easy', 'NO_COMPATIBLE_CATEGORIES');
 
 /** A Custom game as `createCustomGame` saves it: the first seed that makes a level from the starting settings. */
-function customSave(): GameSaveV2 {
+function customSave(): GameSave {
   const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
   for (let seed = 1; seed <= 100; seed += 1) {
     const generated = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
@@ -109,7 +109,7 @@ function customSave(): GameSaveV2 {
 }
 
 /** Services whose `createGeneratedGame` is a mock around the real one. New seeds are always 1. */
-function setup(saved: GameSaveV2 | null) {
+function setup(saved: GameSave | null) {
   const services = makeServices([], saved);
   const create = services.createGeneratedGame;
   const generate = jest.fn(create);
@@ -412,7 +412,7 @@ describe('New level and the screen', () => {
 
   it('offers no New level when a generated game is out of moves', async () => {
     const fresh = freshSave(7, 'easy');
-    const saved: GameSaveV2 = {
+    const saved: GameSave = {
       ...fresh,
       state: { ...fresh.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
     };

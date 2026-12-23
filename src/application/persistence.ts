@@ -1,6 +1,6 @@
 import { toError } from './errors';
 import type { PersistenceOperation, SessionLogger } from './game-session-types';
-import type { GameRepository, GameSaveV2 } from './ports/game-repository';
+import type { GameRepository, GameSave } from './ports/game-repository';
 
 /** Logs a storage failure that did not stop gameplay. Nothing is returned or thrown. */
 export function reportPersistenceFailure(
@@ -15,7 +15,7 @@ export function reportPersistenceFailure(
 export async function readSave(dependencies: {
   readonly games: GameRepository;
   readonly logger?: SessionLogger;
-}): Promise<GameSaveV2 | null> {
+}): Promise<GameSave | null> {
   try {
     return await dependencies.games.load();
   } catch (error) {
@@ -30,7 +30,7 @@ export async function readSave(dependencies: {
  */
 export async function saveGame(
   games: GameRepository,
-  save: GameSaveV2,
+  save: GameSave,
   logger?: SessionLogger,
 ): Promise<void> {
   try {

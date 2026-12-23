@@ -1,5 +1,5 @@
 import { GenerationCancelledError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
 import { createCustomGame } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
@@ -22,7 +22,7 @@ type Setup = {
 };
 
 /** Both use cases that search for a level, started with a saved game. */
-function setup(saved: GameSaveV2) {
+function setup(saved: GameSave) {
   const games = new InMemoryGameRepository(saved);
   const logger = new RecordingLogger();
   const dependencies = ({ seedSource, clock, selection }: Setup) => ({

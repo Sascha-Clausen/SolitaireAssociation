@@ -1,7 +1,7 @@
 import type { SessionLogger } from '@/application/game-session-types';
 import type {
   GameRepository,
-  GameSaveV2,
+  GameSave,
   GenerationMetadata,
 } from '@/application/ports/game-repository';
 import {
@@ -55,7 +55,7 @@ function upgradeToCurrentVersion(data: unknown, version: number): unknown {
 }
 
 type SaveParse =
-  | { readonly ok: true; readonly save: GameSaveV2 }
+  | { readonly ok: true; readonly save: GameSave }
   | { readonly ok: false; readonly problem: unknown };
 
 function parseGameSave(data: unknown): SaveParse {
@@ -98,7 +98,7 @@ export class AsyncStorageGameRepository implements GameRepository {
   private readonly envelope;
 
   constructor(storage?: KeyValueStorage, logger?: SessionLogger) {
-    this.envelope = createEnvelopeRepository<GameSaveV2>({
+    this.envelope = createEnvelopeRepository<GameSave>({
       storage,
       key: STORAGE_KEYS.game,
       version: GAME_SAVE_VERSION,
@@ -122,11 +122,11 @@ export class AsyncStorageGameRepository implements GameRepository {
     });
   }
 
-  load(): Promise<GameSaveV2 | null> {
+  load(): Promise<GameSave | null> {
     return this.envelope.load();
   }
 
-  save(save: GameSaveV2): Promise<void> {
+  save(save: GameSave): Promise<void> {
     return this.envelope.save(save);
   }
 }

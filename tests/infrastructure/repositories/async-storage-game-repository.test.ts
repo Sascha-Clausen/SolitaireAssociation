@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
@@ -12,7 +12,7 @@ import { BLUE, COLORS, createStuckFixture, DOG } from '@tests/support/fixtures/s
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
-function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSaveV2 {
+function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSave {
   const result = generateLevel(7, difficulty, TEST_WORD_BANK);
   if (!result.ok) {
     throw new Error(`Seed 7 no longer generates a level: ${result.reason}`);
@@ -26,7 +26,7 @@ function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSaveV2 {
 }
 
 /** A save of the first seed that makes a Custom level from the starting settings. */
-function createCustomSave(): GameSaveV2 {
+function createCustomSave(): GameSave {
   const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
   for (let seed = 1; seed <= 100; seed += 1) {
     const result = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
@@ -43,7 +43,7 @@ function createCustomSave(): GameSaveV2 {
 }
 
 /** A Custom game right after a Send back: Colors keeps Blue. */
-function createSentBackSave(): GameSaveV2 {
+function createSentBackSave(): GameSave {
   const { level, state: stuck } = createStuckFixture();
   const state = play(stuck, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
 
@@ -70,7 +70,7 @@ describe('AsyncStorageGameRepository', () => {
     const setItem = jest.spyOn(storage, 'setItem');
     const games = new AsyncStorageGameRepository(storage);
     const save = createGeneratedSave();
-    const withMoves = (movesRemaining: number): GameSaveV2 => ({
+    const withMoves = (movesRemaining: number): GameSave => ({
       ...save,
       state: { ...save.state, movesRemaining },
     });
@@ -154,7 +154,7 @@ describe('AsyncStorageGameRepository', () => {
     if (!result.ok) {
       throw new Error(`Seed 3 failed: ${result.reason}`);
     }
-    const save: GameSaveV2 = {
+    const save: GameSave = {
       level: result.level,
       generation: { seed: 3, difficulty: 'custom', generatorVersion: GENERATOR_VERSION },
       state: initializeGameState(result.level),
@@ -270,7 +270,7 @@ describe('AsyncStorageGameRepository', () => {
     await expect(repository.load()).resolves.toBeNull();
   });
 
-  it.each<[string, (save: GameSaveV2) => unknown]>([
+  it.each<[string, (save: GameSave) => unknown]>([
     ['a generated level has no metadata', (save) => ({ ...save, generation: null })],
     [
       'the seed differs from the level ID',
