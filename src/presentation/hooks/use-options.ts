@@ -3,7 +3,8 @@ import {
   DEFAULT_APP_OPTIONS,
   stepAppOption,
   type AppOptionKey,
-} from '@/application/options/app-options';
+  readAppOptions,
+} from '@/presentation/options/app-options';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '@/presentation/services-context';
 import { selectOptionsViewModel, type OptionsViewModel } from '../selectors/options-view-model';
@@ -32,7 +33,7 @@ export function useOptions(): UseOptionsResult {
 
   const step = useCallback(
     (key: AppOptionKey, direction: 1 | -1) => {
-      const before = store.get();
+      const before = readAppOptions(store.get());
       const after = stepAppOption(before, key, direction);
       void store.set(after);
       const banks = soundBanksOf(after);

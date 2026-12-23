@@ -1,4 +1,4 @@
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import {
   DEFAULT_PLAYER_SETTINGS,
   withLanguage,

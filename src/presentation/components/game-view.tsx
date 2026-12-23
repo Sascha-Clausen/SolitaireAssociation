@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';

@@ -4,7 +4,7 @@ import {
   type AudioPlayer,
   type AudioSource,
 } from 'expo-audio';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_PRESENTATION_OPTIONS } from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, soundBanksOf, type SoundChoices } from './sound-banks';
 import { SOUND_CUES, type SoundCue } from './sound-cues';
 import { reportSoundError } from './sound-errors';
@@ -62,7 +62,7 @@ function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
 }
 
 // The bank each cue plays from, as the sound menu last set it.
-let choices: SoundChoices = soundBanksOf(DEFAULT_APP_OPTIONS);
+let choices: SoundChoices = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 /** True after a change of bank, until the unused players are released. */
 let releasePending = false;
 

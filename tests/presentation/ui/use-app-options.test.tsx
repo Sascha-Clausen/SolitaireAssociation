@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { useAppOptions } from '@/presentation/hooks/use-app-options';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 

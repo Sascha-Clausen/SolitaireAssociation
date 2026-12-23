@@ -1,4 +1,4 @@
-import { DEFAULT_APP_OPTIONS, type AppOptions } from '@/application/options/app-options';
+import { DEFAULT_CORE_OPTIONS, type StoredOptions } from '@/application/options/stored-options';
 import type { GameAction } from '@/domain/models/game-action';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
@@ -15,7 +15,7 @@ const RED_TO_FLOWERS = {
   slotIndex: 0,
 } as GameAction;
 
-async function guessOnce(options: { readonly options?: Partial<AppOptions> } = {}) {
+async function guessOnce(options: { readonly options?: Partial<StoredOptions> } = {}) {
   const storage = new MemoryStorage();
   const services = createAppServices({ storage, ...options });
   const session = services.createSession();
@@ -31,7 +31,7 @@ async function guessOnce(options: { readonly options?: Partial<AppOptions> } = {
 
 describe('association cost wiring', () => {
   it('ships charging one move', async () => {
-    expect(DEFAULT_APP_OPTIONS.associationCost).toBe('charge');
+    expect(DEFAULT_CORE_OPTIONS.associationCost).toBe('charge');
     const { spent } = await guessOnce();
 
     expect(spent).toBe(1);

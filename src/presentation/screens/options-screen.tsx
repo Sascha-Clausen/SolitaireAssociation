@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { AppOptionKey } from '@/application/options/app-options';
+import type { AppOptionKey } from '@/presentation/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
 import { ResetButton } from '../components/reset-button';
 import { RoundIconButton } from '../components/round-icon-button';

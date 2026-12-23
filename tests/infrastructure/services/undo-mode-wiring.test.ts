@@ -1,4 +1,4 @@
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_CORE_OPTIONS } from '@/application/options/stored-options';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { engineSolution } from '@tests/support/fixtures/engine';
@@ -23,7 +23,7 @@ async function playFirstMove(
 
 describe('undo mode wiring', () => {
   it('ships in charge mode', () => {
-    expect(DEFAULT_APP_OPTIONS.undoMode).toBe('charge');
+    expect(DEFAULT_CORE_OPTIONS.undoMode).toBe('charge');
   });
 
   it('gives sessions the shipped undo mode', async () => {

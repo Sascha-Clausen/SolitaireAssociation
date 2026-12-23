@@ -1,5 +1,5 @@
 import type { AudioSource } from 'expo-audio';
-import type { AppOptions, SoundBank } from '@/application/options/app-options';
+import type { PresentationOptions, SoundBank } from '@/presentation/options/presentation-options';
 import { SOUND_CUES, type SoundCue } from './sound-cues';
 
 /**
@@ -86,7 +86,7 @@ export const SOUND_BANKS: Readonly<Record<SoundBank, SoundFiles>> = {
 export type SoundChoices = Readonly<Record<SoundCue, SoundBank>>;
 
 /** Each cue's bank, from its option. Select has no option: it is silent in every bank. */
-export function soundBanksOf(options: AppOptions): SoundChoices {
+export function soundBanksOf(options: PresentationOptions): SoundChoices {
   return {
     select: 'classic',
     place: options.soundPlace,

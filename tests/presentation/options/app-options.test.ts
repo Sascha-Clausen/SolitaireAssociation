@@ -1,29 +1,27 @@
 import fc from 'fast-check';
+import { isChoice } from '@/application/options/option-group';
+import { CORE_OPTIONS } from '@/application/options/stored-options';
 import {
-  CHOICE_OPTIONS,
+  APP_OPTIONS,
   DEFAULT_APP_OPTIONS,
-  NUMERIC_OPTION_RANGES,
   readAppOptions,
-  SOUND_OPTION_KEYS,
   stepAppOption,
+  type AppOptionKey,
   type AppOptions,
-  type NumericOptionKey,
-} from '@/application/options/app-options';
-
-const NUMERIC_KEYS = Object.keys(NUMERIC_OPTION_RANGES) as NumericOptionKey[];
+} from '@/presentation/options/app-options';
+import {
+  PRESENTATION_OPTIONS,
+  SOUND_OPTION_KEYS,
+} from '@/presentation/options/presentation-options';
 
 function isWithinRange(options: AppOptions): boolean {
-  return (
-    NUMERIC_KEYS.every((key) => {
-      const { min, max } = NUMERIC_OPTION_RANGES[key];
-      return options[key] >= min && options[key] <= max;
-    }) &&
-    CHOICE_OPTIONS.unsolvedRank.includes(options.unsolvedRank) &&
-    CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
-    CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
-    CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation) &&
-    SOUND_OPTION_KEYS.every((key) => CHOICE_OPTIONS[key].includes(options[key]))
-  );
+  return (Object.keys(APP_OPTIONS) as AppOptionKey[]).every((key) => {
+    const option = APP_OPTIONS[key];
+    const value = options[key];
+    return isChoice(option)
+      ? (option.choices as readonly unknown[]).includes(value)
+      : typeof value === 'number' && value >= option.min && value <= option.max;
+  });
 }
 
 const CLASSIC_SOUNDS = {
@@ -45,6 +43,12 @@ const CLASSIC_SOUNDS = {
 } as const;
 
 describe('app options', () => {
+  it('names each option in one group only, because the saved entry is flat', () => {
+    const core = new Set(Object.keys(CORE_OPTIONS));
+
+    expect(Object.keys(PRESENTATION_OPTIONS).filter((key) => core.has(key))).toEqual([]);
+  });
+
   it('defaults to the values the app shipped with', () => {
     expect(DEFAULT_APP_OPTIONS).toEqual({
       quickPlayTimeLimitMs: 3000,

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import {
   encodeSaveEnvelope,
   OPTIONS_VERSION,

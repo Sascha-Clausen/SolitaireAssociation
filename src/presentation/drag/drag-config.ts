@@ -1,4 +1,7 @@
-import { DEFAULT_APP_OPTIONS, type AppOptions } from '@/application/options/app-options';
+import {
+  DEFAULT_PRESENTATION_OPTIONS,
+  type PresentationOptions,
+} from '@/presentation/options/presentation-options';
 
 /** The drag tunables; the game screen takes them from the options (`docs/game-rules.md` §12.4). */
 export type DragConfig = {
@@ -21,7 +24,7 @@ export type DragConfig = {
   readonly help: boolean;
 };
 
-export function dragConfigOf(options: AppOptions, help = true): DragConfig {
+export function dragConfigOf(options: PresentationOptions, help = true): DragConfig {
   return {
     minDistance: options.dragMinDistance,
     snapBackMs: options.dragSnapBackMs,
@@ -36,4 +39,4 @@ export function dragConfigOf(options: AppOptions, help = true): DragConfig {
   };
 }
 
-export const DEFAULT_DRAG_CONFIG: DragConfig = dragConfigOf(DEFAULT_APP_OPTIONS);
+export const DEFAULT_DRAG_CONFIG: DragConfig = dragConfigOf(DEFAULT_PRESENTATION_OPTIONS);

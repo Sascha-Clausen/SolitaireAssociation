@@ -7,7 +7,7 @@ import type { GameRepository } from '@/application/ports/game-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
-import type { AppOptions } from '@/application/options/app-options';
+import type { StoredOptions } from '@/application/options/stored-options';
 import { createOptionsStore } from '@/application/options/options-store';
 import type { WordBankId } from '@/application/player-settings/word-banks';
 import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
@@ -45,7 +45,7 @@ export type CreateAppServicesOptions = {
   readonly logger?: SessionLogger;
   readonly seedSource?: SeedSource;
   /** Starting options over the defaults, for tests. */
-  readonly options?: Partial<AppOptions>;
+  readonly options?: Partial<StoredOptions>;
   /** The clock of the level search; the system clock when omitted. */
   readonly clock?: GenerationClock;
   /** Replaces the bundled word banks, for tests. */

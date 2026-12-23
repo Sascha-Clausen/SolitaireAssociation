@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
 import { soundBanksOf } from '@/presentation/sound/sound-banks';
 import { soundPlayer } from '@/presentation/sound/sound-player';

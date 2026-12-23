@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { Animated, Text } from 'react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from '@/presentation/components/foundation-motion';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';

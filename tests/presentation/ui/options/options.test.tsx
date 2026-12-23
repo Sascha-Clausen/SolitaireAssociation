@@ -1,6 +1,6 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { reportSoundError } from '@/presentation/sound/sound-errors';

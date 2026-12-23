@@ -1,4 +1,4 @@
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_CORE_OPTIONS } from '@/application/options/stored-options';
 import { withLanguage } from '@/application/player-settings/player-settings';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
@@ -24,7 +24,7 @@ async function storageWithOptions(candidateLimit: number) {
   const storage = new MemoryStorage();
   await storage.setItem(
     STORAGE_KEYS.options,
-    encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_APP_OPTIONS, candidateLimit }),
+    encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_CORE_OPTIONS, candidateLimit }),
   );
   return storage;
 }
@@ -36,7 +36,7 @@ describe('options wiring', () => {
       options: { undoMode: 'refund' },
     });
 
-    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, undoMode: 'refund' });
+    expect(services.options.get()).toEqual({ ...DEFAULT_CORE_OPTIONS, undoMode: 'refund' });
   });
 
   it('reads the candidate limit when a quick play request starts', async () => {
@@ -125,14 +125,14 @@ describe('options in a build without __DEV__', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
-  it('reads an entry that still holds the removed Board setting, and saves without it', async () => {
+  it('carries the fields it does not know through a load and a save', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       '@solitaire-associations/options',
       JSON.stringify({
         version: 1,
         data: {
-          ...DEFAULT_APP_OPTIONS,
+          ...DEFAULT_CORE_OPTIONS,
           dragMinDistance: 15,
           soundPlace: 'marimba',
           boardStyle: '3d',
@@ -143,7 +143,12 @@ describe('options in a build without __DEV__', () => {
 
     await services.options.load();
 
-    const kept = { ...DEFAULT_APP_OPTIONS, dragMinDistance: 15, soundPlace: 'marimba' };
+    const kept = {
+      ...DEFAULT_CORE_OPTIONS,
+      dragMinDistance: 15,
+      soundPlace: 'marimba',
+      boardStyle: '3d',
+    };
     expect(services.options.get()).toEqual(kept);
 
     await services.options.set({ ...services.options.get(), undoDepth: 9 });
