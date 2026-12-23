@@ -1,6 +1,11 @@
 import { DIFFICULTY_CONFIG, type Difficulty } from '../domain/generation/difficulty-config';
 import type { GenerationFailureReason, Knob } from '../domain/generation/generate-level';
 
+/** The thrown value as an `Error`, because JavaScript can throw anything. */
+export function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}
+
 export class LevelGenerationFailedError extends Error {
   readonly difficulty: Difficulty;
   readonly reason: GenerationFailureReason;

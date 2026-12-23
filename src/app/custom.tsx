@@ -1,20 +1,12 @@
 import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { useCustomSettings } from '@/presentation/hooks/use-custom-settings';
+import { goBack } from '@/presentation/navigation/go-back';
 import { CustomSettingsScreen } from '@/presentation/screens/custom-settings-screen';
 
 /** The game replaces this screen, so Back from the game returns to the start screen. */
 function openLevel(levelId: string) {
   router.replace({ pathname: '/game/[levelId]', params: { levelId } });
-}
-
-/** Back goes to the previous screen, or to the start screen when this one was opened directly. */
-function goBack() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/');
 }
 
 export default function CustomRoute() {

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
+import { goBack } from '@/presentation/navigation/go-back';
 import { REPLACED_PARAM } from '@/presentation/navigation/screen-transition';
 import { useStrings } from '@/presentation/i18n/strings-context';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -39,14 +40,6 @@ export default function GameRoute() {
     });
   }, [replaced, navigation]);
 
-  const exitToHome = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace('/');
-  };
-
   if (!levelId) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -66,7 +59,7 @@ export default function GameRoute() {
     });
   };
 
-  return <GameScreen levelId={levelId} onExit={exitToHome} onNewLevel={openLevel} />;
+  return <GameScreen levelId={levelId} onExit={goBack} onNewLevel={openLevel} />;
 }
 
 const makeStyles = (theme: Theme) =>

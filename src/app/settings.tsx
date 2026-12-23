@@ -1,15 +1,7 @@
 import { router } from 'expo-router';
 import { useSettingsScreen } from '@/presentation/hooks/use-settings-screen';
+import { goBack } from '@/presentation/navigation/go-back';
 import { SettingsScreen } from '@/presentation/screens/settings-screen';
-
-/** Back goes to the previous screen, or to the start screen when this one was opened directly. */
-function goBack() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/');
-}
 
 function openAdvanced() {
   router.push('/options');

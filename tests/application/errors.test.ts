@@ -1,4 +1,8 @@
-import { CustomGenerationTimedOutError, LevelGenerationFailedError } from '@/application/errors';
+import {
+  CustomGenerationTimedOutError,
+  LevelGenerationFailedError,
+  toError,
+} from '@/application/errors';
 
 describe('LevelGenerationFailedError', () => {
   it('names the level by its difficulty and keeps the difficulty and reason', () => {
@@ -18,5 +22,20 @@ describe('CustomGenerationTimedOutError', () => {
     expect(error.name).toBe('CustomGenerationTimedOutError');
     expect(error).toMatchObject({ attempts: 200, mostMissed: { check: 'mixing', missed: 180 } });
     expect(new CustomGenerationTimedOutError(0, null, 5000).mostMissed).toBeNull();
+  });
+});
+
+describe('toError', () => {
+  it('returns Error instances unchanged', () => {
+    const error = new Error('storage failed');
+
+    expect(toError(error)).toBe(error);
+  });
+
+  it('wraps non-Error failure values', () => {
+    const error = toError('disk full');
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toBe('disk full');
   });
 });

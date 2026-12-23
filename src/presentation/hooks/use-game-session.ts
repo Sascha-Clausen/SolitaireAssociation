@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { AppState } from 'react-native';
+import { toError } from '@/application/errors';
 import type { GameSession } from '@/application/game-session';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GenerationMetadata } from '@/application/ports/game-repository';
@@ -61,10 +62,6 @@ export type GameSessionHandle = {
 /** The preset a generated game was made at. A Custom game has none, so it offers no New level. */
 function presetOf(generation: GenerationMetadata): Difficulty | null {
   return generation.difficulty === 'custom' ? null : generation.difficulty;
-}
-
-export function toError(cause: unknown): Error {
-  return cause instanceof Error ? cause : new Error(String(cause));
 }
 
 /**

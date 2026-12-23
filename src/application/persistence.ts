@@ -1,9 +1,6 @@
+import { toError } from './errors';
 import type { PersistenceOperation, SessionLogger } from './game-session-types';
 import type { GameRepository, GameSaveV2 } from './ports/game-repository';
-
-export function toError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value));
-}
 
 /** Logs a storage failure that did not stop gameplay. Nothing is returned or thrown. */
 export function reportPersistenceFailure(
