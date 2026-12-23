@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import {
   DEFAULT_APP_OPTIONS,
+  readAppOptions,
   stepAppOption,
   type AppOptionKey,
-  readAppOptions,
 } from '@/presentation/options/app-options';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '@/presentation/services-context';

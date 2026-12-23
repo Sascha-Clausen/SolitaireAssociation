@@ -18,4 +18,16 @@ describe('useAppOptions', () => {
 
     expect(result.current.dragGhostScale).toBe(1.2);
   });
+
+  it('returns the same object until an option changes, so effects on it do not run again', async () => {
+    const services = makeServices([]);
+    const { result, rerender } = await renderHook(() => useAppOptions(), {
+      wrapper: makeWrapper(services),
+    });
+    const before = result.current;
+
+    await rerender(undefined);
+
+    expect(result.current).toBe(before);
+  });
 });
