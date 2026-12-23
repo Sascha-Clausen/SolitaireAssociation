@@ -18,16 +18,21 @@ export type CustomSettingRow = {
   readonly valueText: string;
   readonly canDecrement: boolean;
   readonly canIncrement: boolean;
-  /** One line that explains the setting, or `null`. */
-  readonly help: string | null;
+  /** False while the setting has no effect: keys per lock without locks. */
+  readonly available: boolean;
+  /** A short text that explains the setting. */
+  readonly help: string;
 };
 
 export type CustomSettingSectionId = 'main' | 'finishing';
 
 export type CustomSettingSection = {
   readonly id: CustomSettingSectionId;
-  /** The heading, or `null` for the section without one. */
-  readonly title: string | null;
+  readonly title: string;
+  /** True when the player can fold the section; it starts folded. */
+  readonly foldable: boolean;
+  /** True when a setting in the section has left its starting value. */
+  readonly changed: boolean;
   readonly rows: readonly CustomSettingRow[];
 };
 
@@ -39,25 +44,25 @@ export type CustomSettingsViewModel = {
   readonly inProgressName: string | null;
 };
 
-/** The settings a player can picture, in the order the screen lists them. */
+/** The settings that shape a level, in the order the screen lists them. */
 const MAIN_KEYS: readonly CustomSettingKey[] = [
   'foundationSlots',
   'columns',
-  'firstColumnFaceDown',
   'drawPileMin',
-  'recycles',
+  'minSolutionLength',
   'slack',
+  'mixing',
   'locks',
   'maxKeysPerLock',
+  'drawChance',
 ];
 
-/** The settings about how a level is built. Each one has a line of help. */
-const FINISHING_KEYS = [
-  'mixing',
+/** The settings a player rarely needs. */
+const FINISHING_KEYS: readonly CustomSettingKey[] = [
+  'firstColumnFaceDown',
+  'recycles',
   'mixingTolerance',
-  'minSolutionLength',
-  'drawChance',
-] as const satisfies readonly CustomSettingKey[];
+];
 
 /** The unit each setting's value is written with, as a key of the text table's `custom.value`. */
 const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
@@ -78,7 +83,6 @@ const UNIT_OF: Record<CustomSettingKey, keyof Strings['custom']['value']> = {
 function rowFor(
   settings: CustomSettings,
   key: CustomSettingKey,
-  help: string | null,
   strings: Strings,
 ): CustomSettingRow {
   const { min, max } = CUSTOM_SETTING_RANGES[key];
@@ -92,7 +96,8 @@ function rowFor(
     valueText: strings.custom.value[UNIT_OF[key]](value),
     canDecrement: value > min,
     canIncrement: value < max,
-    help,
+    available: key !== 'maxKeysPerLock' || settings.locks > 0,
+    help: strings.custom.help[key],
   };
 }
 
@@ -102,22 +107,26 @@ export function selectCustomSettingsViewModel(
   options: { readonly inProgressName: string | null },
   strings: Strings,
 ): CustomSettingsViewModel {
+  const isChanged = (key: CustomSettingKey) => settings[key] !== DEFAULT_CUSTOM_SETTINGS[key];
+  const sections: readonly CustomSettingSection[] = [
+    {
+      id: 'main',
+      title: strings.custom.mainTitle,
+      foldable: false,
+      changed: MAIN_KEYS.some(isChanged),
+      rows: MAIN_KEYS.map((key) => rowFor(settings, key, strings)),
+    },
+    {
+      id: 'finishing',
+      title: strings.custom.finishingTitle,
+      foldable: true,
+      changed: FINISHING_KEYS.some(isChanged),
+      rows: FINISHING_KEYS.map((key) => rowFor(settings, key, strings)),
+    },
+  ];
   return {
-    sections: [
-      {
-        id: 'main',
-        title: null,
-        rows: MAIN_KEYS.map((key) => rowFor(settings, key, null, strings)),
-      },
-      {
-        id: 'finishing',
-        title: strings.custom.finishingTitle,
-        rows: FINISHING_KEYS.map((key) => rowFor(settings, key, strings.custom.help[key], strings)),
-      },
-    ],
-    canReset: [...MAIN_KEYS, ...FINISHING_KEYS].some(
-      (key) => settings[key] !== DEFAULT_CUSTOM_SETTINGS[key],
-    ),
+    sections,
+    canReset: sections.some((section) => section.changed),
     inProgressName: options.inProgressName,
   };
 }

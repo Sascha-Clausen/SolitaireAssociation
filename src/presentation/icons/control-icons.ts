@@ -13,5 +13,7 @@ export const CONTROL_ICONS = {
   menu: { android: 'menu', ios: 'line.3.horizontal', text: '☰' },
   undo: { android: 'undo', ios: 'arrow.uturn.backward', text: '↶' },
   sendBack: { android: 'move_down', ios: 'arrow.down.to.line', text: '⤓' },
+  unfold: { android: 'keyboard_arrow_down', ios: 'chevron.down', text: '▾' },
+  fold: { android: 'keyboard_arrow_up', ios: 'chevron.up', text: '▴' },
   settings: { android: 'settings', ios: 'gearshape.fill', text: '⚙' },
 } as const satisfies Record<string, ControlIcon>;
