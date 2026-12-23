@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, shadows } from '../theme';
+import { GREETING_FONT, GREETING_FONT_ASSETS } from './greeting-font';
 import { SYSTEM_CARD_LABEL_WIDTHS, SYSTEM_FONTS } from './system-fonts';
 import type { Theme } from './theme-types';
 
@@ -105,8 +106,8 @@ export const classicFeltTheme: Theme = {
     shadow: colors.black,
   },
   locks: { red: '#E5484D', orange: '#F59E0B', violet: '#9B6BE0', white: '#F8FAFC' },
-  fonts: SYSTEM_FONTS,
-  fontAssets: {},
+  fonts: { ...SYSTEM_FONTS, ...GREETING_FONT },
+  fontAssets: GREETING_FONT_ASSETS,
   fallbackFonts: SYSTEM_FONTS,
   cardLabelWidths: SYSTEM_CARD_LABEL_WIDTHS,
   radii: { ...radii, cardRatio: 0.12 },

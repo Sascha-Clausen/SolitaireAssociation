@@ -47,7 +47,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_n
   });
 
   it('fills every font role, with system-font fallbacks that need no file', () => {
-    for (const role of ['regular', 'medium', 'bold', 'heavy'] as const) {
+    for (const role of ['regular', 'medium', 'bold', 'heavy', 'greeting'] as const) {
       expect(theme.fonts[role]).toBeDefined();
       expect(theme.fallbackFonts[role].fontFamily).toBeUndefined();
     }
@@ -57,6 +57,10 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_n
     for (const style of Object.values(theme.fonts)) {
       if (style.fontFamily) expect(theme.fontAssets[style.fontFamily]).toBeDefined();
     }
+  });
+
+  it('writes the greeting in Dancing Script', () => {
+    expect(theme.fonts.greeting.fontFamily).toBe('DancingScript_700Bold');
   });
 
   it('rounds card corners in proportion to the card, never below its small radius', () => {
