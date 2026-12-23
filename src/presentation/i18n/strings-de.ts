@@ -10,7 +10,6 @@ export const de: Strings = {
   appName: 'Solitaire Associations',
   picker: {
     continue: (name: string) => `Fortsetzen (${name})`,
-    busy: 'Neues Level wird ausgeteilt…',
     errorTitle: 'Das Level konnte nicht geladen werden',
     retry: 'Erneut versuchen',
     replaceTitle: 'Neues Spiel starten?',
@@ -24,7 +23,6 @@ export const de: Strings = {
     title: 'Eigenes Spiel',
     subtitle: 'Stelle dein eigenes Level zusammen.',
     generate: 'Spiel starten',
-    busy: 'Level wird gesucht…',
     errorTitle: 'Das Level konnte nicht erstellt werden',
     labels: {
       foundationSlots: 'Zielfelder',

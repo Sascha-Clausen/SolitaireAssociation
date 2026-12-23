@@ -1,5 +1,10 @@
 import { customConfig, type CustomSettings } from '../../domain/generation/custom-settings';
-import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
+import {
+  CustomGenerationTimedOutError,
+  NewGameCancelledError,
+  type CustomCheck,
+  type MostMissedCheck,
+} from '../errors';
 import type { SessionLogger } from '../game-session-types';
 import { saveGame } from '../persistence';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
@@ -10,6 +15,7 @@ import type { WordBankRepository } from '../ports/word-bank-repository';
 import { freshGeneratedGame } from './create-generated-game';
 import { saveCustomSettings } from './save-custom-settings';
 import { loadAvoidCategories, searchCandidates } from './search-candidates';
+import type { SearchControl } from './search-control';
 import { bestCandidate, type SelectionSettings } from './select-level';
 
 export type CreateCustomGameDependencies = {
@@ -74,11 +80,13 @@ function createAttemptTally() {
  * Saves the settings, then makes Custom levels from them and saves the most interesting as the
  * active game, with the previous game's categories left out where the bank allows. A failed write
  * is logged, not fatal. A search that makes no level in time throws
- * `CustomGenerationTimedOutError` and leaves the game save alone.
+ * `CustomGenerationTimedOutError` and leaves the game save alone, as does one cancelled through
+ * `control`.
  */
 export async function createCustomGame(
   dependencies: CreateCustomGameDependencies,
   settings: CustomSettings,
+  control?: SearchControl,
 ): Promise<CreateCustomGameResult> {
   await saveCustomSettings(dependencies, settings);
   const avoid = await loadAvoidCategories(dependencies);
@@ -98,12 +106,18 @@ export async function createCustomGame(
         tally.record(['categories']);
       }
     },
+    control,
   });
   if (candidates.length === 0) {
     throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimitMs);
   }
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
+  // No `await` between this check and the save.
+  if (control?.isCancelled()) {
+    throw new NewGameCancelledError();
+  }
+  control?.onSaving();
   await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, 'custom'),

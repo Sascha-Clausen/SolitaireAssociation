@@ -1,3 +1,4 @@
+import { NewGameCancelledError } from '@/application/errors';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
@@ -82,6 +83,21 @@ describe('composition root', () => {
     const services = createAppServices({ storage: new MemoryStorage(), seedSource });
 
     expect(services.seedSource).toBe(seedSource);
+  });
+
+  it('passes the search control to both use cases', async () => {
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+    const control = { isCancelled: () => true, onSaving: jest.fn() };
+
+    await expect(services.createGeneratedGame('easy', control)).rejects.toThrow(
+      NewGameCancelledError,
+    );
+    await expect(services.createCustomGame(DEFAULT_CUSTOM_SETTINGS, control)).rejects.toThrow(
+      NewGameCancelledError,
+    );
+
+    expect(await services.loadActiveSave()).toBeNull();
+    expect(control.onSaving).not.toHaveBeenCalled();
   });
 
   it('creates a generated game that a new session restores', async () => {

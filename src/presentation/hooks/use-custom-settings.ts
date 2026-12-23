@@ -13,39 +13,38 @@ import {
   type CustomSettingsViewModel,
 } from '../selectors/custom-settings-view-model';
 import { useStrings } from '../i18n/strings-context';
+import { useNewGame } from '../new-game/new-game-context';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
-import { useSound } from './use-sound';
 
 export type UseCustomSettingsResult = {
   readonly viewModel: CustomSettingsViewModel;
   /** True until the saved values and the saved game have been read. */
   readonly loading: boolean;
-  /** True while a level is being searched for. */
-  readonly generating: boolean;
   /** Why the last search failed, or `null`. Cleared when a value changes or a search starts. */
   readonly error: string | null;
-  /** Moves one setting a step up (1) or down (-1) and saves. Ignored while loading or searching. */
+  /** Moves one setting a step up (1) or down (-1) and saves. Ignored while loading or starting. */
   readonly step: (key: CustomSettingKey, direction: 1 | -1) => void;
-  /** Restores and saves every starting value. Ignored while loading or searching. */
+  /** Restores and saves every starting value. Ignored while loading or starting. */
   readonly reset: () => void;
-  /** Saves the values on screen, searches for a level from them and passes its ID on. */
+  /** Saves the values on screen and asks for a level from them. */
   readonly generate: () => void;
 };
 
-/** Reads the saved Custom settings and game for the Custom screen, changes them and generates. */
-export function useCustomSettings(onGenerated: (levelId: string) => void): UseCustomSettingsResult {
+/**
+ * Reads the saved Custom settings and game for the Custom screen, changes them and asks for a
+ * level. The level itself is searched for on the game screen, which `onOpenNewGame` opens.
+ */
+export function useCustomSettings(onOpenNewGame: () => void): UseCustomSettingsResult {
   const services = useServices();
   const strings = useStrings();
-  const playSound = useSound();
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
   // The newest values: two taps in one frame both count.
   const settingsRef = useRef(settings);
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [failure, setFailure] = useState<{ readonly cause: unknown } | null>(null);
-  // State updates too late to stop a second press in the same frame.
-  const generatingRef = useRef(false);
+  const { failure, open, clearFailure } = useNewGame();
+  // Stops a second press before the game screen replaces this one.
+  const openedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,16 +68,16 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
 
   const change = useCallback(
     (next: (current: CustomSettings) => CustomSettings) => {
-      if (loading || generatingRef.current) {
+      if (loading || openedRef.current) {
         return;
       }
       const changed = next(settingsRef.current);
       settingsRef.current = changed;
       setSettings(changed);
-      setFailure(null);
+      clearFailure();
       void services.saveCustomSettings(changed);
     },
-    [services, loading],
+    [services, loading, clearFailure],
   );
 
   const step = useCallback(
@@ -93,27 +92,14 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   }, [change]);
 
   const generate = useCallback(() => {
-    if (generatingRef.current) {
+    if (openedRef.current) {
       return;
     }
-    generatingRef.current = true;
-    setGenerating(true);
-    setFailure(null);
-
-    services
-      .createCustomGame(settingsRef.current)
-      .then(({ levelId }) => {
-        playSound('deal');
-        onGenerated(levelId);
-      })
-      .catch((cause: unknown) => {
-        setFailure({ cause });
-      })
-      .finally(() => {
-        generatingRef.current = false;
-        setGenerating(false);
-      });
-  }, [services, onGenerated, playSound]);
+    openedRef.current = true;
+    void services.saveCustomSettings(settingsRef.current);
+    open({ mode: 'custom', settings: settingsRef.current });
+    onOpenNewGame();
+  }, [services, open, onOpenNewGame]);
 
   const inProgressName = useMemo(
     () => selectContinueItem(saved, strings)?.name ?? null,
@@ -125,12 +111,15 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
     [settings, inProgressName, strings],
   );
   const error = useMemo(
-    () => (failure === null ? null : describeCustomGenerationError(failure.cause, strings)),
+    () =>
+      failure === null || failure.request.mode !== 'custom'
+        ? null
+        : describeCustomGenerationError(failure.cause, strings),
     [failure, strings],
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, step, reset, generate }),
-    [viewModel, loading, generating, error, step, reset, generate],
+    () => ({ viewModel, loading, error, step, reset, generate }),
+    [viewModel, loading, error, step, reset, generate],
   );
 }

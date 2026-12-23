@@ -10,11 +10,13 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
 import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
+import type { SearchControl } from '@/application/use-cases/search-control';
 import { readSave } from '@/application/persistence';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
 import type { AppServices } from '@/application/app-services';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
+import { NewGameProvider } from '@/presentation/new-game/new-game-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import type { Language } from '@/domain/generation/word-bank';
 import type { CustomSettings } from '@/domain/generation/custom-settings';
@@ -138,13 +140,13 @@ export function makeServices(
       ),
     loadActiveSave: () => readSave({ games }),
     cancelGame: () => games.clear(),
-    createGeneratedGame: (difficulty: Difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
+    createGeneratedGame: (difficulty: Difficulty, control?: SearchControl) =>
+      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty, control),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
     saveCustomSettings: (settings: CustomSettings) =>
       saveCustomSettings({ customSettings }, settings),
-    createCustomGame: (settings: CustomSettings) =>
-      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),
+    createCustomGame: (settings: CustomSettings, control?: SearchControl) =>
+      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings, control),
   };
   // The test services must stay assignable to the contract presentation sees.
   const contract: AppServices = services;
@@ -156,7 +158,9 @@ export function makeWrapper(services: AppServices) {
   return function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <ServicesProvider services={services}>
-        <StringsProvider>{children}</StringsProvider>
+        <StringsProvider>
+          <NewGameProvider>{children}</NewGameProvider>
+        </StringsProvider>
       </ServicesProvider>
     );
   };
