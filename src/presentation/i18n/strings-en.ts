@@ -148,6 +148,7 @@ export const en = {
     sections: {
       generation: 'Generation',
       gameplay: 'Gameplay',
+      cards: 'Cards',
       drag: 'Drag',
       motion: 'Motion',
       haptics: 'Haptics',
@@ -163,6 +164,7 @@ export const en = {
       associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
+      cardSplitScale: 'Break words below',
       dragMinDistance: 'Drag starts after',
       dragSnapBackMs: 'Snap-back time',
       dragGhostScale: 'Dragged card scale',

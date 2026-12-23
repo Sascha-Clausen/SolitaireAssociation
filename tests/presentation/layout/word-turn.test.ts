@@ -1,6 +1,7 @@
 import {
   CATEGORY_LABEL_MAX_LINES,
   cardLabelWidth,
+  DEFAULT_CARD_SPLIT_SCALE,
   fitCardLabel,
   stripLabelWidth,
   SYSTEM_BOLD_WIDTHS,
@@ -18,6 +19,7 @@ import { tableauWordTurnGeometry, wordTurnGeometry } from '@/presentation/layout
 import { DEFAULT_THEME } from '@/presentation/themes';
 
 const widths = { word: SYSTEM_BOLD_WIDTHS, category: SYSTEM_BOLD_WIDTHS };
+const splitScale = DEFAULT_CARD_SPLIT_SCALE;
 const CARD_WIDTHS = [45, 52, 60, 75, 90, 104];
 
 const stripFontOf = (cardWidth: number) => wasteStripFontSize(wasteStripWidth(cardWidth));
@@ -27,7 +29,14 @@ const wordFontOf = (label: string, cardWidth: number) =>
 
 describe.each(CARD_WIDTHS)('wordTurnGeometry at card width %i', (cardWidth) => {
   const geometry = (label: string, kind: 'word' | 'category' = 'word') =>
-    wordTurnGeometry({ label, kind, cardWidth, stripFont: stripFontOf(cardWidth), widths });
+    wordTurnGeometry({
+      label,
+      kind,
+      cardWidth,
+      stripFont: stripFontOf(cardWidth),
+      widths,
+      splitScale,
+    });
 
   it('spans from the card centre to the centre of the visible strip', () => {
     expect(geometry('Cat').offsetX).toBeCloseTo((cardWidth - wasteStripWidth(cardWidth)) / 2);
@@ -68,7 +77,7 @@ describe.each(CARD_WIDTHS)('wordTurnGeometry at card width %i', (cardWidth) => {
 describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidth) => {
   const cardHeight = Math.round(cardWidth * 1.4);
   const geometry = (label: string) =>
-    tableauWordTurnGeometry({ label, cardWidth, cardHeight, faceWidths: widths.word });
+    tableauWordTurnGeometry({ label, cardWidth, cardHeight, faceWidths: widths.word, splitScale });
   const baseFont = wordCardFontSize(cardWidth);
 
   it('spans straight up from the card centre to the centre of the strip', () => {
@@ -87,6 +96,7 @@ describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidt
       cardWidth,
       cardHeight,
       faceWidths: DEFAULT_THEME.cardLabelWidths.word,
+      splitScale,
     });
 
     expect(faceScale).toBeCloseTo(1);

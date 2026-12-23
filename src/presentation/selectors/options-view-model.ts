@@ -54,6 +54,7 @@ export const OPTION_SECTIONS: readonly {
     id: 'gameplay',
     keys: ['associationCost', 'undoMode', 'undoDepth'],
   },
+  { id: 'cards', keys: ['cardSplitScale'] },
   {
     id: 'drag',
     keys: [
@@ -81,6 +82,7 @@ const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value
   candidateLimit: 'levels',
   branchLimit: 'branches',
   undoDepth: 'moves',
+  cardSplitScale: 'scale',
   dragMinDistance: 'points',
   dragSnapBackMs: 'milliseconds',
   dragGhostScale: 'scale',

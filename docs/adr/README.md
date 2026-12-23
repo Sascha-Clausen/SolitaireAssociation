@@ -97,4 +97,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0046](0046-visual-options-belong-to-the-presentation.md) | Accepted | Presentation, Persistence | The application defines the generation and gameplay options; drag, motion, haptics and sound options belong to the presentation, in the same store and saved entry |
 | [0047](0047-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
 | [0048](0048-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
-| [0049](0049-a-card-word-splits-below-85-percent.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below 85%, when that draws it larger |
+| [0049](0049-a-card-word-splits-before-it-shrinks-too-far.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below an adjustable limit, 80% by default, when that draws it larger |

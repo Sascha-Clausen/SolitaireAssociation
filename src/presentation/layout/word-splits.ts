@@ -1,7 +1,8 @@
 /**
- * Words too wide for some card at 85% of its font size (`CARD_LABEL_SPLIT_SCALE`), each with its
- * hand-picked split point marked by `|`. Add a word here when the bank gains one; the sweep in
- * `word-splits.test.ts` names it.
+ * Words too wide for some card at 85% of its font size, each with its hand-picked split point
+ * marked by `|`. That is above the default of the **Break words below** option, so the option can
+ * be raised to 85% with every word that splits well listed. Add a word here when the bank gains
+ * one; the sweep in `word-splits.test.ts` names it.
  */
 const MARKED_SPLIT_WORDS: readonly string[] = [
   'Alu|minum',

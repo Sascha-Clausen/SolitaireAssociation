@@ -145,6 +145,7 @@ export const de: Strings = {
     sections: {
       generation: 'Levelerstellung',
       gameplay: 'Spielregeln',
+      cards: 'Karten',
       drag: 'Ziehen',
       motion: 'Bewegung',
       haptics: 'Haptik',
@@ -160,6 +161,7 @@ export const de: Strings = {
       associationCost: 'Falsche Zuordnung',
       undoMode: 'Rückgängig',
       undoDepth: 'Rückgängig, höchstens',
+      cardSplitScale: 'Wörter trennen unter',
       dragMinDistance: 'Ziehen beginnt nach',
       dragSnapBackMs: 'Dauer des Zurückspringens',
       dragGhostScale: 'Größe der gezogenen Karte',

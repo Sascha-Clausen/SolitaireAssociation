@@ -60,6 +60,7 @@ describe('app options', () => {
       associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
+      cardSplitScale: 0.8,
       dragMinDistance: 7,
       dragSnapBackMs: 180,
       dragGhostScale: 1.05,
@@ -93,6 +94,7 @@ describe('app options', () => {
         associationCost: 'free',
         undoMode: 'refund',
         undoDepth: 5,
+        cardSplitScale: 0.95,
         dragMinDistance: 0,
         dragSnapBackMs: 600,
         dragGhostScale: 1.3,
@@ -159,6 +161,16 @@ describe('app options', () => {
     it('keeps decimal steps exact', () => {
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'dragGhostScale', 1).dragGhostScale).toBe(1.06);
       expect(stepAppOption(DEFAULT_APP_OPTIONS, 'dragGhostScale', -1).dragGhostScale).toBe(1.04);
+    });
+
+    it('steps the word-break limit by 5% between 70% and 100%', () => {
+      const walk: number[] = [];
+      let options: AppOptions = { ...DEFAULT_APP_OPTIONS, cardSplitScale: 0.7 };
+      for (let step = 0; step < 8; step += 1) {
+        walk.push(options.cardSplitScale);
+        options = stepAppOption(options, 'cardSplitScale', 1);
+      }
+      expect(walk).toEqual([0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1]);
     });
 
     it('stops at the ends of a range', () => {

@@ -3,9 +3,9 @@ import { splitPointOf } from './word-splits';
 
 /**
  * A word that would shrink below this share of its font size splits at its hand-picked point
- * instead, when that makes it larger.
+ * instead, when that makes it larger. This is the default of the **Break words below** option.
  */
-export const CARD_LABEL_SPLIT_SCALE = 0.85;
+export const DEFAULT_CARD_SPLIT_SCALE = 0.8;
 
 /** The smallest a centred card label shrinks to, as a share of its font size. */
 export const CARD_LABEL_MIN_SCALE = 0.7;
@@ -245,7 +245,7 @@ function sizeOf(
  * Android only draws the lines and never picks a break (it draws `Flip-Flo` over `ps` for
  * `Flip-Flops`). A label that fits on one line stays on one line. Otherwise it breaks between its
  * words and after its own hyphens, never inside a word, except that a word too wide at
- * `CARD_LABEL_SPLIT_SCALE` of `fontSize` with a hand-picked split point in `word-splits.ts` splits
+ * `splitScale` of `fontSize` with a hand-picked split point in `word-splits.ts` splits
  * there, with a hyphen ending the first line, when that draws the label larger. Lines are filled
  * greedily, but half of a split word never shares its line with another word.
  *
@@ -265,12 +265,13 @@ export function fitCardLabel(
   fontSize: number,
   widths: LetterWidths = SYSTEM_BOLD_WIDTHS,
   maxLines: number = WORD_LABEL_MAX_LINES,
+  splitScale: number = DEFAULT_CARD_SPLIT_SCALE,
 ): FittedCardLabel {
   const labelWidth = cardLabelWidth(cardWidth);
   const smallestSize = fontSize * CARD_LABEL_MIN_SCALE;
   const floorSize = fontSize * CARD_LABEL_FLOOR_SCALE;
   const whole = breakUnits(label, labelWidth, widths);
-  const split = breakUnits(label, labelWidth, widths, fontSize * CARD_LABEL_SPLIT_SCALE);
+  const split = breakUnits(label, labelWidth, widths, fontSize * splitScale);
   const linesDownTo = (units: readonly BreakUnit[], lowest: number) =>
     linesWithin(units, labelWidth, fontSize, lowest, maxLines, widths);
   const fitted = (lines: readonly string[], lowest: number): FittedCardLabel => ({
