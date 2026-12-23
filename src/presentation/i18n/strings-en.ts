@@ -247,7 +247,7 @@ export const en = {
     sections: [
       {
         heading: 'The goal',
-        body: 'Complete every category. The yellow cards are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
+        body: 'Complete every category. The cards with a count, such as 0 / 5, are the categories. Put each one in a slot, one of the spaces with a + above the columns, and add all of its words. A complete category leaves the board, and its slot is free again.',
       },
       {
         heading: 'Moving cards',

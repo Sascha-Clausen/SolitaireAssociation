@@ -244,7 +244,7 @@ export const de: Strings = {
     sections: [
       {
         heading: 'Das Ziel',
-        body: 'Schließe jede Kategorie ab. Die gelben Karten sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
+        body: 'Schließe jede Kategorie ab. Die Karten mit einem Zähler, zum Beispiel 0 / 5, sind die Kategorien. Lege jede in eines der Felder mit dem + über den Spalten und lege alle ihre Wörter dazu. Eine fertige Kategorie verschwindet, und ihr Feld ist wieder frei.',
       },
       {
         heading: 'Karten bewegen',

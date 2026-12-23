@@ -61,6 +61,10 @@ describe('the German strings against the English ones', () => {
     }
   });
 
+  it('names no card color in the rules, because every theme colors the cards itself', () => {
+    expect(JSON.stringify([en.rules, de.rules])).not.toMatch(/yellow|gold|gelb/i);
+  });
+
   it('has as many rules sections as English, with the same count of difficulty names', () => {
     expect(de.rules.sections).toHaveLength(en.rules.sections.length);
     expect(Object.keys(de.difficulty)).toEqual(Object.keys(en.difficulty));

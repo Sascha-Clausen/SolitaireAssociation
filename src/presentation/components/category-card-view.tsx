@@ -49,8 +49,8 @@ export type CategoryCardViewProps = {
 };
 
 /**
- * A yellow category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
- * readably; narrower cards rely on the yellow face and the word count. A face-down category card
+ * A category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
+ * readably; narrower cards rely on the theme's category color and the word count. A face-down category card
  * renders the shared card back, so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
@@ -107,12 +107,12 @@ export function CategoryCardView({
       onPress={onPress}
       style={[
         styles.card,
-        theme.shadows.card,
+        theme.shadows.categoryCard,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? theme.colors.selection : theme.colors.categoryCardBorder,
+          borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
           borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
