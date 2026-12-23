@@ -29,7 +29,7 @@ export type GameOverlaysProps = {
   readonly onGrantMoves?: () => void;
 };
 
-/** The menu, rules and end-of-level overlays, mounted by `GameScreen` over either board. */
+/** The menu, rules and end-of-level overlays, mounted by `GameScreen` over the board. */
 export function GameOverlays({
   viewModel,
   menuVisible = false,

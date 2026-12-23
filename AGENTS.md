@@ -114,7 +114,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - One active game save, restored on launch; fall back to a fresh game if it is missing, corrupt, or does not match the level definition.
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
-- Advanced settings (time limits, selection knobs, undo rule, drag, the Board, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
+- Advanced settings (time limits, selection knobs, undo rule, drag, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
 - Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone (`docs/level-format.md` §8).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.
@@ -124,7 +124,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Tap-first, plus drag: tap to select, tap a destination to move; or drag a card onto a destination. Both build the same action. See `docs/game-rules.md` §5.6.
 - Only the selected card is ringed (and, while Send back picks, every occupied slot). Legal destinations are not drawn; `validDestination` stays in the selector, so the selection model stays out of the components.
 - Every color, font, radius, shadow and background comes from the current theme (`src/presentation/themes/`, `useTheme()` and `useThemedStyles()`); components write no color of their own. Themes: Sunny Meadow (default), Classic Felt and Neon Horizon; the player picks one on the Settings screen (`docs/game-rules.md` §12.7, ADR-0024).
-- The classic board is the default board. The 3D board (Three.js on `expo-gl`, `src/presentation/board3d/`) is shelved: an advanced setting (**Board** in Advanced settings), Classic by default, kept compiling with its tests running, and it gets no new gameplay or layout work; build new features for the classic board only. A change that breaks a 3D test fixes it with the smallest change. See `docs/game-rules.md` §12.6 and ADR-0034.
+- The game has one board. The 3D board was removed; do not bring back a second board without a new ADR (`docs/adr/0045-the-3d-board-is-removed.md`).
 - Use **Expo Router** for all navigation; `_layout.tsx` files define navigators. Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Testing
@@ -153,7 +153,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
 | `test:fast` | every suite outside `tests/presentation/ui/` | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `routes/`), and the 500-seed sweep in `tests/sweeps/`.
 - Every game starts from a save. `makeServices(levels, saved)` (`tests/support/ui/test-services.tsx`) seeds the first fixture level as a fresh Custom game's save; `savedGame`, `seedGame` and `solveFixtureLevel` are in `tests/support/fixtures/`. Fixture levels (`createEngineFixture`, `createBloomFixture`, `createValidLevel`) are plain TypeScript, not files.
 - `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers both shipped banks. Generator changes: run `test:domain`, then `test:generation`.
 - Never add a path to `npm run test:fast --`: Jest reads it as another folder to ignore, so those tests are skipped without a warning. For one folder, run its layer script or `npx jest <folder>`.

@@ -149,7 +149,6 @@ export const de: Strings = {
       gameplay: 'Spielregeln',
       drag: 'Ziehen',
       motion: 'Bewegung',
-      board: 'Spielbrett',
       sound: 'Ton',
     },
     labels: {
@@ -173,7 +172,6 @@ export const de: Strings = {
       dragRunSpacing: 'Abstand im gezogenen Stapel',
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',
-      boardStyle: 'Spielbrett',
       soundTap: 'Tippen',
       soundDraw: 'Ziehen',
       soundPlace: 'Ablegen',
@@ -196,7 +194,6 @@ export const de: Strings = {
       undoMode: { charge: 'Zug bleibt verbraucht', refund: 'Zug kommt zurück' },
       joinAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
       completeAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },
-      boardStyle: { classic: 'Klassisch', '3d': '3D' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,

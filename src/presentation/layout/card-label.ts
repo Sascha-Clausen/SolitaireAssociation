@@ -22,7 +22,7 @@ const UNLISTED_CHARACTER_EM = 0.95;
 export type LetterWidths = Readonly<Record<string, number>>;
 
 /**
- * Bold letter advance widths in em, measured on the bundled Droid Sans Bold: the widths of the
+ * Bold letter advance widths in em, measured on Droid Sans Bold: the widths of the
  * phone's own font. That font runs wider than the phone's Roboto for most letters, but not for all
  * of them; `npm run report:card-labels` checks the fitted labels against Roboto's real widths. An
  * umlaut takes its base letter's width. A theme with its own card font brings its own table.

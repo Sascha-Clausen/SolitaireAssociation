@@ -1,13 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type {
-  BoardStyle,
-  CompleteAnimation,
-  JoinAnimation,
-} from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { Board3DView } from '../board3d/board-3d-view';
-import { DEFAULT_DRAG_CONFIG, type DragConfig } from '../drag/drag-config';
+import type { DragConfig } from '../drag/drag-config';
 import { DragProvider, useDrag, type ScrollRef, type ViewRef } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
@@ -41,11 +36,6 @@ export type GameViewDrag = {
 
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
-  /**
-   * The classic board (default) or the 3D board (`docs/game-rules.md` §12.6). `null` shows no board
-   * while the style is not known yet.
-   */
-  readonly boardStyle?: BoardStyle | null;
   readonly feedback?: FeedbackViewModel | null;
   readonly celebration?: CategoryCelebrationViewModel | null;
   /** Buttons in the bar under the board, built by the screen. Blocked during a drag. */
@@ -56,14 +46,12 @@ export type GameViewProps = {
   readonly completeAnimation?: CompleteAnimation;
   /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
   readonly onCompletionDone?: (id: number) => void;
-  /** The keys just collected, each flying to its lock (classic board; `docs/game-rules.md` §13). */
+  /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
   readonly keyFlights?: readonly KeyFlight[];
   /** A key flight has ended or could not start. */
   readonly onKeyFlightDone?: (id: number) => void;
-  /** Counts restarts; a new value shows every tableau word at rest (classic board). */
+  /** Counts restarts; a new value shows every tableau word at rest. */
   readonly dealKey?: number;
-  /** Shows the 3D board's frame-rate counter (development builds). */
-  readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
   readonly onExit?: () => void;
   readonly onDraw?: () => void;
@@ -76,33 +64,20 @@ export type GameViewProps = {
   readonly dragBlocked?: boolean;
 };
 
-/**
- * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
- * and no domain state, and no menus or overlays (the screen owns those). Dragging is only active
- * when `drag` is provided.
- */
-export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
-  const styles = useThemedStyles(makeStyles);
-  if (boardStyle === null) {
-    return <View style={styles.root} />;
-  }
-  return boardStyle === '3d' ? <Board3DWithFallback {...props} /> : <ClassicBoard {...props} />;
-}
-
 type ChromeProps = Pick<
   GameViewProps,
   'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit'
 > & {
   readonly dragging: boolean;
-  /** The classic board's draw and waste piles, between the header and the board area. */
+  /** The draw and waste piles, between the header and the board area. */
   readonly pileRow?: ReactNode;
   /** Drawn above everything else (the carried cards). */
   readonly overlay?: ReactNode;
-  /** The board surface: classic scroll view or 3D canvas. */
+  /** The board surface. */
   readonly children: ReactNode;
 };
 
-/** The header, board area with floating hints, and action bar, shared by both boards. */
+/** The header, board area with floating hints, and action bar. */
 function GameChrome({
   viewModel,
   feedback = null,
@@ -139,54 +114,13 @@ function GameChrome({
 }
 
 /**
- * The 3D board, or the classic board in its place when the 3D board cannot start. Leaving the 3D
- * style unmounts this, so switching back to 3D tries the 3D board again.
+ * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
+ * and no domain state, and no menus or overlays (the screen owns those). Dragging is only active
+ * when `drag` is provided.
  */
-function Board3DWithFallback(props: Omit<GameViewProps, 'boardStyle'>) {
-  const [unavailable, setUnavailable] = useState(false);
-  if (unavailable) {
-    return <ClassicBoard {...props} />;
-  }
-  return <Board3D {...props} onUnavailable={() => setUnavailable(true)} />;
-}
-
-function Board3D({
-  drag,
-  dragBlocked = false,
-  showFps,
-  onUnavailable,
-  ...props
-}: Omit<GameViewProps, 'boardStyle'> & { readonly onUnavailable: () => void }) {
-  const [dragging, setDragging] = useState(false);
-  return (
-    <GameChrome {...props} dragging={dragging}>
-      <Board3DView
-        viewModel={props.viewModel}
-        celebration={props.celebration}
-        dragMinDistance={(drag?.config ?? DEFAULT_DRAG_CONFIG).minDistance}
-        dragConfig={drag?.config ?? DEFAULT_DRAG_CONFIG}
-        dragBlocked={dragBlocked}
-        dragResetKey={drag?.resetKey}
-        showFps={showFps}
-        onDraggingChange={setDragging}
-        onCardPress={props.onCardPress}
-        onColumnPress={props.onColumnPress}
-        onFoundationSlotPress={props.onFoundationSlotPress}
-        onDraw={props.onDraw}
-        onRecycle={props.onRecycle}
-        onCardDragStart={drag?.onStart}
-        onCardDrop={drag?.onDrop}
-        onCardDragCancel={drag?.onCancel}
-        onUnavailable={onUnavailable}
-      />
-    </GameChrome>
-  );
-}
-
-/** The classic board, inside a `DragProvider` when dragging is on. */
-function ClassicBoard({ drag, dragBlocked = false, ...props }: Omit<GameViewProps, 'boardStyle'>) {
+export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps) {
   if (!drag) {
-    return <ClassicSurface {...props} withDragLayer={false} />;
+    return <BoardSurface {...props} withDragLayer={false} />;
   }
   return (
     <DragProvider
@@ -198,20 +132,17 @@ function ClassicBoard({ drag, dragBlocked = false, ...props }: Omit<GameViewProp
       resetKey={drag.resetKey}
       config={drag.config}
     >
-      <ClassicSurface {...props} withDragLayer />
+      <BoardSurface {...props} withDragLayer />
     </DragProvider>
   );
 }
 
-type ClassicSurfaceProps = Omit<
-  GameViewProps,
-  'boardStyle' | 'drag' | 'dragBlocked' | 'showFps'
-> & {
+type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked'> & {
   readonly withDragLayer: boolean;
 };
 
 /** All sizing is derived from the current window and the level's column count. */
-function ClassicSurface({
+function BoardSurface({
   withDragLayer,
   joinAnimation = 'dip',
   completeAnimation = 'dip',
@@ -220,7 +151,7 @@ function ClassicSurface({
   onKeyFlightDone,
   dealKey,
   ...props
-}: ClassicSurfaceProps) {
+}: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
   const { viewModel, onCardPress } = props;
   const { isDragging, boardClipRef } = useDrag();

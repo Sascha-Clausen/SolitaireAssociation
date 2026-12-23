@@ -12,7 +12,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in six sections, in screen order', () => {
+  it('groups the options in five sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -43,7 +43,6 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
-      ['Board', ['boardStyle']],
       [
         'Sound',
         [
@@ -93,7 +92,6 @@ describe('selectOptionsViewModel', () => {
       ['Dragged run spacing', '25%'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
-      ['Board', 'Classic'],
       ['Tap', 'Classic'],
       ['Draw', 'Classic'],
       ['Place', 'Classic'],
@@ -121,7 +119,6 @@ describe('selectOptionsViewModel', () => {
         undoMode: 'refund',
         joinAnimation: 'glow',
         completeAnimation: 'glow',
-        boardStyle: '3d',
         soundSendBack: 'marimba',
         candidateLimit: 1,
         branchLimit: 1,
@@ -138,7 +135,6 @@ describe('selectOptionsViewModel', () => {
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
       completeAnimation: 'Gold glow',
-      boardStyle: '3D',
       soundSendBack: 'Marimba',
       soundTap: 'Classic',
       candidateLimit: '1 level',
@@ -168,7 +164,6 @@ describe('selectOptionsViewModel', () => {
       dragGhostScale: [true, false],
       undoMode: [false, true],
       associationCost: [false, true],
-      boardStyle: [false, true],
       branchLimit: [true, true],
       soundTap: [false, true],
       soundWin: [true, false],
@@ -185,7 +180,6 @@ describe('selectOptionsViewModel in German', () => {
       'Spielregeln',
       'Ziehen',
       'Bewegung',
-      'Spielbrett',
       'Ton',
     ]);
   });
@@ -214,7 +208,6 @@ describe('selectOptionsViewModel in German', () => {
       ['Abstand im gezogenen Stapel', '25 %'],
       ['Wort kommt zur Kategorie', 'Eintauchen'],
       ['Kategorie abgeschlossen', 'Eintauchen'],
-      ['Spielbrett', 'Klassisch'],
       ['Tippen', 'Klassisch'],
       ['Ziehen', 'Klassisch'],
       ['Ablegen', 'Klassisch'],

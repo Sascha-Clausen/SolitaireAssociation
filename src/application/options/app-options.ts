@@ -13,9 +13,6 @@ export type JoinAnimation = 'dip' | 'glow';
 /** How a completed category card animates before it leaves (`docs/game-rules.md` §8.3). */
 export type CompleteAnimation = 'dip' | 'glow';
 
-/** The look of the game board (`docs/game-rules.md` §12.6); the 3D board is shelved (ADR-0034). */
-export type BoardStyle = 'classic' | '3d';
-
 /** A full set of sounds: today's files, or the game's own (`docs/adr/0039-sounds-come-in-banks.md`). */
 export type SoundBank = 'classic' | 'marimba';
 
@@ -74,7 +71,6 @@ export type AppOptions = {
   readonly dragRunSpacing: number;
   readonly joinAnimation: JoinAnimation;
   readonly completeAnimation: CompleteAnimation;
-  readonly boardStyle: BoardStyle;
 } & Readonly<Record<SoundOptionKey, SoundBank>>;
 
 export type AppOptionKey = keyof AppOptions;
@@ -84,7 +80,6 @@ export type ChoiceOptionKey =
   | 'undoMode'
   | 'joinAnimation'
   | 'completeAnimation'
-  | 'boardStyle'
   | SoundOptionKey;
 export type NumericOptionKey = Exclude<AppOptionKey, ChoiceOptionKey>;
 
@@ -115,7 +110,6 @@ export const DEFAULT_APP_OPTIONS: AppOptions = {
   dragRunSpacing: 0.25,
   joinAnimation: 'dip',
   completeAnimation: 'dip',
-  boardStyle: 'classic',
   ...everySound('classic'),
 };
 
@@ -144,7 +138,6 @@ export const CHOICE_OPTIONS = {
   undoMode: ['charge', 'refund'],
   joinAnimation: ['dip', 'glow'],
   completeAnimation: ['dip', 'glow'],
-  boardStyle: ['classic', '3d'],
   ...everySound(['classic', 'marimba'] as const),
 } as const satisfies { readonly [K in ChoiceOptionKey]: readonly AppOptions[K][] };
 

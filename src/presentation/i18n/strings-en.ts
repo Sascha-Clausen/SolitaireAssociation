@@ -152,7 +152,6 @@ export const en = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
-      board: 'Board',
       sound: 'Sound',
     },
     labels: {
@@ -176,7 +175,6 @@ export const en = {
       dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
-      boardStyle: 'Board',
       soundTap: 'Tap',
       soundDraw: 'Draw',
       soundPlace: 'Place',
@@ -199,7 +197,6 @@ export const en = {
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
-      boardStyle: { classic: 'Classic', '3d': '3D' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,
       soundPlace: SOUND_BANK_NAMES,

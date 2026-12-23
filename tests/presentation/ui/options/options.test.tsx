@@ -49,7 +49,7 @@ describe('Options screen', () => {
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
     expect(screen.getByText('Motion')).toBeVisible();
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
+    expect(screen.queryByText('Board')).toBeNull();
     expect(screen.getByTestId('option-joinAnimation-value')).toHaveTextContent('Dip and pop');
     expect(screen.getByTestId('option-quickPlayTimeLimitMs-value')).toHaveTextContent('3.0 s');
     expect(screen.getByTestId('option-branchLimit-value')).toHaveTextContent('4 branches');
@@ -108,23 +108,6 @@ describe('Options screen', () => {
     expect(services.options.get().associationCost).toBe('free');
   });
 
-  it('steps the Board between Classic and 3D, and Reset returns it to Classic', async () => {
-    const { user, services } = await renderOptions();
-    expect(screen.getByTestId('option-boardStyle-decrement')).toBeDisabled();
-
-    await user.press(screen.getByTestId('option-boardStyle-increment'));
-
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('3D');
-    expect(screen.getByTestId('option-boardStyle-increment')).toBeDisabled();
-    expect(services.options.get().boardStyle).toBe('3d');
-
-    await user.press(screen.getByTestId('options-reset'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-
-    expect(services.options.get().boardStyle).toBe('classic');
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
-  });
-
   it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {
     const { user, services } = await renderOptions();
     expect(screen.getByText('Sound')).toBeVisible();
@@ -176,7 +159,7 @@ describe('Options screen', () => {
       const played = recordSounds();
       const { user } = await renderOptions();
 
-      await user.press(screen.getByTestId('option-boardStyle-increment'));
+      await user.press(screen.getByTestId('option-undoMode-increment'));
 
       expect(played).toEqual(['tap']);
     });

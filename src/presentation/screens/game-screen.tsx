@@ -15,7 +15,6 @@ import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
-import { useBoardStyle } from '../hooks/use-board-style';
 import { useGame } from '../hooks/use-game';
 
 export type GameScreenProps = {
@@ -67,7 +66,6 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   } = useGame(levelId);
   const options = useAppOptions();
   const { dragHelpEnabled } = usePlayerSettings();
-  const boardStyle = useBoardStyle();
   const dragConfig = useMemo(
     () => dragConfigOf(options, dragHelpEnabled),
     [options, dragHelpEnabled],
@@ -172,9 +170,7 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <GameView
-        boardStyle={boardStyle}
         viewModel={viewModel}
-        showFps={__DEV__}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
         onCompletionDone={onCompletionDone}

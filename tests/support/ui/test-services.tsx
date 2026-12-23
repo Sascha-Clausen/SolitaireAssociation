@@ -48,8 +48,8 @@ export function createDispatchSpy() {
 }
 
 /**
- * UI tests show the classic board, whose cards they find by test ID; the 3D board's tests pick it
- * themselves. Setting the store applies at once, before any saved settings load.
+ * UI tests run in English with Drag help on. Setting the store applies at once, before any saved
+ * settings load.
  */
 export function withClassicBoard<T extends Pick<AppServices, 'playerSettings'>>(services: T): T {
   void services.playerSettings.set({

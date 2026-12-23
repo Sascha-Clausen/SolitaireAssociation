@@ -66,7 +66,6 @@ async function startScreen() {
   await screen.findByTestId('difficulty-easy');
 }
 
-// The board is the 3D one by default; either board sits in the board area.
 // A card on its way out is already hidden from accessibility: only "still mounted" is asked.
 const HIDDEN_TOO = { includeHiddenElements: true };
 const mounted = (testId: string) => screen.queryAllByTestId(testId, HIDDEN_TOO).length > 0;

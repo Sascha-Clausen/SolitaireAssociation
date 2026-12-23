@@ -33,7 +33,7 @@ describe('German strings', () => {
     expect(de.overlays.grantMoves).toBe('+5 Züge holen');
   });
 
-  it('names the difficulties, the themes and the 3D kicker in German', () => {
+  it('names the difficulties, the themes and the category kicker in German', () => {
     expect(de.difficulty).toEqual({
       easy: 'Leicht',
       medium: 'Mittel',

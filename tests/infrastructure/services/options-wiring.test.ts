@@ -125,17 +125,33 @@ describe('options in a build without __DEV__', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
-  it('reads an entry that an earlier preview saved', async () => {
+  it('reads an entry that still holds the removed Board setting, and saves without it', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       '@solitaire-associations/options',
-      JSON.stringify({ version: 1, data: { ...DEFAULT_APP_OPTIONS, boardStyle: '3d' } }),
+      JSON.stringify({
+        version: 1,
+        data: {
+          ...DEFAULT_APP_OPTIONS,
+          dragMinDistance: 15,
+          soundPlace: 'marimba',
+          boardStyle: '3d',
+        },
+      }),
     );
     const services = createAppServices({ storage });
 
     await services.options.load();
 
-    expect(services.options.get().boardStyle).toBe('3d');
+    const kept = { ...DEFAULT_APP_OPTIONS, dragMinDistance: 15, soundPlace: 'marimba' };
+    expect(services.options.get()).toEqual(kept);
+
+    await services.options.set({ ...services.options.get(), undoDepth: 9 });
+
+    expect(JSON.parse((await storage.getItem(STORAGE_KEYS.options)) ?? '')).toEqual({
+      version: OPTIONS_VERSION,
+      data: { ...kept, undoDepth: 9 },
+    });
   });
 
   it('loads the saved English bank', async () => {

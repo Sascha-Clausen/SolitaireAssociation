@@ -22,7 +22,6 @@ function isWithinRange(options: AppOptions): boolean {
     CHOICE_OPTIONS.undoMode.includes(options.undoMode) &&
     CHOICE_OPTIONS.associationCost.includes(options.associationCost) &&
     CHOICE_OPTIONS.joinAnimation.includes(options.joinAnimation) &&
-    CHOICE_OPTIONS.boardStyle.includes(options.boardStyle) &&
     SOUND_OPTION_KEYS.every((key) => CHOICE_OPTIONS[key].includes(options[key]))
   );
 }
@@ -68,7 +67,6 @@ describe('app options', () => {
       dragRunSpacing: 0.25,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
-      boardStyle: 'classic',
       ...CLASSIC_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
@@ -101,7 +99,6 @@ describe('app options', () => {
         dragRunSpacing: 0.5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
-        boardStyle: '3d',
         ...CLASSIC_SOUNDS,
         soundPlace: 'marimba',
         soundLose: 'marimba',
@@ -120,7 +117,6 @@ describe('app options', () => {
           associationCost: 'refund',
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
-          boardStyle: 'auto',
           soundTap: 'kalimba',
           soundDraw: true,
           soundWin: 'marimba',
@@ -184,11 +180,6 @@ describe('app options', () => {
       expect(completeGlow.completeAnimation).toBe('glow');
       expect(completeGlow.joinAnimation).toBe('dip');
       expect(stepAppOption(completeGlow, 'completeAnimation', -1).completeAnimation).toBe('dip');
-      const board3d = stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', 1);
-      expect(board3d.boardStyle).toBe('3d');
-      expect(stepAppOption(board3d, 'boardStyle', 1).boardStyle).toBe('3d');
-      expect(stepAppOption(board3d, 'boardStyle', -1).boardStyle).toBe('classic');
-      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'boardStyle', -1).boardStyle).toBe('classic');
     });
 
     it('switches one sound between Classic and Marimba and leaves the others', () => {
@@ -205,6 +196,12 @@ describe('app options', () => {
       stepAppOption(before, 'branchLimit', 1);
       expect(before).toEqual(DEFAULT_APP_OPTIONS);
     });
+  });
+
+  it('drops a stored boardStyle and keeps the other fields', () => {
+    const stored = { ...DEFAULT_APP_OPTIONS, undoMode: 'refund', dragMinDistance: 15 };
+
+    expect(readAppOptions({ ...stored, boardStyle: '3d' })).toEqual(stored);
   });
 
   it('ignores a stored wordBank, which is a player setting now', () => {

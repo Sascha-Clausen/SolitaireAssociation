@@ -65,7 +65,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0013](0013-offline-expo-go-on-android.md) | Accepted | Platform | An offline app for an Expo Go phone, with no backend or third-party SDKs in the MVP |
 | [0015](0015-development-tools-in-preview-bundles.md) | Superseded by ADR-0040 | Presentation, delivery workflow | Development tools are on in development builds and in preview bundles built with `EXPO_PUBLIC_DEV_TOOLS=1` |
 | [0016](0016-pull-request-previews-in-expo-go.md) | Superseded by ADR-0020 | Delivery workflow | Each pull request is previewed in Expo Go as an EAS Update on its own branch |
-| [0017](0017-3d-board-on-three-and-expo-gl.md) | Amended by ADR-0034 | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
+| [0017](0017-3d-board-on-three-and-expo-gl.md) | Superseded by ADR-0045 | Presentation, platform | The 3D board is a second look of the board, drawn with Three.js on expo-gl |
 | [0018](0018-presentation-reaches-the-application-through-app-services.md) | Amended by ADR-0040 | All (structure) | Presentation reaches the application only through `AppServices`; infrastructure has no React |
 | [0019](0019-jira-tracks-tasks-and-plans.md) | Superseded by ADR-0032 | Delivery workflow | Jira project SOL tracks tasks and plans; git keeps decisions and the current state |
 | [0020](0020-android-previews-automatic-ios-on-demand.md) | Amended by ADR-0040 | Delivery workflow | Android previews publish on every pull request and master commit; iOS previews publish on demand |
@@ -82,14 +82,15 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0031](0031-german-is-the-default-language.md) | Amended by ADR-0038 and ADR-0040 | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Accepted | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
-| [0034](0034-3d-board-is-shelved.md) | Amended by ADR-0040 | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
+| [0034](0034-3d-board-is-shelved.md) | Superseded by ADR-0045 | Presentation, Persistence | The 3D board is shelved: a development option only, kept compiling with its tests, and it gets no new features |
 | [0035](0035-the-fitter-places-every-card-label-line-break.md) | Accepted | Presentation | The fitter, not Android, places every line break on a card label |
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
 | [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
 | [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
-| [0040](0040-advanced-settings-are-for-every-player.md) | Accepted | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
+| [0040](0040-advanced-settings-are-for-every-player.md) | Amended by ADR-0045 | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
 | [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
 | [0042](0042-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
 | [0043](0043-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
 | [0044](0044-ci-runs-every-check-with-pinned-tools.md) | Accepted | Delivery workflow | CI runs every check and only reports outdated Expo patches; actions and CLIs are pinned |
+| [0045](0045-the-3d-board-is-removed.md) | Accepted | Presentation, Persistence, Platform | The 3D board is removed; the game has one board and no **Board** setting |

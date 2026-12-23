@@ -40,6 +40,14 @@ describe('GameScreen', () => {
     expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(5);
   });
 
+  it('has no Settings button (ADR-0029)', async () => {
+    await renderGame();
+    await screen.findByText('Custom');
+
+    expect(screen.queryByTestId('game-settings-button')).toBeNull();
+    expect(screen.queryByTestId('settings-modal')).toBeNull();
+  });
+
   it('opens the menu and the rules reference', async () => {
     const user = userEvent.setup();
     await renderGame();
