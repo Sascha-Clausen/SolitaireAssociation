@@ -30,7 +30,7 @@ describe('AppTitle', () => {
       </StringsTableProvider>,
     );
 
-    expect(screen.getByTestId('app-title-greeting')).toHaveTextContent('Hab dich lieb 🫶');
+    expect(screen.getByTestId('app-title-greeting')).toHaveTextContent('Hab dich lieb 🫶 — Sascha');
     expect(screen.getByTestId('app-title-greeting')).toHaveStyle(sunnyMeadowTheme.fonts.greeting);
   });
 

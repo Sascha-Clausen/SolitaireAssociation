@@ -9,7 +9,7 @@ const oneDecimal = (value: number) => value.toFixed(1).replace('.', ',');
 export const de: Strings = {
   appName: 'Solitaire Associations',
   /** A dedication, the same in every language (ADR-0049). */
-  greeting: 'Hab dich lieb 🫶',
+  greeting: 'Hab dich lieb 🫶 — Sascha',
   recovery: {
     title: 'Da ist etwas schiefgelaufen',
     body: 'Diese Ansicht konnte nicht gezeigt werden. Dein gespeichertes Spiel bleibt erhalten.',

@@ -11,7 +11,7 @@ The app is a gift, and the line under its name is a personal dedication. A trans
 
 ## Decision
 
-- The start screen shows "Hab dich lieb 🫶" under the title, whatever the Language setting is.
+- The start screen shows "Hab dich lieb 🫶 — Sascha" under the title, whatever the Language setting is.
 - Every theme draws it in Dancing Script. It takes the theme's title color and halo.
 
 ## Consequences

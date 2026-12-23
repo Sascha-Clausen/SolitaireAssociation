@@ -10,7 +10,7 @@ const SOUND_BANK_NAMES = { classic: 'Classic', marimba: 'Marimba' } as const;
 export const en = {
   appName: 'Solitaire Associations',
   /** A dedication, the same in every language (ADR-0049). */
-  greeting: 'Hab dich lieb 🫶',
+  greeting: 'Hab dich lieb 🫶 — Sascha',
   recovery: {
     title: 'Something went wrong',
     body: 'This screen could not be shown. Your saved game is kept.',
