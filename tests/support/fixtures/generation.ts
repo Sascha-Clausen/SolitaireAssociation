@@ -1,7 +1,7 @@
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
-import { generatedLevelId, parseGeneratedLevelId } from '@/domain/generation/generated-level-id';
+import { parseGeneratedLevelId } from '@/domain/generation/generated-level-id';
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import type { GameAction } from '@/domain/models/game-action';
@@ -62,11 +62,6 @@ export function savedGame(level: LevelDefinition, state?: GameState): GameSaveV2
     },
     state: state ?? initializeGameState(level),
   };
-}
-
-/** `level` under the ID a Custom game with this seed gets, so a real save of it validates. */
-export function asGeneratedLevel(level: LevelDefinition, seed = 1): LevelDefinition {
-  return { ...level, id: generatedLevelId('custom', seed) };
 }
 
 export type SolvedLevel = {

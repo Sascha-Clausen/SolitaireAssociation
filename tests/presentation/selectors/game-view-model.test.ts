@@ -47,7 +47,6 @@ describe('selectGameViewModel', () => {
 
   it('keeps the name of a level that is not a generated one', () => {
     const { level, state } = createEngineFixture();
-
     const other = { ...level, id: 'level-engine' };
 
     expect(selectGameViewModel(state, other, { strings: de }).levelName).toBe('Engine Level');

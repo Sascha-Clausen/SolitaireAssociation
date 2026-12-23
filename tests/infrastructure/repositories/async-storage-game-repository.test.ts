@@ -7,7 +7,6 @@ import { initializeGameState } from '@/domain/services/game-initializer';
 import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-storage-game-repository';
 import { GAME_SAVE_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { cardId, createEngineFixture } from '@tests/support/fixtures/engine';
-import { asGeneratedLevel } from '@tests/support/fixtures/generation';
 import { play } from '@tests/support/fixtures/locks';
 import { BLUE, COLORS, createStuckFixture, DOG } from '@tests/support/fixtures/stuck';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
@@ -45,12 +44,8 @@ function createCustomSave(): GameSaveV2 {
 
 /** A Custom game right after a Send back: Colors keeps Blue. */
 function createSentBackSave(): GameSaveV2 {
-  const fixture = createStuckFixture();
-  const level = asGeneratedLevel(fixture.level);
-  const state = play(
-    { ...fixture.state, levelId: level.id },
-    { type: 'SEND_BACK_CATEGORY', slotIndex: 0 },
-  );
+  const { level, state: stuck } = createStuckFixture();
+  const state = play(stuck, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
 
   return {
     level,
