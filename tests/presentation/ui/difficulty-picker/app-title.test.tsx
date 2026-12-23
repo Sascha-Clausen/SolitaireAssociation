@@ -34,6 +34,12 @@ describe('AppTitle', () => {
     expect(screen.getByTestId('app-title-greeting')).toHaveStyle(sunnyMeadowTheme.fonts.greeting);
   });
 
+  it('shrinks the greeting on a narrow window instead of cutting off its end', async () => {
+    await render(<AppTitle />);
+
+    expect(screen.getByTestId('app-title-greeting')).toHaveProp('adjustsFontSizeToFit', true);
+  });
+
   it('keeps the greeting outside the heading, so a screen reader reads it too', async () => {
     await render(<AppTitle />);
 

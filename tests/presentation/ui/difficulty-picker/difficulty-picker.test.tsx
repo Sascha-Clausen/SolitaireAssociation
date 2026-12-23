@@ -98,7 +98,7 @@ function expectDifficultiesDisabled() {
 }
 
 describe('Difficulty picker', () => {
-  it('shows the title and the rows, without a subtitle or a How to play button', async () => {
+  it('shows the title and the rows, without instructions or a How to play button', async () => {
     await renderReadyPicker(setup().services);
 
     expect(screen.getByTestId('app-title')).toBeOnTheScreen();

@@ -20,7 +20,7 @@ const LETTER_SHARE = 0.8;
 const WORD_WIDTH_IN_EM = 7;
 const MAX_WORD_SIZE = 60;
 
-/** The space between the letter cards and the word. */
+/** The space between the letter cards, the word and the greeting. */
 export const TITLE_GAP = 6;
 export const TITLE_PADDING_TOP = spacing.lg;
 export const TITLE_PADDING_BOTTOM = spacing.md;

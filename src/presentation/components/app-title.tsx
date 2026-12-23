@@ -16,9 +16,9 @@ const TILTS = [-5, 3, -3, 4, -2, 4, -4, 3, -5];
 
 /**
  * The start screen's title: the first word of the app's name as tilted word cards, the rest as a
- * large line under them, then the greeting in a script font. The sizes follow the window width, not the phone's font size, because
- * the cards are fixed and larger text would push the letters out of them. A screen reader reads the
- * whole name as one heading, not letter by letter, and the greeting on its own.
+ * large line under them, then the greeting in a script font. The sizes ignore the phone's font size,
+ * because the cards are fixed and larger text would push the letters out of them. A screen reader
+ * reads the whole name as one heading, not letter by letter, and the greeting on its own.
  */
 export function AppTitle() {
   const { appName, greeting } = useStrings();
@@ -76,6 +76,7 @@ export function AppTitle() {
         testID="app-title-greeting"
         allowFontScaling={false}
         numberOfLines={1}
+        adjustsFontSizeToFit
         style={styles.greeting}
       >
         {greeting}
