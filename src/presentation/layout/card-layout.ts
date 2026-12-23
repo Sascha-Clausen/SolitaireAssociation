@@ -15,6 +15,27 @@ export const SELECTED_CARD_BORDER = 3;
 /** The border of a card face at rest, in points. */
 export const CARD_BORDER = 1;
 
+/**
+ * Cards narrower than this are narrow. It is the card width of Hard (6 columns) on a 360-point
+ * phone, so from that phone width up only Custom games with 7 or 8 columns have narrow cards.
+ */
+const NARROW_CARD_WIDTH = 51;
+
+/** The padding on each side of a centred card label, in points: less on a narrow card. */
+export function cardLabelPadding(cardWidth: number): number {
+  return cardWidth < NARROW_CARD_WIDTH ? 1 : 4;
+}
+
+/** The font size and side padding of the `2 / 5` pill, in points: smaller on a narrow card. */
+export function wordCountPillSize(cardWidth: number): {
+  readonly fontSize: number;
+  readonly paddingHorizontal: number;
+} {
+  return cardWidth < NARROW_CARD_WIDTH
+    ? { fontSize: 8, paddingHorizontal: 2 }
+    : { fontSize: 9, paddingHorizontal: 8 };
+}
+
 type CardSize = {
   readonly width: number;
   readonly height: number;

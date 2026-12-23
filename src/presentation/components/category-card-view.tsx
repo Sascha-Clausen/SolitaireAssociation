@@ -10,6 +10,7 @@ import {
 } from '../layout/card-label';
 import {
   SELECTED_CARD_BORDER,
+  cardLabelPadding,
   categoryCardFontSize,
   categoryKickerFontSize,
 } from '../layout/card-layout';
@@ -135,7 +136,13 @@ export function CategoryCardView({
           opacity={stripOpacity}
         />
       )}
-      <View style={[styles.content, wordCount ? styles.contentAboveCount : null]}>
+      <View
+        style={[
+          styles.content,
+          wordCount ? styles.contentAboveCount : null,
+          { paddingHorizontal: cardLabelPadding(width) },
+        ]}
+      >
         {labelHidden || topStripHeight !== undefined ? null : (
           <>
             {kickerFontSize === null ? null : (
@@ -161,6 +168,7 @@ export function CategoryCardView({
         <TurnFade progress={wordTurn?.progress} style={StyleSheet.absoluteFill}>
           <WordCountBadge
             wordCount={wordCount}
+            cardWidth={width}
             popKey={wordCountPopKey}
             testID={testID ? `${testID}-word-count` : undefined}
           />
@@ -208,7 +216,6 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 4,
       gap: 2,
     },
     contentAboveCount: {
