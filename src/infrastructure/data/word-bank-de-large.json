@@ -202,8 +202,8 @@
         "Uggs",
         "High Heels",
         "Ballerinas",
-        "Schnürschuhe",
-        "Keilabsatz",
+        "Budapester",
+        "Wedges",
         "Brogues",
         "Derbys",
         "Galoschen"
@@ -600,7 +600,7 @@
       "name": "Kino",
       "words": [
         "Popcorn",
-        "Kinokarte",
+        "Ticket",
         "Fortsetzung",
         "Abspann",
         "Platzanweiser",
@@ -616,7 +616,7 @@
     {
       "id": "burger-layers",
       "name": "Burgerzutaten",
-      "words": ["Rindfleisch", "Brötchen", "Käse", "Bulette", "Speckstreifen", "Zwiebelringe"]
+      "words": ["Rindfleisch", "Brötchen", "Käse", "Patty", "Speckstreifen", "Zwiebelringe"]
     },
     {
       "id": "parts-of-a-book",
@@ -630,7 +630,7 @@
     },
     {
       "id": "museum",
-      "name": "Museen",
+      "name": "Museum",
       "words": [
         "Exponat",
         "Artefakt",
@@ -660,7 +660,7 @@
     {
       "id": "fishing",
       "name": "Angeln",
-      "words": ["Angelrute", "Schwimmer", "Köder", "Angelrolle", "Angelhaken"]
+      "words": ["Rute", "Schwimmer", "Köder", "Angelrolle", "Haken"]
     },
     {
       "id": "islands",
@@ -700,7 +700,7 @@
     },
     {
       "id": "material-traits",
-      "name": "Materialart",
+      "name": "Konsistenz",
       "words": ["Porös", "Spröde", "Biegsam", "Schwammig", "Elastisch", "Starr"]
     },
     {
@@ -751,7 +751,7 @@
         "Smiley",
         "Schmollmund",
         "Grinsen",
-        "Weingesicht",
+        "Tränengesicht",
         "Schockiert",
         "Daumen hoch"
       ]
@@ -798,7 +798,7 @@
         "Meditieren",
         "Asana",
         "Mudra",
-        "Yogamatte",
+        "Matte",
         "Sonnengruß",
         "Lotussitz"
       ]
@@ -824,7 +824,7 @@
         "Pappel",
         "Weide",
         "Linde",
-        "Redwood",
+        "Buche",
         "Espe"
       ]
     },
@@ -854,7 +854,7 @@
     {
       "id": "fingers",
       "name": "Finger",
-      "words": ["Zeigefinger", "Mittelfinger", "Ringfinger", "Langfinger", "Kleiner Finger"]
+      "words": ["Zeigefinger", "Mittelfinger", "Ringfinger", "Goldfinger", "Kleiner Finger"]
     },
     {
       "id": "driving",
@@ -893,7 +893,7 @@
         "Rabatt",
         "Gutschein",
         "Schnäppchen",
-        "Einkaufskorb",
+        "Warenkorb",
         "Produkt",
         "Kassenbon"
       ]
@@ -1137,7 +1137,7 @@
     {
       "id": "shoe-parts",
       "name": "Schuhteile",
-      "words": ["Sohle", "Schnürsenkel", "Einlegesohle", "Schuhzunge", "Öse", "Schnallen"]
+      "words": ["Sohle", "Schnürsenkel", "Einlegesohle", "Lasche", "Öse", "Schnallen"]
     },
     {
       "id": "ice-hockey",
@@ -1254,7 +1254,7 @@
       "words": [
         "Schüler",
         "Hausaufgaben",
-        "Schulpause",
+        "Große Pause",
         "Klassenzimmer",
         "Spind",
         "Lehrbuch",
@@ -1391,7 +1391,7 @@
     {
       "id": "pizzas",
       "name": "Pizzas",
-      "words": ["Hawaii-Pizza", "Marinara", "Diavola", "Margherita", "Peperoni", "Capricciosa"]
+      "words": ["Hawaii-Pizza", "Marinara", "Diavola", "Margherita", "Salami", "Capricciosa"]
     },
     {
       "id": "berries",
@@ -1456,7 +1456,7 @@
     },
     {
       "id": "work-roles",
-      "name": "Arbeitsrollen",
+      "name": "Belegschaft",
       "words": ["CEO", "Manager", "Praktikant", "Vorgesetzter", "Azubi"]
     },
     {
@@ -1662,7 +1662,7 @@
     {
       "id": "ballet",
       "name": "Ballett",
-      "words": ["Spitzenschuh", "Tutu", "Ballettstange", "Pirouette", "Arabesque", "Plie"]
+      "words": ["Spitzenschuh", "Tutu", "Stange", "Pirouette", "Arabesque", "Plie"]
     },
     {
       "id": "partnerships",
@@ -1868,7 +1868,7 @@
     },
     {
       "id": "aircraft",
-      "name": "Luftfahrzeug",
+      "name": "Luftfahrzeuge",
       "words": ["Segelflieger", "Düsenjet", "Flieger", "Zeppelin", "Doppeldecker"]
     },
     {
@@ -2080,7 +2080,7 @@
         "Clown",
         "Stelzen",
         "Zirkusdirektor",
-        "Zirkuszelt"
+        "Manege"
       ]
     },
     {
@@ -2154,7 +2154,7 @@
     {
       "id": "secret-codes",
       "name": "Geheimschrift",
-      "words": ["Dekodieren", "Kodieren", "Geheimcode", "Kryptogramm", "Codeknacker"]
+      "words": ["Dekodieren", "Kodieren", "Chiffre", "Kryptogramm", "Codeknacker"]
     },
     {
       "id": "tempo-marks",
@@ -2231,12 +2231,12 @@
     {
       "id": "sour-foods",
       "name": "Saures",
-      "words": ["Essig", "Saure Gurke", "Tamarinde", "Sauerkraut", "Kefir"]
+      "words": ["Essig", "Gewürzgurke", "Tamarinde", "Sauerkraut", "Kefir"]
     },
     {
       "id": "closet",
       "name": "Kleiderschrank",
-      "words": ["Kleiderbügel", "Regalfächer", "Schubladen", "Kleiderhaken", "Schuhregal"]
+      "words": ["Bügel", "Regalfächer", "Schubladen", "Kleiderhaken", "Schuhregal"]
     },
     {
       "id": "legumes",
@@ -2415,7 +2415,7 @@
     {
       "id": "bbq",
       "name": "Grillen",
-      "words": ["Grillspieße", "Steak", "Rippchen", "Marinade", "Brisket", "Holzkohle"]
+      "words": ["Schaschlik", "Steak", "Rippchen", "Marinade", "Brisket", "Holzkohle"]
     },
     {
       "id": "file-formats",
@@ -2547,7 +2547,7 @@
     {
       "id": "the-eye",
       "name": "Das Auge",
-      "words": ["Iris", "Pupille", "Netzhaut", "Wimper", "Augenlid", "Hornhaut", "Tränenkanal"]
+      "words": ["Iris", "Pupille", "Netzhaut", "Wimper", "Lid", "Hornhaut", "Tränenkanal"]
     },
     {
       "id": "shovel",
@@ -2636,7 +2636,7 @@
     {
       "id": "mammoth",
       "name": "Mammut",
-      "words": ["Fell", "Rüssel", "Stoßzähne", "Eiszeit", "Wollkleid"]
+      "words": ["Fell", "Rüssel", "Stoßzähne", "Eiszeit", "Zotteln"]
     },
     {
       "id": "fingerprint",
@@ -2800,7 +2800,7 @@
     },
     {
       "id": "cafe",
-      "name": "Cafe",
+      "name": "Café",
       "words": ["Barista", "Speisekarte", "Gebäck", "Mahlzeit", "Heißgetränk", "Terrassenplatz"]
     },
     {
@@ -2835,7 +2835,7 @@
     {
       "id": "doctorate",
       "name": "Doktorarbeit",
-      "words": ["Doktorgrad", "These", "Recherche", "Dissertation", "Kolloquium"]
+      "words": ["Promotion", "These", "Recherche", "Dissertation", "Kolloquium"]
     },
     {
       "id": "moon-phases",
@@ -2845,7 +2845,7 @@
     {
       "id": "autumn",
       "name": "Herbst",
-      "words": ["Laub", "Kürbis", "Eichel", "Heuernte", "Erntemond", "Fallobst"]
+      "words": ["Laub", "Kürbis", "Eichel", "Weinlese", "Erntemond", "Fallobst"]
     },
     {
       "id": "saying-yes",
@@ -2913,7 +2913,7 @@
     {
       "id": "laptop",
       "name": "Laptop",
-      "words": ["Webcam", "Touchpad", "Dockingstation", "Klappdisplay", "Laptopakku"]
+      "words": ["Webcam", "Touchpad", "Dockingstation", "Klappdisplay", "Akku"]
     },
     {
       "id": "prisoner",
@@ -3019,7 +3019,7 @@
     {
       "id": "park",
       "name": "Park",
-      "words": ["Parkbank", "Springbrunnen", "Spielwiese", "Ententeich", "Picknicktisch"]
+      "words": ["Sitzbank", "Springbrunnen", "Spielwiese", "Ententeich", "Picknicktisch"]
     },
     {
       "id": "mining",
@@ -3101,7 +3101,7 @@
     {
       "id": "market",
       "name": "Markt",
-      "words": ["Basar", "Marktstand", "Händler", "Flohmarkt", "Feilschen"]
+      "words": ["Basar", "Verkaufsstand", "Händler", "Flohmarkt", "Feilschen"]
     },
     {
       "id": "rice-dishes",
@@ -3295,7 +3295,7 @@
     {
       "id": "codes",
       "name": "Codes",
-      "words": ["Morsecode", "Postleitzahl", "Binärcode", "Unicode", "QR-Code", "Vorwahl"]
+      "words": ["Morsealphabet", "Postleitzahl", "Binärcode", "Unicode", "QR-Code", "Vorwahl"]
     },
     {
       "id": "coins",
@@ -3738,12 +3738,12 @@
     {
       "id": "door-parts",
       "name": "Türteile",
-      "words": ["Türknauf", "Scharniere", "Guckloch", "Türklingel", "Türklinke", "Türriegel"]
+      "words": ["Knauf", "Scharniere", "Guckloch", "Klingel", "Türklinke", "Riegel"]
     },
     {
       "id": "sewing",
       "name": "Nähen",
-      "words": ["Nähstich", "Fingerhut", "Nähgarn", "Saum", "Flicken"]
+      "words": ["Stich", "Fingerhut", "Garn", "Saum", "Flicken"]
     },
     {
       "id": "salads",
@@ -3906,7 +3906,7 @@
         "Kamerad",
         "Gefährte",
         "Buddy",
-        "Beste Freundin",
+        "Vertrauter",
         "Kumpan"
       ]
     },
@@ -4941,6 +4941,46 @@
     ["fears", "snakes"],
     ["fibers", "leather"],
     ["fibers", "fabrics"],
-    ["leather", "fabrics"]
+    ["leather", "fabrics"],
+    ["date-night", "flowers"],
+    ["fears", "reptiles"],
+    ["fears", "invertebrates"],
+    ["mythical-beasts", "toys"],
+    ["bedding", "parts-of-a-house"],
+    ["legumes", "camera"],
+    ["legumes", "optics"],
+    ["legumes", "the-eye"],
+    ["ear-nose-throat", "nuts"],
+    ["geometry", "punctuation"],
+    ["atmosphere", "emotions"],
+    ["salads", "vegetables"],
+    ["zodiac", "sea-animals"],
+    ["zodiac", "seafood"],
+    ["zodiac", "farm-animals"],
+    ["zodiac", "fish"],
+    ["trees", "face"],
+    ["trees", "body-parts"],
+    ["bird-parts", "airplane-parts"],
+    ["bird-parts", "instruments"],
+    ["camera", "weather"],
+    ["hats", "shapes"],
+    ["fruits", "lamp-parts"],
+    ["fruits", "light-sources"],
+    ["fruits", "hats"],
+    ["fruits", "birds"],
+    ["imperial-units", "body-parts"],
+    ["board-games", "buildings"],
+    ["drinks", "bathroom"],
+    ["equines", "hairstyles"],
+    ["fasteners", "family"],
+    ["fish", "camping"],
+    ["places-of-worship", "band"],
+    ["buildings", "door-parts"],
+    ["boxing", "jewelry"],
+    ["sewing", "card-games"],
+    ["sewing", "flowers"],
+    ["sour-foods", "acids"],
+    ["fishing", "boxing"],
+    ["pizzas", "meat"]
   ]
 }

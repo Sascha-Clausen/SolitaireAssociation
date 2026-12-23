@@ -14,7 +14,7 @@ The hand-written bank repeats itself quickly. Two levels text files hold far mor
 - The levels text files are kept unchanged in `word-sources/<language>/`, as the input of `npm run import:word-bank`.
 - The huge bank starts as the small English bank with `First341Levels.txt` imported, the large bank as the small one with `First50Levels.txt`. The import is only the start: both are then edited by hand, because the source repeats categories, holds fragments and tags pictures, not words.
 - The large bank is a part of the huge one: the same categories, words and `neverTogether` pairs. An edit goes into both.
-- A category of these banks has at least 5 words. Two categories that share a word in the source file, that a player could mix up, or of which one has the other's name as a word are `neverTogether`.
+- A category of these banks has at least 5 words. Two categories that share a word in the source file, that a player could mix up in either language (`Krebs` is a star sign and an animal), or of which one has the other's name as a word are `neverTogether`.
 - The small bank is unchanged and stays the English default. Large and huge are choices of the **Word bank** player setting.
 
 ## Consequences

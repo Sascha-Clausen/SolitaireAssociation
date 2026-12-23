@@ -202,8 +202,8 @@
         "Uggs",
         "High Heels",
         "Ballerinas",
-        "Schnürschuhe",
-        "Keilabsatz",
+        "Budapester",
+        "Wedges",
         "Brogues",
         "Derbys",
         "Galoschen"
@@ -600,7 +600,7 @@
       "name": "Kino",
       "words": [
         "Popcorn",
-        "Kinokarte",
+        "Ticket",
         "Fortsetzung",
         "Abspann",
         "Platzanweiser",
@@ -616,7 +616,7 @@
     {
       "id": "burger-layers",
       "name": "Burgerzutaten",
-      "words": ["Rindfleisch", "Brötchen", "Käse", "Bulette", "Speckstreifen", "Zwiebelringe"]
+      "words": ["Rindfleisch", "Brötchen", "Käse", "Patty", "Speckstreifen", "Zwiebelringe"]
     },
     {
       "id": "parts-of-a-book",
@@ -630,7 +630,7 @@
     },
     {
       "id": "museum",
-      "name": "Museen",
+      "name": "Museum",
       "words": [
         "Exponat",
         "Artefakt",
@@ -660,7 +660,7 @@
     {
       "id": "fishing",
       "name": "Angeln",
-      "words": ["Angelrute", "Schwimmer", "Köder", "Angelrolle", "Angelhaken"]
+      "words": ["Rute", "Schwimmer", "Köder", "Angelrolle", "Haken"]
     },
     {
       "id": "islands",
@@ -700,7 +700,7 @@
     },
     {
       "id": "material-traits",
-      "name": "Materialart",
+      "name": "Konsistenz",
       "words": ["Porös", "Spröde", "Biegsam", "Schwammig", "Elastisch", "Starr"]
     },
     {
@@ -751,7 +751,7 @@
         "Smiley",
         "Schmollmund",
         "Grinsen",
-        "Weingesicht",
+        "Tränengesicht",
         "Schockiert",
         "Daumen hoch"
       ]
@@ -798,7 +798,7 @@
         "Meditieren",
         "Asana",
         "Mudra",
-        "Yogamatte",
+        "Matte",
         "Sonnengruß",
         "Lotussitz"
       ]
@@ -824,7 +824,7 @@
         "Pappel",
         "Weide",
         "Linde",
-        "Redwood",
+        "Buche",
         "Espe"
       ]
     },
@@ -854,7 +854,7 @@
     {
       "id": "fingers",
       "name": "Finger",
-      "words": ["Zeigefinger", "Mittelfinger", "Ringfinger", "Langfinger", "Kleiner Finger"]
+      "words": ["Zeigefinger", "Mittelfinger", "Ringfinger", "Goldfinger", "Kleiner Finger"]
     },
     {
       "id": "driving",
@@ -893,7 +893,7 @@
         "Rabatt",
         "Gutschein",
         "Schnäppchen",
-        "Einkaufskorb",
+        "Warenkorb",
         "Produkt",
         "Kassenbon"
       ]
@@ -1137,7 +1137,7 @@
     {
       "id": "shoe-parts",
       "name": "Schuhteile",
-      "words": ["Sohle", "Schnürsenkel", "Einlegesohle", "Schuhzunge", "Öse", "Schnallen"]
+      "words": ["Sohle", "Schnürsenkel", "Einlegesohle", "Lasche", "Öse", "Schnallen"]
     },
     {
       "id": "ice-hockey",
@@ -1254,7 +1254,7 @@
       "words": [
         "Schüler",
         "Hausaufgaben",
-        "Schulpause",
+        "Große Pause",
         "Klassenzimmer",
         "Spind",
         "Lehrbuch",
@@ -1391,7 +1391,7 @@
     {
       "id": "pizzas",
       "name": "Pizzas",
-      "words": ["Hawaii-Pizza", "Marinara", "Diavola", "Margherita", "Peperoni", "Capricciosa"]
+      "words": ["Hawaii-Pizza", "Marinara", "Diavola", "Margherita", "Salami", "Capricciosa"]
     },
     {
       "id": "berries",
@@ -1456,7 +1456,7 @@
     },
     {
       "id": "work-roles",
-      "name": "Arbeitsrollen",
+      "name": "Belegschaft",
       "words": ["CEO", "Manager", "Praktikant", "Vorgesetzter", "Azubi"]
     },
     {
@@ -1662,7 +1662,7 @@
     {
       "id": "ballet",
       "name": "Ballett",
-      "words": ["Spitzenschuh", "Tutu", "Ballettstange", "Pirouette", "Arabesque", "Plie"]
+      "words": ["Spitzenschuh", "Tutu", "Stange", "Pirouette", "Arabesque", "Plie"]
     },
     {
       "id": "partnerships",
@@ -1881,7 +1881,7 @@
     },
     {
       "id": "aircraft",
-      "name": "Luftfahrzeug",
+      "name": "Luftfahrzeuge",
       "words": ["Segelflieger", "Düsenjet", "Flieger", "Zeppelin", "Doppeldecker"]
     },
     {
@@ -2093,7 +2093,7 @@
         "Clown",
         "Stelzen",
         "Zirkusdirektor",
-        "Zirkuszelt"
+        "Manege"
       ]
     },
     {
@@ -2167,7 +2167,7 @@
     {
       "id": "secret-codes",
       "name": "Geheimschrift",
-      "words": ["Dekodieren", "Kodieren", "Geheimcode", "Kryptogramm", "Codeknacker"]
+      "words": ["Dekodieren", "Kodieren", "Chiffre", "Kryptogramm", "Codeknacker"]
     },
     {
       "id": "tempo-marks",
@@ -2244,12 +2244,12 @@
     {
       "id": "sour-foods",
       "name": "Saures",
-      "words": ["Essig", "Saure Gurke", "Tamarinde", "Sauerkraut", "Kefir"]
+      "words": ["Essig", "Gewürzgurke", "Tamarinde", "Sauerkraut", "Kefir"]
     },
     {
       "id": "closet",
       "name": "Kleiderschrank",
-      "words": ["Kleiderbügel", "Regalfächer", "Schubladen", "Kleiderhaken", "Schuhregal"]
+      "words": ["Bügel", "Regalfächer", "Schubladen", "Kleiderhaken", "Schuhregal"]
     },
     {
       "id": "legumes",
@@ -2428,7 +2428,7 @@
     {
       "id": "bbq",
       "name": "Grillen",
-      "words": ["Grillspieße", "Steak", "Rippchen", "Marinade", "Brisket", "Holzkohle"]
+      "words": ["Schaschlik", "Steak", "Rippchen", "Marinade", "Brisket", "Holzkohle"]
     },
     {
       "id": "file-formats",
@@ -2560,7 +2560,7 @@
     {
       "id": "the-eye",
       "name": "Das Auge",
-      "words": ["Iris", "Pupille", "Netzhaut", "Wimper", "Augenlid", "Hornhaut", "Tränenkanal"]
+      "words": ["Iris", "Pupille", "Netzhaut", "Wimper", "Lid", "Hornhaut", "Tränenkanal"]
     },
     {
       "id": "shovel",
@@ -2649,7 +2649,7 @@
     {
       "id": "mammoth",
       "name": "Mammut",
-      "words": ["Fell", "Rüssel", "Stoßzähne", "Eiszeit", "Wollkleid"]
+      "words": ["Fell", "Rüssel", "Stoßzähne", "Eiszeit", "Zotteln"]
     },
     {
       "id": "fingerprint",
@@ -2813,7 +2813,7 @@
     },
     {
       "id": "cafe",
-      "name": "Cafe",
+      "name": "Café",
       "words": ["Barista", "Speisekarte", "Gebäck", "Mahlzeit", "Heißgetränk", "Terrassenplatz"]
     },
     {
@@ -2848,7 +2848,7 @@
     {
       "id": "doctorate",
       "name": "Doktorarbeit",
-      "words": ["Doktorgrad", "These", "Recherche", "Dissertation", "Kolloquium"]
+      "words": ["Promotion", "These", "Recherche", "Dissertation", "Kolloquium"]
     },
     {
       "id": "moon-phases",
@@ -2858,7 +2858,7 @@
     {
       "id": "autumn",
       "name": "Herbst",
-      "words": ["Laub", "Kürbis", "Eichel", "Heuernte", "Erntemond", "Fallobst"]
+      "words": ["Laub", "Kürbis", "Eichel", "Weinlese", "Erntemond", "Fallobst"]
     },
     {
       "id": "saying-yes",
@@ -2926,7 +2926,7 @@
     {
       "id": "laptop",
       "name": "Laptop",
-      "words": ["Webcam", "Touchpad", "Dockingstation", "Klappdisplay", "Laptopakku"]
+      "words": ["Webcam", "Touchpad", "Dockingstation", "Klappdisplay", "Akku"]
     },
     {
       "id": "prisoner",
@@ -3032,7 +3032,7 @@
     {
       "id": "park",
       "name": "Park",
-      "words": ["Parkbank", "Springbrunnen", "Spielwiese", "Ententeich", "Picknicktisch"]
+      "words": ["Sitzbank", "Springbrunnen", "Spielwiese", "Ententeich", "Picknicktisch"]
     },
     {
       "id": "mining",
@@ -3114,7 +3114,7 @@
     {
       "id": "market",
       "name": "Markt",
-      "words": ["Basar", "Marktstand", "Händler", "Flohmarkt", "Feilschen"]
+      "words": ["Basar", "Verkaufsstand", "Händler", "Flohmarkt", "Feilschen"]
     },
     {
       "id": "rice-dishes",
@@ -3313,7 +3313,7 @@
     {
       "id": "codes",
       "name": "Codes",
-      "words": ["Morsecode", "Postleitzahl", "Binärcode", "Unicode", "QR-Code", "Vorwahl"]
+      "words": ["Morsealphabet", "Postleitzahl", "Binärcode", "Unicode", "QR-Code", "Vorwahl"]
     },
     {
       "id": "coins",
@@ -3787,12 +3787,12 @@
     {
       "id": "door-parts",
       "name": "Türteile",
-      "words": ["Türknauf", "Scharniere", "Guckloch", "Türklingel", "Türklinke", "Türriegel"]
+      "words": ["Knauf", "Scharniere", "Guckloch", "Klingel", "Türklinke", "Riegel"]
     },
     {
       "id": "sewing",
       "name": "Nähen",
-      "words": ["Nähstich", "Fingerhut", "Nähgarn", "Saum", "Flicken"]
+      "words": ["Stich", "Fingerhut", "Garn", "Saum", "Flicken"]
     },
     {
       "id": "salads",
@@ -3979,8 +3979,8 @@
       "id": "castle",
       "name": "Burg",
       "words": [
-        "Burgturm",
-        "Burggraben",
+        "Bergfried",
+        "Wassergraben",
         "Verlies",
         "Bastion",
         "Schutzwall",
@@ -4001,7 +4001,7 @@
     },
     {
       "id": "outerwear",
-      "name": "Mäntel",
+      "name": "Für draußen",
       "words": [
         "Cabanjacke",
         "Parka",
@@ -4023,7 +4023,7 @@
     {
       "id": "throwing",
       "name": "Werfen",
-      "words": ["Zuwerfen", "Schleudern", "Wurf", "Schmettern", "Pfeffern", "Lupfen"]
+      "words": ["Zuwerfen", "Schleudern", "Schmeißen", "Schmettern", "Pfeffern", "Lupfen"]
     },
     {
       "id": "warriors",
@@ -4058,7 +4058,7 @@
     {
       "id": "luck",
       "name": "Glück",
-      "words": ["Zufall", "Fügung", "Glücksfall", "Hufeisen", "Hasenpfote"]
+      "words": ["Zufall", "Fügung", "Dusel", "Hufeisen", "Hasenpfote"]
     },
     {
       "id": "anger",
@@ -4144,12 +4144,12 @@
     {
       "id": "beach",
       "name": "Strand",
-      "words": ["Boje", "Möwe", "Wellen", "Muscheln", "Ufer", "Sandburg", "Strandtuch"]
+      "words": ["Boje", "Möwe", "Wellen", "Muscheln", "Ufer", "Sandburg", "Badetuch"]
     },
     {
       "id": "drums",
       "name": "Trommeln",
-      "words": ["Djembe", "Tabla", "Bongos", "Snare", "Becken", "Trommelstöcke", "Pauken"]
+      "words": ["Djembe", "Tabla", "Bongos", "Snare", "Becken", "Drumsticks", "Pauken"]
     },
     {
       "id": "children",
@@ -4179,7 +4179,7 @@
     {
       "id": "golf",
       "name": "Golf",
-      "words": ["Golfloch", "Birdie", "Par", "Bogey", "Caddie", "Golfschläger", "Putter", "Fairway"]
+      "words": ["Loch", "Birdie", "Par", "Bogey", "Caddie", "Golfschläger", "Putter", "Fairway"]
     },
     {
       "id": "gold",
@@ -4224,7 +4224,7 @@
     {
       "id": "mysterious",
       "name": "Geheimnisvoll",
-      "words": ["Verdeckt", "Heimlich", "Verborgen", "Obskur", "Schwer fassbar"]
+      "words": ["Verdeckt", "Heimlich", "Verborgen", "Obskur", "Rätselhaft"]
     },
     {
       "id": "things-to-hear",
@@ -4333,7 +4333,7 @@
     },
     {
       "id": "awards",
-      "name": "Filmpreise",
+      "name": "Kulturpreise",
       "words": ["Oscar", "Emmy", "Tony", "Grammy", "Golden Globe", "Pulitzer"]
     },
     {
@@ -4498,7 +4498,7 @@
     {
       "id": "customs-office",
       "name": "Zollamt",
-      "words": ["Zollgebühr", "Grenze", "Zollerklärung", "Kontrolle", "Konterbande"]
+      "words": ["Einfuhrsteuer", "Grenze", "Zollerklärung", "Kontrolle", "Konterbande"]
     },
     {
       "id": "cryptids",
@@ -4538,12 +4538,12 @@
     {
       "id": "santa",
       "name": "Nikolaus",
-      "words": ["Geschenke", "Schlitten", "Schornstein", "Elfen", "Wunschzettel"]
+      "words": ["Geschenke", "Schlitten", "Schornstein", "Wichtel", "Wunschzettel"]
     },
     {
       "id": "mistakes",
       "name": "Fehler",
-      "words": ["Schnitzer", "Makel", "Fauxpas", "Patzer", "Fehltritt", "Störung", "Druckfehler"]
+      "words": ["Schnitzer", "Makel", "Fauxpas", "Patzer", "Panne", "Störung", "Druckfehler"]
     },
     {
       "id": "hard-hat-jobs",
@@ -4630,7 +4630,7 @@
     {
       "id": "memory",
       "name": "Gedächtnis",
-      "words": ["Erinnern", "Amnesie", "Rückblende", "Fotoalbum", "Erinnerung"]
+      "words": ["Erinnern", "Amnesie", "Rückblende", "Fotoalbum", "Merkzettel"]
     },
     {
       "id": "minty-things",
@@ -4736,7 +4736,7 @@
     },
     {
       "id": "elephant",
-      "name": "Elefanten",
+      "name": "Elefant",
       "words": ["Elfenbein", "Große Ohren", "Lange Nase", "Mahut", "Dumbo"]
     },
     {
@@ -4814,13 +4814,13 @@
     },
     {
       "id": "quests",
-      "name": "Suche",
+      "name": "Streifzüge",
       "words": ["Jagdzug", "Nachforschung", "Verfolgung", "Expedition", "Abenteuer"]
     },
     {
       "id": "facial-hair",
       "name": "Bärte",
-      "words": ["Ziegenbart", "Stoppeln", "Soul Patch", "Kotelette", "Schnurrbart"]
+      "words": ["Ziegenbart", "Stoppeln", "Soul Patch", "Koteletten", "Schnurrbart"]
     },
     {
       "id": "technology",
@@ -4920,7 +4920,7 @@
         "Kamerad",
         "Gefährte",
         "Buddy",
-        "Beste Freundin",
+        "Vertrauter",
         "Kumpan"
       ]
     },
@@ -4942,7 +4942,7 @@
     {
       "id": "missions",
       "name": "Aufträge",
-      "words": ["Aufgabe", "Zweck", "Berufung", "Besorgung", "Arbeitsauftrag"]
+      "words": ["Aufgabe", "Zweck", "Berufung", "Besorgung", "Mandat"]
     },
     {
       "id": "flags",
@@ -5073,7 +5073,7 @@
     {
       "id": "mosaic",
       "name": "Mosaik",
-      "words": ["Kacheln", "Ornament", "Raster", "Mosaiksteine", "Fugenmörtel"]
+      "words": ["Kacheln", "Ornament", "Raster", "Steinchen", "Fugenmörtel"]
     },
     {
       "id": "currencies",
@@ -5144,7 +5144,7 @@
     {
       "id": "looking",
       "name": "Schauen",
-      "words": ["Starren", "Blicken", "Erblicken", "Blick", "Gaffen", "Spähen"]
+      "words": ["Starren", "Blicken", "Erblicken", "Gucken", "Gaffen", "Spähen"]
     },
     {
       "id": "sound-studio",
@@ -5178,7 +5178,7 @@
     {
       "id": "hiding-places",
       "name": "Verstecke",
-      "words": ["Unterschlupf", "Schlupfwinkel", "Sicheres Haus", "Bunker", "Panikraum"]
+      "words": ["Unterschlupf", "Schlupfwinkel", "Zufluchtsort", "Bunker", "Panikraum"]
     },
     {
       "id": "beds",
@@ -5239,7 +5239,7 @@
     },
     {
       "id": "plumbing",
-      "name": "Installation",
+      "name": "Klempnerei",
       "words": ["Rohre", "Wasserhahn", "Pömpel", "Rohrzange", "Zapfhahn", "Leck"]
     },
     {
@@ -5276,7 +5276,7 @@
     },
     {
       "id": "kinds-of-smiles",
-      "name": "Art zu lächeln",
+      "name": "Lächeln",
       "words": ["Echt", "Höflich", "Gezwungen", "Schief", "Breit", "Frech"]
     },
     {
@@ -5424,7 +5424,7 @@
     {
       "id": "party",
       "name": "Party",
-      "words": ["Konfetti", "Luftschlangen", "Torte", "Partytröte", "Pinata", "Geschenktüte"]
+      "words": ["Konfetti", "Luftschlangen", "Torte", "Tröte", "Pinata", "Geschenktüte"]
     },
     {
       "id": "village",
@@ -5486,7 +5486,7 @@
     },
     {
       "id": "hotel",
-      "name": "Hotels",
+      "name": "Hotel",
       "words": ["Page", "Portier", "Zimmerkarte", "Check-in", "Foyer", "Buchung", "Suite"]
     },
     {
@@ -5517,7 +5517,7 @@
     },
     {
       "id": "rail-vehicles",
-      "name": "Schienenfahrzeug",
+      "name": "Auf Schienen",
       "words": ["Triebwagen", "Tramwagen", "Monorail", "Straßenbahn", "Dampfzug"]
     },
     {
@@ -5533,7 +5533,7 @@
     {
       "id": "ghosts",
       "name": "Geister",
-      "words": ["Poltern", "Phantom", "Spukgestalt", "Wiedergänger", "Poltergeist"]
+      "words": ["Irrlicht", "Phantom", "Spukgestalt", "Wiedergänger", "Poltergeist"]
     },
     {
       "id": "pastries",
@@ -5779,7 +5779,7 @@
     },
     {
       "id": "time-words",
-      "name": "Zeitwörter",
+      "name": "Zeitangaben",
       "words": ["Kürzlich", "Nie", "Vorher", "Nachher", "Bald", "Bereits"]
     },
     {
@@ -5931,7 +5931,7 @@
     {
       "id": "ways-in",
       "name": "Eingänge",
-      "words": ["Portal", "Einlass", "Pforte", "Eingang", "Türöffnung", "Torbogen"]
+      "words": ["Portal", "Einlass", "Pforte", "Zugang", "Türöffnung", "Torbogen"]
     },
     {
       "id": "disagreeing",
@@ -6033,7 +6033,7 @@
     {
       "id": "aims",
       "name": "Ziele",
-      "words": ["Zielscheibe", "Absicht", "Ehrgeiz", "Zielsetzung", "Meilenstein"]
+      "words": ["Zielscheibe", "Absicht", "Ehrgeiz", "Vorhaben", "Meilenstein"]
     },
     {
       "id": "choosing",
@@ -6174,7 +6174,7 @@
     {
       "id": "earrings",
       "name": "Ohrringe",
-      "words": ["Creolen", "Ohrstecker", "Ohrhänger", "Ohrtropfen", "Ear Cuff"]
+      "words": ["Creolen", "Ohrstecker", "Ohrhänger", "Ohrgehänge", "Ear Cuff"]
     },
     {
       "id": "conifers",
@@ -6309,7 +6309,7 @@
     {
       "id": "anxiety",
       "name": "Sorgen",
-      "words": ["Bedenken", "Unbehagen", "Panik", "Besorgnis", "Grauen"]
+      "words": ["Bedenken", "Unbehagen", "Panik", "Kummer", "Grauen"]
     },
     {
       "id": "childbirth",
@@ -6334,7 +6334,7 @@
     {
       "id": "chicken",
       "name": "Hühner",
-      "words": ["Hühnerstall", "Kehllappen", "Keule", "Picken", "Küken"]
+      "words": ["Stall", "Kehllappen", "Keule", "Picken", "Küken"]
     },
     {
       "id": "trying",
@@ -6349,7 +6349,7 @@
     {
       "id": "church",
       "name": "Kirche",
-      "words": ["Kirchenschiff", "Kirchenbänke", "Kirchturm", "Taufe", "Segen"]
+      "words": ["Mittelschiff", "Kirchenbänke", "Kirchturm", "Taufe", "Segen"]
     },
     {
       "id": "data-work",
@@ -6424,7 +6424,7 @@
     {
       "id": "job-hunting",
       "name": "Jobsuche",
-      "words": ["Anschreiben", "Jobinterview", "Referenzen", "Werdegang", "Jobangebot"]
+      "words": ["Anschreiben", "Jobinterview", "Referenzen", "Werdegang", "Stellenangebot"]
     },
     {
       "id": "ways-of-speaking",
@@ -6557,7 +6557,7 @@
     {
       "id": "penalties",
       "name": "Strafen",
-      "words": ["Embargo", "Nachsitzen", "Haftstrafe", "Hausarrest", "Parkknöllchen"]
+      "words": ["Embargo", "Nachsitzen", "Gefängnis", "Hausarrest", "Parkknöllchen"]
     },
     {
       "id": "waiting",
@@ -6572,7 +6572,7 @@
     {
       "id": "tempting",
       "name": "Verlockend",
-      "words": ["Verführen", "Anlocken", "Reiz", "Verleiten", "Verlockung"]
+      "words": ["Verführen", "Anlocken", "Reiz", "Verleiten", "Anziehung"]
     },
     {
       "id": "marsupials",
@@ -6592,7 +6592,7 @@
     {
       "id": "rugs",
       "name": "Teppiche",
-      "words": ["Teppichboden", "Fußmatte", "Badematte", "Kelim", "Schaffell"]
+      "words": ["Auslegware", "Fußmatte", "Badematte", "Kelim", "Schaffell"]
     },
     {
       "id": "heritage",
@@ -6947,7 +6947,7 @@
     },
     {
       "id": "professions",
-      "name": "Gewerbe",
+      "name": "Broterwerb",
       "words": [
         "Schneider",
         "Bankier",
@@ -6983,7 +6983,15 @@
     {
       "id": "passageways",
       "name": "Durchgänge",
-      "words": ["Durchgang", "Röhre", "Rohrleitung", "Kanal", "Korridor", "Mittelgang", "Hausflur"]
+      "words": [
+        "Unterführung",
+        "Röhre",
+        "Rohrleitung",
+        "Kanal",
+        "Korridor",
+        "Mittelgang",
+        "Hausflur"
+      ]
     },
     {
       "id": "weapons",
@@ -7215,7 +7223,7 @@
     {
       "id": "eyewear",
       "name": "Brillen",
-      "words": ["Lorgnon", "Monokel", "Lesebrille", "Kontaktlinse", "Zwicker", "Sonnenbrille"]
+      "words": ["Nasenfahrrad", "Monokel", "Lesebrille", "Kontaktlinse", "Zwicker", "Sonnenbrille"]
     },
     {
       "id": "kinds-of-paths",
@@ -7270,7 +7278,7 @@
     {
       "id": "borderlines",
       "name": "Grenzen",
-      "words": ["Schwelle", "Staatsgrenze", "Begrenzung", "Limit", "Kante"]
+      "words": ["Schwelle", "Staatsgrenze", "Trennlinie", "Limit", "Kante"]
     },
     {
       "id": "combining",
@@ -7338,7 +7346,7 @@
     {
       "id": "for-your-hair",
       "name": "Fürs Haar",
-      "words": ["Kamm", "Haarreif", "Haarkralle", "Haarspange", "Haargummi", "Haarnadel"]
+      "words": ["Kamm", "Stirnband", "Haarkralle", "Spange", "Zopfgummi", "Haarnadel"]
     },
     {
       "id": "weeds",
@@ -7358,7 +7366,7 @@
     {
       "id": "clasps",
       "name": "Verschlüsse",
-      "words": ["Verschluss", "Clip", "Haspe", "Klettverschluss", "Druckknopf"]
+      "words": ["Knebelknopf", "Clip", "Haspe", "Klettverschluss", "Druckknopf"]
     },
     {
       "id": "shaving",
@@ -7388,7 +7396,7 @@
     {
       "id": "wrinkling",
       "name": "Zerknittern",
-      "words": ["Knittern", "Zerknüllen", "Kräuseln", "Zerknautschen", "Falte"]
+      "words": ["Knittern", "Zerknüllen", "Kräuseln", "Zerknautschen", "Runzeln"]
     },
     {
       "id": "optimism",
@@ -7463,7 +7471,7 @@
     {
       "id": "asking",
       "name": "Bitten",
-      "words": ["Betteln", "Erbitten", "Anflehen", "Nachfragen", "Ersuchen"]
+      "words": ["Betteln", "Anfragen", "Anflehen", "Nachfragen", "Ersuchen"]
     },
     {
       "id": "temperature",
@@ -7574,7 +7582,7 @@
     {
       "id": "at-the-doctor",
       "name": "Beim Arzt",
-      "words": ["Arzttermin", "Überweisung", "Rezept", "Untersuchung", "Wartezimmer"]
+      "words": ["Sprechstunde", "Überweisung", "Rezept", "Untersuchung", "Wartezimmer"]
     },
     {
       "id": "horsemen",
@@ -7742,7 +7750,7 @@
     {
       "id": "making-wet",
       "name": "Nass machen",
-      "words": ["Benetzen", "Anfeuchten", "Befeuchten", "Durchnässen", "Besprenkeln"]
+      "words": ["Benetzen", "Anfeuchten", "Befeuchten", "Durchtränken", "Besprenkeln"]
     },
     {
       "id": "deer",
@@ -12367,6 +12375,124 @@
     ["demons", "dragon-names"],
     ["demons", "fantasy-roles"],
     ["dragon-names", "fantasy-roles"],
-    ["data-units", "graphics"]
+    ["data-units", "graphics"],
+    ["date-night", "flowers"],
+    ["buildings", "vacation"],
+    ["fears", "reptiles"],
+    ["fears", "invertebrates"],
+    ["cake-fillings", "date-night"],
+    ["mythical-beasts", "toys"],
+    ["neckwear", "insects"],
+    ["bedding", "parts-of-a-house"],
+    ["bicycle-parts", "bones"],
+    ["algebra-terms", "punctuation"],
+    ["legumes", "camera"],
+    ["legumes", "optics"],
+    ["legumes", "virtual-reality"],
+    ["legumes", "the-eye"],
+    ["knitted-things", "things-in-pairs"],
+    ["baseball", "things-in-pairs"],
+    ["main-dishes", "mexico"],
+    ["fingerprint", "bones"],
+    ["fingerprint", "whirls"],
+    ["fingerprint", "rotating"],
+    ["ear-nose-throat", "nuts"],
+    ["coral-reef", "ear-nose-throat"],
+    ["theater", "window-covers"],
+    ["facial-hair", "meat"],
+    ["geometry", "patterns"],
+    ["geometry", "punctuation"],
+    ["criminals", "fantasy-roles"],
+    ["villains", "fantasy-roles"],
+    ["korea", "pop-star"],
+    ["kingdom", "currencies"],
+    ["ninja-turtles", "samurai"],
+    ["chat", "nonsense"],
+    ["passageways", "plumbing"],
+    ["electricity", "electronics"],
+    ["clockwork", "round-things"],
+    ["car-wheel", "skateboard"],
+    ["coffee-break", "egg-shaped"],
+    ["arab-world", "nomadic-peoples"],
+    ["customers", "trade"],
+    ["activities", "dances"],
+    ["word-games", "wit"],
+    ["bags", "garment-parts"],
+    ["necklines", "waterfalls"],
+    ["atmosphere", "emotions"],
+    ["salads", "vegetables"],
+    ["neurology", "reflexes"],
+    ["towers", "chess"],
+    ["castle", "chess"],
+    ["caves", "animal-homes"],
+    ["gambling", "wild-west"],
+    ["running", "chess"],
+    ["marathon", "chess"],
+    ["borderlines", "customs-office"],
+    ["amounts", "groups-of-people"],
+    ["poisons", "spiders"],
+    ["canals", "passageways"],
+    ["zodiac", "sea-animals"],
+    ["zodiac", "seafood"],
+    ["zodiac", "cattle"],
+    ["zodiac", "farm-animals"],
+    ["zodiac", "fish"],
+    ["zodiac", "fish-tank"],
+    ["zodiac", "diseases"],
+    ["trees", "bones"],
+    ["trees", "face"],
+    ["trees", "body-parts"],
+    ["plant-parts", "mail"],
+    ["plant-parts", "office"],
+    ["bird-parts", "airplane-parts"],
+    ["bird-parts", "instruments"],
+    ["farm-animals", "plumbing"],
+    ["camera", "weather"],
+    ["hats", "shapes"],
+    ["hats", "engine"],
+    ["fruits", "lamp-parts"],
+    ["fruits", "light-sources"],
+    ["fruits", "hats"],
+    ["fruits", "birds"],
+    ["egg-layers", "bouquet"],
+    ["egg-layers", "composers"],
+    ["drums", "bones"],
+    ["drums", "body-core"],
+    ["bones", "imperial-units"],
+    ["imperial-units", "body-parts"],
+    ["imperial-units", "legs-and-feet"],
+    ["imperial-units", "customs-office"],
+    ["imperial-units", "currencies"],
+    ["board-games", "buildings"],
+    ["ice-hockey", "ways-in"],
+    ["drinks", "bathroom"],
+    ["gold", "workout"],
+    ["equines", "hairstyles"],
+    ["engine", "poetry"],
+    ["fasteners", "nail-care"],
+    ["fasteners", "family"],
+    ["fish", "camping"],
+    ["frosty", "jewelry"],
+    ["roads", "hospital"],
+    ["roads", "medicine"],
+    ["places-of-worship", "band"],
+    ["playing-cards", "patterns"],
+    ["playing-cards", "symbols"],
+    ["things-we-pay", "driving"],
+    ["tricks", "yarn"],
+    ["tree-parts", "parts-of-a-book"],
+    ["exams", "music-theory"],
+    ["buildings", "door-parts"],
+    ["buildings", "ways-to-unlock"],
+    ["boxing", "jewelry"],
+    ["door-parts", "candy"],
+    ["sewing", "card-games"],
+    ["sewing", "flowers"],
+    ["sewing", "poisons"],
+    ["sour-foods", "acids"],
+    ["laughing", "kinds-of-smiles"],
+    ["fishing", "boxing"],
+    ["pizzas", "meat"],
+    ["pizzas", "salami"]
   ]
 }
