@@ -20,28 +20,30 @@ const cardShadow = (color: string): ViewStyle => ({
 });
 
 /**
- * Neon Horizon: a night sky over a glowing grid floor, violet controls with cyan edges, cream word
- * cards, lavender category cards with a pink edge, violet card backs and Nunito type. The
- * surroundings are neon and the cards are calm pastels, so the board is easy to scan.
+ * Neon Horizon: a night sky over a glowing grid floor, violet controls with cyan edges, icy
+ * lavender word cards, saturated orchid category cards, violet card backs and Nunito type. The word
+ * cards are calm, so the category cards stand out at a glance.
  */
 export const neonHorizonTheme: Theme = {
   id: 'neon-horizon',
   colors: {
     screen: '#080C52',
-    cardFace: palette.softCream,
-    cardFaceBorder: '#EBD3DC',
+    cardFace: palette.icyLavender,
+    cardFaceBorder: palette.mutedLavender,
     cardText: palette.deepInk,
-    categoryCard: palette.dreamLavender,
-    categoryCardBorder: palette.hotPink,
-    categoryText: palette.deepInk,
-    categoryKicker: palette.deepPink,
+    categoryCard: palette.electricOrchid,
+    categoryCardBorder: palette.softPink,
+    categoryText: palette.deepPlum,
+    categoryKicker: palette.deepPlum,
     cardBack: palette.nebulaViolet,
     cardBackPattern: palette.electricCyan,
-    // Reads on cream and lavender cards, where hot pink is too pale, and on the dark floor.
+    // Reads on the icy cards, where hot pink is too pale, and on the dark floor.
     selection: palette.magenta,
+    // Magenta sinks into orchid, and no one color reads on both cards.
+    categorySelection: palette.white,
     landedGlow: palette.electricCyan,
-    wordCountPill: palette.dustyLavender,
-    wordCountText: palette.deepInk,
+    wordCountPill: palette.softPink,
+    wordCountText: palette.deepPlum,
     lockedCard: palette.midnightIndigo,
     lockedCardBorder: palette.softViolet,
     lockPill: palette.brightViolet,

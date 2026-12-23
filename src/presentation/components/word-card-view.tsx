@@ -37,7 +37,7 @@ export type WordCardViewProps = {
 };
 
 /**
- * A cream word card. Face-down cards render the shared card back instead of the word.
+ * A word card. Face-down cards render the shared card back instead of the word.
  */
 export function WordCardView({
   label,

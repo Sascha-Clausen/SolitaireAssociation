@@ -164,7 +164,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s contrast', 
 
   it('draws the selection ring at 3:1 on both card faces', () => {
     expect(ratio(colors.selection, colors.cardFace)).toBeGreaterThanOrEqual(3);
-    expect(ratio(colors.selection, colors.categoryCard)).toBeGreaterThanOrEqual(3);
+    expect(ratio(colors.categorySelection, colors.categoryCard)).toBeGreaterThanOrEqual(3);
   });
 
   it('draws an empty slot at 3:1 over everything it can lie on', () => {
@@ -225,9 +225,10 @@ describe('Neon Horizon text on the neon art', () => {
 
   // The middle and the bottom of the floor, behind the tableau's front cards.
   it.each(['#080C52', '#210B70'])(
-    'draws the selection ring at 3:1 over the dark floor %s, so it does not vanish there',
+    'draws both selection rings at 3:1 over the dark floor %s, so they do not vanish there',
     (floor) => {
       expect(ratio(colors.selection, floor)).toBeGreaterThanOrEqual(3);
+      expect(ratio(colors.categorySelection, floor)).toBeGreaterThanOrEqual(3);
     },
   );
 });
@@ -237,11 +238,13 @@ describe('Neon Horizon palette', () => {
 
   it('puts the Synthwave Dream surfaces on the cards', () => {
     expect(colors).toMatchObject({
-      cardFace: '#FFF0E8',
+      cardFace: '#E2E8FF',
       cardText: '#191747',
-      categoryCard: '#E9DDFB',
-      categoryText: '#191747',
-      categoryCardBorder: '#FF55CE',
+      cardFaceBorder: '#B8B8EC',
+      categoryCard: '#D957E8',
+      categoryText: '#27103F',
+      categoryCardBorder: '#F3B8FA',
+      wordCountPill: '#F3B8FA',
       cardBack: '#30266F',
       cardBackPattern: '#21D9FF',
     });

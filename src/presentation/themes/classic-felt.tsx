@@ -32,6 +32,7 @@ export const classicFeltTheme: Theme = {
     cardBack: colors.cardBack,
     cardBackPattern: colors.cardBackPattern,
     selection: '#123B6B',
+    categorySelection: '#123B6B',
     landedGlow: colors.gold,
     wordCountPill: colors.gold,
     wordCountText: colors.text,

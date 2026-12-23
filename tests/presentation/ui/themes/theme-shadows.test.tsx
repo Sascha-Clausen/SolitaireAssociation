@@ -35,6 +35,16 @@ describe('theme shadows', () => {
     expect(styleOf('moves-pill').boxShadow).toEqual(movesBadge.boxShadow);
   });
 
+  it('rings a selected category card in its own color in Neon Horizon', async () => {
+    await render(
+      <ThemeProvider theme={neonHorizonTheme}>
+        <CategoryCardView label="Fruit" width={60} height={90} testID="category" selected />
+      </ThemeProvider>,
+    );
+
+    expect(styleOf('category').borderColor).toBe(neonHorizonTheme.colors.categorySelection);
+  });
+
   it('gives the moves badge its low edge and glow at 5 moves in Neon Horizon', async () => {
     await renderWith(neonHorizonTheme, 5);
 

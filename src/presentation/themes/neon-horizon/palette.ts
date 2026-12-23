@@ -1,5 +1,5 @@
 /**
- * The Synthwave Dream palette: a neon environment with soft pastel cards. Only the Neon Horizon
+ * The Synthwave Dream palette: a neon environment, orchid category cards and icy word cards. Only the Neon Horizon
  * theme reads it; components read the theme's roles.
  */
 export const palette = {
@@ -12,15 +12,18 @@ export const palette = {
 
   nebulaViolet: '#30266F',
   dreamLavender: '#E9DDFB',
-  softCream: '#FFF0E8',
+  electricOrchid: '#D957E8',
+  deepPlum: '#27103F',
+  softPink: '#F3B8FA',
+  icyLavender: '#E2E8FF',
+  mutedLavender: '#B8B8EC',
 
   /** Lighter and darker variants of the lavender and the violet, for edges and progress. */
   paleLavender: '#F8F3FF',
   dustyLavender: '#CDB9F3',
   softViolet: '#8F7BE0',
   brightViolet: '#4A3A9C',
-  /** The pinks that stay readable on the light cards, where hot pink is too pale. */
-  deepPink: '#A8127E',
+  /** The pink that stays readable on the word cards, where hot pink is too pale. */
   magenta: '#CE00A0',
   white: '#FFFFFF',
 } as const;

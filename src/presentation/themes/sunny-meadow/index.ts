@@ -41,6 +41,7 @@ export const sunnyMeadowTheme: Theme = {
     cardBack: '#1E6FD9',
     cardBackPattern: '#5AA0F2',
     selection: navy,
+    categorySelection: navy,
     landedGlow: '#FF9F1C',
     wordCountPill: 'transparent',
     wordCountText: '#3B2A00',

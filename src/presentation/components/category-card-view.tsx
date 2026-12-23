@@ -112,7 +112,7 @@ export function CategoryCardView({
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? theme.colors.selection : theme.colors.categoryCardBorder,
+          borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
           borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
