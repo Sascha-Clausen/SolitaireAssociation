@@ -1,5 +1,7 @@
 import germanBank from '@/infrastructure/data/word-bank-de.json';
 import englishBank from '@/infrastructure/data/word-bank.json';
+import hugeBank from '@/infrastructure/data/word-bank-huge.json';
+import largeBank from '@/infrastructure/data/word-bank-large.json';
 import * as wordBankModule from '@/domain/generation/word-bank';
 import {
   InvalidWordBankError,
@@ -59,6 +61,20 @@ describe('JsonWordBankRepository', () => {
       expect((await new JsonWordBankRepository(englishBank).load()).language).toBe('en');
       expect((await new JsonWordBankRepository(germanBank).load()).language).toBe('de');
     });
+
+    it.each([
+      ['large', largeBank],
+      ['huge', hugeBank],
+    ])(
+      'the %s English bank is valid and holds every category of the small one',
+      async (_, file) => {
+        const wordBank = await new JsonWordBankRepository(file).load();
+        const ids = new Set(wordBank.categories.map((category) => category.id));
+
+        expect(wordBank.language).toBe('en');
+        expect(englishBank.categories.filter((category) => !ids.has(category.id))).toEqual([]);
+      },
+    );
 
     it('the German bank is valid German with the umlaut rule', async () => {
       const wordBank = await new JsonWordBankRepository(germanBank).load();

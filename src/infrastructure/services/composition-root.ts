@@ -26,6 +26,8 @@ import { JsonWordBankRepository } from '../repositories/json-word-bank-repositor
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
 import englishWordBank from '../data/word-bank.json';
+import englishHugeWordBank from '../data/word-bank-huge.json';
+import englishLargeWordBank from '../data/word-bank-large.json';
 import germanWordBank from '../data/word-bank-de.json';
 
 /**
@@ -74,6 +76,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = options.wordBanks ?? {
     german: new JsonWordBankRepository(germanWordBank),
     english: new JsonWordBankRepository(englishWordBank),
+    'english-large': new JsonWordBankRepository(englishLargeWordBank),
+    'english-huge': new JsonWordBankRepository(englishHugeWordBank),
   };
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);

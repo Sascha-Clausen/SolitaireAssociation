@@ -201,7 +201,7 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('shows only the word bank of the language, marked, and a tap on it changes nothing', async () => {
+  it('shows only the word banks of the language, the one in use marked', async () => {
     const { user, services } = await renderSettings();
     expect(
       within(screen.getByTestId('settings-word-bank-english')).getByText('✓ English (small)'),
@@ -212,6 +212,11 @@ describe('Settings screen', () => {
 
     expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-word-bank-english-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'english-huge' });
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
 
     await user.press(screen.getByTestId('settings-language-de'));
 

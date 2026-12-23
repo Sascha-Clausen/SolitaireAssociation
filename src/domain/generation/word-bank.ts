@@ -420,8 +420,11 @@ function findNoCompatibleSet({ categories, neverTogether }: WordBank): Validatio
   };
 
   const ids = categories.map((category) => category.id);
+  // Enough categories in no pair answer it at once; the search is slow on a bank of over 1000.
+  const paired = new Set(neverTogether.flat());
+  const unpaired = ids.filter((id) => !paired.has(id)).length;
 
-  return canPick(MIN_CATEGORIES, ids)
+  return unpaired >= MIN_CATEGORIES || canPick(MIN_CATEGORIES, ids)
     ? []
     : [
         validationIssue(

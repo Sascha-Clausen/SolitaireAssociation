@@ -1,5 +1,5 @@
 import { DEFAULT_CORE_OPTIONS } from '@/application/options/stored-options';
-import { withLanguage } from '@/application/player-settings/player-settings';
+import { withLanguage, withWordBank } from '@/application/player-settings/player-settings';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
   encodeSaveEnvelope,
@@ -9,6 +9,8 @@ import {
 } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import englishBank from '@/infrastructure/data/word-bank.json';
+import hugeBank from '@/infrastructure/data/word-bank-huge.json';
+import largeBank from '@/infrastructure/data/word-bank-large.json';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 /** Distinct seeds, so every draw makes a new candidate. */
@@ -174,6 +176,19 @@ describe('options in a build without __DEV__', () => {
   });
 
   describe('word bank', () => {
+    it.each([
+      ['english-large', largeBank],
+      ['english-huge', hugeBank],
+    ] as const)('loads the %s bank when the Word bank setting names it', async (id, file) => {
+      const services = createAppServices({ storage: new MemoryStorage() });
+      const english = withLanguage(services.playerSettings.get(), 'en');
+      await services.playerSettings.set(withWordBank(english, id));
+
+      const bank = await services.wordBank.load();
+
+      expect(bank.categories).toHaveLength(file.categories.length);
+    });
+
     it('generates a game from the German bank by default', async () => {
       const services = createAppServices({
         storage: new MemoryStorage(),

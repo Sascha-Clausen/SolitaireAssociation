@@ -1,0 +1,2597 @@
+{
+  "version": 1,
+  "language": "en",
+  "categories": [
+    {
+      "id": "fruits",
+      "name": "Fruits",
+      "words": [
+        "Apple",
+        "Banana",
+        "Mango",
+        "Pear",
+        "Grape",
+        "Pineapple",
+        "Papaya",
+        "Strawberry",
+        "Orange",
+        "Kiwi",
+        "Guava",
+        "Peach",
+        "Apricot"
+      ]
+    },
+    {
+      "id": "vegetables",
+      "name": "Vegetables",
+      "words": ["Carrot", "Potato", "Onion", "Broccoli", "Spinach", "Cabbage", "Lettuce", "Celery"]
+    },
+    {
+      "id": "colors",
+      "name": "Colors",
+      "words": ["Red", "Blue", "Green", "Purple", "Yellow", "Pink", "Brown", "Gray"]
+    },
+    {
+      "id": "wild-animals",
+      "name": "Wild Animals",
+      "words": ["Lion", "Tiger", "Elephant", "Giraffe", "Zebra", "Gorilla", "Rhino", "Cheetah"]
+    },
+    {
+      "id": "birds",
+      "name": "Birds",
+      "words": [
+        "Eagle",
+        "Parrot",
+        "Owl",
+        "Penguin",
+        "Sparrow",
+        "Pigeon",
+        "Flamingo",
+        "Peacock",
+        "Dove",
+        "Swan",
+        "Heron",
+        "Robin",
+        "Finch",
+        "Vulture"
+      ]
+    },
+    {
+      "id": "sea-animals",
+      "name": "Sea Animals",
+      "words": [
+        "Shark",
+        "Octopus",
+        "Dolphin",
+        "Whale",
+        "Lobster",
+        "Jellyfish",
+        "Starfish",
+        "Seahorse"
+      ]
+    },
+    {
+      "id": "insects",
+      "name": "Insects",
+      "words": [
+        "Ant",
+        "Bee",
+        "Beetle",
+        "Butterfly",
+        "Wasp",
+        "Moth",
+        "Mosquito",
+        "Dragonfly",
+        "Ladybug"
+      ]
+    },
+    {
+      "id": "body-parts",
+      "name": "Body Parts",
+      "words": ["Elbow", "Knee", "Shoulder", "Ankle", "Wrist", "Chin", "Forehead", "Thumb"]
+    },
+    {
+      "id": "clothing",
+      "name": "Clothing",
+      "words": ["Shirt", "Jacket", "Sweater", "Skirt", "Dress", "Trousers", "Coat", "Blouse"]
+    },
+    {
+      "id": "footwear",
+      "name": "Shoes",
+      "words": [
+        "Boots",
+        "Sandals",
+        "Sneakers",
+        "Slippers",
+        "Clogs",
+        "Loafers",
+        "Moccasins",
+        "Flip-Flops",
+        "Uggs",
+        "Heels",
+        "Flats",
+        "Oxfords",
+        "Wedges",
+        "Monks",
+        "Brogues",
+        "Derbies"
+      ]
+    },
+    {
+      "id": "jewelry",
+      "name": "Jewelry",
+      "words": [
+        "Necklace",
+        "Bracelet",
+        "Earring",
+        "Brooch",
+        "Pendant",
+        "Tiara",
+        "Locket",
+        "Cufflink",
+        "Diamond ring",
+        "Anklet",
+        "Diadem"
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture",
+      "words": ["Sofa", "Table", "Chair", "Wardrobe", "Bed", "Desk", "Bookcase", "Stool"]
+    },
+    {
+      "id": "kitchen-tools",
+      "name": "Kitchen Utensils",
+      "words": ["Whisk", "Ladle", "Spatula", "Grater", "Peeler", "Colander", "Tongs", "Sieve"]
+    },
+    {
+      "id": "tools",
+      "name": "Workshop Tools",
+      "words": ["Hammer", "Wrench", "Screwdriver", "Saw", "Pliers", "Chisel", "Drill", "Crowbar"]
+    },
+    {
+      "id": "instruments",
+      "name": "Instruments",
+      "words": ["Piano", "Guitar", "Violin", "Flute", "Trumpet", "Cello", "Harp", "Clarinet"]
+    },
+    {
+      "id": "sports",
+      "name": "Sports",
+      "words": [
+        "Soccer",
+        "Tennis",
+        "Golf",
+        "Hockey",
+        "Rugby",
+        "Baseball",
+        "Boxing",
+        "Volleyball",
+        "Curling"
+      ]
+    },
+    {
+      "id": "weather",
+      "name": "Weather Events",
+      "words": [
+        "Rain",
+        "Snow",
+        "Fog",
+        "Hail",
+        "Thunder",
+        "Drizzle",
+        "Blizzard",
+        "Breeze",
+        "Sunny",
+        "Foggy",
+        "Snowy",
+        "Rainy",
+        "Windy",
+        "Stormy"
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": "Vehicles",
+      "words": [
+        "Car",
+        "Truck",
+        "Bus",
+        "Van",
+        "Motorcycle",
+        "Tractor",
+        "Scooter",
+        "Taxi",
+        "Pickup",
+        "Combine",
+        "Trailer"
+      ]
+    },
+    {
+      "id": "space",
+      "name": "Space Objects",
+      "words": [
+        "Comet",
+        "Asteroid",
+        "Planet",
+        "Galaxy",
+        "Nebula",
+        "Meteor",
+        "Moon",
+        "Quasar",
+        "Eclipse",
+        "Aurora",
+        "Pulsar",
+        "Nova"
+      ]
+    },
+    {
+      "id": "countries",
+      "name": "Countries",
+      "words": ["France", "Japan", "Brazil", "Egypt", "Canada", "Peru", "Norway", "Kenya"]
+    },
+    {
+      "id": "shapes",
+      "name": "Shapes",
+      "words": [
+        "Circle",
+        "Square",
+        "Oval",
+        "Rectangle",
+        "Pentagon",
+        "Hexagon",
+        "Octagon",
+        "Rhombus"
+      ]
+    },
+    {
+      "id": "drinks",
+      "name": "Drinks",
+      "words": [
+        "Coffee",
+        "Tea",
+        "Juice",
+        "Lemonade",
+        "Soda",
+        "Cocoa",
+        "Smoothie",
+        "Milkshake",
+        "Espresso"
+      ]
+    },
+    {
+      "id": "desserts",
+      "name": "Desserts",
+      "words": [
+        "Cake",
+        "Pudding",
+        "Brownie",
+        "Cookie",
+        "Cupcake",
+        "Sorbet",
+        "Custard",
+        "Tiramisu",
+        "Donut",
+        "Muffin",
+        "Sweets",
+        "Macaron",
+        "Eclair"
+      ]
+    },
+    {
+      "id": "cheeses",
+      "name": "Cheeses",
+      "words": [
+        "Cheddar",
+        "Brie",
+        "Gouda",
+        "Feta",
+        "Parmesan",
+        "Mozzarella",
+        "Camembert",
+        "Ricotta"
+      ]
+    },
+    {
+      "id": "seasonings",
+      "name": "Seasonings",
+      "words": ["Cinnamon", "Nutmeg", "Cumin", "Paprika", "Basil", "Oregano", "Turmeric", "Thyme"]
+    },
+    {
+      "id": "flowers",
+      "name": "Flowers",
+      "words": [
+        "Tulip",
+        "Daisy",
+        "Lily",
+        "Carnation",
+        "Daffodil",
+        "Sunflower",
+        "Poppy",
+        "Peony",
+        "Rose",
+        "Aster"
+      ]
+    },
+    {
+      "id": "jobs",
+      "name": "Jobs",
+      "words": [
+        "Doctor",
+        "Teacher",
+        "Farmer",
+        "Pilot",
+        "Chef",
+        "Nurse",
+        "Plumber",
+        "Dentist",
+        "Mailman",
+        "Welder",
+        "Engineer",
+        "Actor"
+      ]
+    },
+    {
+      "id": "buildings",
+      "name": "Buildings",
+      "words": ["Castle", "Church", "Library", "Museum", "Hospital", "School", "Hotel", "Theater"]
+    },
+    {
+      "id": "landforms",
+      "name": "Landforms",
+      "words": ["Mountain", "Valley", "Canyon", "Island", "Desert", "Volcano", "Glacier", "Plateau"]
+    },
+    {
+      "id": "school-supplies",
+      "name": "School Supplies",
+      "words": ["Pencil", "Eraser", "Ruler", "Stapler", "Crayon", "Glue", "Notebook", "Marker"]
+    },
+    {
+      "id": "dances",
+      "name": "Dances",
+      "words": [
+        "Waltz",
+        "Tango",
+        "Samba",
+        "Foxtrot",
+        "Flamenco",
+        "Polka",
+        "Rumba",
+        "Ballet",
+        "Salsa"
+      ]
+    },
+    {
+      "id": "metals",
+      "name": "Metals",
+      "words": ["Iron", "Zinc", "Tin", "Aluminum", "Nickel", "Lead", "Titanium", "Platinum"]
+    },
+    {
+      "id": "pets",
+      "name": "Pets",
+      "words": ["Dog", "Hamster", "Cat", "Rabbit", "Ferret", "Degu"]
+    },
+    {
+      "id": "food",
+      "name": "Food",
+      "words": ["Hot dog", "Pizza", "Burger", "Fries"]
+    },
+    {
+      "id": "animals",
+      "name": "Animals",
+      "words": ["Sheep", "Pig", "Goat", "Horse", "Monkey", "Bear"]
+    },
+    {
+      "id": "cinema",
+      "name": "Cinema",
+      "words": ["Western", "Drama", "Comedy", "Horror", "Popcorn", "Ticket"]
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "words": ["Day", "Week", "Month", "Year"]
+    },
+    {
+      "id": "burger",
+      "name": "Burger",
+      "words": ["Beef", "Bun", "Sauce", "Cheese"]
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "words": ["Page", "Paper", "Cover"]
+    },
+    {
+      "id": "landmass",
+      "name": "Landmass",
+      "words": ["Asia", "Africa", "Europe"]
+    },
+    {
+      "id": "museum",
+      "name": "Museum",
+      "words": ["Picture", "Exhibit", "Artifact", "Hall", "Display", "Curator", "Art"]
+    },
+    {
+      "id": "fabrics",
+      "name": "Fabrics",
+      "words": ["Flannel", "Cotton", "Silk", "Satin", "Velvet", "Linen", "Felt"]
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "words": ["Orwell", "Dickens", "Twain", "Wilde", "London", "Tolkien", "Faulkner"]
+    },
+    {
+      "id": "chess",
+      "name": "Chess",
+      "words": ["Pawn", "Rook", "Bishop", "Queen"]
+    },
+    {
+      "id": "seasons",
+      "name": "Seasons",
+      "words": ["Spring", "Autumn", "Winter", "Summer"]
+    },
+    {
+      "id": "bird",
+      "name": "Bird",
+      "words": ["Beak", "Wing", "Tail"]
+    },
+    {
+      "id": "fishing",
+      "name": "Fishing",
+      "words": ["Rod", "Bobber", "Bait"]
+    },
+    {
+      "id": "slands",
+      "name": "slands",
+      "words": ["Jamaica", "Iceland", "Sicily", "Hawaii", "Bali", "Ibiza", "Crete", "Barbados"]
+    },
+    {
+      "id": "molluscs",
+      "name": "Molluscs",
+      "words": ["Slug", "Oyster", "Snail", "Clam"]
+    },
+    {
+      "id": "material",
+      "name": "Material",
+      "words": ["Metal", "Glass", "Plastic", "Stone"]
+    },
+    {
+      "id": "bedtime",
+      "name": "Bedtime",
+      "words": ["Pajamas", "Lullaby", "Dream", "Yawn"]
+    },
+    {
+      "id": "airport",
+      "name": "Airport",
+      "words": ["Terminal", "Runway", "Gate"]
+    },
+    {
+      "id": "dairy",
+      "name": "Dairy",
+      "words": ["Cream", "Butter", "Yogurt"]
+    },
+    {
+      "id": "fish",
+      "name": "Fish",
+      "words": ["Goldfish", "Tuna", "Marlin", "Sardine", "Eel", "Mackerel", "Grouper", "Perch"]
+    },
+    {
+      "id": "map",
+      "name": "Map",
+      "words": ["Italy", "India", "Australia", "USA", "UK", "Cyprus"]
+    },
+    {
+      "id": "emoji",
+      "name": "Emoji",
+      "words": ["Tears", "Heart", "Rolling", "Up", "Crying", "Prayer", "Eyes", "Poo"]
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "words": ["Armor", "Helmet", "Shield", "Weapon", "Destrier", "Chivalry"]
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "words": ["Ember", "Ash", "Wood", "Flame", "Matches", "Log"]
+    },
+    {
+      "id": "gamer",
+      "name": "Gamer",
+      "words": ["Shooter", "Arcade", "Strategy", "Score"]
+    },
+    {
+      "id": "winter",
+      "name": "Winter",
+      "words": ["Cold", "Frost", "Snowman"]
+    },
+    {
+      "id": "device",
+      "name": "Device",
+      "words": ["Dryer", "Printer", "Fax", "Heater"]
+    },
+    {
+      "id": "yoga",
+      "name": "Yoga",
+      "words": ["Posture", "Stretch", "Meditate"]
+    },
+    {
+      "id": "house",
+      "name": "House",
+      "words": ["Mansion", "Palace", "Villa"]
+    },
+    {
+      "id": "trees",
+      "name": "Trees",
+      "words": ["Cedar", "Elm", "Baobab", "Oak", "Spruce", "Maple", "Pine", "Sequoia"]
+    },
+    {
+      "id": "reptiles",
+      "name": "Reptiles",
+      "words": ["Lizard", "Snake", "Alligator", "Gecko", "Chameleon", "Iguana", "Turtle"]
+    },
+    {
+      "id": "horror",
+      "name": "Horror",
+      "words": ["Zombie", "Vampire", "Monster", "Ghost", "Curse", "Fear"]
+    },
+    {
+      "id": "fingers",
+      "name": "Fingers",
+      "words": ["Index", "Middle", "Ring", "Little"]
+    },
+    {
+      "id": "driving",
+      "name": "Driving",
+      "words": ["Road", "Sign", "Traffic"]
+    },
+    {
+      "id": "bakery",
+      "name": "Bakery",
+      "words": ["Yeast", "Flour", "Milk", "Eggs"]
+    },
+    {
+      "id": "explorer",
+      "name": "Explorer",
+      "words": ["Vespucci", "Magellan", "Columbus"]
+    },
+    {
+      "id": "movement",
+      "name": "Movement",
+      "words": ["Kick", "Walk", "Jump"]
+    },
+    {
+      "id": "deck",
+      "name": "Deck",
+      "words": ["Ace", "King hearts", "Queen hearts", "Jack hearts"]
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping",
+      "words": ["Price", "Sale", "Discount", "Coupon"]
+    },
+    {
+      "id": "sauces",
+      "name": "Sauces",
+      "words": ["Ketchup", "Mustard", "Tabasco", "Aioli"]
+    },
+    {
+      "id": "phase",
+      "name": "Phase",
+      "words": ["Solid", "Liquid", "Gas"]
+    },
+    {
+      "id": "cozy",
+      "name": "Cozy",
+      "words": ["Comfy", "Warm", "Snug"]
+    },
+    {
+      "id": "zodiac",
+      "name": "Zodiac",
+      "words": ["Aries", "Taurus", "Gemini", "Leo", "Virgo", "Libra", "Scorpio", "Pisces"]
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "words": ["Bathtub", "Lotion", "Shampoo", "Shaver", "Soap", "Shower", "Towel", "Razor"]
+    },
+    {
+      "id": "desert",
+      "name": "Desert",
+      "words": ["Kalahari", "Gobi", "Namib", "Tanami", "Atacama", "Sahara", "Karakum", "Mojave"]
+    },
+    {
+      "id": "ship",
+      "name": "Ship",
+      "words": ["Frigate", "Caravel", "Galleon", "Brig", "Tanker", "Tugboat"]
+    },
+    {
+      "id": "mailman",
+      "name": "Mailman",
+      "words": ["Stamp", "Envelope", "Letter", "Mail", "Seal", "Ink"]
+    },
+    {
+      "id": "sculpt",
+      "name": "Sculpt",
+      "words": ["Bust", "Figurine", "Statue", "Monument"]
+    },
+    {
+      "id": "boxing",
+      "name": "Boxing",
+      "words": ["Sparring", "Uppercut", "Knockout", "Referee"]
+    },
+    {
+      "id": "measure",
+      "name": "Measure",
+      "words": ["Inches", "Feet", "Yards", "Miles"]
+    },
+    {
+      "id": "beverage",
+      "name": "Beverage",
+      "words": ["Kombucha", "Matcha", "Water", "Tonic"]
+    },
+    {
+      "id": "language",
+      "name": "Language",
+      "words": ["English", "Italian", "Hindi", "Japanese", "Hebrew", "Danish", "Latin", "Polish"]
+    },
+    {
+      "id": "palette",
+      "name": "Palette",
+      "words": ["Black", "White", "Violet", "Khaki", "Cerise"]
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "words": ["Deposit", "Credit", "ATM", "Money", "Loan", "Account"]
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "words": ["Lens", "Flash", "Zoom", "Filter", "Shutter", "Exposure"]
+    },
+    {
+      "id": "compass",
+      "name": "Compass",
+      "words": ["East", "North", "West", "South"]
+    },
+    {
+      "id": "fog",
+      "name": "Fog",
+      "words": ["Mist", "Haze", "Smog", "Vapor"]
+    },
+    {
+      "id": "snow",
+      "name": "Snow",
+      "words": ["Sleet", "Flake", "Iceberg"]
+    },
+    {
+      "id": "spiky",
+      "name": "Spiky",
+      "words": ["Hedgehog", "Cactus", "Durian"]
+    },
+    {
+      "id": "maths",
+      "name": "Maths",
+      "words": ["Plus", "Vector", "Minus", "Percent", "Division", "Matrix", "Integral", "Theorem"]
+    },
+    {
+      "id": "genres",
+      "name": "Genres",
+      "words": ["Rap", "Rock", "Pop", "Jazz", "Country", "Blues", "Reggae", "Disco"]
+    },
+    {
+      "id": "minds",
+      "name": "Minds",
+      "words": ["Sartre", "Dante", "Plato", "Socrates", "Galileo", "Kant"]
+    },
+    {
+      "id": "rooms",
+      "name": "Rooms",
+      "words": ["Attic", "Bathroom", "Kitchen", "Bedroom", "Cellar", "Parlor"]
+    },
+    {
+      "id": "travel",
+      "name": "Travel",
+      "words": ["Tour", "Trip", "Voyage", "Cruise"]
+    },
+    {
+      "id": "shoe",
+      "name": "Shoe",
+      "words": ["Sole", "Laces", "Insole", "Tongue"]
+    },
+    {
+      "id": "hockey",
+      "name": "Hockey",
+      "words": ["Puck", "Penalty", "Goal", "Rink"]
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "words": ["Couple", "Tuxedo", "Flowers"]
+    },
+    {
+      "id": "saw",
+      "name": "Saw",
+      "words": ["Teeth", "Blade", "Notch"]
+    },
+    {
+      "id": "actor",
+      "name": "Actor",
+      "words": ["Oldman", "Pitt", "Eastwood", "Hanks", "Crowe", "DiCaprio", "Wahlberg"]
+    },
+    {
+      "id": "planet",
+      "name": "Planet",
+      "words": ["Mercury", "Jupiter", "Saturn", "Uranus", "Neptune", "Mars", "Earth", "Venus"]
+    },
+    {
+      "id": "cards",
+      "name": "Cards",
+      "words": ["King", "Jack", "Diamonds", "Spades", "Clubs", "Hearts"]
+    },
+    {
+      "id": "face",
+      "name": "Face",
+      "words": ["Cheeks", "Lips", "Brows", "Nose", "Mouth", "Nostrils"]
+    },
+    {
+      "id": "brunch",
+      "name": "Brunch",
+      "words": ["Omelet", "Bacon", "Waffles", "Cereal", "Toast"]
+    },
+    {
+      "id": "lessons",
+      "name": "Lessons",
+      "words": ["Biology", "Physics", "Geometry", "Algebra", "History", "Calculus"]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "words": ["Jumper", "Jeans", "Pants"]
+    },
+    {
+      "id": "transport",
+      "name": "Transport",
+      "words": ["Helicopter", "Train", "Plane"]
+    },
+    {
+      "id": "senses",
+      "name": "Senses",
+      "words": ["Smell", "Touch", "Taste", "Sight"]
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "words": ["Indigo", "Navy", "Azure", "Cyan"]
+    },
+    {
+      "id": "pills",
+      "name": "Pills",
+      "words": ["Tablets", "Capsules", "Lozenges"]
+    },
+    {
+      "id": "rainy",
+      "name": "Rainy",
+      "words": ["Clouds", "Showers", "Puddles"]
+    },
+    {
+      "id": "school",
+      "name": "School",
+      "words": ["Lesson", "Student", "Desks", "Exams", "Homework", "Study", "Grade"]
+    },
+    {
+      "id": "breads",
+      "name": "Breads",
+      "words": [
+        "Ciabatta",
+        "Baguette",
+        "Focaccia",
+        "Pita",
+        "Challah",
+        "Tortilla",
+        "Brioche",
+        "Arepa"
+      ]
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "words": ["Boggle", "Scrabble", "Wordle", "Jumble"]
+    },
+    {
+      "id": "bag-type",
+      "name": "Bag type",
+      "words": ["Satchel", "Clutch", "Pouch"]
+    },
+    {
+      "id": "brain",
+      "name": "Brain",
+      "words": ["Gyrus", "Cortex", "Lobe"]
+    },
+    {
+      "id": "elements",
+      "name": "Elements",
+      "words": ["Hydrogen", "Nitrogen", "Sulfur", "Carbon", "Sodium", "Silicon", "Iodine", "Oxygen"]
+    },
+    {
+      "id": "games",
+      "name": "Games",
+      "words": ["Dominoes", "Bingo", "Chess", "Monopoly", "Uno", "Charades", "Cards", "Mahjong"]
+    },
+    {
+      "id": "fitness",
+      "name": "Fitness",
+      "words": ["Workout", "Yoga", "Pilates", "Jogging", "Gym", "Cardio"]
+    },
+    {
+      "id": "garden",
+      "name": "Garden",
+      "words": ["Plants", "Seed", "Buds", "Grass", "Bushes", "Blight"]
+    },
+    {
+      "id": "muscles",
+      "name": "Muscles",
+      "words": ["Biceps", "Deltoids", "Abs", "Triceps"]
+    },
+    {
+      "id": "lighting",
+      "name": "Lighting",
+      "words": ["Lamp", "Torch", "Candle", "Lantern"]
+    },
+    {
+      "id": "egypt",
+      "name": "Egypt",
+      "words": ["Scarab", "Pharaoh", "Papyrus", "Pyramid"]
+    },
+    {
+      "id": "pizza",
+      "name": "Pizza",
+      "words": ["Hawaiian", "Marinara", "Diavola"]
+    },
+    {
+      "id": "berry",
+      "name": "Berry",
+      "words": ["Mulberry", "Bilberry", "Barberry"]
+    },
+    {
+      "id": "comedy",
+      "name": "Comedy",
+      "words": ["Humor", "Parody", "Irony", "Satire", "Pun", "Prank", "Stand-up", "Comedian"]
+    },
+    {
+      "id": "composer",
+      "name": "Composer",
+      "words": ["Mozart", "Bach", "Vivaldi", "Chopin", "Wagner", "Schubert", "Strauss", "Brahms"]
+    },
+    {
+      "id": "computer",
+      "name": "Computer",
+      "words": ["Monitor", "Keyboard", "Mouse", "Drive", "CPU", "GPU", "RAM", "SSD"]
+    },
+    {
+      "id": "days",
+      "name": "Days",
+      "words": ["Sunday", "Monday", "Tuesday", "Thursday", "Friday", "Saturday"]
+    },
+    {
+      "id": "like",
+      "name": "Like",
+      "words": ["Love", "Enjoy", "Admire", "Adore", "Approve", "Prefer"]
+    },
+    {
+      "id": "position",
+      "name": "Position",
+      "words": ["CEO", "Manager", "Intern"]
+    },
+    {
+      "id": "luxury",
+      "name": "Luxury",
+      "words": ["Jewelry", "Watch", "Caviar", "Yacht"]
+    },
+    {
+      "id": "biomes",
+      "name": "Biomes",
+      "words": ["Savanna", "Tundra", "Taiga"]
+    },
+    {
+      "id": "spicy",
+      "name": "Spicy",
+      "words": ["Sriracha", "Wasabi", "Habanero"]
+    },
+    {
+      "id": "hospital",
+      "name": "Hospital",
+      "words": ["Patient", "Care", "Surgeon", "Syringe", "Inhaler", "Pill", "Ointment", "Vaccine"]
+    },
+    {
+      "id": "plane",
+      "name": "Plane",
+      "words": ["Cockpit", "Seatbelt", "Wings", "Engine", "Rudder", "Fuselage", "Aileron", "Fly"]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "words": ["Blender", "Toaster", "Mixer", "Freezer", "Cook", "Oven", "Kettle", "Sink"]
+    },
+    {
+      "id": "rodents",
+      "name": "Rodents",
+      "words": ["Beaver", "Marmot", "Nutria", "Squirrel", "Capybara", "Rat"]
+    },
+    {
+      "id": "dj",
+      "name": "DJ",
+      "words": ["Beat", "Setlist", "Vinyl", "Speakers", "Party", "Rave"]
+    },
+    {
+      "id": "car-type",
+      "name": "Car type",
+      "words": ["SUV", "Roadster", "Wagon", "Coupe"]
+    },
+    {
+      "id": "building",
+      "name": "Building",
+      "words": ["Door", "Floor", "Window", "Roof", "Wall"]
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "words": ["Solar", "Nuclear", "Kinetic", "Thermal"]
+    },
+    {
+      "id": "myths",
+      "name": "Myths",
+      "words": ["Odin", "Zeus", "Hades", "Thor"]
+    },
+    {
+      "id": "articles",
+      "name": "Articles",
+      "words": ["Essay", "Review", "Opinion"]
+    },
+    {
+      "id": "disaster",
+      "name": "Disaster",
+      "words": ["Tsunami", "Tornado", "Flood"]
+    },
+    {
+      "id": "cats",
+      "name": "Cats",
+      "words": ["Sphynx", "Bengal", "Bobtail", "Persian", "Exotic", "Ragdoll", "Siamese", "Ocicat"]
+    },
+    {
+      "id": "hats",
+      "name": "Hats",
+      "words": ["Kepi", "Beret", "Cap", "Hat", "Visor", "Turban", "Sombrero", "Panama"]
+    },
+    {
+      "id": "capitals",
+      "name": "Capitals",
+      "words": ["Athens", "Prague", "Madrid", "Riyadh", "Ottawa", "Rome", "Oslo", "Cairo"]
+    },
+    {
+      "id": "makeup",
+      "name": "Makeup",
+      "words": ["Powder", "Sponge", "Palette", "Serum", "Peel", "Blush"]
+    },
+    {
+      "id": "combat",
+      "name": "Combat",
+      "words": ["Savate", "Judo", "Karate", "Kung fu", "Sumo", "Silat"]
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "words": ["Chords", "Pickups", "Strings", "Riffs"]
+    },
+    {
+      "id": "hunting",
+      "name": "Hunting",
+      "words": ["Trap", "License", "Decoy", "Rifle"]
+    },
+    {
+      "id": "compete",
+      "name": "Compete",
+      "words": ["Loser", "Winner", "Award", "Medal"]
+    },
+    {
+      "id": "ballet",
+      "name": "Ballet",
+      "words": ["Pointe", "Tutu", "Barre"]
+    },
+    {
+      "id": "unite",
+      "name": "Unite",
+      "words": ["Alliance", "League", "Union"]
+    },
+    {
+      "id": "primates",
+      "name": "Primates",
+      "words": ["Gibbon", "Baboon", "Lemur", "Macaque", "Simian", "Mandrill", "Tarsier"]
+    },
+    {
+      "id": "coding",
+      "name": "Coding",
+      "words": ["Python", "Java", "Ruby", "Swift", "Script", "PHP", "SQL", "Bugs"]
+    },
+    {
+      "id": "rap",
+      "name": "Rap",
+      "words": ["Lyrics", "Verse", "Rhyme", "Punch"]
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "words": ["Niagara", "Victoria", "Yosemite", "Havasu"]
+    },
+    {
+      "id": "sushi",
+      "name": "Sushi",
+      "words": ["Nigiri", "Maki", "Chirashi"]
+    },
+    {
+      "id": "toys",
+      "name": "Toys",
+      "words": ["Yo-yo", "Spinner", "Doll"]
+    },
+    {
+      "id": "mountain",
+      "name": "Mountain",
+      "words": ["Etna", "Denali", "Everest", "Fuji", "Andes", "Alps", "Summit", "Climb"]
+    },
+    {
+      "id": "army",
+      "name": "Army",
+      "words": ["Sergeant", "Major", "General", "Colonel", "Private", "Corporal", "Captain", "Rank"]
+    },
+    {
+      "id": "emotions",
+      "name": "Emotions",
+      "words": ["Excited", "Happy", "Elated", "Upset", "Sad", "Angry", "Joyful", "Psyche"]
+    },
+    {
+      "id": "dress",
+      "name": "Dress",
+      "words": ["Bodycon", "Tunic", "Cocktail", "Mini", "Gown", "Sundress"]
+    },
+    {
+      "id": "utensils",
+      "name": "Utensils",
+      "words": ["Spoon", "Fork", "Plate"]
+    },
+    {
+      "id": "meditate",
+      "name": "Meditate",
+      "words": ["Zen", "Breath", "Peace", "Mantra"]
+    },
+    {
+      "id": "fame",
+      "name": "Fame",
+      "words": ["Famous", "Iconic", "Popular", "Renown"]
+    },
+    {
+      "id": "linguist",
+      "name": "Linguist",
+      "words": ["Syntax", "Polyglot", "Grammar", "Scholar"]
+    },
+    {
+      "id": "holiday",
+      "name": "Holiday",
+      "words": ["Easter", "New Year", "Flag Day"]
+    },
+    {
+      "id": "gym",
+      "name": "Gym",
+      "words": ["Dumbbell", "Barbell", "Air bike"]
+    },
+    {
+      "id": "william",
+      "name": "William",
+      "words": ["Pericles", "Macbeth", "Hamlet", "Othello", "Juliet", "Romeo", "Tempest", "Henry V"]
+    },
+    {
+      "id": "states",
+      "name": "States",
+      "words": ["Alabama", "Florida", "Colorado", "Indiana", "Missouri", "Nevada", "Ohio", "Texas"]
+    },
+    {
+      "id": "plants",
+      "name": "Plants",
+      "words": ["Pothos", "Begonia", "Fern", "Calathea", "Aloe", "Orchid", "Hibiscus", "Dracaena"]
+    },
+    {
+      "id": "canines",
+      "name": "Canines",
+      "words": ["Wolf", "Coyote", "Dingo", "Jackal", "Fox", "Dhole"]
+    },
+    {
+      "id": "studies",
+      "name": "Studies",
+      "words": ["Harvard", "Stanford", "Oxford", "Yale", "Sorbonne", "MIT"]
+    },
+    {
+      "id": "group",
+      "name": "Group",
+      "words": ["Swarm", "Flock", "Herd", "Gaggle"]
+    },
+    {
+      "id": "taste",
+      "name": "Taste",
+      "words": ["Sour", "Sweet", "Spicy", "Bitter"]
+    },
+    {
+      "id": "citrus",
+      "name": "Citrus",
+      "words": ["Lemon", "Lime", "Pomelo"]
+    },
+    {
+      "id": "aircraft",
+      "name": "Aircraft",
+      "words": ["Glider", "Jetliner", "Airplane"]
+    },
+    {
+      "id": "hobby",
+      "name": "Hobby",
+      "words": [
+        "Knitting",
+        "Fishing",
+        "Running",
+        "Blogging",
+        "Reading",
+        "Cooking",
+        "Hiking",
+        "Baking"
+      ]
+    },
+    {
+      "id": "bees",
+      "name": "Bees",
+      "words": ["Wax", "Honey", "Nectar", "Hive", "Apiary", "Colony", "Buzzing", "Pollen"]
+    },
+    {
+      "id": "veggie",
+      "name": "Veggie",
+      "words": ["Beetroot", "Cucumber", "Eggplant"]
+    },
+    {
+      "id": "grape",
+      "name": "Grape",
+      "words": ["Merlot", "Riesling", "Shiraz", "Grenache", "Muscat", "Malbec"]
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "words": ["Amanita", "Porcini", "Russula", "Truffle", "Enoki", "Shiitake"]
+    },
+    {
+      "id": "tribes",
+      "name": "Tribes",
+      "words": ["Cherokee", "Sioux", "Navajo", "Apache"]
+    },
+    {
+      "id": "arctic",
+      "name": "Arctic",
+      "words": ["Walrus", "Polar bear", "Snowy owl", "Reindeer"]
+    },
+    {
+      "id": "babies",
+      "name": "Babies",
+      "words": ["Diaper", "Stroller", "Crib", "Rattle"]
+    },
+    {
+      "id": "racing",
+      "name": "Racing",
+      "words": ["Pit stop", "Finish", "Speedway"]
+    },
+    {
+      "id": "help",
+      "name": "Help",
+      "words": ["Assist", "Support", "Donate"]
+    },
+    {
+      "id": "sharp",
+      "name": "Sharp",
+      "words": ["Scalpel", "Knife", "Scissors", "Needle", "Axe", "Stinger"]
+    },
+    {
+      "id": "seafood",
+      "name": "Seafood",
+      "words": ["Mussel", "Crab", "Scallop", "Prawn", "Squid", "Shrimp"]
+    },
+    {
+      "id": "gemstone",
+      "name": "Gemstone",
+      "words": ["Opal", "Topaz", "Sapphire", "Garnet", "Diamond", "Onyx", "Agate"]
+    },
+    {
+      "id": "books",
+      "name": "Books",
+      "words": ["Fiction", "Poetry", "Novel", "Prose", "Memoir", "Thriller", "Fantasy", "Tragedy"]
+    },
+    {
+      "id": "pattern",
+      "name": "Pattern",
+      "words": ["Orion", "Perseus", "Draco", "Scorpius", "Cygnus", "Serpens"]
+    },
+    {
+      "id": "wedding",
+      "name": "Wedding",
+      "words": ["Ceremony", "Proposal", "Altar", "Bride", "Groom", "Vows"]
+    },
+    {
+      "id": "fuels",
+      "name": "Fuels",
+      "words": ["Gasoline", "Diesel", "Coal", "Propane", "Kerosene"]
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "words": ["Blanket", "Sheet", "Pillow", "Plaid", "Mattress"]
+    },
+    {
+      "id": "coffee",
+      "name": "Coffee",
+      "words": ["Latte", "Lungo", "Mocha"]
+    },
+    {
+      "id": "elect",
+      "name": "Elect",
+      "words": ["Voter", "Ballot", "Campaign", "Turnout"]
+    },
+    {
+      "id": "train",
+      "name": "Train",
+      "words": ["Rail", "Carriage", "Track"]
+    },
+    {
+      "id": "leader",
+      "name": "Leader",
+      "words": ["Kennedy", "Clinton", "Lincoln", "Reagan", "Bush", "Obama", "Adams", "Biden"]
+    },
+    {
+      "id": "circus",
+      "name": "Circus",
+      "words": [
+        "Acrobat",
+        "Trapeze",
+        "Juggler",
+        "Clown",
+        "Costume",
+        "Magician",
+        "Laughter",
+        "Troupe"
+      ]
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "words": ["Rename", "Open", "Delete", "Copy"]
+    },
+    {
+      "id": "woodwork",
+      "name": "Woodwork",
+      "words": ["Hammers", "Squares", "Gauges", "Screws"]
+    },
+    {
+      "id": "spy-gear",
+      "name": "Spy gear",
+      "words": ["Disguise", "Wiretap", "Codebook"]
+    },
+    {
+      "id": "fast",
+      "name": "Fast",
+      "words": ["Quick", "Rapid", "Speedy", "Prompt", "Brisk", "Hasty", "Zippy"]
+    },
+    {
+      "id": "cuties",
+      "name": "Cuties",
+      "words": ["Puppy", "Kitten", "Lamb", "Calf", "Piglet", "Foal", "Duckling", "Cygnet"]
+    },
+    {
+      "id": "sentence",
+      "name": "Sentence",
+      "words": ["Period", "Comma", "Colon", "Dash", "Hyphen", "Question"]
+    },
+    {
+      "id": "grains",
+      "name": "Grains",
+      "words": ["Rice", "Wheat", "Oats", "Barley", "Millet", "Rye"]
+    },
+    {
+      "id": "sea-life",
+      "name": "Sea life",
+      "words": ["Kelp", "Algae", "Seagrass", "Wakame"]
+    },
+    {
+      "id": "cipher",
+      "name": "Cipher",
+      "words": ["Decode", "Encode", "Keyword", "Password"]
+    },
+    {
+      "id": "events",
+      "name": "Events",
+      "words": ["Carnival", "Fair", "Fiesta", "Parade"]
+    },
+    {
+      "id": "symphony",
+      "name": "Symphony",
+      "words": ["Harmony", "Overture", "Melody"]
+    },
+    {
+      "id": "artworks",
+      "name": "Artworks",
+      "words": ["Photo", "Drawing", "Painting"]
+    },
+    {
+      "id": "creature",
+      "name": "Creature",
+      "words": ["Elf", "Phoenix", "Pegasus", "Griffin", "Hydra", "Dwarf", "Dragon", "Unicorn"]
+    },
+    {
+      "id": "speech",
+      "name": "Speech",
+      "words": [
+        "Simile",
+        "Oxymoron",
+        "Metaphor",
+        "Paradox",
+        "Anaphora",
+        "Zeugma",
+        "Allusion",
+        "Allegory"
+      ]
+    },
+    {
+      "id": "dogs",
+      "name": "Dogs",
+      "words": ["Terrier", "Beagle", "Poodle", "Spaniel", "Husky", "Collie", "Bulldog", "Pug"]
+    },
+    {
+      "id": "auction",
+      "name": "Auction",
+      "words": ["Lot", "Bid", "Catalog", "Bidder"]
+    },
+    {
+      "id": "achieve",
+      "name": "Achieve",
+      "words": ["Triumph", "Victory", "Merit", "Success", "Win", "Feat"]
+    },
+    {
+      "id": "sour",
+      "name": "Sour",
+      "words": ["Vinegar", "Pickle", "Tamarind", "Kimchi"]
+    },
+    {
+      "id": "arrange",
+      "name": "Arrange",
+      "words": ["Hangers", "Shelves", "Drawers", "Clothes"]
+    },
+    {
+      "id": "beans",
+      "name": "Beans",
+      "words": ["Excelsa", "Robusta", "Liberica", "Arabica"]
+    },
+    {
+      "id": "pairs",
+      "name": "Pairs",
+      "words": ["Socks", "Twins", "Skis"]
+    },
+    {
+      "id": "camping",
+      "name": "Camping",
+      "words": ["Tent", "Campfire", "Hammock"]
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle",
+      "words": ["Chain", "Saddle", "Tires", "Pedals", "Wheels", "Spokes", "Grips"]
+    },
+    {
+      "id": "play",
+      "name": "Play",
+      "words": ["Organ", "Ukulele", "Drum"]
+    },
+    {
+      "id": "gases",
+      "name": "Gases",
+      "words": ["Argon", "Helium", "Krypton", "Neon", "Radon", "Xenon", "Methane", "Butane"]
+    },
+    {
+      "id": "boat",
+      "name": "Boat",
+      "words": ["Hull", "Mast", "Keel", "Deck", "Sail", "Stern"]
+    },
+    {
+      "id": "biology",
+      "name": "Biology",
+      "words": ["Lysosome", "Protein", "Ribosome", "Enzyme", "Cell", "Gene"]
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "words": ["Bank", "Income", "Expense"]
+    },
+    {
+      "id": "medieval",
+      "name": "Medieval",
+      "words": ["Kingdom", "Lord", "Knight"]
+    },
+    {
+      "id": "optics",
+      "name": "Optics",
+      "words": ["Glasses", "Monocle", "Spyglass"]
+    },
+    {
+      "id": "navigate",
+      "name": "Navigate",
+      "words": ["Signpost", "Sextant", "Compass"]
+    },
+    {
+      "id": "toddler",
+      "name": "Toddler",
+      "words": ["Playpen", "Nap time", "Pacifier"]
+    },
+    {
+      "id": "operas",
+      "name": "Operas",
+      "words": ["Aida", "Carmen", "Faust", "Turandot", "Otello", "Wozzeck", "Tosca", "Fidelio"]
+    },
+    {
+      "id": "wind",
+      "name": "Wind",
+      "words": ["Chinook", "Gale", "Gust", "Mistral", "Sirocco", "Squall", "Zephyr"]
+    },
+    {
+      "id": "families",
+      "name": "Families",
+      "words": ["Caprine", "Ovine", "Feline", "Equine", "Canine", "Murine", "Porcine", "Bovine"]
+    },
+    {
+      "id": "spa",
+      "name": "Spa",
+      "words": [
+        "Manicure",
+        "Massage",
+        "Pedicure",
+        "Peeling",
+        "Waxing",
+        "Wellness",
+        "Sauna",
+        "Beauty"
+      ]
+    },
+    {
+      "id": "stars",
+      "name": "Stars",
+      "words": ["Altair", "Polaris", "Sirius", "Vega", "Rigel", "Alkaid"]
+    },
+    {
+      "id": "parrots",
+      "name": "Parrots",
+      "words": ["Macaw", "Cockatoo", "Budgie", "Eclectus", "Parakeet", "Lorikeet"]
+    },
+    {
+      "id": "ai",
+      "name": "AI",
+      "words": ["Neural", "Dataset", "Chatbot", "Agent"]
+    },
+    {
+      "id": "dishes",
+      "name": "Dishes",
+      "words": ["Paella", "Meatloaf", "Goulash", "Curry", "Lasagna"]
+    },
+    {
+      "id": "series",
+      "name": "Series",
+      "words": ["Actress", "Episode", "Fandom", "Recap", "Season"]
+    },
+    {
+      "id": "angles",
+      "name": "Angles",
+      "words": ["Right", "Straight", "Acute", "Obtuse"]
+    },
+    {
+      "id": "division",
+      "name": "Division",
+      "words": ["Region", "State", "City"]
+    },
+    {
+      "id": "read",
+      "name": "Read",
+      "words": ["Journal", "Article", "Magazine", "Brochure"]
+    },
+    {
+      "id": "speak",
+      "name": "Speak",
+      "words": ["Dialogue", "Debate", "Argument"]
+    },
+    {
+      "id": "hair",
+      "name": "Hair",
+      "words": ["Wavy", "Curly", "Coily"]
+    },
+    {
+      "id": "bbq",
+      "name": "BBQ",
+      "words": ["Pork", "Skewers", "Chicken", "Steak", "Ribs", "Marinade", "Brisket", "Charcoal"]
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "words": ["TXT", "PDF", "CSV", "HTML", "JPEG", "PNG", "GIF", "DOCX"]
+    },
+    {
+      "id": "injuries",
+      "name": "Injuries",
+      "words": ["Sprain", "Fracture", "Bruise", "Wound"]
+    },
+    {
+      "id": "magician",
+      "name": "Magician",
+      "words": ["Sorcerer", "Wizard", "Witch"]
+    },
+    {
+      "id": "flu",
+      "name": "Flu",
+      "words": ["Headache", "Pills", "Cough"]
+    },
+    {
+      "id": "zombies",
+      "name": "Zombies",
+      "words": ["Outbreak", "Bite", "Horde", "Undead", "Mutation", "Virus", "Survivor", "Walkers"]
+    },
+    {
+      "id": "minerals",
+      "name": "Minerals",
+      "words": ["Gypsum", "Calcite", "Azurite", "Mica", "Marble", "Quartz", "Beryl"]
+    },
+    {
+      "id": "japan",
+      "name": "Japan",
+      "words": ["Mochi", "Miso", "Gyoza", "Ikebana", "Ramen", "Tempura", "Kimono", "Origami"]
+    },
+    {
+      "id": "umbrella",
+      "name": "Umbrella",
+      "words": ["Downpour", "Rainfall", "Raindrop"]
+    },
+    {
+      "id": "titles",
+      "name": "Titles",
+      "words": ["Sultan", "Emir", "Earl", "Baron", "Sheikh", "Prince"]
+    },
+    {
+      "id": "radiate",
+      "name": "Radiate",
+      "words": ["Decay", "Fallout", "Curie", "X-rays"]
+    },
+    {
+      "id": "warning",
+      "name": "Warning",
+      "words": ["Alarm", "Siren", "Whistle", "Klaxon"]
+    },
+    {
+      "id": "hormones",
+      "name": "Hormones",
+      "words": ["Glucagon", "Cortisol", "Insulin", "Gastrin"]
+    },
+    {
+      "id": "eye",
+      "name": "Eye",
+      "words": ["Iris", "Pupil", "Retina"]
+    },
+    {
+      "id": "shovel",
+      "name": "Shovel",
+      "words": ["Dig", "Excavate", "Unearth"]
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "words": ["Meow", "Squeal", "Caw", "Bleat", "Quack", "Croak", "Howl", "Bark"]
+    },
+    {
+      "id": "flooring",
+      "name": "Flooring",
+      "words": ["Linoleum", "Bamboo", "Hardwood", "Laminate", "Tile", "Parquet", "Cork"]
+    },
+    {
+      "id": "alloy",
+      "name": "Alloy",
+      "words": [
+        "Alnico",
+        "Amalgam",
+        "Brass",
+        "Bronze",
+        "Nichrome",
+        "Tungsten",
+        "Nitinol",
+        "Stellite"
+      ]
+    },
+    {
+      "id": "herbs",
+      "name": "Herbs",
+      "words": ["Rosemary", "Chives", "Dill", "Parsley", "Sage"]
+    },
+    {
+      "id": "roadwork",
+      "name": "Roadwork",
+      "words": ["Rake", "Bitumen", "Sand", "Concrete", "Sidewalk", "Grinder"]
+    },
+    {
+      "id": "lungs",
+      "name": "Lungs",
+      "words": ["Inhale", "Bronchi", "Trachea", "Exhale"]
+    },
+    {
+      "id": "mammoth",
+      "name": "Mammoth",
+      "words": ["Fur", "Trunk", "Tusks"]
+    },
+    {
+      "id": "finger",
+      "name": "Finger",
+      "words": ["Arch", "Loop", "Whorl", "Furrow"]
+    },
+    {
+      "id": "festival",
+      "name": "Festival",
+      "words": ["Diwali", "Holi", "Songkran"]
+    },
+    {
+      "id": "metal",
+      "name": "Metal",
+      "words": [
+        "Thulium",
+        "Holmium",
+        "Iridium",
+        "Rhodium",
+        "Yttrium",
+        "Lutetium",
+        "Europium",
+        "Erbium"
+      ]
+    },
+    {
+      "id": "hoof",
+      "name": "Hoof",
+      "words": ["Addax", "Alpaca", "Antelope", "Moose", "Okapi", "Bison"]
+    },
+    {
+      "id": "relax",
+      "name": "Relax",
+      "words": ["Spa", "Bath", "Hammam", "Jacuzzi", "Unwind", "Breathe", "Recline"]
+    },
+    {
+      "id": "relation",
+      "name": "Relation",
+      "words": ["Neighbor", "Spouse", "Family", "Partner", "Friend", "Relative"]
+    },
+    {
+      "id": "artifact",
+      "name": "Artifact",
+      "words": ["Insignia", "Relic", "Sigil", "Totem", "Amulet", "Vase"]
+    },
+    {
+      "id": "defense",
+      "name": "Defense",
+      "words": ["Guard", "CCTV", "Security", "Patrol"]
+    },
+    {
+      "id": "ent",
+      "name": "ENT",
+      "words": ["Throat", "Sinuses", "Tonsils", "Adenoids"]
+    },
+    {
+      "id": "new",
+      "name": "New",
+      "words": ["York", "Jersey", "Mexico"]
+    },
+    {
+      "id": "alien",
+      "name": "Alien",
+      "words": ["UFO", "Martian", "Lifeform"]
+    },
+    {
+      "id": "particle",
+      "name": "Particle",
+      "words": ["Atom", "Electron", "Neutron"]
+    },
+    {
+      "id": "swim",
+      "name": "Swim",
+      "words": ["Lake", "Pond", "River", "Ocean", "Sea", "Pool", "Goggles"]
+    },
+    {
+      "id": "amino",
+      "name": "Amino",
+      "words": [
+        "Alanine",
+        "Glycine",
+        "Leucine",
+        "Lysine",
+        "Taurine",
+        "Tyrosine",
+        "Cysteine",
+        "Valine"
+      ]
+    },
+    {
+      "id": "band",
+      "name": "Band",
+      "words": [
+        "Producer",
+        "Drummer",
+        "Vocalist",
+        "Bassist",
+        "Composer",
+        "Pianist",
+        "Record",
+        "Album"
+      ]
+    },
+    {
+      "id": "swords",
+      "name": "Swords",
+      "words": [
+        "Katana",
+        "Rapier",
+        "Scimitar",
+        "Falcata",
+        "Saber",
+        "Claymore",
+        "Cutlass",
+        "Falchion"
+      ]
+    },
+    {
+      "id": "worship",
+      "name": "Worship",
+      "words": ["Mosque", "Temple", "Abbey", "Chapel", "Shrine"]
+    },
+    {
+      "id": "new-york",
+      "name": "New York",
+      "words": ["Harlem", "Soho", "Tribeca", "Astoria", "Bronx", "Queens"]
+    },
+    {
+      "id": "odors",
+      "name": "Odors",
+      "words": ["Fruity", "Musky", "Minty", "Citrusy", "Woody", "Resinous"]
+    },
+    {
+      "id": "no-bones",
+      "name": "No bones",
+      "words": ["Barnacle", "Spider", "Worm"]
+    },
+    {
+      "id": "cafe",
+      "name": "Cafe",
+      "words": ["Barista", "Menu", "Pastry", "Meals", "Drinks"]
+    },
+    {
+      "id": "legends",
+      "name": "Legends",
+      "words": ["Fable", "Saga", "Tale", "Epic", "Myth"]
+    },
+    {
+      "id": "pause",
+      "name": "Pause",
+      "words": ["Stop", "Break", "Hold", "Halt"]
+    },
+    {
+      "id": "mouse",
+      "name": "Mouse",
+      "words": ["Drag", "Drop", "Scroll", "Click"]
+    },
+    {
+      "id": "hello",
+      "name": "Hello",
+      "words": ["Hi", "Howdy", "Hey"]
+    },
+    {
+      "id": "phd",
+      "name": "PhD",
+      "words": ["Degree", "Thesis", "Research"]
+    },
+    {
+      "id": "eats",
+      "name": "Eats",
+      "words": ["Taco", "Kebab", "Sandwich", "Burrito"]
+    },
+    {
+      "id": "signpost",
+      "name": "Signpost",
+      "words": ["Yield", "Distance", "Course", "Path", "Route", "Arrow", "No entry", "Lane"]
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "words": ["New", "Crescent", "Full", "Gibbous"]
+    },
+    {
+      "id": "fall",
+      "name": "Fall",
+      "words": ["Leaves", "Pumpkin", "Acorn", "Hayride"]
+    },
+    {
+      "id": "ok-sign",
+      "name": "OK sign",
+      "words": ["Consent", "Okay", "Yes"]
+    },
+    {
+      "id": "fans",
+      "name": "Fans",
+      "words": ["Blow", "Whirl", "Rotate"]
+    },
+    {
+      "id": "bouquet",
+      "name": "Bouquet",
+      "words": ["Foliage", "Flower", "Wrapper", "Corsage", "Filler", "Florist", "Ribbon", "Petal"]
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "words": ["Legato", "Octave", "Staccato", "Symphony", "Adagio", "Chord", "Pitch", "Tempo"]
+    },
+    {
+      "id": "sizes",
+      "name": "Sizes",
+      "words": ["L", "XXS", "XXXL", "S", "M", "XS", "XL", "One size"]
+    },
+    {
+      "id": "lipstick",
+      "name": "Lipstick",
+      "words": ["Crimson", "Ruby red", "Scarlet", "Fuchsia", "Nude", "Burgundy"]
+    },
+    {
+      "id": "bags",
+      "name": "Bags",
+      "words": ["Box bag", "Wallet", "Backpack", "Moon bag", "Handbag", "Belt bag"]
+    },
+    {
+      "id": "checkout",
+      "name": "Checkout",
+      "words": ["Cashier", "Register", "Barcode", "Customer"]
+    },
+    {
+      "id": "slang",
+      "name": "Slang",
+      "words": ["BFF", "OMG", "Flex", "Cringe"]
+    },
+    {
+      "id": "justice",
+      "name": "Justice",
+      "words": ["Scales", "Gavel", "Law", "Court"]
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "words": ["Portable", "Wireless", "Foldable"]
+    },
+    {
+      "id": "prisoner",
+      "name": "Prisoner",
+      "words": ["Inmate", "Felon", "Detainee"]
+    },
+    {
+      "id": "sleuth",
+      "name": "Sleuth",
+      "words": ["Witness", "Motive", "Victim", "Clue", "Crime", "Mystery", "Suspect", "Alibi"]
+    },
+    {
+      "id": "religion",
+      "name": "Religion",
+      "words": ["Monk", "Pastor", "Abbot", "Cardinal", "Worship", "Pope", "Faith"]
+    },
+    {
+      "id": "soil",
+      "name": "Soil",
+      "words": ["Clay", "Sandy", "Silty", "Loamy", "Peaty", "Chalky"]
+    },
+    {
+      "id": "western",
+      "name": "Western",
+      "words": ["Gambler", "Sheriff", "Cowboy", "Lasso", "Saloon", "Rodeo"]
+    },
+    {
+      "id": "roller",
+      "name": "Roller",
+      "words": ["Roll", "Spread", "Paint"]
+    },
+    {
+      "id": "thunder",
+      "name": "Thunder",
+      "words": ["Hum", "Roar", "Rumble", "Boom"]
+    },
+    {
+      "id": "toppings",
+      "name": "Toppings",
+      "words": ["Caramel", "Jelly", "Syrup"]
+    },
+    {
+      "id": "lock",
+      "name": "Lock",
+      "words": ["Secure", "Sturdy", "Trusty"]
+    },
+    {
+      "id": "teasers",
+      "name": "Teasers",
+      "words": ["Maze", "Puzzle", "Rebus", "Quiz", "Riddle", "Enigma", "Charade", "Anagram"]
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard",
+      "words": ["Control", "Shift", "Alt", "Spacebar", "Enter", "Escape", "Tab"]
+    },
+    {
+      "id": "soups",
+      "name": "Soups",
+      "words": ["Gazpacho", "Broth", "Saimin", "Tom yum", "Pho", "Pozole", "Harira", "Sinigang"]
+    },
+    {
+      "id": "sweet",
+      "name": "Sweet",
+      "words": ["Sorbitol", "Sucrose", "Sugar", "Stevia", "Maltitol", "Fructose"]
+    },
+    {
+      "id": "park",
+      "name": "Park",
+      "words": ["Plant", "Tree", "Bench", "Fountain", "Pathway"]
+    },
+    {
+      "id": "needle",
+      "name": "Needle",
+      "words": ["Sharp", "Thin", "Pointed", "Metallic"]
+    },
+    {
+      "id": "pyramids",
+      "name": "Pyramids",
+      "words": ["Ra", "Osiris", "Anubis", "Ramses"]
+    },
+    {
+      "id": "shaft",
+      "name": "Shaft",
+      "words": ["Pickaxe", "Mine", "Cart"]
+    },
+    {
+      "id": "shuffle",
+      "name": "Shuffle",
+      "words": ["Mix", "Stir", "Blend"]
+    },
+    {
+      "id": "farming",
+      "name": "Farming",
+      "words": ["Paddock", "Compost", "Fallow", "Crop", "Hay", "Harvest", "Topsoil", "Grain"]
+    },
+    {
+      "id": "science",
+      "name": "Science",
+      "words": ["Tesla", "Einstein", "Edison", "Newton", "Galilei", "Darwin", "Faraday", "Bohr"]
+    },
+    {
+      "id": "beauty",
+      "name": "Beauty",
+      "words": [
+        "Skincare",
+        "Mascara",
+        "Blusher",
+        "Cleanser",
+        "Perfume",
+        "Eyeliner",
+        "Primer",
+        "Lipstick"
+      ]
+    },
+    {
+      "id": "manager",
+      "name": "Manager",
+      "words": ["Deadline", "Tasklist", "Schedule", "Delegate", "Priority", "Planning"]
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "words": ["Book", "Shelf", "Author"]
+    },
+    {
+      "id": "sliding",
+      "name": "Sliding",
+      "words": ["Sledding", "Skeleton", "Skiing", "Skating", "Luge"]
+    },
+    {
+      "id": "painting",
+      "name": "Painting",
+      "words": ["Oil", "Acrylic", "Gouache", "Tempera", "Fresco"]
+    },
+    {
+      "id": "markets",
+      "name": "Markets",
+      "words": ["Bazaar", "Stall", "Sales", "Vendor"]
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "words": ["Risotto", "Congee", "Sushi"]
+    },
+    {
+      "id": "rocks",
+      "name": "Rocks",
+      "words": ["Boulder", "Pebble", "Gravel"]
+    },
+    {
+      "id": "ui",
+      "name": "UI",
+      "words": ["Button", "Toggle", "Sidebar", "Switch", "Slider", "Icon", "Checkbox"]
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "words": ["Garland", "Beacon", "Reflect", "Glow", "Sunlight", "Photon"]
+    },
+    {
+      "id": "hippie",
+      "name": "Hippie",
+      "words": ["Vans", "Commune", "Freedom"]
+    },
+    {
+      "id": "big",
+      "name": "Big",
+      "words": ["Huge", "Enormous", "Gigantic", "Massive", "Colossal", "Vast", "Immense", "Sizable"]
+    },
+    {
+      "id": "sticky",
+      "name": "Sticky",
+      "words": ["Molasses", "Tar", "Sap", "Adhesive", "Mud", "Resin"]
+    },
+    {
+      "id": "city",
+      "name": "City",
+      "words": ["Chicago", "Paris", "Tokyo", "Toronto", "Vienna", "Lisbon", "Austin", "Dallas"]
+    },
+    {
+      "id": "robot",
+      "name": "Robot",
+      "words": ["Drone", "Robovac", "Nanobot", "Cyborg", "Android", "Machine"]
+    },
+    {
+      "id": "polygons",
+      "name": "Polygons",
+      "words": ["Heptagon", "Decagon", "Triangle"]
+    },
+    {
+      "id": "ports",
+      "name": "Ports",
+      "words": ["USB", "HDMI", "Type-C", "VGA"]
+    },
+    {
+      "id": "heels",
+      "name": "Heels",
+      "words": ["Stiletto", "Cuban", "Spool"]
+    },
+    {
+      "id": "hammock",
+      "name": "Hammock",
+      "words": ["Chill", "Relax", "Rest", "Sleep"]
+    },
+    {
+      "id": "greece",
+      "name": "Greece",
+      "words": ["Sigma", "Delta", "Kappa"]
+    },
+    {
+      "id": "dynamics",
+      "name": "Dynamics",
+      "words": ["Motion", "Inertia", "Velocity"]
+    },
+    {
+      "id": "alpinist",
+      "name": "Alpinist",
+      "words": ["Peak", "Climber", "Ice axe", "Altitude", "Trail", "Descent", "Ascent"]
+    },
+    {
+      "id": "sounds",
+      "name": "Sounds",
+      "words": ["Whisper", "Bang", "Buzz", "Sigh", "Crash", "Screech"]
+    },
+    {
+      "id": "cleaning",
+      "name": "Cleaning",
+      "words": ["Broom", "Mop", "Vacuum", "Duster", "Bucket", "Bin", "Dustpan"]
+    },
+    {
+      "id": "nuts",
+      "name": "Nuts",
+      "words": ["Pecan", "Peanut", "Almond", "Cashew", "Walnut", "Hazelnut"]
+    },
+    {
+      "id": "lakes",
+      "name": "Lakes",
+      "words": ["Ontario", "Superior", "Titicaca", "Baikal", "Michigan", "Huron"]
+    },
+    {
+      "id": "codes",
+      "name": "Codes",
+      "words": ["Morse", "Zip code", "Binary"]
+    },
+    {
+      "id": "coins",
+      "name": "Coins",
+      "words": ["Penny", "Dime", "Cent"]
+    },
+    {
+      "id": "love",
+      "name": "Love",
+      "words": ["Cupid", "Agape", "Empathy", "Kiss", "Devotion", "Soulmate", "Fondness"]
+    },
+    {
+      "id": "theater",
+      "name": "Theater",
+      "words": ["Stage", "Actors", "Curtain", "Playbill", "Scene", "Audience", "Applause", "Show"]
+    },
+    {
+      "id": "teeth",
+      "name": "Teeth",
+      "words": ["Anterior", "Incisor", "Enamel", "Dentin", "Root", "Cusp", "Molar", "Premolar"]
+    },
+    {
+      "id": "police",
+      "name": "Police",
+      "words": ["Badge", "Uniform", "Arrest", "Officer", "Handcuff", "Baton"]
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano",
+      "words": ["Lava", "Eruption", "Crater", "Heat", "Fire"]
+    },
+    {
+      "id": "italy",
+      "name": "Italy",
+      "words": ["Milan", "Venice", "Florence"]
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "words": ["Bulb", "Plug", "Cord"]
+    },
+    {
+      "id": "pointing",
+      "name": "Pointing",
+      "words": ["This", "That", "Those"]
+    },
+    {
+      "id": "skin",
+      "name": "Skin",
+      "words": ["Normal", "Dry", "Oily"]
+    },
+    {
+      "id": "antonyms",
+      "name": "Antonyms",
+      "words": ["Hot", "Tall", "Short", "Light", "Dark", "Fast", "Slow"]
+    },
+    {
+      "id": "suit",
+      "name": "Suit",
+      "words": ["Cribbage", "Rummy", "Bridge", "Snap", "Poker", "Whist", "Go Fish", "Baccarat"]
+    },
+    {
+      "id": "tailor",
+      "name": "Tailor",
+      "words": ["Measure", "Thread", "Pattern", "Seam", "Fabric"]
+    },
+    {
+      "id": "build",
+      "name": "Build",
+      "words": ["School building", "Factory", "Stadium", "Mall"]
+    },
+    {
+      "id": "internet",
+      "name": "Internet",
+      "words": ["Browser", "Domain", "Firewall", "Protocol", "Download"]
+    },
+    {
+      "id": "magic",
+      "name": "Magic",
+      "words": ["Wand", "Spell", "Potion", "Enchant", "Crystal"]
+    },
+    {
+      "id": "tea",
+      "name": "Tea",
+      "words": ["Herbal", "Oolong", "Rooibos"]
+    },
+    {
+      "id": "groups",
+      "name": "Groups",
+      "words": ["Clan", "Team", "Crowd", "Squad", "Crew"]
+    },
+    {
+      "id": "movie",
+      "name": "Movie",
+      "words": ["Camera", "Screen", "Genre", "Director"]
+    },
+    {
+      "id": "texture",
+      "name": "Texture",
+      "words": ["Rough", "Smooth", "Soft", "Silky", "Sticky"]
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "words": ["Lanterns", "Bells", "Wreath", "Tinsel"]
+    },
+    {
+      "id": "stripes",
+      "name": "Stripes",
+      "words": ["Chipmunk", "Bongo", "Skunk"]
+    },
+    {
+      "id": "gas-mask",
+      "name": "Gas mask",
+      "words": ["Wear", "Adjust", "Protect"]
+    },
+    {
+      "id": "policies",
+      "name": "Policies",
+      "words": ["Monarchy", "Tyranny", "Anarchy"]
+    },
+    {
+      "id": "aura",
+      "name": "Aura",
+      "words": ["Ambience", "Vibe", "Climate"]
+    },
+    {
+      "id": "vikings",
+      "name": "Vikings",
+      "words": ["Longship", "Raid", "Runes", "Thrall", "Jarl", "Valhalla"]
+    },
+    {
+      "id": "sci-fi",
+      "name": "Sci-Fi",
+      "words": ["Laser", "Phaser", "Blaster", "Robot", "Starship", "Teleport", "Alien"]
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "words": ["Supply", "Demand", "Shortage", "Surplus"]
+    },
+    {
+      "id": "strength",
+      "name": "Strength",
+      "words": ["Power", "Force", "Might"]
+    },
+    {
+      "id": "months",
+      "name": "Months",
+      "words": ["May", "April", "July", "June", "August", "December", "January", "October"]
+    },
+    {
+      "id": "artists",
+      "name": "Artists",
+      "words": ["Picasso", "Da Vinci", "Monet", "Van Gogh", "Dali", "Warhol", "Munch", "Vermeer"]
+    },
+    {
+      "id": "acids",
+      "name": "Acids",
+      "words": ["Boric", "Folic", "Oxalic", "Sulfuric", "Lactic", "Acetic", "Malic", "Nitric"]
+    },
+    {
+      "id": "clouds",
+      "name": "Clouds",
+      "words": ["Cumulus", "Stratus", "Cirrus", "Nimbus", "Opacus", "Radiatus"]
+    },
+    {
+      "id": "hairs",
+      "name": "Hairs",
+      "words": ["Bob", "Undercut", "Mohawk", "Fade", "Mullet", "Afro"]
+    },
+    {
+      "id": "diving",
+      "name": "Diving",
+      "words": ["Snorkel", "Fins", "Wetsuit", "Drysuit"]
+    },
+    {
+      "id": "views",
+      "name": "Views",
+      "words": ["Dualism", "Stoicism", "Nihilism"]
+    },
+    {
+      "id": "organs",
+      "name": "Organs",
+      "words": ["Lungs", "Kidney", "Stomach", "Liver", "Bladder", "Spleen", "Pancreas"]
+    },
+    {
+      "id": "aquatics",
+      "name": "Aquatics",
+      "words": ["Otter", "Orca", "Dugong"]
+    },
+    {
+      "id": "concert",
+      "name": "Concert",
+      "words": ["Fans", "Singer", "Tickets", "Encore", "Ovation", "Sound", "Band", "Dances"]
+    },
+    {
+      "id": "taxonomy",
+      "name": "Taxonomy",
+      "words": ["Mollusca", "Chordata", "Cnidaria", "Porifera", "Phylum"]
+    },
+    {
+      "id": "teaching",
+      "name": "Teaching",
+      "words": ["Exercise", "Tutorial", "Seminar", "Lecture", "Webinar"]
+    },
+    {
+      "id": "chips",
+      "name": "Chips",
+      "words": ["Crispy", "Crunchy", "Greasy", "Zesty"]
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "words": ["Inbox", "Sent", "Drafts", "Trash"]
+    },
+    {
+      "id": "moving",
+      "name": "Moving",
+      "words": ["Riding", "Flying", "Swimming", "Going", "Sailing"]
+    },
+    {
+      "id": "heraldry",
+      "name": "Heraldry",
+      "words": ["Blazon", "Emblem", "Bezant", "Crest", "Annulet", "Bordure", "Cadency", "Chevron"]
+    },
+    {
+      "id": "fashion",
+      "name": "Fashion",
+      "words": ["Models", "Outfit", "Vogue", "Catwalk", "Glamour", "Trend", "Style"]
+    },
+    {
+      "id": "gestures",
+      "name": "Gestures",
+      "words": ["Wave", "Nod", "Bow", "Salute", "Facepalm", "Clap"]
+    },
+    {
+      "id": "friends",
+      "name": "Friends",
+      "words": ["Mate", "Buddy", "Bestie", "Chum"]
+    },
+    {
+      "id": "meat",
+      "name": "Meat",
+      "words": ["Sausage", "Chorizo", "Chops"]
+    },
+    {
+      "id": "subway",
+      "name": "Subway",
+      "words": ["Station", "Tunnel", "Platform"]
+    },
+    {
+      "id": "novel",
+      "name": "Novel",
+      "words": ["Narrator", "Subplot", "Climax", "Conflict"]
+    },
+    {
+      "id": "orators",
+      "name": "Orators",
+      "words": ["Charisma", "Rhetoric", "Oratory"]
+    },
+    {
+      "id": "kettle",
+      "name": "Kettle",
+      "words": ["Lid", "Spout", "Handle"]
+    },
+    {
+      "id": "shop",
+      "name": "Shop",
+      "words": ["Bargain", "Checkout", "Basket", "Product", "Receipt", "Deal"]
+    },
+    {
+      "id": "traffic",
+      "name": "Traffic",
+      "words": ["Signal", "Jam", "Honk", "Highway", "Blockage", "Vehicles", "Gridlock"]
+    },
+    {
+      "id": "homes",
+      "name": "Homes",
+      "words": ["Nest", "Den", "Burrow", "Lair", "Stable", "Kennel", "Lodge", "Warren"]
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "words": ["Umbra", "Penumbra", "Antumbra", "Shadow", "Total", "Partial"]
+    },
+    {
+      "id": "geometry",
+      "name": "Geometry",
+      "words": ["Point", "Line", "Angle", "Diagonal", "Parallel", "Radius"]
+    },
+    {
+      "id": "boats",
+      "name": "Boats",
+      "words": ["Canoe", "Raft", "Kayak", "Sloop", "Skiff", "Rowboat"]
+    },
+    {
+      "id": "voices",
+      "name": "Voices",
+      "words": ["Soprano", "Tenor", "Baritone", "Bass", "Alto"]
+    },
+    {
+      "id": "poetry",
+      "name": "Poetry",
+      "words": ["Sonnet", "Haiku", "Ode", "Ballad", "Acrostic"]
+    },
+    {
+      "id": "diet",
+      "name": "Diet",
+      "words": ["Fats", "Carbs", "Proteins", "Vitamins"]
+    },
+    {
+      "id": "meals",
+      "name": "Meals",
+      "words": ["Supper", "Lunch", "Dinner"]
+    },
+    {
+      "id": "card",
+      "name": "Card",
+      "words": ["Debit", "Transfer", "Pay", "Withdraw", "CVV", "Chip", "PIN"]
+    },
+    {
+      "id": "sky",
+      "name": "Sky",
+      "words": ["Stars", "Sun", "Birds", "Planes", "Rainbow"]
+    },
+    {
+      "id": "palm",
+      "name": "Palm",
+      "words": ["Tendons", "Muscles", "Joints", "Carpals"]
+    },
+    {
+      "id": "door",
+      "name": "Door",
+      "words": ["Lock", "Knob", "Hinges", "Keys", "Peephole", "Doorbell", "Latch"]
+    },
+    {
+      "id": "sewing",
+      "name": "Sewing",
+      "words": ["Stitch", "Thimble", "Needles", "Yarn", "Hem", "Patch", "Fabrics"]
+    },
+    {
+      "id": "salad",
+      "name": "Salad",
+      "words": ["Waldorf", "Caesar", "Coleslaw", "Caprese", "Cobb", "Ambrosia", "Greek"]
+    },
+    {
+      "id": "bottle",
+      "name": "Bottle",
+      "words": ["Drink", "Sip", "Gulp", "Swallow", "Slurp", "Guzzle"]
+    },
+    {
+      "id": "outlaws",
+      "name": "Outlaws",
+      "words": ["Bandit", "Gangster", "Hacker", "Smuggler", "Robber", "Pirate"]
+    },
+    {
+      "id": "cough",
+      "name": "Cough",
+      "words": ["Bacteria", "Microbe", "Germ"]
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta",
+      "words": ["Ravioli", "Macaroni", "Rigatoni", "Penne"]
+    },
+    {
+      "id": "fastener",
+      "name": "Fastener",
+      "words": ["Bolt", "Nail", "Screw", "Rivet"]
+    },
+    {
+      "id": "grass",
+      "name": "Grass",
+      "words": ["Lawn", "Meadow", "Field", "Garden", "Pasture", "Turf", "Prairie", "Steppe"]
+    },
+    {
+      "id": "gun",
+      "name": "Gun",
+      "words": ["Pistol", "Shotgun", "Revolver", "Glock", "Mauser", "Walther", "Barrel"]
+    },
+    {
+      "id": "fears",
+      "name": "Fears",
+      "words": ["Spiders", "Clowns", "Darkness", "Snakes", "Fright", "Anxiety", "Dread"]
+    },
+    {
+      "id": "rope",
+      "name": "Rope",
+      "words": ["Rayon", "Nylon", "Jute", "Kevlar"]
+    },
+    {
+      "id": "loader",
+      "name": "Loader",
+      "words": ["Picker", "Packer", "Sorter", "Box", "Pallet", "Crate"]
+    },
+    {
+      "id": "head",
+      "name": "Head",
+      "words": ["Hair", "Skull", "Brain", "Face"]
+    },
+    {
+      "id": "masonry",
+      "name": "Masonry",
+      "words": ["Granite", "Rebar", "Scaffold", "Mortar"]
+    },
+    {
+      "id": "present",
+      "name": "Present",
+      "words": ["Current", "Now", "Today"]
+    },
+    {
+      "id": "repair",
+      "name": "Repair",
+      "words": ["Fix", "Restore", "Reset", "Mend", "Renovate", "Remake", "Remedy", "Rebuild"]
+    },
+    {
+      "id": "snake",
+      "name": "Snake",
+      "words": ["Viper", "Cobra", "Anaconda", "Boa", "Keelback", "Taipan", "Reptile"]
+    },
+    {
+      "id": "spices",
+      "name": "Spices",
+      "words": ["Pepper", "Ginger", "Saffron", "Cloves"]
+    },
+    {
+      "id": "equidae",
+      "name": "Equidae",
+      "words": ["Donkey", "Mule", "Mustang", "Pony"]
+    },
+    {
+      "id": "pants",
+      "name": "Pants",
+      "words": ["Leggings", "Joggers", "Chinos", "Culottes", "Slacks"]
+    },
+    {
+      "id": "tent",
+      "name": "Tent",
+      "words": ["Teepee", "Yurt", "Canopy", "Shelter"]
+    },
+    {
+      "id": "climate",
+      "name": "Climate",
+      "words": ["Arid", "Humid", "Oceanic", "Tropical"]
+    },
+    {
+      "id": "clocks",
+      "name": "Clocks",
+      "words": ["Digital", "Sundial", "Pendulum"]
+    },
+    {
+      "id": "leather",
+      "name": "Leather",
+      "words": ["Cowhide", "Nubuck", "Suede"]
+    },
+    {
+      "id": "oil",
+      "name": "Oil",
+      "words": ["Olive", "Palm", "Coconut"]
+    }
+  ],
+  "neverTogether": [
+    ["fruits", "vegetables"],
+    ["fruits", "colors"],
+    ["vegetables", "seasonings"],
+    ["colors", "flowers"],
+    ["colors", "metals"],
+    ["wild-animals", "birds"],
+    ["wild-animals", "sea-animals"],
+    ["wild-animals", "insects"],
+    ["birds", "sea-animals"],
+    ["birds", "insects"],
+    ["sea-animals", "insects"],
+    ["clothing", "footwear"],
+    ["clothing", "jewelry"],
+    ["jewelry", "metals"],
+    ["kitchen-tools", "tools"],
+    ["tools", "school-supplies"],
+    ["desserts", "drinks"]
+  ]
+}

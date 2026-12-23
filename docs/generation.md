@@ -164,7 +164,7 @@ The decision behind selection is `docs/adr/0006-solver-based-candidate-selection
 
 ## 5. Measuring
 
-- `npm run test:generation` runs the 500-seed sweep per difficulty: every level is inside its bands, replays its own solution, and generates in under 100 ms in Node.
+- `npm run test:generation` runs the 500-seed sweep per difficulty: every level is inside its bands, replays its own solution, and generates in under 100 ms in Node (a slower call is timed once more, so a pause of the machine does not fail it).
 - `npm run measure:generation -- --seeds 500 --difficulty easy,medium,hard,custom` reports every construction attempt, rejected ones included, and the mixing before the band filter.
 - `npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom` reports the selection outcomes: candidates with a solved branch, branch outcomes, relative moves and request time.
 
@@ -198,7 +198,7 @@ Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs
 
 ## 8. Extending the word bank
 
-`npm run import:word-bank -- <file.txt>` merges a levels text file into `src/infrastructure/data/word-bank.json`. It is a dry run that prints a report; `--write` saves the bank, `--report <file>` also saves the report, and `--bank <file>` merges into another bank, such as the German one. It exits 1 for unreadable lines and 2 when the bank, before or after the merge, is invalid. The pure parser and merge live in `src/domain/generation/word-bank-import.ts`; `scripts/import-word-bank.run.ts` runs them in Jest, like `measure:generation`, and `scripts/import-word-bank.mjs` writes the bank, formatted with the repo's Prettier config.
+`npm run import:word-bank -- <file.txt>` merges a levels text file into `src/infrastructure/data/word-bank.json`. It is a dry run that prints a report; `--write` saves the bank, `--report <file>` also saves the report, and `--bank <file>` merges into another bank, such as the German, large or huge one. It exits 1 for unreadable lines and 2 when the bank, before or after the merge, is invalid. The pure parser and merge live in `src/domain/generation/word-bank-import.ts`; `scripts/import-word-bank.run.ts` runs them in Jest, like `measure:generation`, and `scripts/import-word-bank.mjs` writes the bank, formatted with the repo's Prettier config.
 
 **Input.** Lines `Word Solitaire Associations Level <n>:` start a level and are otherwise ignored. A category line is `<Category name> : <word>, <word>, ...`, split on the first colon, then on commas. Each part is trimmed and its inner whitespace collapsed to one space. Blank lines, CRLF and a UTF-8 BOM are allowed. Any other line is an error with its line number, and nothing is merged.
 

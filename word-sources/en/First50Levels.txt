@@ -1,0 +1,585 @@
+
+Word Solitaire Associations Level 1:
+Furniture : Bed, Chair, Sofa, Wardrobe, Table
+Pets : Dog, Hamster, Cat, Parrot
+Food : Hot dog, Pizza, Burger, Fries
+Flowers : Peony, Lily, Rose, Tulip
+
+Word Solitaire Associations Level 2:
+Animals : Sheep, Pig, Goat, Horse, Monkey, Bear
+Cinema : Western, Drama, Comedy, Horror, Popcorn, Ticket
+Calendar : Day, Week, Month, Year
+Burger : Beef, Bun, Sauce, Cheese
+Book : Page, Paper, Cover
+Landmass : Asia, Africa, Europe
+
+Word Solitaire Associations Level 3:
+Museum : Picture, Exhibit, Artifact, Hall, Display, Curator, Art
+Fabrics : Flannel, Cotton, Silk, Satin, Velvet, Linen, Felt
+Writer : Orwell, Dickens, Twain, Wilde, London, Tolkien, Faulkner
+Pets : Hamster, Cat, Dog, Rabbit, Ferret, Degu
+Weather : Sunny, Foggy, Snowy, Rainy, Windy, Stormy
+Drinks : Soda, Espresso, Lemonade, Juice
+Chess : Pawn, Rook, Bishop, Queen
+Seasons : Spring, Autumn, Winter, Summer
+Bird : Beak, Wing, Tail
+Fishing : Rod, Bobber, Bait
+
+Word Solitaire Associations Level 4:
+slands : Jamaica, Iceland, Sicily, Hawaii, Bali, Ibiza, Crete, Barbados
+Jewelry : Necklace, Earring, Diamond ring, Bracelet, Anklet, Locket, Diadem
+Flowers : Daisy, Lily, Tulip, Rose, Poppy, Peony, Aster
+Dances : Rumba, Tango, Salsa, Waltz, Samba, Flamenco
+Insects : Mosquito, Ladybug, Moth, Wasp, Dragonfly, Ant
+Molluscs : Slug, Oyster, Snail, Clam
+Material : Metal, Glass, Plastic, Stone
+Bedtime : Pajamas, Lullaby, Dream, Yawn
+Airport : Terminal, Runway, Gate
+Dairy : Cream, Butter, Yogurt
+
+Word Solitaire Associations Level 5:
+Fish : Goldfish, Tuna, Marlin, Sardine, Eel, Mackerel, Grouper, Perch
+Map : Italy, India, Australia, France, USA, UK, Cyprus, Japan
+Emoji : Tears, Heart, Rolling, Up, Crying, Prayer, Eyes, Poo
+Knight : Armor, Helmet, Shield, Weapon, Destrier, Chivalry
+Fire : Ember, Ash, Wood, Flame, Matches, Log
+Gamer : Shooter, Arcade, Strategy, Score
+Winter : Cold, Snow, Frost, Snowman
+Device : Dryer, Printer, Fax, Heater
+Yoga : Posture, Stretch, Meditate
+House : Mansion, Palace, Villa
+
+Word Solitaire Associations Level 6:
+Trees : Cedar, Elm, Baobab, Oak, Spruce, Maple, Pine, Sequoia
+Jobs : Pilot, Mailman, Doctor, Welder, Engineer, Plumber, Actor, Nurse
+Reptiles : Lizard, Snake, Alligator, Gecko, Chameleon, Iguana, Turtle
+Sports : Hockey, Soccer, Boxing, Tennis, Golf, Rugby, Curling
+Horror : Zombie, Vampire, Monster, Ghost, Curse, Fear
+Footwear : Sandals, Uggs, Slippers, Clogs, Loafers, Sneakers
+Furniture : Table, Sofa, Chair, Desk, Bed
+Fingers : Thumb, Index, Middle, Ring, Little
+Driving : Car, Road, Sign, Traffic
+Bakery : Yeast, Flour, Milk, Eggs
+Explorer : Vespucci, Magellan, Columbus
+Movement : Kick, Walk, Jump
+
+Word Solitaire Associations Level 7:
+
+Deck : Ace, King hearts, Queen hearts, Jack hearts, 10 hearts, 9 hearts, 8 hearts, 7 hearts
+Desserts : Tiramisu, Donut, Muffin, Sweets, Sorbet, Macaron, Eclair
+Shopping : Price, Sale, Discount, Coupon
+Sauces : Ketchup, Mustard, Tabasco, Aioli
+Phase : Solid, Liquid, Gas
+Cozy : Comfy, Warm, Snug
+
+Word Solitaire Associations Level 8:
+Zodiac : Aries, Taurus, Gemini, Leo, Virgo, Libra, Scorpio, Pisces
+Bathroom : Bathtub, Lotion, Shampoo, Shaver, Soap, Shower, Towel, Razor
+Desert : Kalahari, Gobi, Namib, Tanami, Atacama, Sahara, Karakum, Mojave
+Ship : Frigate, Caravel, Galleon, Brig, Tanker, Tugboat
+Mailman : Stamp, Envelope, Letter, Mail, Seal, Ink
+Sculpt : Bust, Figurine, Statue, Monument
+Boxing : Sparring, Uppercut, Knockout, Referee
+Measure : Inches, Feet, Yards, Miles
+Tuxedo : Lapel, Bow tie, Cufflink
+Wooden : Pencil, Guitar, Book
+
+Word Solitaire Associations Level 9:
+Beverage : Coffee, Tea, Kombucha, Milk, Matcha, Water, Smoothie, Tonic
+Language : English, Italian, Hindi, Japanese, Hebrew, Danish, Latin, Polish
+Palette : Red, Black, White, Green, Violet, Brown, Khaki, Cerise
+Bank : Deposit, Credit, ATM, Money, Loan, Account
+Camera : Lens, Flash, Zoom, Filter, Shutter, Exposure
+Compass : East, North, West, South
+Vehicles : Pickup, Combine, Trailer, Truck
+Fog : Mist, Haze, Smog, Vapor
+Snow : Sleet, Flake, Iceberg
+Spiky : Hedgehog, Cactus, Durian
+
+Word Solitaire Associations Level 10:
+Maths : Plus, Vector, Minus, Percent, Division, Matrix, Integral, Theorem
+Birds : Dove, Eagle, Swan, Owl, Heron, Robin, Finch, Vulture
+Genres : Rap, Rock, Pop, Jazz, Country, Blues, Reggae, Disco
+Minds : Sartre, Dante, Plato, Socrates, Galileo, Kant
+Rooms : Attic, Bathroom, Kitchen, Bedroom, Cellar, Parlor
+Travel : Tour, Trip, Voyage, Cruise
+Shoe : Sole, Laces, Insole, Tongue
+Hockey : Puck, Penalty, Goal, Rink
+Date : Couple, Tuxedo, Flowers
+Saw : Teeth, Blade, Notch
+
+Word Solitaire Associations Level 11:
+Actor : Oldman, Pitt, Eastwood, Hanks, Crowe, Cruise, DiCaprio, Wahlberg
+Planet : Mercury, Jupiter, Saturn, Uranus, Neptune, Mars, Earth, Venus
+Cards : Queen, King, Jack, Ace, Diamonds, Spades, Clubs, Hearts
+Face : Cheeks, Lips, Brows, Nose, Chin, Eyes, Mouth, Nostrils
+Brunch : Omelet, Bacon, Waffles, Cereal, Eggs, Toast
+Lessons : Biology, Physics, Geometry, Algebra, History, Calculus
+Wardrobe : Jumper, Jacket, Sweater, Jeans, Pants
+Transport : Helicopter, Train, Plane, Taxi, Scooter
+Senses : Smell, Touch, Taste, Sight
+Blue : Indigo, Navy, Azure, Cyan
+Pills : Tablets, Capsules, Lozenges
+Rainy : Clouds, Showers, Puddles
+
+Word Solitaire Associations Level 12:
+School : Lesson, Student, Teacher, Desks, Exams, Homework, Study, Grade
+Breads : Ciabatta, Baguette, Focaccia, Pita, Challah, Tortilla, Brioche, Arepa
+Shapes : Circle, Square, Oval, Octagon
+Words : Boggle, Scrabble, Wordle, Jumble
+Bag type : Satchel, Clutch, Pouch
+Brain : Gyrus, Cortex, Lobe
+
+Word Solitaire Associations Level 13:
+Elements : Hydrogen, Nitrogen, Sulfur, Carbon, Sodium, Silicon, Iodine, Oxygen
+Cheese : Brie, Feta, Gouda, Cheddar, Parmesan, Ricotta, Edam, Dorblu
+Games : Dominoes, Bingo, Chess, Monopoly, Uno, Charades, Cards, Mahjong
+Fitness : Workout, Yoga, Pilates, Jogging, Gym, Cardio
+Garden : Plants, Seed, Buds, Grass, Bushes, Blight
+Muscles : Biceps, Deltoids, Abs, Triceps
+Lighting : Lamp, Torch, Candle, Lantern
+Egypt : Scarab, Pharaoh, Papyrus, Pyramid
+Pizza : Hawaiian, Marinara, Diavola
+Berry : Mulberry, Bilberry, Barberry
+
+Word Solitaire Associations Level 15:
+Comedy : Humor, Parody, Irony, Satire, Pun, Prank, Stand-up, Comedian
+Composer : Mozart, Bach, Vivaldi, Chopin, Wagner, Schubert, Strauss, Brahms
+Computer : Monitor, Keyboard, Mouse, Drive, CPU, GPU, RAM, SSD
+Days : Sunday, Monday, Tuesday, Thursday, Friday, Saturday
+Like : Love, Enjoy, Admire, Adore, Approve, Prefer
+Position : CEO, Manager, Intern, Lead
+Luxury : Jewelry, Watch, Caviar, Yacht
+Coloring : Paint, Gouache, Crayon, Ink
+Biomes : Savanna, Tundra, Taiga
+Spicy : Sriracha, Wasabi, Habanero
+
+Word Solitaire Associations Level 16:
+Fruits : Orange, Kiwi, Banana, Apple, Guava, Peach, Pineapple, Apricot
+Hospital : Patient, Care, Surgeon, Syringe, Inhaler, Pill, Ointment, Vaccine
+Plane : Cockpit, Seatbelt, Wings, Engine, Rudder, Fuselage, Aileron, Fly
+Kitchen : Blender, Toaster, Mixer, Freezer, Cook, Oven, Kettle, Sink
+Rodents : Beaver, Marmot, Nutria, Squirrel, Capybara, Rat
+DJ : Beat, Setlist, Vinyl, Speakers, Party, Rave
+Car type : SUV, Roadster, Van, Wagon, Coupe
+Building : Door, Floor, Window, Roof, Wall
+Energy : Solar, Nuclear, Kinetic, Thermal
+Myths : Odin, Zeus, Hades, Thor
+Articles : Essay, Review, Opinion
+Disaster : Tsunami, Tornado, Flood
+
+Word Solitaire Associations Level 14:
+Cats : Sphynx, Bengal, Bobtail, Persian, Exotic, Ragdoll, Siamese, Ocicat
+Hats : Kepi, Beret, Cap, Hat, Visor, Turban, Sombrero, Panama
+Capitals : Athens, Prague, Madrid, Riyadh, Ottawa, Rome, Oslo, Cairo
+Makeup : Powder, Sponge, Palette, Serum, Peel, Blush
+Combat : Savate, Judo, Karate, Kung fu, Sumo, Silat
+Guitar : Chords, Pickups, Strings, Riffs
+Hunting : Trap, License, Decoy, Rifle
+Compete : Loser, Winner, Award, Medal
+Ballet : Pointe, Tutu, Barre
+Unite : Alliance, League, Union
+
+Word Solitaire Associations Level 17:
+Primates : Gorilla, Gibbon, Baboon, Lemur, Macaque, Simian, Mandrill, Tarsier
+Coding : Python, Java, Ruby, Swift, Script, PHP, SQL, Bugs
+Rap : Lyrics, Verse, Rhyme, Punch
+Water : Niagara, Victoria, Yosemite, Havasu
+Sushi : Nigiri, Maki, Chirashi
+Toys : Yo-yo, Spinner, Doll
+
+Word Solitaire Associations Level 18:
+Mountain : Etna, Denali, Everest, Fuji, Andes, Alps, Summit, Climb
+Army : Sergeant, Major, General, Colonel, Private, Corporal, Captain, Rank
+Emotions : Excited, Happy, Elated, Upset, Sad, Angry, Joyful, Psyche
+Dress : Bodycon, Tunic, Cocktail, Mini, Gown, Sundress
+Utensils : Spoon, Whisk, Fork, Plate, Peeler, Ladle
+Meditate : Zen, Breath, Peace, Mantra
+Fame : Famous, Iconic, Popular, Renown
+Linguist : Syntax, Polyglot, Grammar, Scholar
+Holiday : Easter, New Year, Flag Day
+Gym : Dumbbell, Barbell, Air bike
+
+Word Solitaire Associations Level 19:
+William : Pericles, Macbeth, Hamlet, Othello, Juliet, Romeo, Tempest, Henry V
+States : Alabama, Florida, Colorado, Indiana, Missouri, Nevada, Ohio, Texas
+Plants : Pothos, Begonia, Fern, Calathea, Aloe, Orchid, Hibiscus, Dracaena
+Canines : Wolf, Coyote, Dingo, Jackal, Fox, Dhole
+Studies : Harvard, Stanford, Oxford, Yale, Sorbonne, MIT
+Group : Swarm, Flock, Herd, Gaggle
+Office : Pen, Eraser, Marker, Pencil
+Taste : Sour, Sweet, Spicy, Bitter
+Citrus : Lemon, Lime, Pomelo
+Aircraft : Glider, Jetliner, Airplane
+
+Word Solitaire Associations Level 20:
+Hobby : Knitting, Fishing, Running, Blogging, Reading, Cooking, Hiking, Baking
+Bees : Wax, Honey, Nectar, Hive, Apiary, Colony, Buzzing, Pollen
+Veggie : Broccoli, Cabbage, Potato, Carrot, Beetroot, Cucumber, Onion, Eggplant
+Grape : Merlot, Riesling, Shiraz, Grenache, Muscat, Malbec
+Mushroom : Amanita, Porcini, Russula, Truffle, Enoki, Shiitake
+Tribes : Cherokee, Sioux, Navajo, Apache
+Arctic : Walrus, Polar bear, Snowy owl, Reindeer
+Babies : Diaper, Stroller, Crib, Rattle
+Racing : Pit stop, Finish, Speedway
+Help : Assist, Support, Donate
+
+Word Solitaire Associations Level 21:
+Sharp : Saw, Scalpel, Knife, Scissors, Razor, Needle, Axe, Stinger
+Seafood : Lobster, Oyster, Mussel, Crab, Scallop, Prawn, Squid, Shrimp
+Gemstone : Opal, Ruby, Topaz, Sapphire, Garnet, Diamond, Onyx, Agate
+Books : Fiction, Poetry, Novel, Prose, Memoir, Thriller, Fantasy, Tragedy
+Pattern : Orion, Perseus, Draco, Scorpius, Cygnus, Serpens
+Wedding : Ceremony, Proposal, Altar, Bride, Groom, Vows
+Fuels : Gasoline, Diesel, Coal, Propane, Kerosene
+Bed : Blanket, Sheet, Pillow, Plaid, Mattress
+Coffee : Espresso, Latte, Lungo, Mocha
+Elect : Voter, Ballot, Campaign, Turnout
+Crown : King, Emperor, Maharaja
+Train : Rail, Carriage, Track
+
+Word Solitaire Associations Level 22:
+Leader : Kennedy, Clinton, Lincoln, Reagan, Bush, Obama, Adams, Biden
+Circus : Acrobat, Trapeze, Juggler, Clown, Costume, Magician, Laughter, Troupe
+Files : Rename, Open, Delete, Copy
+Woodwork : Hammers, Squares, Gauges, Screws
+Spy gear : Disguise, Wiretap, Codebook
+Hot dog : Soft bun, Sausage, Ketchup
+
+Word Solitaire Associations Level 23:
+Fast : Quick, Rapid, Speedy, Swift, Prompt, Brisk, Hasty, Zippy
+Cuties : Puppy, Kitten, Lamb, Calf, Piglet, Foal, Duckling, Cygnet
+Rainbow : Red, Orange, Yellow, Green, Blue, Indigo, Violet
+Sentence : Period, Comma, Colon, Dash, Hyphen, Question
+Grains : Rice, Wheat, Oats, Barley, Millet, Rye
+Sea life : Kelp, Algae, Seagrass, Wakame
+Cipher : Decode, Encode, Keyword, Password
+Events : Carnival, Fair, Fiesta, Parade
+Symphony : Harmony, Overture, Melody
+Artworks : Photo, Drawing, Painting
+
+Word Solitaire Associations Level 24:
+
+Creature : Elf, Phoenix, Pegasus, Griffin, Hydra, Dwarf, Dragon, Unicorn
+Speech : Simile, Oxymoron, Metaphor, Paradox, Anaphora, Zeugma, Allusion, Allegory
+Dogs : Terrier, Beagle, Poodle, Spaniel, Husky, Collie, Bulldog, Pug
+Auction : Hammer, Lot, Bid, Price, Catalog, Bidder
+Achieve : Triumph, Victory, Merit, Success, Win, Feat
+Sour : Vinegar, Pickle, Tamarind, Kimchi
+Arrange : Hangers, Shelves, Drawers, Clothes
+Beans : Excelsa, Robusta, Liberica, Arabica
+Pairs : Socks, Twins, Skis
+Camping : Tent, Campfire, Hammock
+
+Word Solitaire Associations Level 25:
+Bicycle : Chain, Saddle, Tires, Pedals, Wheels, Spokes, Grips, Fork
+Play : Organ, Violin, Ukulele, Drum, Piano, Flute, Guitar, Cello
+Gases : Argon, Helium, Krypton, Neon, Radon, Xenon, Methane, Butane
+Boat : Hull, Mast, Keel, Deck, Sail, Stern
+Biology : Lysosome, Protein, Ribosome, Enzyme, Cell, Gene
+Finance : Bank, Income, Expense, Money
+Medieval : Kingdom, Lord, Knight, Castle
+Optics : Glasses, Lens, Monocle, Spyglass
+Navigate : Signpost, Sextant, Compass
+Toddler : Playpen, Nap time, Pacifier
+
+Word Solitaire Associations Level 26:
+Operas : Aida, Carmen, Faust, Turandot, Otello, Wozzeck, Tosca, Fidelio
+Wind : Breeze, Chinook, Gale, Gust, Mistral, Sirocco, Squall, Zephyr
+Families : Caprine, Ovine, Feline, Equine, Canine, Murine, Porcine, Bovine
+Spa : Manicure, Massage, Pedicure, Peeling, Waxing, Wellness, Sauna, Beauty
+Stars : Altair, Polaris, Sirius, Vega, Rigel, Alkaid
+Parrots : Macaw, Cockatoo, Budgie, Eclectus, Parakeet, Lorikeet
+AI : Neural, Dataset, Chatbot, Agent, Matrix, Cortex
+Dishes : Paella, Meatloaf, Goulash, Curry, Lasagna
+Series : Actress, Episode, Fandom, Recap, Season
+Angles : Right, Straight, Acute, Obtuse
+Division : Region, Country, State, City
+Read : Journal, Article, Magazine, Brochure
+Speak : Dialogue, Debate, Argument
+Hair : Wavy, Curly, Coily
+
+Word Solitaire Associations Level 27:
+BBQ : Pork, Skewers, Chicken, Steak, Ribs, Marinade, Brisket, Charcoal
+File : TXT, PDF, CSV, HTML, JPEG, PNG, GIF, DOCX
+Seats : Chair, Sofa, Bench, Stool
+Injuries : Sprain, Fracture, Bruise, Wound
+Magician : Sorcerer, Wizard, Witch
+Flu : Headache, Pills, Cough
+
+Word Solitaire Associations Level 28:
+Zombies : Outbreak, Bite, Horde, Undead, Mutation, Virus, Survivor, Walkers
+Minerals : Gypsum, Calcite, Azurite, Mica, Marble, Quartz, Lime, Beryl
+Japan : Mochi, Miso, Gyoza, Ikebana, Ramen, Tempura, Kimono, Origami
+Umbrella : Rain, Drizzle, Downpour, Rainfall, Shower, Raindrop
+Titles : Sultan, Emir, Earl, Baron, Sheikh, Prince
+Radiate : Decay, Fallout, Curie, X-rays
+Warning : Alarm, Siren, Whistle, Klaxon
+Hormones : Glucagon, Cortisol, Insulin, Gastrin
+Eye : Iris, Pupil, Retina
+Shovel : Dig, Excavate, Unearth
+
+Word Solitaire Associations Level 29:
+Sound : Meow, Squeal, Caw, Bleat, Quack, Croak, Howl, Bark
+Flooring : Linoleum, Bamboo, Hardwood, Laminate, Tile, Parquet, Cork, Vinyl
+Alloy : Alnico, Amalgam, Brass, Bronze, Nichrome, Tungsten, Nitinol, Stellite
+Herbs : Thyme, Rosemary, Chives, Dill, Parsley, Sage
+Roadwork : Rake, Bitumen, Sand, Concrete, Sidewalk, Grinder
+Lungs : Inhale, Bronchi, Trachea, Exhale
+Mammoth : Tail, Fur, Trunk, Tusks
+Finger : Arch, Loop, Whorl, Furrow
+Festival : Diwali, Holi, Songkran
+Meteo : Thunder, Heatwave, Blizzard
+
+Word Solitaire Associations Level 30:
+
+Metal : Thulium, Holmium, Iridium, Rhodium, Yttrium, Lutetium, Europium, Erbium
+Hoof : Addax, Giraffe, Zebra, Alpaca, Antelope, Moose, Okapi, Bison
+Relax : Spa, Bath, Hammam, Jacuzzi, Unwind, Breathe, Stretch, Recline
+Relation : Neighbor, Spouse, Family, Partner, Friend, Relative
+Artifact : Insignia, Relic, Sigil, Totem, Amulet, Vase
+Defense : Guard, CCTV, Security, Patrol
+ENT : Throat, Sinuses, Tonsils, Adenoids
+New : York, Year, Jersey, Mexico
+Alien : UFO, Martian, Lifeform
+Particle : Atom, Electron, Neutron
+
+Word Solitaire Associations Level 31:
+Swim : Lake, Pond, River, Ocean, Sea, Pool, Goggles, Cap
+Amino : Alanine, Glycine, Leucine, Lysine, Taurine, Tyrosine, Cysteine, Valine
+Band : Producer, Drummer, Vocalist, Bassist, Composer, Pianist, Record, Album
+Swords : Katana, Rapier, Scimitar, Falcata, Saber, Claymore, Cutlass, Falchion
+Worship : Mosque, Temple, Church, Abbey, Chapel, Shrine
+New York : Harlem, Soho, Tribeca, Astoria, Bronx, Queens
+Odors : Fruity, Musky, Minty, Citrusy, Woody, Resinous
+No bones : Barnacle, Spider, Squid, Starfish, Worm
+Cafe : Barista, Menu, Pastry, Meals, Drinks
+Legends : Fable, Saga, Tale, Epic, Myth
+Pause : Stop, Break, Hold, Halt
+Mouse : Drag, Drop, Scroll, Click
+Mummy : Egypt, Pyramid, Tomb, Pharaoh
+Hello : Hi, Howdy, Hey
+PhD : Degree, Thesis, Research
+
+Word Solitaire Associations Level 32:
+Eats : Pizza, Taco, Fries, Burger, Kebab, Sandwich, Burrito, Hot dog
+Signpost : Yield, Distance, Course, Path, Route, Arrow, No entry, Lane
+Moon : New, Crescent, Full, Gibbous
+Fall : Leaves, Pumpkin, Acorn, Hayride
+OK sign : Consent, Okay, Yes
+Fans : Blow, Whirl, Rotate
+
+Word Solitaire Associations Level 33:
+Bouquet : Foliage, Flower, Wrapper, Corsage, Filler, Florist, Ribbon, Petal
+Music : Legato, Octave, Staccato, Symphony, Adagio, Chord, Pitch, Tempo
+Sizes : L, XXS, XXXL, S, M, XS, XL, One size
+Lipstick : Crimson, Ruby red, Scarlet, Fuchsia, Nude, Burgundy
+Bags : Box bag, Wallet, Backpack, Moon bag, Handbag, Belt bag
+Checkout : Cashier, Register, Barcode, Customer
+Slang : BFF, OMG, Flex, Cringe
+Justice : Scales, Gavel, Law, Court
+Laptop : Portable, Wireless, Foldable
+Prisoner : Inmate, Felon, Detainee
+
+Word Solitaire Associations Level 34:
+Sleuth : Witness, Motive, Victim, Clue, Crime, Mystery, Suspect, Alibi
+Space : Meteor, Eclipse, Aurora, Pulsar, Quasar, Nebula, Nova, Asteroid
+Religion : Monk, Pastor, Abbot, Cardinal, Worship, Pope, Prayer, Faith
+Soil : Clay, Sandy, Silty, Loamy, Peaty, Chalky
+Western : Gambler, Sheriff, Cowboy, Lasso, Saloon, Rodeo
+Roller : Roll, Spread, Cover, Paint
+Thunder : Hum, Roar, Rumble, Boom
+Toppings : Honey, Caramel, Jelly, Syrup
+Lock : Secure, Sturdy, Trusty
+Legs : Thigh, Knee, Ankle
+
+Word Solitaire Associations Level 35:
+Teasers : Maze, Puzzle, Rebus, Quiz, Riddle, Enigma, Charade, Anagram
+Keyboard : Control, Shift, Alt, Delete, Spacebar, Enter, Escape, Tab
+Soups : Gazpacho, Broth, Saimin, Tom yum, Pho, Pozole, Harira, Sinigang
+Sweet : Sorbitol, Sucrose, Sugar, Stevia, Maltitol, Fructose
+Park : Plant, Tree, Bench, Fountain, Grass, Pathway
+Lemon : Yellow, Oval, Vitamin, Sour
+Needle : Sharp, Thin, Pointed, Metallic
+Pyramids : Ra, Osiris, Anubis, Ramses
+Shaft : Pickaxe, Mine, Cart
+Shuffle : Mix, Stir, Blend
+
+Word Solitaire Associations Level 36:
+Farming : Paddock, Compost, Fallow, Crop, Hay, Harvest, Topsoil, Grain
+Science : Tesla, Einstein, Edison, Newton, Galilei, Darwin, Faraday, Bohr
+Beauty : Skincare, Mascara, Blusher, Cleanser, Perfume, Eyeliner, Primer, Lipstick
+Toolbox : Pliers, Wrench, Drill, Adhesive tape, Saw, Chisel, Clamp, Hammer
+Manager : Deadline, Tasklist, Schedule, Delegate, Priority, Planning
+Library : Book, Shelf, Lamp, Table, Author, Index
+Sliding : Sledding, Skeleton, Skiing, Skating, Luge
+Painting : Oil, Acrylic, Gouache, Tempera, Fresco
+Markets : Bazaar, Stall, Sales, Vendor
+Rice : Risotto, Congee, Paella, Sushi
+Rocks : Boulder, Pebble, Gravel
+Heart : Romance, Couple, Passion
+
+Word Solitaire Associations Level 37:
+UI : Button, Toggle, Menu, Sidebar, Switch, Slider, Icon, Checkbox
+Light : Torch, Neon, Garland, Beacon, Reflect, Glow, Sunlight, Photon
+Monsters : Beast, Ogre, Vampire, Dragon
+Tennis : Grass, Clay, Hard, Carpet
+Hippie : Vans, Commune, Freedom
+Horse : Zebra, Donkey, Mule
+
+Word Solitaire Associations Level 38:
+Big : Huge, Enormous, Gigantic, Massive, Colossal, Vast, Immense, Sizable
+Sticky : Glue, Molasses, Tar, Sap, Wax, Adhesive, Mud, Resin
+City : Chicago, Paris, Tokyo, Toronto, Vienna, Lisbon, Austin, Dallas
+Robot : Drone, Robovac, Nanobot, Cyborg, Android, Machine
+Polygons : Hexagon, Heptagon, Pentagon, Decagon, Triangle, Octagon
+Ports : USB, HDMI, Type-C, VGA
+Heels : Stiletto, Kitten, Cuban, Spool
+Hammock : Chill, Relax, Rest, Sleep
+Greece : Sigma, Delta, Kappa
+Dynamics : Motion, Inertia, Velocity
+
+Word Solitaire Associations Level 39:
+Alpinist : Peak, Climber, Ice axe, Altitude, Trail, Mountain, Descent, Ascent
+Sounds : Whisper, Bang, Click, Buzz, Roar, Sigh, Crash, Screech
+Cleaning : Broom, Mop, Vacuum, Duster, Sponge, Bucket, Bin, Dustpan
+Nuts : Pecan, Peanut, Almond, Cashew, Walnut, Hazelnut
+Lakes : Ontario, Superior, Titicaca, Baikal, Michigan, Huron
+Nuclear : Atom, Neutron, Proton, Electron
+Codes : Morse, Zip code, Binary, Barcode
+Coins : Penny, Dime, Nickel, Cent
+Bandage : Bruise, Hematoma, Abrasion
+Razor : Blade, Trimmer, Shaver
+
+Word Solitaire Associations Level 40:
+Love : Cupid, Agape, Empathy, Heart, Kiss, Devotion, Soulmate, Fondness
+Theater : Stage, Actors, Curtain, Playbill, Scene, Audience, Applause, Show
+Teeth : Anterior, Incisor, Enamel, Dentin, Root, Cusp, Molar, Premolar
+Police : Badge, Uniform, Arrest, Officer, Handcuff, Baton
+Volcano : Lava, Ash, Eruption, Crater, Heat, Fire
+Italy : Milan, Rome, Venice, Florence
+Lamp : Bulb, Plug, Switch, Cord
+Night : Moon, Firefly, Darkness, Owl
+Pointing : This, That, Those
+Skin : Normal, Dry, Oily
+
+Word Solitaire Associations Level 41:
+Antonyms : Hot, Cold, Tall, Short, Light, Dark, Fast, Slow
+Suit : Cribbage, Rummy, Bridge, Snap, Poker, Whist, Go Fish, Baccarat
+Tailor : Measure, Thread, Needle, Pattern, Seam, Fabric, Button, Iron
+Build : Library, Museum, Hospital, School building, Hotel, Factory, Stadium, Mall
+Internet : Browser, Domain, Cookie, Firewall, Protocol, Download
+Magic : Wand, Spell, Potion, Wizard, Enchant, Crystal
+Tea : Green, Black, Matcha, Herbal, Oolong, Rooibos
+Groups : Clan, Team, Crowd, Squad, Crew
+Movie : Camera, Screen, Genre, Director, Trailer
+Texture : Rough, Smooth, Soft, Silky, Sticky
+Decorate : Lanterns, Bells, Wreath, Tinsel
+Stripes : Okapi, Chipmunk, Bongo, Skunk
+Gas mask : Wear, Adjust, Breathe, Protect
+Policies : Monarchy, Tyranny, Anarchy
+Aura : Ambience, Vibe, Climate
+
+Word Solitaire Associations Level 42:
+Vikings : Longship, Saga, Shield, Raid, Runes, Thrall, Jarl, Valhalla
+Sci-Fi : Laser, Phaser, Blaster, Robot, Starship, Teleport, Alien, UFO
+Economy : Supply, Demand, Shortage, Surplus
+Lollipop : Juicy, Colorful, Sour, Fruity
+Pig : Hog, Sow, Piglet
+Strength : Power, Force, Might
+
+Word Solitaire Associations Level 43:
+Months : May, April, July, June, August, December, January, October
+Artists : Picasso, Da Vinci, Monet, Van Gogh, Dali, Warhol, Munch, Vermeer
+Acids : Boric, Folic, Oxalic, Sulfuric, Lactic, Acetic, Malic, Nitric
+Clouds : Cumulus, Stratus, Cirrus, Nimbus, Opacus, Radiatus
+Hairs : Bob, Undercut, Mohawk, Fade, Mullet, Afro
+Message : Text, Email, Letter, Fax
+Armor : Helmet, Gauntlet, Cuirass, Security
+Diving : Snorkel, Fins, Wetsuit, Drysuit
+Views : Dualism, Stoicism, Nihilism
+Rat : Nimble, Quick, Sneaky
+
+Word Solitaire Associations Level 44:
+Organs : Lungs, Kidney, Stomach, Liver, Bladder, Spleen, Heart, Pancreas
+Aquatics : Whale, Seahorse, Otter, Orca, Dolphin, Octopus, Dugong, Shark
+Concert : Fans, Singer, Tickets, Encore, Ovation, Sound, Band, Dances
+Taxonomy : Mollusca, Chordata, Cnidaria, Porifera, Phylum, Domain
+Teaching : Homework, Exercise, Tutorial, Seminar, Lecture, Webinar
+Tarot : Fool, Moon, Magician, Empress
+Chips : Crispy, Crunchy, Greasy, Zesty
+Email : Inbox, Sent, Drafts, Trash
+Career : Trainee, Manager, Director
+First : Steps, Kiss, Love
+
+Word Solitaire Associations Level 45:
+Moving : Riding, Hiking, Flying, Swimming, Running, Going, Jogging, Sailing
+Heraldry : Blazon, Emblem, Bezant, Crest, Annulet, Bordure, Cadency, Chevron
+Fashion : Models, Outfit, Vogue, Catwalk, Runway, Glamour, Trend, Style
+Gestures : Wave, Nod, Bow, Salute, Facepalm, Clap
+Friends : Mate, Buddy, Friend, Soulmate, Bestie, Chum
+Meat : Sausage, Bacon, Chorizo, Chops
+Subway : Train, Station, Tunnel, Platform
+Novel : Narrator, Subplot, Climax, Conflict
+Orators : Charisma, Rhetoric, Oratory
+Kettle : Lid, Spout, Handle
+
+Word Solitaire Associations Level 46:
+Shop : Bargain, Checkout, Basket, Product, Price, Receipt, Sale, Deal
+Traffic : Signal, Road, Jam, Honk, Highway, Blockage, Vehicles, Gridlock
+Shoes : Boots, Heels, Flats, Oxfords, Wedges, Monks, Brogues, Derbies
+Homes : Nest, Den, Burrow, Lair, Stable, Kennel, Lodge, Warren
+Eclipse : Umbra, Penumbra, Antumbra, Shadow, Total, Partial
+Geometry : Point, Line, Angle, Diagonal, Parallel, Radius
+Boats : Canoe, Raft, Kayak, Sloop, Skiff, Rowboat
+Voices : Soprano, Tenor, Baritone, Bass, Alto
+Poetry : Sonnet, Haiku, Ode, Ballad, Acrostic
+Diet : Fats, Carbs, Proteins, Vitamins
+Dragon : Claws, Fire, Scales, Tail
+Treats : Brownie, Cupcake, Churro, Lollipop
+Meals : Supper, Lunch, Dinner
+Alchemy : Cauldron, Elixir, Potion
+
+Word Solitaire Associations Level 47:
+Card : Debit, Transfer, Pay, Withdraw, CVV, Chip, PIN, Credit
+Sky : Clouds, Stars, Sun, Moon, Eclipse, Birds, Planes, Rainbow
+Siren : Alert, Warning, Alarm, Signal
+Palm : Tendons, Muscles, Joints, Carpals
+Slow : Sloth, Snail, Turtle
+Soap : Bar, Liquid, Foam
+
+Word Solitaire Associations Level 48:
+Door : Lock, Knob, Hinges, Keys, Handle, Peephole, Doorbell, Latch
+Sewing : Stitch, Thimble, Needles, Yarn, Hem, Patch, Fabrics, Scissors
+Salad : Waldorf, Caesar, Coleslaw, Caprese, Cobb, Ambrosia, Greek, Chef
+Bottle : Drink, Sip, Gulp, Swallow, Slurp, Guzzle
+Outlaws : Bandit, Gangster, Hacker, Smuggler, Robber, Pirate
+Cough : Virus, Bacteria, Microbe, Germ
+Pasta : Ravioli, Macaroni, Rigatoni, Penne
+Fastener : Bolt, Nail, Screw, Rivet
+Support : Hug, Empathy, Comfort
+Survey : Poll, Review, Feedback
+
+Word Solitaire Associations Level 49:
+Grass : Lawn, Meadow, Field, Garden, Pasture, Turf, Prairie, Steppe
+Gun : Rifle, Pistol, Shotgun, Revolver, Glock, Mauser, Walther, Barrel
+Fears : Spiders, Clowns, Darkness, Snakes, Horror, Fright, Anxiety, Dread
+Rope : Rayon, Nylon, Jute, Cotton, Kevlar, Silk
+Loader : Picker, Packer, Sorter, Box, Pallet, Crate
+Head : Hair, Skull, Brain, Face
+Masonry : Granite, Rebar, Scaffold, Mortar
+Paganism : Ritual, Totem, Idol, Altar
+Present : Current, Now, Today
+Secret : Code, Agent, Word
+
+Word Solitaire Associations Level 50:
+Repair : Fix, Restore, Reset, Mend, Renovate, Remake, Remedy, Rebuild
+Snake : Viper, Python, Cobra, Anaconda, Boa, Keelback, Taipan, Reptile
+Spices : Pepper, Ginger, Saffron, Paprika, Oregano, Cumin, Basil, Cloves
+Equidae : Donkey, Mule, Mustang, Horse, Zebra, Pony
+Pants : Jeans, Leggings, Joggers, Chinos, Culottes, Slacks
+Tent : Teepee, Yurt, Canopy, Shelter
+Climate : Arid, Humid, Oceanic, Tropical
+Clocks : Digital, Sundial, Quartz, Pendulum
+Leather : Cowhide, Nubuck, Suede
+Oil : Olive, Palm, Coconut
