@@ -9,9 +9,9 @@ async function renderGameWithHangingSave() {
   const level = createValidLevel();
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   services.games.save = jest.fn(() => new Promise<void>(() => undefined));
-  return { ...rendered, moves: rendered.result.current.state?.movesRemaining ?? 0 };
+  return { ...rendered, moves: rendered.result.current.board.state?.movesRemaining ?? 0 };
 }
 
 describe('useGame with a save that never finishes', () => {
@@ -33,30 +33,30 @@ describe('useGame with a save that never finishes', () => {
   it('shows a move at once', async () => {
     const { result, moves } = await renderGameWithHangingSave();
 
-    await act(async () => result.current.draw());
+    await act(async () => result.current.commands.draw());
 
-    expect(result.current.state?.movesRemaining).toBe(moves - 1);
-    expect(result.current.busy).toBe(false);
+    expect(result.current.board.state?.movesRemaining).toBe(moves - 1);
+    expect(result.current.newLevel.pending).toBe(false);
   });
 
   it('counts two quick moves', async () => {
     const { result, moves } = await renderGameWithHangingSave();
 
     await act(async () => {
-      result.current.draw();
-      result.current.draw();
+      result.current.commands.draw();
+      result.current.commands.draw();
     });
 
-    expect(result.current.state?.movesRemaining).toBe(moves - 2);
+    expect(result.current.board.state?.movesRemaining).toBe(moves - 2);
   });
 
   it('stays playable after the app goes to the background', async () => {
     const { result, moves } = await renderGameWithHangingSave();
 
     await act(async () => handlers.at(-1)?.('background'));
-    expect(result.current.busy).toBe(false);
-    await act(async () => result.current.draw());
+    expect(result.current.newLevel.pending).toBe(false);
+    await act(async () => result.current.commands.draw());
 
-    expect(result.current.state?.movesRemaining).toBe(moves - 1);
+    expect(result.current.board.state?.movesRemaining).toBe(moves - 1);
   });
 });

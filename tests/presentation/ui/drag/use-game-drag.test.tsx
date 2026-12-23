@@ -18,14 +18,14 @@ async function renderGame(
 ) {
   const services = makeServices([level], null, wrapSession);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return { ...rendered, games: services.stored.game };
 }
 
 type Hook = Awaited<ReturnType<typeof renderGame>>['result'];
 
 function currentState(result: Hook): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -35,7 +35,7 @@ function currentState(result: Hook): GameState {
 async function begin(result: Hook, cardId: CardId): Promise<readonly CardId[] | null> {
   let stack: readonly CardId[] | null = null;
   await act(async () => {
-    stack = result.current.beginDrag(cardId);
+    stack = result.current.commands.beginDrag(cardId);
   });
   return stack;
 }
@@ -43,9 +43,9 @@ async function begin(result: Hook, cardId: CardId): Promise<readonly CardId[] | 
 async function drop(result: Hook, destination: Destination | null): Promise<DropResult> {
   let outcome: DropResult | undefined;
   await act(async () => {
-    outcome = await result.current.dropCard(destination);
+    outcome = await result.current.commands.dropCard(destination);
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
+  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
   if (outcome === undefined) {
     throw new Error('dropCard did not resolve.');
   }
@@ -64,7 +64,7 @@ describe('useGame drag', () => {
       const { result } = await renderGame();
 
       const cards =
-        result.current.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
+        result.current.board.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
       const draggable = cards.find((card) => card.draggable);
       if (draggable === undefined) {
         throw new Error('Fixture has no draggable tableau card.');
@@ -73,55 +73,55 @@ describe('useGame drag', () => {
       const stack = await begin(result, draggable.id);
 
       expect(stack).toEqual(draggable.dragStackCardIds);
-      expect(result.current.selectedCardId).toBe(draggable.id);
+      expect(result.current.board.selectedCardId).toBe(draggable.id);
     });
 
     it('refuses a face-down card', async () => {
       const { result } = await renderGame();
 
       expect(await begin(result, TEST_CARD_IDS.categoryFlowers)).toBeNull();
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('refuses a buried waste card', async () => {
       const { result } = await renderGame();
       await act(async () => {
-        result.current.draw();
+        result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.busy).toBe(false));
+      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       await act(async () => {
-        result.current.draw();
+        result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.busy).toBe(false));
+      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       const [buried] = currentState(result).wastePile;
 
       expect(await begin(result, buried)).toBeNull();
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('replaces an existing tap selection', async () => {
       const { result } = await renderGame();
       await act(async () => {
-        result.current.pressCard(TEST_CARD_IDS.tulip);
+        result.current.commands.pressCard(TEST_CARD_IDS.tulip);
       });
-      expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+      expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
       const stack = await begin(result, TEST_CARD_IDS.categoryPets);
 
       expect(stack).toEqual([TEST_CARD_IDS.categoryPets]);
-      expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.categoryPets);
+      expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.categoryPets);
     });
 
     it('ends the Send back pick and lifts nothing', async () => {
       const { result } = await renderGame(createLevelFromSpec(STUCK_SPEC));
       await drag(result, cardId(COLORS), SLOT_0);
-      await act(async () => result.current.toggleSendBack());
-      expect(result.current.sendBackPicking).toBe(true);
+      await act(async () => result.current.commands.toggleSendBack());
+      expect(result.current.board.sendBackPicking).toBe(true);
 
       expect(await begin(result, cardId(TULIP))).toBeNull();
 
-      expect(result.current.sendBackPicking).toBe(false);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.sendBackPicking).toBe(false);
+      expect(result.current.board.selectedCardId).toBeNull();
       expect(currentState(result).movesRemaining).toBe(39);
     });
 
@@ -129,9 +129,9 @@ describe('useGame drag', () => {
       const level = createLevelFromSpec({ ...RECYCLE_SPEC, moves: 1 });
       const { result } = await renderGame(level);
       await act(async () => {
-        result.current.draw();
+        result.current.commands.draw();
       });
-      await waitFor(() => expect(result.current.busy).toBe(false));
+      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       const state = currentState(result);
       expect(state.status).toBe('OUT_OF_MOVES');
       const faceUp = state.tableau.flat().find((id) => state.cards[id].faceUp);
@@ -140,7 +140,7 @@ describe('useGame drag', () => {
       }
 
       expect(await begin(result, faceUp)).toBeNull();
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
   });
 
@@ -155,7 +155,7 @@ describe('useGame drag', () => {
       expect(outcome).toBe('moved');
       expect(currentState(result).movesRemaining).toBe(before - 1);
       expect(games.writeCount).toBeGreaterThan(saves);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('incorrect: a wrong word costs one move, stays in place and autosaves', async () => {
@@ -171,7 +171,7 @@ describe('useGame drag', () => {
       expect(state.movesRemaining).toBe(before - 1);
       expect(state.tableau.flat()).toContain(TEST_CARD_IDS.tulip);
       expect(games.writeCount).toBeGreaterThan(saves);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('rejected: an illegal drop costs nothing and does not autosave', async () => {
@@ -184,7 +184,7 @@ describe('useGame drag', () => {
       expect(outcome).toBe('rejected');
       expect(currentState(result).movesRemaining).toBe(before);
       expect(games.writeCount).toBe(saves);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('cancelled: a null destination clears the selection without dispatching', async () => {
@@ -199,7 +199,7 @@ describe('useGame drag', () => {
       expect(spy.dispatched).toHaveLength(0);
       expect(currentState(result).movesRemaining).toBe(before);
       expect(games.writeCount).toBe(saves);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
 
     it('cancelled: dropping on the source column dispatches nothing', async () => {
@@ -210,7 +210,7 @@ describe('useGame drag', () => {
 
       expect(outcome).toBe('cancelled');
       expect(spy.dispatched).toHaveLength(0);
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
     });
   });
 
@@ -219,13 +219,13 @@ describe('useGame drag', () => {
       const spy = createDispatchSpy();
       const { result } = await renderGame(createValidLevel(), spy.wrapSession);
       expect(await begin(result, TEST_CARD_IDS.tulip)).not.toBeNull();
-      expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+      expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
       await act(async () => {
-        result.current.cancelDrag();
+        result.current.commands.cancelDrag();
       });
 
-      expect(result.current.selectedCardId).toBeNull();
+      expect(result.current.board.selectedCardId).toBeNull();
       expect(spy.dispatched).toHaveLength(0);
     });
   });

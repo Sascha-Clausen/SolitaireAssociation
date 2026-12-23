@@ -28,13 +28,13 @@ describe('useGame', () => {
       wrapper: makeWrapper(services),
     });
 
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    expect(result.current.level?.name).toBe('First Bloom');
-    expect(result.current.state?.levelId).toBe(levelId);
-    expect(result.current.viewModel?.levelName).toBe('Custom');
-    expect(result.current.viewModel?.tableauColumns).toHaveLength(5);
-    expect(result.current.error).toBeNull();
+    expect(result.current.board.level?.name).toBe('First Bloom');
+    expect(result.current.board.state?.levelId).toBe(levelId);
+    expect(result.current.board.viewModel?.levelName).toBe('Custom');
+    expect(result.current.board.viewModel?.tableauColumns).toHaveLength(5);
+    expect(result.current.board.error).toBeNull();
   });
 
   it('reports a missing level and reloads it', async () => {
@@ -44,15 +44,15 @@ describe('useGame', () => {
       wrapper: makeWrapper(services),
     });
 
-    await waitFor(() => expect(result.current.phase).toBe('error'));
-    expect(result.current.error?.message).toMatch(/level-missing/);
+    await waitFor(() => expect(result.current.board.phase).toBe('error'));
+    expect(result.current.board.error?.message).toMatch(/level-missing/);
 
     await act(async () => {
-      result.current.reload();
+      result.current.commands.reload();
     });
 
-    await waitFor(() => expect(result.current.phase).toBe('error'));
-    expect(result.current.viewModel).toBeNull();
+    await waitFor(() => expect(result.current.board.phase).toBe('error'));
+    expect(result.current.board.viewModel).toBeNull();
   });
 
   it('restarts the loaded level', async () => {
@@ -61,14 +61,14 @@ describe('useGame', () => {
     const { result } = await renderHook(() => useGame(levelId), {
       wrapper: makeWrapper(services),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
     await act(async () => {
-      await result.current.restart();
+      await result.current.commands.restart();
     });
 
-    expect(result.current.phase).toBe('ready');
-    expect(result.current.viewModel?.movesRemaining).toBe(80);
-    expect(result.current.error).toBeNull();
+    expect(result.current.board.phase).toBe('ready');
+    expect(result.current.board.viewModel?.movesRemaining).toBe(80);
+    expect(result.current.board.error).toBeNull();
   });
 });

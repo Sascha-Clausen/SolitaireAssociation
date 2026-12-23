@@ -35,7 +35,7 @@ async function renderGame(
 ) {
   const services = makeServices([level], null, wrapSession);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return hook;
 }
 
@@ -49,7 +49,7 @@ describe('useGame haptics', () => {
   it('fires the selection haptic when a card is selected', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
 
     expect(select).toHaveBeenCalledTimes(1);
   });
@@ -57,10 +57,10 @@ describe('useGame haptics', () => {
   it('does not fire the selection haptic on deselect', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
-    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
 
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
     expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
   });
@@ -68,10 +68,12 @@ describe('useGame haptics', () => {
   it('fires the move haptic once for a valid card move', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
+    );
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(move).toHaveBeenCalledTimes(1);
     expect(success).not.toHaveBeenCalled();
@@ -80,9 +82,9 @@ describe('useGame haptics', () => {
   it('fires the selection haptic for a draw', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
@@ -92,13 +94,13 @@ describe('useGame haptics', () => {
   it('fires the selection haptic for a recycle', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
-    await act(async () => result.current.recycle());
-    await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.recycle());
+    await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(1));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(select).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();
@@ -108,12 +110,12 @@ describe('useGame haptics', () => {
   it('fires only the warning haptic for an invalid move', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(warning).toHaveBeenCalledTimes(1);
     expect(select).not.toHaveBeenCalled();
@@ -123,13 +125,13 @@ describe('useGame haptics', () => {
   it('stays silent for a status rejection', async () => {
     const { result } = await renderGame(createFixture({ ...ONE_DRAW_SPEC, moves: 1 }).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
     select.mockClear();
     move.mockClear();
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(warning).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
@@ -138,11 +140,11 @@ describe('useGame haptics', () => {
 
   it('fires the warning haptic once when a drag is dropped on no target', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
-    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.beginDrag(cardId(categoryCardId('flowers'))));
     select.mockClear();
 
     await act(async () => {
-      await result.current.dropCard(null);
+      await result.current.commands.dropCard(null);
     });
 
     expect(warning).toHaveBeenCalledTimes(1);
@@ -152,11 +154,11 @@ describe('useGame haptics', () => {
 
   it('fires the warning haptic once when a drag is dropped on its own source column', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
-    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.beginDrag(cardId(categoryCardId('flowers'))));
     select.mockClear();
 
     await act(async () => {
-      await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+      await result.current.commands.dropCard({ kind: 'tableau', columnIndex: 0 });
     });
 
     expect(warning).toHaveBeenCalledTimes(1);
@@ -177,11 +179,11 @@ describe('useGame haptics', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(services),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
-    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
+    await act(async () => result.current.commands.beginDrag(cardId(categoryCardId('flowers'))));
 
     await act(async () => {
-      await result.current.dropCard(null);
+      await result.current.commands.dropCard(null);
     });
 
     expect(warning).toHaveBeenCalledTimes(1);
@@ -189,31 +191,35 @@ describe('useGame haptics', () => {
 
   it('fires no warning haptic when a drag is cancelled by the system', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
-    await act(async () => result.current.beginDrag(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.beginDrag(cardId(categoryCardId('flowers'))));
 
-    await act(async () => result.current.cancelDrag());
+    await act(async () => result.current.commands.cancelDrag());
 
     expect(warning).not.toHaveBeenCalled();
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('fires the success haptic when a category completes', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Tulip'))));
-    await act(async () => result.current.pressFoundationSlot(0));
+    await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() =>
-      expect(result.current.state?.foundation[0].assignedWordIds).toHaveLength(1),
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Rose'))));
+    await act(async () =>
+      result.current.commands.pressCard(cardId(wordCardId('flowers', 'Tulip'))),
+    );
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
+    );
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await act(async () => result.current.commands.pressCard(cardId(wordCardId('flowers', 'Rose'))));
     move.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.completedCategoryIds).toHaveLength(1));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.board.state?.completedCategoryIds).toHaveLength(1));
 
     expect(success).toHaveBeenCalledTimes(1);
     expect(move).not.toHaveBeenCalled();

@@ -20,15 +20,15 @@ const RED = cardId(wordCardId('colors', 'Red'));
 async function renderGame(level: LevelDefinition = createEngineFixture().level) {
   const services = makeServices([level]);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return { ...hook, services };
 }
 
 async function tapMove(result: Result, card: ReturnType<typeof cardId>, slotIndex: number) {
-  const before = result.current.state;
-  await act(async () => result.current.pressCard(card));
-  await act(async () => result.current.pressFoundationSlot(slotIndex));
-  await waitFor(() => expect(result.current.state).not.toBe(before));
+  const before = result.current.board.state;
+  await act(async () => result.current.commands.pressCard(card));
+  await act(async () => result.current.commands.pressFoundationSlot(slotIndex));
+  await waitFor(() => expect(result.current.board.state).not.toBe(before));
 }
 
 async function activateFlowers(result: Result) {
@@ -36,19 +36,19 @@ async function activateFlowers(result: Result) {
 }
 
 function pulseKeys(result: Result) {
-  return result.current.viewModel?.foundationSlots.map((slot) => slot.pulseKey);
+  return result.current.board.viewModel?.foundationSlots.map((slot) => slot.pulseKey);
 }
 
 describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
   it('pulses the slot when a tapped word joins an open category', async () => {
     const { result } = await renderGame();
     await activateFlowers(result);
-    expect(result.current.pulse).toBeNull();
+    expect(result.current.cues.pulse).toBeNull();
 
     await tapMove(result, TULIP, 0);
 
-    expect(result.current.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
-    expect(pulseKeys(result)).toEqual([result.current.pulse?.id, null]);
+    expect(result.current.cues.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
+    expect(pulseKeys(result)).toEqual([result.current.cues.pulse?.id, null]);
   });
 
   it('pulses the slot when a dragged word is dropped on it', async () => {
@@ -56,29 +56,31 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     await activateFlowers(result);
 
     await act(async () => {
-      result.current.beginDrag(TULIP);
+      result.current.commands.beginDrag(TULIP);
     });
     let drop: string | undefined;
     await act(async () => {
-      drop = await result.current.dropCard({ kind: 'foundation', slotIndex: 0 });
+      drop = await result.current.commands.dropCard({ kind: 'foundation', slotIndex: 0 });
     });
 
     expect(drop).toBe('moved');
-    expect(result.current.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
+    expect(result.current.cues.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
   });
 
   it('gives every new assignment a new pulse id', async () => {
     const { result } = await renderGame();
     await activateFlowers(result);
     await tapMove(result, TULIP, 0);
-    const first = result.current.pulse?.id;
+    const first = result.current.cues.pulse?.id;
 
-    await act(async () => result.current.undo());
-    await waitFor(() => expect(result.current.state?.foundation[0].assignedWordIds).toEqual([]));
+    await act(async () => result.current.commands.undo());
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].assignedWordIds).toEqual([]),
+    );
     await tapMove(result, TULIP, 0);
 
-    expect(result.current.pulse?.id).toEqual(expect.any(Number));
-    expect(result.current.pulse?.id).not.toBe(first);
+    expect(result.current.cues.pulse?.id).toEqual(expect.any(Number));
+    expect(result.current.cues.pulse?.id).not.toBe(first);
   });
 
   it.each(['charge', 'free'] as const)(
@@ -88,11 +90,11 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
       await act(async () => services.options.set({ ...DEFAULT_APP_OPTIONS, associationCost }));
       await activateFlowers(result);
 
-      await act(async () => result.current.pressCard(RED));
-      await act(async () => result.current.pressFoundationSlot(0));
-      await waitFor(() => expect(result.current.feedback).not.toBeNull());
+      await act(async () => result.current.commands.pressCard(RED));
+      await act(async () => result.current.commands.pressFoundationSlot(0));
+      await waitFor(() => expect(result.current.cues.feedback).not.toBeNull());
 
-      expect(result.current.pulse).toBeNull();
+      expect(result.current.cues.pulse).toBeNull();
       expect(pulseKeys(result)).toEqual([null, null]);
     },
   );
@@ -101,13 +103,13 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     const { result } = await renderGame();
     await activateFlowers(result);
     await tapMove(result, TULIP, 0);
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
 
     await tapMove(result, ROSE, 0);
 
-    expect(result.current.celebration).not.toBeNull();
-    expect(result.current.pulse).toBeNull();
+    expect(result.current.cues.celebration).not.toBeNull();
+    expect(result.current.cues.pulse).toBeNull();
   });
 
   it('clears the pulse on undo and restart', async () => {
@@ -115,14 +117,18 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     await activateFlowers(result);
     await tapMove(result, TULIP, 0);
 
-    await act(async () => result.current.undo());
-    await waitFor(() => expect(result.current.state?.foundation[0].assignedWordIds).toEqual([]));
-    expect(result.current.pulse).toBeNull();
+    await act(async () => result.current.commands.undo());
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].assignedWordIds).toEqual([]),
+    );
+    expect(result.current.cues.pulse).toBeNull();
 
     await tapMove(result, TULIP, 0);
-    await act(async () => result.current.restart());
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).toBeNull());
-    expect(result.current.pulse).toBeNull();
+    await act(async () => result.current.commands.restart());
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).toBeNull(),
+    );
+    expect(result.current.cues.pulse).toBeNull();
   });
 
   it('clears the pulse on reload', async () => {
@@ -130,10 +136,10 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     await activateFlowers(result);
     await tapMove(result, TULIP, 0);
 
-    await act(async () => result.current.reload());
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await act(async () => result.current.commands.reload());
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    expect(result.current.pulse).toBeNull();
+    expect(result.current.cues.pulse).toBeNull();
   });
 });
 
@@ -142,36 +148,36 @@ describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
   async function moveRed(result: Result) {
     await activateFlowers(result);
     await tapMove(result, TULIP, 0);
-    const before = result.current.state;
-    await act(async () => result.current.pressCard(RED));
-    await act(async () => result.current.pressColumn(0));
-    await waitFor(() => expect(result.current.state).not.toBe(before));
+    const before = result.current.board.state;
+    await act(async () => result.current.commands.pressCard(RED));
+    await act(async () => result.current.commands.pressColumn(0));
+    await waitFor(() => expect(result.current.board.state).not.toBe(before));
   }
 
   it('pulses the cards that landed on the destination column', async () => {
     const { result } = await renderGame();
-    expect(result.current.columnPulse).toBeNull();
+    expect(result.current.cues.columnPulse).toBeNull();
 
     await moveRed(result);
 
-    expect(result.current.columnPulse).toEqual({
+    expect(result.current.cues.columnPulse).toEqual({
       id: expect.any(Number),
       columnIndex: 0,
       cardIds: [RED],
     });
-    const column = result.current.viewModel?.tableauColumns[0];
-    expect(column?.pulseKey).toBe(result.current.columnPulse?.id);
+    const column = result.current.board.viewModel?.tableauColumns[0];
+    expect(column?.pulseKey).toBe(result.current.cues.columnPulse?.id);
     expect(column?.pulseCardIds).toEqual([RED]);
   });
 
   it('clears the column pulse on undo', async () => {
     const { result } = await renderGame();
     await moveRed(result);
-    expect(result.current.columnPulse).not.toBeNull();
+    expect(result.current.cues.columnPulse).not.toBeNull();
 
-    await act(async () => result.current.undo());
-    await waitFor(() => expect(result.current.state?.tableau[0]).toEqual([]));
-    expect(result.current.columnPulse).toBeNull();
+    await act(async () => result.current.commands.undo());
+    await waitFor(() => expect(result.current.board.state?.tableau[0]).toEqual([]));
+    expect(result.current.cues.columnPulse).toBeNull();
   });
 
   it('pulses the cards of a dragged card dropped on a column', async () => {
@@ -180,15 +186,15 @@ describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
     await tapMove(result, TULIP, 0);
 
     await act(async () => {
-      result.current.beginDrag(RED);
+      result.current.commands.beginDrag(RED);
     });
     let drop: string | undefined;
     await act(async () => {
-      drop = await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+      drop = await result.current.commands.dropCard({ kind: 'tableau', columnIndex: 0 });
     });
 
     expect(drop).toBe('moved');
-    expect(result.current.columnPulse).toEqual({
+    expect(result.current.cues.columnPulse).toEqual({
       id: expect.any(Number),
       columnIndex: 0,
       cardIds: [RED],
@@ -198,17 +204,17 @@ describe('useGame tableau pulse (docs/game-rules.md §6)', () => {
   it('clears the column pulse by itself after one pulse', async () => {
     const { result } = await renderGame();
     await moveRed(result);
-    expect(result.current.columnPulse).not.toBeNull();
+    expect(result.current.cues.columnPulse).not.toBeNull();
 
-    await waitFor(() => expect(result.current.columnPulse).toBeNull(), { timeout: 2000 });
-    expect(result.current.viewModel?.tableauColumns[0].pulseKey).toBeNull();
+    await waitFor(() => expect(result.current.cues.columnPulse).toBeNull(), { timeout: 2000 });
+    expect(result.current.board.viewModel?.tableauColumns[0].pulseKey).toBeNull();
   });
 
   it('clears the column pulse when a word joins a category', async () => {
     const { result } = await renderGame();
     await moveRed(result);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.columnPulse).toBeNull());
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.cues.columnPulse).toBeNull());
   });
 });

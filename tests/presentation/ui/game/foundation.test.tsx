@@ -100,12 +100,12 @@ async function renderFoundationGame() {
   const level = createLevelFromSpec(FOUNDATION_SPEC);
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return rendered;
 }
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -116,13 +116,13 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
+  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 async function placeInSlot(result: GameResult, id: string, slotIndex: number) {
-  await settle(result, () => result.current.pressCard(cardId(id)));
-  expect(result.current.selectedCardId).toBe(id);
-  await settle(result, () => result.current.pressFoundationSlot(slotIndex));
+  await settle(result, () => result.current.commands.pressCard(cardId(id)));
+  expect(result.current.board.selectedCardId).toBe(id);
+  await settle(result, () => result.current.commands.pressFoundationSlot(slotIndex));
 }
 
 describe('useGame foundation', () => {
@@ -135,7 +135,7 @@ describe('useGame foundation', () => {
     const after = currentState(result);
     expect(after.foundation[0].categoryCardId).toBe(FLOWERS);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('assign a correct word', async () => {
@@ -151,13 +151,13 @@ describe('useGame foundation', () => {
     );
     expect(after.foundation[0].assignedWordIds).toContain(TULIP);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('assign from the waste', async () => {
     const { result } = await renderFoundationGame();
     await placeInSlot(result, FLOWERS, 0);
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
     const before = currentState(result);
     expect(before.wastePile).toEqual([ROSE]);
 
@@ -180,34 +180,34 @@ describe('useGame foundation', () => {
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
     expect(after.tableau[1]).toEqual([DOG]);
     expect(after.foundation[0].assignedWordIds).toEqual([]);
-    expect(result.current.feedback?.message).toContain('does not belong to');
-    expect(result.current.feedback?.message).toBe('Dog does not belong to Flowers.');
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toContain('does not belong to');
+    expect(result.current.cues.feedback?.message).toBe('Dog does not belong to Flowers.');
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('category completion frees the slot', async () => {
     const { result } = await renderFoundationGame();
     await placeInSlot(result, FLOWERS, 0);
     await placeInSlot(result, TULIP, 0);
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
     await placeInSlot(result, ROSE, 0);
 
     const after = currentState(result);
     expect(after.completedCategoryIds).toContain('flowers');
     expect(after.foundation[0].categoryCardId).toBeNull();
     expect(after.foundation[0].assignedWordIds).toEqual([]);
-    expect(result.current.feedback).toBeNull();
-    expect(result.current.celebration?.categoryName).toBe('Flowers');
+    expect(result.current.cues.feedback).toBeNull();
+    expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
   });
 
   it('no selection is a no-op', async () => {
     const { result } = await renderFoundationGame();
     const before = currentState(result);
 
-    await settle(result, () => result.current.pressFoundationSlot(0));
+    await settle(result, () => result.current.commands.pressFoundationSlot(0));
 
     expect(currentState(result)).toBe(before);
-    expect(result.current.feedback).toBeNull();
+    expect(result.current.cues.feedback).toBeNull();
   });
 
   it('invalid slot target costs zero moves', async () => {
@@ -220,8 +220,8 @@ describe('useGame foundation', () => {
     expect(after.movesRemaining).toBe(before.movesRemaining);
     expect(after.tableau).toEqual(before.tableau);
     expect(after.foundation).toEqual(before.foundation);
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 });
 

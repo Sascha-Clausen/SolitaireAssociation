@@ -40,7 +40,7 @@ type GameResult = { readonly current: UseGameResult };
 type AppStateHandler = (state: AppStateStatus) => void;
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -51,14 +51,14 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
+  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 async function renderPersistenceGame(wrapSession?: (session: GameSession) => GameSession) {
   const level = createLevelFromSpec(PERSISTENCE_SPEC);
   const services = makeServices([level], null, wrapSession);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return { ...rendered, games: services.stored.game };
 }
 
@@ -67,7 +67,7 @@ describe('useGame autosave', () => {
     const { result, games } = await renderPersistenceGame();
     const before = games.writeCount;
 
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
 
     expect(currentState(result).wastePile).toEqual([ROSE]);
     expect(games.writeCount).toBe(before + 1);
@@ -79,7 +79,7 @@ describe('useGame autosave', () => {
     const movesBefore = currentState(result).movesRemaining;
 
     // Recycling while the draw pile still has cards is rejected by the engine.
-    await settle(result, () => result.current.recycle());
+    await settle(result, () => result.current.commands.recycle());
 
     expect(currentState(result).movesRemaining).toBe(movesBefore);
     expect(games.writeCount).toBe(before);
@@ -176,10 +176,10 @@ describe('useGame AppState flush', () => {
     await act(async () => {
       latestHandler()('background');
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
-    expect(result.current.phase).toBe('ready');
-    await settle(result, () => result.current.draw());
+    expect(result.current.board.phase).toBe('ready');
+    await settle(result, () => result.current.commands.draw());
     expect(currentState(result).wastePile).toEqual([ROSE]);
   });
 });
@@ -233,24 +233,24 @@ describe('useGame Send back autosave', () => {
     const services = makeServices([level]);
     const wrapper = makeWrapper(services);
     const first = await renderHook(() => useGame(level.id), { wrapper });
-    await waitFor(() => expect(first.result.current.phase).toBe('ready'));
-    await settle(first.result, () => first.result.current.pressCard(cardId(COLORS)));
-    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(first.result.current.board.phase).toBe('ready'));
+    await settle(first.result, () => first.result.current.commands.pressCard(cardId(COLORS)));
+    await settle(first.result, () => first.result.current.commands.pressFoundationSlot(0));
 
-    await settle(first.result, () => first.result.current.toggleSendBack());
-    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+    await settle(first.result, () => first.result.current.commands.toggleSendBack());
+    await settle(first.result, () => first.result.current.commands.pressFoundationSlot(0));
 
     const games = services.stored.game;
     await waitFor(() => expect(games.saved?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }));
     await first.unmount();
 
     const second = await renderHook(() => useGame(level.id), { wrapper });
-    await waitFor(() => expect(second.result.current.phase).toBe('ready'));
+    await waitFor(() => expect(second.result.current.board.phase).toBe('ready'));
     for (let draw = 0; draw < 4; draw += 1) {
-      await settle(second.result, () => second.result.current.draw());
+      await settle(second.result, () => second.result.current.commands.draw());
     }
 
-    expect(second.result.current.viewModel?.wastePile.cards.at(-1)).toMatchObject({
+    expect(second.result.current.board.viewModel?.wastePile.cards.at(-1)).toMatchObject({
       id: COLORS,
       wordCount: { current: 1, total: 2 },
       stackMark: true,

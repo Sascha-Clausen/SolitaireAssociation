@@ -42,7 +42,7 @@ async function renderGame() {
   const services = makeServices([level]);
   const games = services.stored.game;
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return { ...hook, games, services };
 }
 
@@ -53,7 +53,7 @@ describe('QA hardening', () => {
 
     for (let cycle = 0; cycle < 5; cycle += 1) {
       await emit('background');
-      await waitFor(() => expect(result.current.busy).toBe(false));
+      await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
       await emit('active');
     }
 
@@ -62,16 +62,16 @@ describe('QA hardening', () => {
 
   it('survives a background flush failure', async () => {
     const { result, games, services } = await renderGame();
-    const moves = result.current.state?.movesRemaining;
+    const moves = result.current.board.state?.movesRemaining;
     const before = games.writeCount;
     services.storage.failSet = new Error('disk full');
 
     await emit('background');
     await waitFor(() => expect(games.writeCount).toBe(before + 1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
-    expect(result.current.phase).toBe('ready');
-    expect(result.current.state?.movesRemaining).toBe(moves);
+    expect(result.current.board.phase).toBe('ready');
+    expect(result.current.board.state?.movesRemaining).toBe(moves);
   });
 
   it('neither saves nor reloads when returning to active', async () => {
@@ -124,11 +124,11 @@ describe('QA hardening', () => {
 
     await act(async () => {
       for (let tap = 0; tap < 20; tap += 1) {
-        result.current.pressCard(cardId(categoryCardId('flowers')));
+        result.current.commands.pressCard(cardId(categoryCardId('flowers')));
       }
     });
 
-    expect(result.current.phase).toBe('ready');
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.phase).toBe('ready');
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 });

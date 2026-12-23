@@ -33,7 +33,7 @@ async function renderGeneratingGame() {
   const services = makeServices([level], savedGame(level), wrapSession);
   services.createGeneratedGame = () => new Promise(() => undefined);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return { ...rendered, games: services.stored.game, dispatched, restart };
 }
 
@@ -41,9 +41,9 @@ type Hook = Awaited<ReturnType<typeof renderGeneratingGame>>['result'];
 
 async function startNewLevel(result: Hook) {
   await act(async () => {
-    void result.current.createNewLevel();
+    void result.current.newLevel.create();
   });
-  expect(result.current.busy).toBe(true);
+  expect(result.current.newLevel.pending).toBe(true);
 }
 
 describe('useGame while a new level is generated', () => {
@@ -54,17 +54,17 @@ describe('useGame while a new level is generated', () => {
 
     let stack: unknown;
     await act(async () => {
-      result.current.draw();
-      result.current.pressCard(TEST_CARD_IDS.tulip);
-      stack = result.current.beginDrag(TEST_CARD_IDS.tulip);
-      await result.current.restart();
+      result.current.commands.draw();
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
+      stack = result.current.commands.beginDrag(TEST_CARD_IDS.tulip);
+      await result.current.commands.restart();
     });
 
     expect(stack).toBeNull();
     expect(dispatched).toEqual([]);
     expect(restart).not.toHaveBeenCalled();
     expect(games.writeCount).toBe(saves);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it.each<[string, Destination | null]>([
@@ -74,21 +74,21 @@ describe('useGame while a new level is generated', () => {
     const warning = jest.spyOn(haptics, 'warning');
     const { result, dispatched } = await renderGeneratingGame();
     await act(async () => {
-      result.current.beginDrag(TEST_CARD_IDS.categoryPets);
+      result.current.commands.beginDrag(TEST_CARD_IDS.categoryPets);
     });
-    expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.categoryPets);
+    expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.categoryPets);
     await startNewLevel(result);
 
     let outcome: DropResult | undefined;
     await act(async () => {
-      outcome = await result.current.dropCard(destination);
+      outcome = await result.current.commands.dropCard(destination);
     });
 
     expect(outcome).toBe('cancelled');
     expect(dispatched).toEqual([]);
     expect(warning).not.toHaveBeenCalled();
     expect(soundPlayer.play).not.toHaveBeenCalledWith('thud');
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
     warning.mockRestore();
   });
 });

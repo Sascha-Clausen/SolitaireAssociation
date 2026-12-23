@@ -1,8 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
-import { useGame } from '@/presentation/hooks/use-game';
+import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { en as strings } from '@/presentation/i18n/strings-en';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { RECYCLE_SPEC, createLevelFromSpec } from '@tests/support/fixtures/engine';
@@ -12,25 +11,23 @@ import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 async function renderGame(level: LevelDefinition) {
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return rendered;
 }
 
-function currentState(result: { readonly current: { readonly state: GameState | null } }) {
-  const state = result.current.state;
+function currentState(result: { readonly current: UseGameResult }) {
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
   return state;
 }
 
-async function drawAndSettle(result: {
-  readonly current: { readonly draw: () => void; readonly busy: boolean };
-}) {
+async function drawAndSettle(result: { readonly current: UseGameResult }) {
   await act(async () => {
-    result.current.draw();
+    result.current.commands.draw();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
+  await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 }
 
 function oneMoveLevel(): LevelDefinition {
@@ -53,13 +50,13 @@ describe('useGame action runner', () => {
     const { result } = await renderGame(createValidLevel());
 
     await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.tulip);
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
     });
-    expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+    expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
     await drawAndSettle(result);
 
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('recycle dispatches', async () => {
@@ -71,9 +68,9 @@ describe('useGame action runner', () => {
     expect(currentState(result).drawPile).toHaveLength(0);
 
     await act(async () => {
-      result.current.recycle();
+      result.current.commands.recycle();
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     const state = currentState(result);
     expect(state.drawPile).toHaveLength(2);
@@ -88,7 +85,7 @@ describe('useGame action runner', () => {
     await drawAndSettle(result);
     await drawAndSettle(result);
 
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
   });
 
   it('stays silent for status rejections', async () => {
@@ -99,7 +96,7 @@ describe('useGame action runner', () => {
 
     await drawAndSettle(result);
 
-    expect(result.current.feedback).toBeNull();
+    expect(result.current.cues.feedback).toBeNull();
     expect(currentState(result).wastePile).toHaveLength(1);
   });
 
@@ -110,14 +107,14 @@ describe('useGame action runner', () => {
     expect(currentState(result).movesRemaining).toBe(0);
 
     await act(async () => {
-      result.current.grantMoves();
+      result.current.commands.grantMoves();
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     const state = currentState(result);
     expect(state.movesRemaining).toBe(5);
     expect(state.status).toBe('PLAYING');
-    expect(result.current.feedback?.message).toBe(strings.feedback.movesGranted(5));
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.movesGranted(5));
   });
 
   it('grants once for two taps on the same out-of-moves dialog', async () => {
@@ -125,10 +122,10 @@ describe('useGame action runner', () => {
     await drawAndSettle(result);
 
     await act(async () => {
-      result.current.grantMoves();
-      result.current.grantMoves();
+      result.current.commands.grantMoves();
+      result.current.commands.grantMoves();
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.newLevel.pending).toBe(false));
 
     expect(currentState(result).movesRemaining).toBe(5);
   });
@@ -140,20 +137,20 @@ describe('useGame action runner', () => {
     await drawAndSettle(result);
     await drawAndSettle(result);
     await drawAndSettle(result);
-    expect(result.current.feedback).not.toBeNull();
+    expect(result.current.cues.feedback).not.toBeNull();
 
     await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.tulip);
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
     });
-    expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+    expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
     await act(async () => {
-      await result.current.restart();
+      await result.current.commands.restart();
     });
 
     expect(currentState(result).movesRemaining).toBe(initialMoves);
-    expect(result.current.selectedCardId).toBeNull();
-    expect(result.current.feedback).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback).toBeNull();
   });
 
   it('resets selection and feedback before commit when switching levels', async () => {
@@ -174,11 +171,11 @@ describe('useGame action runner', () => {
         useLayoutEffect(() => {
           if (levelId === levelB.id) {
             commitsForB.push({
-              selectedCardId: game.selectedCardId,
-              feedback: game.feedback?.message ?? null,
-              busy: game.busy,
-              newLevelPending: game.newLevelPending,
-              newLevelError: game.newLevelError,
+              selectedCardId: game.board.selectedCardId,
+              feedback: game.cues.feedback?.message ?? null,
+              busy: game.newLevel.pending,
+              newLevelPending: game.newLevel.pending,
+              newLevelError: game.newLevel.error,
             });
           }
         });
@@ -186,22 +183,22 @@ describe('useGame action runner', () => {
       },
       { initialProps: { levelId: levelA.id }, wrapper: makeWrapper(services) },
     );
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
     await drawAndSettle(result);
     await drawAndSettle(result);
     await drawAndSettle(result);
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
 
     await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.tulip);
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
     });
-    expect(result.current.selectedCardId).toBe(TEST_CARD_IDS.tulip);
+    expect(result.current.board.selectedCardId).toBe(TEST_CARD_IDS.tulip);
 
     // Every game loads from the one active save, so the second level takes its place.
     services.stored.game.saved = savedGame(levelB);
     await rerender({ levelId: levelB.id });
-    await waitFor(() => expect(result.current.level?.id).toBe(levelB.id));
+    await waitFor(() => expect(result.current.board.level?.id).toBe(levelB.id));
 
     expect(commitsForB.length).toBeGreaterThan(0);
     expect(commitsForB[0]).toEqual({

@@ -23,7 +23,7 @@ describe('useGame: two inputs in one frame', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(services),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
     return { result, search };
   }
 
@@ -31,22 +31,24 @@ describe('useGame: two inputs in one frame', () => {
     const { result } = await renderGame();
 
     await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.tulip);
-      result.current.pressCard(TEST_CARD_IDS.tulip);
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
+      result.current.commands.pressCard(TEST_CARD_IDS.tulip);
     });
 
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('moves the card that was selected a moment ago', async () => {
     const { result } = await renderGame();
 
     await act(async () => {
-      result.current.pressCard(TEST_CARD_IDS.categoryPets);
-      result.current.pressFoundationSlot(0);
+      result.current.commands.pressCard(TEST_CARD_IDS.categoryPets);
+      result.current.commands.pressFoundationSlot(0);
     });
 
-    expect(result.current.state?.foundation[0]?.categoryCardId).toBe(TEST_CARD_IDS.categoryPets);
+    expect(result.current.board.state?.foundation[0]?.categoryCardId).toBe(
+      TEST_CARD_IDS.categoryPets,
+    );
   });
 
   it('drops a card that was lifted a moment ago', async () => {
@@ -54,8 +56,8 @@ describe('useGame: two inputs in one frame', () => {
     let dropped: Promise<DropResult> | undefined;
 
     await act(async () => {
-      result.current.beginDrag(TEST_CARD_IDS.categoryPets);
-      dropped = result.current.dropCard({ kind: 'foundation', slotIndex: 0 });
+      result.current.commands.beginDrag(TEST_CARD_IDS.categoryPets);
+      dropped = result.current.commands.dropCard({ kind: 'foundation', slotIndex: 0 });
     });
 
     expect(await dropped).toBe('moved');
@@ -63,14 +65,14 @@ describe('useGame: two inputs in one frame', () => {
 
   it('takes no move as soon as New level has started', async () => {
     const { result } = await renderGame();
-    const before = result.current.state;
+    const before = result.current.board.state;
 
     await act(async () => {
-      void result.current.createNewLevel();
-      result.current.draw();
+      void result.current.newLevel.create();
+      result.current.commands.draw();
     });
 
-    expect(result.current.state).toBe(before);
+    expect(result.current.board.state).toBe(before);
   });
 
   it('drops a New level search when the level is loaded again', async () => {
@@ -78,40 +80,40 @@ describe('useGame: two inputs in one frame', () => {
     let created: Promise<string | null> | undefined;
 
     await act(async () => {
-      created = result.current.createNewLevel();
+      created = result.current.newLevel.create();
     });
     await act(async () => {
-      result.current.reload();
+      result.current.commands.reload();
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
     await act(async () => {
       search.resolve({ levelId: 'gen-easy-8' } as CreateGeneratedGameResult);
     });
 
     expect(await created).toBeNull();
-    expect(result.current.newLevelPending).toBe(false);
-    const movesBefore = result.current.state?.movesRemaining ?? 0;
+    expect(result.current.newLevel.pending).toBe(false);
+    const movesBefore = result.current.board.state?.movesRemaining ?? 0;
     await act(async () => {
-      result.current.draw();
+      result.current.commands.draw();
     });
-    expect(result.current.state?.movesRemaining).toBe(movesBefore - 1);
+    expect(result.current.board.state?.movesRemaining).toBe(movesBefore - 1);
   });
 
   it('clears a New level error on restart', async () => {
     const { result, search } = await renderGame();
 
     await act(async () => {
-      void result.current.createNewLevel();
+      void result.current.newLevel.create();
     });
     await act(async () => {
       search.reject(new Error('no level'));
     });
-    expect(result.current.newLevelError).not.toBeNull();
+    expect(result.current.newLevel.error).not.toBeNull();
 
     await act(async () => {
-      void result.current.restart();
+      void result.current.commands.restart();
     });
 
-    expect(result.current.newLevelError).toBeNull();
+    expect(result.current.newLevel.error).toBeNull();
   });
 });

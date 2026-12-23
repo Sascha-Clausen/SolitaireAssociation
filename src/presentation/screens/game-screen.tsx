@@ -33,37 +33,8 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
   const strings = useStrings();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const {
-    phase,
-    viewModel,
-    error,
-    reload,
-    restart,
-    hint,
-    sendBackPicking,
-    toggleSendBack,
-    draw,
-    recycle,
-    grantMoves,
-    canUndo,
-    undo,
-    pressCard,
-    pressColumn,
-    pressFoundationSlot,
-    beginDrag,
-    dropCard,
-    cancelDrag,
-    celebration,
-    onCompletionDone,
-    keyFlights,
-    onKeyFlightDone,
-    dealKey,
-    canCreateNewLevel,
-    newLevelPending,
-    newLevelError,
-    createNewLevel,
-    clearNewLevelError,
-  } = useGame(levelId);
+  const { board, commands, cues, newLevel } = useGame(levelId);
+  const { phase, viewModel, error, canUndo } = board;
   const options = useAppOptions();
   const { dragHelpEnabled } = usePlayerSettings();
   const dragConfig = useMemo(
@@ -85,12 +56,12 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
 
   const confirmRestart = () => {
     setRestartConfirmVisible(false);
-    void restart();
+    commands.restart();
   };
 
   /** Replay after completion has nothing left to lose, so it restarts immediately. */
   const handleReplay = () => {
-    void restart();
+    commands.restart();
   };
 
   /** A new level from the menu discards the game in progress, so it confirms first. */
@@ -101,11 +72,11 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
 
   const cancelNewLevel = () => {
     setNewLevelConfirmVisible(false);
-    clearNewLevelError();
+    newLevel.clearError();
   };
 
   const startNewLevel = async () => {
-    const newLevelId = await createNewLevel();
+    const newLevelId = await newLevel.create();
     if (newLevelId !== null) {
       setNewLevelConfirmVisible(false);
       onNewLevel?.(newLevelId);
@@ -141,7 +112,11 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
             {error === null ? strings.game.missingLevel : errorText(error, strings)}
           </Text>
           <View style={styles.errorActions}>
-            <SoundPressable onPress={reload} testID="game-retry" style={styles.primaryButton}>
+            <SoundPressable
+              onPress={commands.reload}
+              testID="game-retry"
+              style={styles.primaryButton}
+            >
               <Text style={styles.primaryText}>{strings.game.retry}</Text>
             </SoundPressable>
             <SoundPressable
@@ -173,22 +148,22 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         viewModel={viewModel}
         joinAnimation={options.joinAnimation}
         completeAnimation={options.completeAnimation}
-        onCompletionDone={onCompletionDone}
-        keyFlights={keyFlights}
-        onKeyFlightDone={onKeyFlightDone}
-        dealKey={dealKey}
+        onCompletionDone={cues.onCompletionDone}
+        keyFlights={cues.keyFlights}
+        onKeyFlightDone={cues.onKeyFlightDone}
+        dealKey={cues.dealKey}
         dragBlocked={dragBlocked}
         onMenuPress={() => setMenuVisible(true)}
         onExit={onExit}
-        feedback={hint}
-        celebration={celebration}
+        feedback={cues.hint}
+        celebration={cues.celebration}
         actions={[
           {
             id: 'undo',
             label: strings.game.undo,
             icon: CONTROL_ICONS.undo,
             disabled: !canUndo,
-            onPress: undo,
+            onPress: commands.undo,
             testID: 'undo-button',
           },
           ...(viewModel.canSendBack
@@ -197,22 +172,22 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
                   id: 'send-back',
                   label: strings.game.sendBack,
                   icon: CONTROL_ICONS.sendBack,
-                  active: sendBackPicking,
-                  onPress: toggleSendBack,
+                  active: board.sendBackPicking,
+                  onPress: commands.toggleSendBack,
                   testID: 'send-back-button',
                 },
               ]
             : []),
         ]}
-        onDraw={draw}
-        onRecycle={recycle}
-        onCardPress={pressCard}
-        onColumnPress={pressColumn}
-        onFoundationSlotPress={pressFoundationSlot}
+        onDraw={commands.draw}
+        onRecycle={commands.recycle}
+        onCardPress={commands.pressCard}
+        onColumnPress={commands.pressColumn}
+        onFoundationSlotPress={commands.pressFoundationSlot}
         drag={{
-          onStart: beginDrag,
-          onDrop: dropCard,
-          onCancel: cancelDrag,
+          onStart: commands.beginDrag,
+          onDrop: commands.dropCard,
+          onCancel: commands.cancelDrag,
           measure: dragMeasure,
           resetKey: levelId,
           config: dragConfig,
@@ -230,12 +205,12 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         onReplay={handleReplay}
         onExit={onExit}
         onHome={onExit}
-        onNewLevel={canCreateNewLevel ? handleNewLevel : undefined}
-        onMenuNewLevel={canCreateNewLevel ? requestNewLevel : undefined}
-        newLevelPending={newLevelPending}
-        newLevelError={newLevelError}
-        onGrantMoves={grantMoves}
-        onOutOfMovesUndo={canUndo ? undo : undefined}
+        onNewLevel={newLevel.available ? handleNewLevel : undefined}
+        onMenuNewLevel={newLevel.available ? requestNewLevel : undefined}
+        newLevelPending={newLevel.pending}
+        newLevelError={newLevel.error}
+        onGrantMoves={commands.grantMoves}
+        onOutOfMovesUndo={canUndo ? commands.undo : undefined}
       />
       <ConfirmModal
         visible={restartConfirmVisible}
@@ -252,16 +227,16 @@ export function GameScreen({ levelId, onExit, onNewLevel, dragMeasure }: GameScr
         title={strings.newLevel.confirmTitle}
         body={strings.newLevel.confirmBody}
         confirmLabel={
-          newLevelPending
+          newLevel.pending
             ? strings.newLevel.busy
-            : newLevelError !== null
+            : newLevel.error !== null
               ? strings.newLevel.retry
               : strings.newLevel.label
         }
         cancelLabel={strings.newLevel.cancel}
-        onConfirm={newLevelPending ? undefined : handleNewLevel}
-        onCancel={newLevelPending ? undefined : cancelNewLevel}
-        error={newLevelError}
+        onConfirm={newLevel.pending ? undefined : handleNewLevel}
+        onCancel={newLevel.pending ? undefined : cancelNewLevel}
+        error={newLevel.error}
         testID="new-level-confirm-modal"
       />
     </SafeAreaView>
