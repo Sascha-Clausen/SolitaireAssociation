@@ -27,8 +27,8 @@ describe('GameSession with a save that never finishes', () => {
   it('spends one move for each of two actions dispatched without waiting', async () => {
     const { session, save, moves } = await sessionWithHangingSave();
 
-    void session.dispatch({ type: 'DRAW_CARD' });
-    void session.dispatch({ type: 'RECYCLE_WASTE' });
+    session.dispatch({ type: 'DRAW_CARD' });
+    session.dispatch({ type: 'RECYCLE_WASTE' });
 
     expect(session.getState().movesRemaining).toBe(moves - 2);
     expect(save.mock.lastCall?.[0].state).toBe(session.getState());
@@ -41,10 +41,10 @@ describe('GameSession with a save that never finishes', () => {
     { name: 'grant', run: (session) => session.grantAdditionalMoves(5), change: 4, waste: 1 },
   ])('changes the state at once on $name', async ({ run, change, waste }) => {
     const { session, save, moves } = await sessionWithHangingSave();
-    void session.dispatch({ type: 'DRAW_CARD' });
+    session.dispatch({ type: 'DRAW_CARD' });
     expect(session.getState().movesRemaining).toBe(moves - 1);
 
-    void run(session);
+    run(session);
 
     expect(session.getState().movesRemaining).toBe(moves + change);
     expect(session.getState().wastePile).toHaveLength(waste);

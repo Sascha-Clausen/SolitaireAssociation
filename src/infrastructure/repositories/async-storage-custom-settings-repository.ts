@@ -42,6 +42,7 @@ function decodeSettings(data: unknown): CustomSettings | null {
  */
 export class AsyncStorageCustomSettingsRepository implements CustomSettingsRepository {
   private readonly envelope;
+
   constructor(storage?: KeyValueStorage) {
     this.envelope = createEnvelopeRepository<CustomSettings>({
       storage,

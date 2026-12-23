@@ -11,6 +11,7 @@ import { asGeneratedLevel } from '@tests/support/fixtures/generation';
 import { play } from '@tests/support/fixtures/locks';
 import { BLUE, COLORS, createStuckFixture, DOG } from '@tests/support/fixtures/stuck';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
+import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 function createGeneratedSave(difficulty: 'easy' | 'hard' = 'hard'): GameSaveV2 {
   const result = generateLevel(7, difficulty, TEST_WORD_BANK);
@@ -67,6 +68,25 @@ describe('AsyncStorageGameRepository', () => {
 
   beforeEach(async () => {
     await AsyncStorage.clear();
+  });
+
+  it('writes only the newest of the saves that wait for a running write', async () => {
+    const storage = new MemoryStorage();
+    const setItem = jest.spyOn(storage, 'setItem');
+    const games = new AsyncStorageGameRepository(storage);
+    const save = createGeneratedSave();
+    const withMoves = (movesRemaining: number): GameSaveV2 => ({
+      ...save,
+      state: { ...save.state, movesRemaining },
+    });
+
+    const running = games.save(withMoves(9));
+    await Promise.resolve();
+    expect(setItem).toHaveBeenCalledTimes(1);
+    await Promise.all([running, games.save(withMoves(8)), games.save(withMoves(7))]);
+
+    expect(setItem).toHaveBeenCalledTimes(2);
+    await expect(games.load()).resolves.toEqual(withMoves(7));
   });
 
   it('uses save envelope version 4', async () => {

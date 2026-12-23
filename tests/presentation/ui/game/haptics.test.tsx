@@ -11,7 +11,7 @@ import {
   createFixture,
   wordCardId,
 } from '@tests/support/fixtures/engine';
-import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 jest.mock('@/presentation/haptics', () => ({
   haptics: { select: jest.fn(), move: jest.fn(), success: jest.fn(), warning: jest.fn() },

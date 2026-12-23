@@ -16,7 +16,7 @@ import {
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
 import { freshSave } from '@tests/support/fixtures/generation';
-import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
 jest.mock('@/presentation/sound/sound-player', () => ({

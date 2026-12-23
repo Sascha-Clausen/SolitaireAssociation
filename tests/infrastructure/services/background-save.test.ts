@@ -34,9 +34,10 @@ describe('saving in the background', () => {
   it('restores the state after the last of three quick moves', async () => {
     const { storage, services, session } = await loadedGame();
 
-    const moves = [1, 2, 3].map(() => session.dispatch({ type: 'DRAW_CARD' }));
+    for (let draw = 0; draw < 3; draw += 1) {
+      session.dispatch({ type: 'DRAW_CARD' });
+    }
     const reloaded = await services.createSession().load('gen-easy-7');
-    await Promise.all(moves);
     await storage.allLanded();
 
     expect(reloaded.state).toEqual(session.getState());
@@ -47,9 +48,8 @@ describe('saving in the background', () => {
   it('does not bring back a cancelled game', async () => {
     const { storage, services, session } = await loadedGame();
 
-    const move = session.dispatch({ type: 'DRAW_CARD' });
+    session.dispatch({ type: 'DRAW_CARD' });
     await services.cancelGame();
-    await move;
     await storage.allLanded();
 
     await expect(services.loadActiveSave()).resolves.toBeNull();

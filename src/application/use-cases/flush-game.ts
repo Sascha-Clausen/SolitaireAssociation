@@ -8,7 +8,8 @@ export type FlushGameDependencies = {
 };
 
 /**
- * Saves the active game immediately. Used by the AppState background flush.
+ * Saves the active game once more and waits until it is written. Used by the AppState background
+ * flush.
  */
 export async function flushGame(
   dependencies: FlushGameDependencies,
