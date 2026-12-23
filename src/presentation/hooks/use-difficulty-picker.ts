@@ -29,7 +29,7 @@ type GenerationFailure = { readonly difficulty: Difficulty; readonly cause: unkn
 
 /**
  * Reads the active save for the difficulty picker and generates new games. `onGenerated` receives
- * the ID of each level that was generated and saved.
+ * the ID of each level that was generated; its save may still be running.
  */
 export function useDifficultyPicker(
   onGenerated: (levelId: string) => void,

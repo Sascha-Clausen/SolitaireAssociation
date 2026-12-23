@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-23, by Erik (SOL-85)
-- **Origin:** SOL-85
+- **Origin:** SOL-85; amends ADR-0026
 - **Bounded context:** Persistence
 
 ## Context

@@ -21,7 +21,7 @@ import { useGame } from '../hooks/use-game';
 export type GameScreenProps = {
   readonly levelId: string;
   readonly onExit?: () => void;
-  /** Called with the ID of a new level that has been generated and saved. */
+  /** Called with the ID of a new level that has been generated; its save may still be running. */
   readonly onNewLevel?: (levelId: string) => void;
   readonly dragMeasure?: (ref: ViewRef) => Promise<Rect | null>;
 };

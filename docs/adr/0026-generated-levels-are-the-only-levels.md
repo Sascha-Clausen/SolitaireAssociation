@@ -1,6 +1,6 @@
 # ADR-0026: Generated levels are the only levels
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0043 (a new game first loads from memory)
 - **Decided:** 2026-12-17, SOL-46
 - **Origin:** SOL-46; supersedes ADR-0003
 - **Bounded context:** Level generation

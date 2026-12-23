@@ -87,7 +87,7 @@ export type UseGameResult = {
   /** Stays true after success: this screen is waiting to be replaced. */
   readonly newLevelPending: boolean;
   readonly newLevelError: string | null;
-  /** Generates and saves a new level. Resolves with its ID, or `null` when there is none to open. */
+  /** Generates a new level and starts its save. Resolves with its ID, or `null` when there is none to open. */
   readonly createNewLevel: () => Promise<string | null>;
   readonly clearNewLevelError: () => void;
 };
@@ -221,7 +221,7 @@ export function useGame(levelId: string): UseGameResult {
 
     try {
       const created = await services.createGeneratedGame(difficulty, request.signal);
-      // The guard is not released: the save now holds the new level, and the old game must
+      // The guard is not released: the new level's save has been started, and the old game must
       // never overwrite it.
       if (!isCurrent()) {
         return null;
