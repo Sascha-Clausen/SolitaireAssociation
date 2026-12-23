@@ -62,8 +62,8 @@ describe('useTableMotion', () => {
     const { result } = await renderMotion();
 
     await act(async () => {
-      result.current.fade('restart', first);
-      result.current.fade('restart', second);
+      expect(result.current.fade('restart', first)).toBe(true);
+      expect(result.current.fade('restart', second)).toBe(false);
     });
     await pass(FADE_MS);
 

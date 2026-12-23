@@ -1,4 +1,12 @@
-import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSave } from '@/application/ports/game-repository';
@@ -191,6 +199,28 @@ describe('New level from the win overlay', () => {
     await dealt(user);
 
     expect(context.games.saved?.level.id).toBe('gen-easy-1');
+  });
+
+  // The overlay still takes taps while it fades out.
+  it('ignores New level right after Play again, and the restarted game stays playable', async () => {
+    const saved = completedSave(7, 'easy');
+    const context = setup(saved);
+    const { user } = await renderScreen(context.services, saved.level.id);
+    const playAgain = screen.getByTestId('completion-replay-button');
+    const newLevel = screen.getByTestId('completion-new-level-button');
+
+    await act(async () => {
+      await fireEvent.press(playAgain);
+      await fireEvent.press(newLevel);
+    });
+    await dealt(user);
+    await user.press(screen.getByTestId('draw-pile-button'));
+
+    await waitFor(() =>
+      expect(context.games.saved?.state.movesRemaining).toBe(saved.level.moves - 1),
+    );
+    expect(context.games.saved?.level.id).toBe(saved.level.id);
+    expect(context.generate).not.toHaveBeenCalled();
   });
 });
 

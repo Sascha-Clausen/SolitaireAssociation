@@ -167,9 +167,7 @@ export function GameScreen({
       return;
     }
     const next: NewGameRequest = { mode: difficulty };
-    setNewLevelConfirmVisible(false);
-    setTableRequest(next);
-    motion.fade('new', () => {
+    const fading = motion.fade('new', () => {
       motion.shuffle();
       startSearch(next, {
         onFound: showLevel,
@@ -182,6 +180,13 @@ export function GameScreen({
         },
       });
     });
+    // The win overlay still takes taps while it fades out: a restart may already have begun.
+    if (!fading) {
+      newLevel.end();
+      return;
+    }
+    setNewLevelConfirmVisible(false);
+    setTableRequest(next);
   };
 
   const handleShowRules = () => {

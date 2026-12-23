@@ -15,8 +15,8 @@ export type UseTableMotionResult = {
   readonly kind: DealKind;
   /** True for a deal that follows a shuffle. */
   readonly fromCentre: boolean;
-  /** Fades the old cards, then calls `onFaded`. Ignored unless the table is at rest. */
-  readonly fade: (kind: DealKind, onFaded: () => void) => void;
+  /** Fades the old cards, then calls `onFaded`. Ignored, and false, unless the table is at rest. */
+  readonly fade: (kind: DealKind, onFaded: () => void) => boolean;
   /** Shuffles the deck while the next level is searched for. Only from a covered table. */
   readonly shuffle: () => void;
   /** The next board exists now; the deal may start. */
@@ -51,13 +51,14 @@ export function useTableMotion({
   const fade = useCallback(
     (kind: DealKind, onFaded: () => void) => {
       if (stateRef.current.phase !== 'rest') {
-        return;
+        return false;
       }
       send({ type: 'FADE', kind });
       fadeTimer.current = setTimeout(() => {
         send({ type: 'FADED' });
         onFaded();
       }, FADE_MS);
+      return true;
     },
     [send],
   );
