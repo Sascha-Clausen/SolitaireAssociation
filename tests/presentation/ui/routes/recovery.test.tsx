@@ -206,4 +206,16 @@ describe('a failure around the screens', () => {
     expect(recoveryShown()).toBe(false);
     expect(logged('art broke')).toBe(1);
   });
+
+  it('draws the art again once the player picks another theme', async () => {
+    mockBroken.add('background');
+    await open('/settings');
+    await screen.findByTestId('settings-theme-classic-felt');
+    expect(screen.queryByTestId('panning-background')).toBeNull();
+
+    mockBroken.clear();
+    await press('settings-theme-classic-felt');
+
+    await screen.findByTestId('panning-background');
+  });
 });
