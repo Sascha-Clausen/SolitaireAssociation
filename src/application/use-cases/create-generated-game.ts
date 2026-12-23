@@ -1,6 +1,10 @@
 import { GENERATOR_VERSION, type Difficulty } from '../../domain/generation/difficulty-config';
 import type { GeneratedMode } from '../../domain/generation/generated-level-id';
 import type { GenerationFailureReason } from '../../domain/generation/generate-level';
+import {
+  QUICK_PLAY_TIME_LIMIT_MS,
+  SEEDS_PER_REQUEST,
+} from '../../domain/generation/selection-config';
 import type { LevelDefinition } from '../../domain/models/level-definition';
 import { initializeGameState } from '../../domain/services/game-initializer';
 import { LevelGenerationFailedError } from '../errors';
@@ -32,12 +36,6 @@ export type CreateGeneratedGameDependencies = {
 export type CreateGeneratedGameResult = {
   readonly levelId: string;
 };
-
-/** Seeds tried for one request before it fails (`docs/level-format.md` §9). */
-export const SEEDS_PER_REQUEST = 50;
-
-/** How long a quick play request may search: it keeps the best level found by then. */
-export const QUICK_PLAY_TIME_LIMIT_MS = 3000;
 
 /** The game not yet played on the level that this seed and difficulty made. */
 export function freshGeneratedGame(

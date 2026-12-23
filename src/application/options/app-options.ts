@@ -1,11 +1,15 @@
 import {
   BRANCH_LIMIT,
   CANDIDATE_LIMIT,
+  CUSTOM_TIME_LIMIT_MS,
+  QUICK_PLAY_TIME_LIMIT_MS,
+  SEEDS_PER_REQUEST,
   UNSOLVED_RANK,
   type UnsolvedRank,
 } from '../../domain/generation/selection-config';
-import type { AssociationCost } from '../association-cost';
-import type { UndoMode } from '../undo-mode';
+import { DEFAULT_ASSOCIATION_COST, type AssociationCost } from '../association-cost';
+import { MAX_UNDO_DEPTH } from '../undo-history';
+import { DEFAULT_UNDO_MODE, type UndoMode } from '../undo-mode';
 
 /** How a foundation category card animates when a word joins it (`docs/game-rules.md` §8.2). */
 export type JoinAnimation = 'dip' | 'glow';
@@ -90,15 +94,15 @@ export type NumericOptionRange = {
 };
 
 export const DEFAULT_APP_OPTIONS: AppOptions = {
-  quickPlayTimeLimitMs: 3000,
-  customTimeLimitMs: 5000,
-  seedsPerRequest: 50,
+  quickPlayTimeLimitMs: QUICK_PLAY_TIME_LIMIT_MS,
+  customTimeLimitMs: CUSTOM_TIME_LIMIT_MS,
+  seedsPerRequest: SEEDS_PER_REQUEST,
   candidateLimit: CANDIDATE_LIMIT,
   branchLimit: BRANCH_LIMIT,
   unsolvedRank: UNSOLVED_RANK,
-  associationCost: 'charge',
-  undoMode: 'charge',
-  undoDepth: 50,
+  associationCost: DEFAULT_ASSOCIATION_COST,
+  undoMode: DEFAULT_UNDO_MODE,
+  undoDepth: MAX_UNDO_DEPTH,
   dragMinDistance: 7,
   dragSnapBackMs: 180,
   dragGhostScale: 1.05,

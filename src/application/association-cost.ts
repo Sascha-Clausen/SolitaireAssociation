@@ -6,6 +6,8 @@ import type { MoveRules } from '../domain/models/move-rules';
  */
 export type AssociationCost = 'charge' | 'free';
 
+export const DEFAULT_ASSOCIATION_COST: AssociationCost = 'charge';
+
 export function moveRulesFor(cost: AssociationCost): MoveRules {
   return { incorrectAssociationCost: cost === 'free' ? 0 : 1 };
 }

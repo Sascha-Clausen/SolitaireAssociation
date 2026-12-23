@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import type { GameSession } from '@/application/game-session';
 import type { GameSave } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
-import { CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
+import { CUSTOM_TIME_LIMIT_MS } from '@/domain/generation/selection-config';
 import type { AppServices } from '@/application/app-services';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';

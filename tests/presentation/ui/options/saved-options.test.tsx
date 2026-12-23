@@ -51,10 +51,9 @@ const SAVED = {
 async function renderSaved(data: object) {
   const services = makeServices([]);
   await services.storage.setItem(STORAGE_KEYS.options, encodeSaveEnvelope(OPTIONS_VERSION, data));
-  const { result } = await renderHook(
-    () => ({ options: useAppOptions(), screen: useOptions() }),
-    { wrapper: makeWrapper(services) },
-  );
+  const { result } = await renderHook(() => ({ options: useAppOptions(), screen: useOptions() }), {
+    wrapper: makeWrapper(services),
+  });
   await act(() => services.options.load());
   const readEntry = async () =>
     JSON.parse((await services.storage.getItem(STORAGE_KEYS.options)) ?? 'null');

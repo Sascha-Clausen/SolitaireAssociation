@@ -2,7 +2,7 @@ import { CustomGenerationTimedOutError } from '@/application/errors';
 import { createGameSession } from '@/application/game-session';
 import type { GameSave } from '@/application/ports/game-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
-import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
+import { createCustomGame } from '@/application/use-cases/create-custom-game';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import {
   customConfig,
@@ -12,7 +12,11 @@ import {
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { ATTEMPTS_PER_SEED, generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import {
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
+  CUSTOM_TIME_LIMIT_MS,
+} from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { initializeGameState } from '@/domain/services/game-initializer';

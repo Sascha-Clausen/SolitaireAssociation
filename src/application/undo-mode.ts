@@ -7,6 +7,8 @@ import { GAME_STATUS } from '../domain/value-objects/game-status';
  */
 export type UndoMode = 'charge' | 'refund';
 
+export const DEFAULT_UNDO_MODE: UndoMode = 'charge';
+
 export function canUndo(mode: UndoMode, state: GameState, historyLength: number): boolean {
   if (historyLength === 0) {
     return false;

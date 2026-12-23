@@ -1,7 +1,7 @@
 import type { GameAction } from '../domain/models/game-action';
 import type { GameState } from '../domain/models/game-state';
 import type { LevelDefinition } from '../domain/models/level-definition';
-import { moveRulesFor, type AssociationCost } from './association-cost';
+import { DEFAULT_ASSOCIATION_COST, moveRulesFor, type AssociationCost } from './association-cost';
 import { GameSessionNotLoadedError } from './errors';
 import type {
   GameSessionActionResult,
@@ -18,7 +18,7 @@ import { loadLevel } from './use-cases/load-level';
 import { restartLevel } from './use-cases/restart-level';
 import { undoGameAction } from './use-cases/undo-game-action';
 import { isUndoable, MAX_UNDO_DEPTH, pushUndo, type UndoHistory } from './undo-history';
-import { canUndo, type UndoMode } from './undo-mode';
+import { canUndo, DEFAULT_UNDO_MODE, type UndoMode } from './undo-mode';
 
 export type GameSessionDependencies = {
   readonly games: GameRepository;
@@ -62,8 +62,9 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   let game: ActiveGame | null = null;
   let state: GameState | null = null;
   let history: UndoHistory = [];
-  const associationCost = (): AssociationCost => dependencies.getAssociationCost?.() ?? 'charge';
-  const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? 'charge';
+  const associationCost = (): AssociationCost =>
+    dependencies.getAssociationCost?.() ?? DEFAULT_ASSOCIATION_COST;
+  const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? DEFAULT_UNDO_MODE;
   const undoDepth = (): number => dependencies.getUndoDepth?.() ?? MAX_UNDO_DEPTH;
 
   const requireGame = (): ActiveGame => {

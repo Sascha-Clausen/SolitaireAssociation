@@ -1,4 +1,5 @@
 import { customConfig, type CustomSettings } from '../../domain/generation/custom-settings';
+import { CUSTOM_TIME_LIMIT_MS } from '../../domain/generation/selection-config';
 import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
 import type { SessionLogger } from '../game-session-types';
 import type { NewGameHolder } from '../new-game-holder';
@@ -30,9 +31,6 @@ export type CreateCustomGameDependencies = {
 export type CreateCustomGameResult = {
   readonly levelId: string;
 };
-
-/** The default for how long the Custom search may run: it keeps the best level found by then. */
-export const CUSTOM_TIME_LIMIT_MS = 5000;
 
 /** The order that breaks a tie between the most-missed checks. */
 const CHECK_ORDER: readonly CustomCheck[] = [

@@ -1,14 +1,15 @@
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSave } from '@/application/ports/game-repository';
-import {
-  createGeneratedGame,
-  QUICK_PLAY_TIME_LIMIT_MS,
-  SEEDS_PER_REQUEST,
-} from '@/application/use-cases/create-generated-game';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import {
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
+  QUICK_PLAY_TIME_LIMIT_MS,
+  SEEDS_PER_REQUEST,
+} from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
 import { validateWordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';

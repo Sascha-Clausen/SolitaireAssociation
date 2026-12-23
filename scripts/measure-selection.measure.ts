@@ -10,8 +10,6 @@
  */
 import { writeFileSync } from 'node:fs';
 
-import { CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
-import { SEEDS_PER_REQUEST } from '@/application/use-cases/create-generated-game';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
 import { GENERATED_MODES, type GeneratedMode } from '@/domain/generation/generated-level-id';
@@ -21,7 +19,13 @@ import {
   selectMostInterestingLevel,
   type CandidateScore,
 } from '@/domain/generation/level-selection';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT, UNSOLVED_RANK } from '@/domain/generation/selection-config';
+import {
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
+  CUSTOM_TIME_LIMIT_MS,
+  SEEDS_PER_REQUEST,
+  UNSOLVED_RANK,
+} from '@/domain/generation/selection-config';
 import { solveLevel, type SolverOutcome, type SolverResult } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
