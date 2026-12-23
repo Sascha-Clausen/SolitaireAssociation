@@ -7,7 +7,12 @@ import {
   stripLabelWidth,
   WORD_LABEL_MAX_LINES,
 } from '../layout/card-label';
-import { CARD_BORDER, SELECTED_CARD_BORDER, wordCardFontSize } from '../layout/card-layout';
+import {
+  CARD_BORDER,
+  cardLabelPadding,
+  SELECTED_CARD_BORDER,
+  wordCardFontSize,
+} from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
@@ -120,7 +125,7 @@ export function WordCardView({
           opacity={stripOpacity}
         />
       )}
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingHorizontal: cardLabelPadding(width) }]}>
         {labelHidden || (topStripHeight !== undefined && !wordTurn) ? null : (
           <CardLabelText
             turn={wordTurn}
@@ -149,7 +154,6 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 4,
     },
     label: {
       color: theme.colors.cardText,

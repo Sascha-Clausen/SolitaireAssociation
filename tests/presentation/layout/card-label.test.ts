@@ -130,11 +130,21 @@ describe('fitCardLabel splitting', () => {
   });
 
   it('shrinks a half that is still too wide after the split to the size that fits', () => {
-    // A 44-point card leaves 30 points. 'Screw-' is 32 points at 10, so it shrinks to 30 / 3.2.
-    const fit = fitCardLabel('Screwdriver', 44, 10);
+    // A 51-point card leaves 37 points. 'Screw-' is 38.4 points at 12, so it shrinks to 37 / 3.2.
+    const fit = fitCardLabel('Screwdriver', CARD_WIDTH, 12);
 
     expect(fit.text).toBe('Screw-\ndriver');
-    expect(fit.fontSize).toBeCloseTo(9.375);
+    expect(fit.fontSize).toBeCloseTo(11.5625);
+  });
+
+  it('shrinks a half below 70% when it is still too wide there, because it cannot split again', () => {
+    // A 36-point card leaves 28 points, and 'Himmels-' is 4.66 em wide: 29.4 points at 70% of 9.
+    const fit = fitCardLabel('Himmelskörper', 36, 9);
+
+    expect(fit.text).toBe('Himmels-\nkörper');
+    expect(fit.fontSize).toBeLessThan(9 * 0.7);
+    expect(fit.fontSize).toBeGreaterThanOrEqual(9 * CARD_LABEL_FLOOR_SCALE);
+    expect(textWidth('Himmels-', fit.fontSize)).toBeCloseTo(28);
   });
 
   it('splits only the too-wide word of a label', () => {

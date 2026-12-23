@@ -17,7 +17,7 @@ Where the limit reads best is a matter of taste that only a real phone shows. 80
 - The limit is the advanced setting **Break words below**, 80% by default, from 70% to 100%.
 - The split points cover every bank word that would shrink below 85%. Above that, a word without a split point stays whole.
 - Half of a split word never shares its line with another word (`Work-` over `shop Tools` reads badly). A two-word category name therefore never splits, because a category card allows two lines.
-- The 70% minimum, and the 60% floor that keeps a label within its line limit (ADR-0035), stay as they are. They bound words that cannot split.
+- The 70% minimum for a word that cannot split, and the 60% floor for a label at its line limit (ADR-0035) or for a half that is still too wide, stay as they are.
 - A word of one syllable, or with no split that reads well, stays whole. The sweep test lists these words.
 
 ## Consequences

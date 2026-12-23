@@ -1,6 +1,6 @@
 import germanWordBank from '@/infrastructure/data/word-bank-de.json';
 import englishWordBank from '@/infrastructure/data/word-bank.json';
-import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
+import { CUSTOM_SETTING_RANGES } from '@/domain/generation/custom-settings';
 import {
   calculateCardWidth,
   categoryCardFontSize,
@@ -30,9 +30,16 @@ const BANKS: readonly (readonly [string, Bank])[] = [
   ['English', englishWordBank],
   ['German', germanWordBank],
 ];
-const COLUMN_COUNTS: readonly number[] = DIFFICULTIES.map(
-  (difficulty) => DIFFICULTY_CONFIG[difficulty].columns,
-);
+/** Every card width of a 4-column game up to the widest Custom game on those phones. */
+const CARD_WIDTHS: readonly number[] = (() => {
+  const cardWidths = new Set<number>();
+  for (let columns = 4; columns <= CUSTOM_SETTING_RANGES.columns.max; columns++) {
+    for (let windowWidth = MIN_WINDOW_WIDTH; windowWidth <= MAX_WINDOW_WIDTH; windowWidth++) {
+      cardWidths.add(calculateCardWidth(windowWidth, columns));
+    }
+  }
+  return [...cardWidths];
+})();
 
 /** Whether a line of the drawn `fit` is wider than a centred label `labelWidth` points wide. */
 function overflows(fit: FittedCardLabel, labelWidth: number, widths: LetterWidths): boolean {
@@ -59,7 +66,7 @@ function breaksInsideAWord(label: string, fit: FittedCardLabel): boolean {
 }
 
 /**
- * The bank's words and category names that overflow their card at some phone width and columns,
+ * The bank's words and category names that overflow a card of some width in `CARD_WIDTHS`,
  * in the card fonts `widths` measures.
  */
 function labelsOverflowingACard(
@@ -70,45 +77,42 @@ function labelsOverflowingACard(
   const words = wordBank.categories.flatMap((category) => category.words);
   const categoryNames = wordBank.categories.map((category) => category.name);
   const overflowing = new Set<string>();
-  for (let windowWidth = MIN_WINDOW_WIDTH; windowWidth <= MAX_WINDOW_WIDTH; windowWidth++) {
-    for (const columns of COLUMN_COUNTS) {
-      const cardWidth = calculateCardWidth(windowWidth, columns);
-      const labelWidth = cardLabelWidth(cardWidth);
-      const wordFontSize = wordCardFontSize(cardWidth);
-      const categoryFontSize = categoryCardFontSize(cardWidth);
-      for (const word of words) {
-        const fit = fitCardLabel(
-          word,
-          cardWidth,
-          wordFontSize,
-          widths.word,
-          WORD_LABEL_MAX_LINES,
-          splitScale,
-        );
-        if (
-          overflows(fit, labelWidth, widths.word) ||
-          fit.text.split('\n').length > WORD_LABEL_MAX_LINES ||
-          breaksInsideAWord(word, fit)
-        ) {
-          overflowing.add(word);
-        }
+  for (const cardWidth of CARD_WIDTHS) {
+    const labelWidth = cardLabelWidth(cardWidth);
+    const wordFontSize = wordCardFontSize(cardWidth);
+    const categoryFontSize = categoryCardFontSize(cardWidth);
+    for (const word of words) {
+      const fit = fitCardLabel(
+        word,
+        cardWidth,
+        wordFontSize,
+        widths.word,
+        WORD_LABEL_MAX_LINES,
+        splitScale,
+      );
+      if (
+        overflows(fit, labelWidth, widths.word) ||
+        fit.text.split('\n').length > WORD_LABEL_MAX_LINES ||
+        breaksInsideAWord(word, fit)
+      ) {
+        overflowing.add(word);
       }
-      for (const name of categoryNames) {
-        const fit = fitCardLabel(
-          name,
-          cardWidth,
-          categoryFontSize,
-          widths.category,
-          CATEGORY_LABEL_MAX_LINES,
-          splitScale,
-        );
-        if (
-          overflows(fit, labelWidth, widths.category) ||
-          fit.text.split('\n').length > CATEGORY_LABEL_MAX_LINES ||
-          breaksInsideAWord(name, fit)
-        ) {
-          overflowing.add(name);
-        }
+    }
+    for (const name of categoryNames) {
+      const fit = fitCardLabel(
+        name,
+        cardWidth,
+        categoryFontSize,
+        widths.category,
+        CATEGORY_LABEL_MAX_LINES,
+        splitScale,
+      );
+      if (
+        overflows(fit, labelWidth, widths.category) ||
+        fit.text.split('\n').length > CATEGORY_LABEL_MAX_LINES ||
+        breaksInsideAWord(name, fit)
+      ) {
+        overflowing.add(name);
       }
     }
   }
@@ -121,7 +125,7 @@ const SPLIT_POINTS_UP_TO = 0.85;
 /**
  * Words that stay on one line, however small: one syllable, or no split point that reads well.
  */
-const UNSPLIT_WORDS: readonly string[] = ['Cheeses', 'Schlucht', 'Schmuck', 'Schrank'];
+const UNSPLIT_WORDS: readonly string[] = ['Cheeses', 'Schlucht', 'Schmuck', 'Schrank', 'Wrench'];
 
 /**
  * The bank's words that shrink below `SPLIT_POINTS_UP_TO` on some card and have no split point. A
@@ -135,17 +139,14 @@ function wordsMissingASplitPoint(wordBank: Bank, widths: CardLabelWidths): strin
       if (wide && !word.includes('-') && splitPointOf(word) === undefined) missing.add(word);
     }
   };
-  for (let windowWidth = MIN_WINDOW_WIDTH; windowWidth <= MAX_WINDOW_WIDTH; windowWidth++) {
-    for (const columns of COLUMN_COUNTS) {
-      const cardWidth = calculateCardWidth(windowWidth, columns);
-      const labelWidth = cardLabelWidth(cardWidth);
-      for (const { name, words } of wordBank.categories) {
-        if (!name.includes(' ')) {
-          check(name, labelWidth, categoryCardFontSize(cardWidth), widths.category);
-        }
-        for (const word of words) {
-          check(word, labelWidth, wordCardFontSize(cardWidth), widths.word);
-        }
+  for (const cardWidth of CARD_WIDTHS) {
+    const labelWidth = cardLabelWidth(cardWidth);
+    for (const { name, words } of wordBank.categories) {
+      if (!name.includes(' ')) {
+        check(name, labelWidth, categoryCardFontSize(cardWidth), widths.category);
+      }
+      for (const word of words) {
+        check(word, labelWidth, wordCardFontSize(cardWidth), widths.word);
       }
     }
   }
@@ -174,7 +175,7 @@ const CARD_FONTS: readonly (readonly [string, CardLabelWidths])[] = [
 
 describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
   it.each(CARD_FONTS)(
-    'fits every bank word and category name, within its line limit and with no break inside a word, on every 4- to 6-column card from 360 to 480 points in the %s card fonts',
+    'fits every bank word and category name, within its line limit and with no break inside a word, on every 4- to 8-column card from 360 to 480 points in the %s card fonts',
     (_font, widths) => {
       expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
     },

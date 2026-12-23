@@ -1,4 +1,4 @@
-import { SELECTED_CARD_BORDER } from './card-layout';
+import { cardLabelPadding, SELECTED_CARD_BORDER } from './card-layout';
 import { splitPointOf } from './word-splits';
 
 /**
@@ -11,16 +11,14 @@ export const DEFAULT_CARD_SPLIT_SCALE = 0.8;
 export const CARD_LABEL_MIN_SCALE = 0.7;
 
 /**
- * The smallest a centred label shrinks to when keeping a word whole saves a line, as a share of
- * its font size.
+ * The smallest a centred label shrinks to when keeping a word whole saves a line, or when a half of
+ * a split word is still too wide, as a share of its font size.
  */
 export const CARD_LABEL_FLOOR_SCALE = 0.6;
 
 /** The padding on each side of the word in a tableau strip, in points. */
 export const STRIP_LABEL_PADDING = 1;
 
-/** The padding inside a card, on each side of a centred label, in points. */
-const LABEL_PADDING = 4;
 /** The em width of a character missing from the table: the widest letter. */
 const UNLISTED_CHARACTER_EM = 0.95;
 
@@ -104,7 +102,7 @@ export type FittedCardLabel = {
 
 /** The width of a centred label: the card width less the padding and border on each side. */
 export function cardLabelWidth(cardWidth: number): number {
-  return cardWidth - (LABEL_PADDING + SELECTED_CARD_BORDER) * 2;
+  return cardWidth - (cardLabelPadding(cardWidth) + SELECTED_CARD_BORDER) * 2;
 }
 
 /** The width of `text` in em, the unit of the letter table. */
@@ -250,7 +248,8 @@ function sizeOf(
  * greedily, but half of a split word never shares its line with another word.
  *
  * The label keeps `fontSize` when its widest line fits the label width, and otherwise shrinks to
- * the largest size that fits, but never below `CARD_LABEL_MIN_SCALE` of `fontSize`. A layout of
+ * the largest size that fits, but never below `CARD_LABEL_MIN_SCALE` of `fontSize`, or
+ * `CARD_LABEL_FLOOR_SCALE` when a word is split: a half cannot split again. A layout of
  * more than `maxLines` lines shrinks first, because a smaller size lets more words share a line.
  * When no size down to the minimum gives so few lines, split or whole, the whole words may shrink
  * down to `CARD_LABEL_FLOOR_SCALE`.
@@ -285,11 +284,12 @@ export function fitCardLabel(
     const splitIsLarger =
       sizeOf(splitLines, labelWidth, fontSize, widths) >
       sizeOf(wholeLines, labelWidth, fontSize, widths);
-    return fitted(splitIsLarger ? splitLines : wholeLines, smallestSize);
+    // A half of a split word cannot split again, so it may go to the floor.
+    return splitIsLarger ? fitted(splitLines, floorSize) : fitted(wholeLines, smallestSize);
   }
   // Halves take more lines than the whole word, so only the whole words can still fit the limit.
   const lines = wholeLines ?? linesDownTo(whole, floorSize);
   return lines
     ? fitted(lines, floorSize)
-    : fitted(packLines(split, labelWidth / smallestSize, widths), smallestSize);
+    : fitted(packLines(split, labelWidth / smallestSize, widths), floorSize);
 }
