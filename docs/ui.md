@@ -42,7 +42,7 @@ Screens in `src/presentation/screens/`:
 
 ```text
 GameScreen (SafeAreaView top+bottom)
-├─ GameView            — `drag` (callbacks, measure, config) makes it draggable
+├─ GameView            — takes the `cues` and `commands` groups; `drag` (callbacks, measure, config) makes it draggable
 │  ├─ GameHeader            back button, status pill (level name, categories, moves badge), menu button
 │  ├─ pile-row (fixed): WastePile (newest 3 cards, top draggable), DrawPile (one button: draw, or recycle when empty; its count stays on one line and may be wider than the card)
 │  ├─ board-area (flex 1)
@@ -85,9 +85,10 @@ GameScreen (SafeAreaView top+bottom)
 - `hooks/use-options.ts` — steps an option or resets all through the options store; `hooks/use-settings-screen.ts` — the screen's rows (`selectSoundRow`, `selectDragHelpRow`, `selectLanguageChoices`, `selectWordBankChoices`; each takes the text table), the Theme choices and the word bank notice (shown while the word bank differs from the one the screen opened with), all saved through the player-settings store; `hooks/use-app-options.ts` — the live options, checked by `readAppOptions` (`useSyncExternalStore`), read by `GameScreen` (drag config) and `useGame` (undo availability).
 - `hooks/use-word-turn.ts` — the turn of a waste or tableau card's word between its strip and its face: a Reanimated progress value (it continues from where it is when the direction changes) and a `turning` flag; a newly mounted card is at rest, and a new `dealKey` shows the resting state at once.
 - `hooks/use-custom-settings.ts` — loads the saved values and the save, steps or resets values and saves each change (ignored while busy), generates through `createCustomGame` and turns a failure into the error text.
-- `hooks/use-game.ts` — the game controller, a thin facade over four hooks that keeps `UseGameResult`:
-  - `use-game-session.ts` loads through a `GameSession`, owns the busy guard (held by New level only), `canUndo`, the flush on background and `runOperation`, the one path for every session call.
-  - `use-game-interaction.ts` keeps `selectedCardId` (presentation state) and turns taps and drags into actions (`pressCard`, which answers a locked top lock with the "Needs N more keys." hint and no move, `beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent).
+- `hooks/use-game.ts` — the game controller. It composes the hooks below into four groups: `board` (phase, view model, `selectedCardId`, `canUndo`), `commands` (taps, drags, buttons, `reload`), `cues` and `newLevel` (`available`, `pending`, `error`, `create`, `clearError`). Each hook clears its own state when the session key changes.
+  - `use-game-session.ts` loads through a `GameSession`, owns `canUndo`, the flush on background and `runOperation`, the one path for every session call. `getSession()` is `null` until the level has loaded and while New level holds the session (`hold`, `release`), so no action and no save gets through then. Its `useSessionKey` names the current session.
+  - `use-board-pick.ts` keeps what the next tap acts on (presentation state): the selected card or the Send back pick, never both. Handlers read it with `getPick()`, because two inputs can come before React renders again.
+  - `use-game-interaction.ts` turns taps and drags into actions (`pressCard`, which answers a locked top lock with the "Needs N more keys." hint and no move, `beginDrag`, `dropCard`, `cancelDrag`; a drop with no target, or on its own column, gets the `warning` haptic and `thud`, a system `cancelDrag` stays silent).
   - `use-game-cues.ts` holds the transient cues:
     - `feedback` (hints only; a completed category gives no hint).
     - `celebration` (cleared after 1.2 s).
@@ -96,10 +97,11 @@ GameScreen (SafeAreaView top+bottom)
     - `keyFlights` (one per key collected by the last forward operation, ended by `onKeyFlightDone(id)` or a 1.5 s cap).
     - `completing` (id, slot and category of a just-completed category, not on a level win; ended by `onCompletionDone(id)`, the next operation, load, or a 1.5 s cap; the selector turns it into the slot's `completing` look).
     - `dealKey` (counts restarts, raised with the restarted state, so the board shows it at once).
-  - `use-send-back-pick.ts` keeps the Send back pick (presentation state).
-  - The facade adds draw, recycle, undo, New level, `toggleSendBack` and `hint` (the pick hint, else the transient hint, else the stuck hint, which has one text with Send back and one without).
+  - `use-game-buttons.ts` has the other commands: draw, recycle, `grantMoves`, undo, restart and `toggleSendBack`.
+  - `use-new-level.ts` runs the New level search: it holds the session, cancels on unmount or a new session, and stays pending after a success, because the old game must not save over the new one.
+  - The facade adds the view model and `hint` (the pick hint, else the transient hint, else the stuck hint, which has one text with Send back and one without).
 - `game-feedback.ts` — pure, React-free policy for one result: `toFeedback`, `soundCuesOf`, `hapticsOf` (a successful draw or recycle gets the `select` tick, a card move `move`), `intentOf`.
-- `hooks/use-generation-request.ts` — the one level search of the start or Custom screen: busy state, `AbortController`, cancel on unmount; a cancelled search reports nothing. `use-game.ts` cancels its New level search on unmount or a new session.
+- `hooks/use-generation-request.ts` — the one level search of the start or Custom screen: busy state, `AbortController`, cancel on unmount; a cancelled search reports nothing.
 - `hooks/use-difficulty-picker.ts` — reads the save, generates levels, busy and error state.
 - `haptics.ts` — `select`, `move`, `success`, `warning`; failures are swallowed.
 - `sound/sound-cues.ts` — the `SoundCue` names, the priority table and `pickCue`.
