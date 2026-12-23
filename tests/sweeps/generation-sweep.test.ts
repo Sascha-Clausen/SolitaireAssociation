@@ -12,6 +12,8 @@ import type { LevelDefinition } from '@/domain/models/level-definition';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import germanWordBank from '@/infrastructure/data/word-bank-de.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanLargeWordBank from '@/infrastructure/data/word-bank-de-large.json';
 import englishWordBank from '@/infrastructure/data/word-bank.json';
 import hugeWordBank from '@/infrastructure/data/word-bank-huge.json';
 import largeWordBank from '@/infrastructure/data/word-bank-large.json';
@@ -89,6 +91,8 @@ const BANK_FILES: Readonly<Record<WordBankId, unknown>> = {
   'english-large': largeWordBank,
   'english-huge': hugeWordBank,
   german: germanWordBank,
+  'german-large': germanLargeWordBank,
+  'german-huge': germanHugeWordBank,
 };
 
 describe.each(WORD_BANK_IDS)('generation sweep, %s word bank', (id) => {

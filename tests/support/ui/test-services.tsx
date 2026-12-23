@@ -134,6 +134,8 @@ export function makeServices(
       'english-large': wordBank,
       'english-huge': wordBank,
       german: wordBank,
+      'german-large': wordBank,
+      'german-huge': wordBank,
     },
     options: undoMode === undefined ? {} : { undoMode },
   });

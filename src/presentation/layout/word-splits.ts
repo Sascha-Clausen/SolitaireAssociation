@@ -1,11 +1,13 @@
 import { LARGE_BANK_SPLIT_WORDS } from './word-splits-large-banks';
+import { LARGE_GERMAN_BANK_SPLIT_WORDS } from './word-splits-large-german-banks';
 
 /**
  * Words of the small banks too wide for some card at 85% of its font size, each with its
  * hand-picked split point marked by `|`. That is above the default of the **Break words below**
  * option, so the option can be raised to 85% with every word that splits well listed. Add a word
  * here when a small bank gains one; the sweep in `word-splits.test.ts` names it. The words only the
- * large and huge banks have are in `word-splits-large-banks.ts`.
+ * large and huge banks have are in `word-splits-large-banks.ts` (English) and
+ * `word-splits-large-german-banks.ts`.
  */
 const SMALL_BANK_SPLIT_WORDS: readonly string[] = [
   'Alu|minum',
@@ -212,6 +214,7 @@ const SMALL_BANK_SPLIT_WORDS: readonly string[] = [
 const MARKED_SPLIT_WORDS: readonly string[] = [
   ...SMALL_BANK_SPLIT_WORDS,
   ...LARGE_BANK_SPLIT_WORDS,
+  ...LARGE_GERMAN_BANK_SPLIT_WORDS,
 ];
 
 /** Every listed word, without its marker. */

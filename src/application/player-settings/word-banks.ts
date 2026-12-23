@@ -1,7 +1,8 @@
 import type { Language } from '../../domain/generation/word-bank';
 
 /** The id of a shipped word bank, as the player settings store it. */
-export type WordBankId = 'english' | 'english-large' | 'english-huge' | 'german';
+export type WordBankId =
+  'english' | 'english-large' | 'english-huge' | 'german' | 'german-large' | 'german-huge';
 
 export type WordBankEntry = {
   readonly id: WordBankId;
@@ -14,6 +15,8 @@ export type WordBankEntry = {
  */
 export const WORD_BANKS: readonly WordBankEntry[] = [
   { id: 'german', language: 'de' },
+  { id: 'german-large', language: 'de' },
+  { id: 'german-huge', language: 'de' },
   { id: 'english', language: 'en' },
   { id: 'english-large', language: 'en' },
   { id: 'english-huge', language: 'en' },

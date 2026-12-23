@@ -1,4 +1,5 @@
 import germanWordBank from '@/infrastructure/data/word-bank-de.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
 import hugeWordBank from '@/infrastructure/data/word-bank-huge.json';
 import englishWordBank from '@/infrastructure/data/word-bank.json';
 import {
@@ -99,7 +100,7 @@ describe('words in the strip of a covered card', () => {
 describe('the split list', () => {
   it('lists only words and category names that a bank has', () => {
     const labels = new Set(
-      [...BANKS.map(([, bank]) => bank), hugeWordBank].flatMap((bank) =>
+      [...BANKS.map(([, bank]) => bank), hugeWordBank, germanHugeWordBank].flatMap((bank) =>
         bank.categories
           .flatMap((category) => [category.name, ...category.words])
           .flatMap((label) => label.split(' ')),

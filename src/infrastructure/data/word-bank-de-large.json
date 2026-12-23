@@ -1,0 +1,4946 @@
+{
+  "version": 1,
+  "language": "de",
+  "categories": [
+    {
+      "id": "fruits",
+      "name": "Früchte",
+      "words": [
+        "Apfel",
+        "Banane",
+        "Mango",
+        "Birne",
+        "Traube",
+        "Ananas",
+        "Papaya",
+        "Erdbeere",
+        "Orange",
+        "Kiwi",
+        "Guave",
+        "Pfirsich",
+        "Aprikose",
+        "Rambutan",
+        "Quitte",
+        "Feijoa",
+        "Longan",
+        "Kumquat",
+        "Feige",
+        "Melone",
+        "Pflaume",
+        "Kirsche",
+        "Loquat",
+        "Litschi"
+      ]
+    },
+    {
+      "id": "vegetables",
+      "name": "Gemüse",
+      "words": [
+        "Karotte",
+        "Kartoffel",
+        "Zwiebel",
+        "Brokkoli",
+        "Spinat",
+        "Kohl",
+        "Salat",
+        "Sellerie",
+        "Gurke",
+        "Aubergine",
+        "Zucchini",
+        "Lauch",
+        "Grünkohl",
+        "Spargel",
+        "Artischocke"
+      ]
+    },
+    {
+      "id": "colors",
+      "name": "Farben",
+      "words": [
+        "Rot",
+        "Blau",
+        "Grün",
+        "Lila",
+        "Gelb",
+        "Rosa",
+        "Braun",
+        "Grau",
+        "Lavendel",
+        "Petrol",
+        "Schwarz",
+        "Weiß",
+        "Violett",
+        "Khaki",
+        "Kirschrot"
+      ]
+    },
+    {
+      "id": "wild-animals",
+      "name": "Wildtiere",
+      "words": [
+        "Löwe",
+        "Tiger",
+        "Elefant",
+        "Giraffe",
+        "Zebra",
+        "Gorilla",
+        "Nashorn",
+        "Gepard",
+        "Wiesel",
+        "Hyäne",
+        "Gazelle",
+        "Nilpferd",
+        "Erdmännchen",
+        "Tapir",
+        "Nasenbär",
+        "Dachs",
+        "Keiler",
+        "Waschbär",
+        "Stinktier"
+      ]
+    },
+    {
+      "id": "birds",
+      "name": "Vögel",
+      "words": [
+        "Adler",
+        "Papagei",
+        "Eule",
+        "Pinguin",
+        "Spatz",
+        "Taube",
+        "Flamingo",
+        "Pfau",
+        "Turteltaube",
+        "Schwan",
+        "Reiher",
+        "Rotkehlchen",
+        "Fink",
+        "Geier",
+        "Pelikan",
+        "Säbelschnäbler",
+        "Rabe"
+      ]
+    },
+    {
+      "id": "sea-animals",
+      "name": "Meerestiere",
+      "words": [
+        "Hai",
+        "Krake",
+        "Delfin",
+        "Wal",
+        "Hummer",
+        "Qualle",
+        "Seestern",
+        "Seepferd",
+        "Seeotter",
+        "Orca",
+        "Dugong"
+      ]
+    },
+    {
+      "id": "insects",
+      "name": "Insekten",
+      "words": [
+        "Ameise",
+        "Biene",
+        "Käfer",
+        "Falter",
+        "Wespe",
+        "Motte",
+        "Mücke",
+        "Libelle",
+        "Marienkäfer",
+        "Zikade",
+        "Mantis",
+        "Ohrwurm",
+        "Blattlaus",
+        "Heuschrecke",
+        "Termite",
+        "Glühwürmchen",
+        "Heupferd",
+        "Grashüpfer",
+        "Eintagsfliege",
+        "Ameisenlöwe"
+      ]
+    },
+    {
+      "id": "body-parts",
+      "name": "Körperteile",
+      "words": ["Ellbogen", "Knie", "Schulter", "Knöchel", "Handgelenk", "Kinn", "Stirn", "Daumen"]
+    },
+    {
+      "id": "clothing",
+      "name": "Kleidung",
+      "words": [
+        "Hemd",
+        "Jacke",
+        "Pullover",
+        "Rock",
+        "Kleid",
+        "Hose",
+        "Mantel",
+        "Bluse",
+        "Poncho",
+        "Kapuzenpulli",
+        "Kittel"
+      ]
+    },
+    {
+      "id": "footwear",
+      "name": "Schuhe",
+      "words": [
+        "Stiefel",
+        "Sandalen",
+        "Turnschuhe",
+        "Pantoffeln",
+        "Clogs",
+        "Slipper",
+        "Mokassins",
+        "Flip-Flops",
+        "Uggs",
+        "High Heels",
+        "Ballerinas",
+        "Schnürschuhe",
+        "Keilabsatz",
+        "Brogues",
+        "Derbys",
+        "Galoschen"
+      ]
+    },
+    {
+      "id": "jewelry",
+      "name": "Schmuck",
+      "words": [
+        "Halskette",
+        "Armband",
+        "Ohrring",
+        "Brosche",
+        "Amulett",
+        "Tiara",
+        "Medaillon",
+        "Ring",
+        "Siegelring",
+        "Fußkettchen",
+        "Diadem",
+        "Armreif"
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Möbel",
+      "words": [
+        "Sofa",
+        "Tisch",
+        "Stuhl",
+        "Schrank",
+        "Bett",
+        "Schreibtisch",
+        "Bücherregal",
+        "Hocker"
+      ]
+    },
+    {
+      "id": "kitchen-tools",
+      "name": "Küchenhelfer",
+      "words": [
+        "Schneebesen",
+        "Schöpfkelle",
+        "Pfannenwender",
+        "Reibe",
+        "Schäler",
+        "Durchschlag",
+        "Küchenzange",
+        "Sieb",
+        "Nudelholz"
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "Werkzeuge",
+      "words": [
+        "Hammer",
+        "Feile",
+        "Hobel",
+        "Säge",
+        "Zange",
+        "Beitel",
+        "Bohrer",
+        "Brecheisen",
+        "Holzhammer",
+        "Maurerkelle",
+        "Schraubzwinge"
+      ]
+    },
+    {
+      "id": "instruments",
+      "name": "Instrumente",
+      "words": [
+        "Klavier",
+        "Gitarre",
+        "Geige",
+        "Flöte",
+        "Trompete",
+        "Cello",
+        "Harfe",
+        "Klarinette",
+        "Xylofon",
+        "Posaune"
+      ]
+    },
+    {
+      "id": "sports",
+      "name": "Sportarten",
+      "words": [
+        "Fußball",
+        "Tennis",
+        "Golf",
+        "Hockey",
+        "Rugby",
+        "Baseball",
+        "Boxen",
+        "Volleyball",
+        "Curling",
+        "Cricket",
+        "Bogenschießen",
+        "Biathlon"
+      ]
+    },
+    {
+      "id": "weather",
+      "name": "Wetter",
+      "words": [
+        "Regen",
+        "Schnee",
+        "Dunst",
+        "Hagel",
+        "Donner",
+        "Nieselregen",
+        "Schneesturm",
+        "Brise",
+        "Zyklon",
+        "Monsun",
+        "Hurrikan",
+        "Wind"
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": "Fahrzeuge",
+      "words": [
+        "Auto",
+        "Lastwagen",
+        "Bus",
+        "Transporter",
+        "Motorrad",
+        "Traktor",
+        "Roller",
+        "Taxi",
+        "Pick-up",
+        "Anhänger",
+        "Kleinbus",
+        "Jeep"
+      ]
+    },
+    {
+      "id": "space",
+      "name": "Himmelskörper",
+      "words": [
+        "Komet",
+        "Asteroid",
+        "Planet",
+        "Galaxie",
+        "Gasnebel",
+        "Meteor",
+        "Mond",
+        "Quasar",
+        "Schwarzes Loch",
+        "Pulsar",
+        "Supernova"
+      ]
+    },
+    {
+      "id": "countries",
+      "name": "Länder",
+      "words": [
+        "Frankreich",
+        "Japan",
+        "Brasilien",
+        "Ägypten",
+        "Kanada",
+        "Peru",
+        "Norwegen",
+        "Kenia",
+        "Italien",
+        "Indien",
+        "Australien",
+        "Zypern",
+        "Belgien",
+        "Griechenland",
+        "Portugal",
+        "Schweden",
+        "Finnland",
+        "Kroatien",
+        "Ecuador",
+        "Belize",
+        "Monaco",
+        "Polen",
+        "Estland",
+        "Rumänien",
+        "Chile",
+        "Dänemark",
+        "Spanien"
+      ]
+    },
+    {
+      "id": "shapes",
+      "name": "Formen",
+      "words": [
+        "Kreis",
+        "Quadrat",
+        "Oval",
+        "Rechteck",
+        "Fünfeck",
+        "Sechseck",
+        "Achteck",
+        "Raute",
+        "Ellipse",
+        "Neuneck",
+        "Siebeneck",
+        "Zehneck",
+        "Dreieck",
+        "Trapez"
+      ]
+    },
+    {
+      "id": "desserts",
+      "name": "Desserts",
+      "words": [
+        "Kuchen",
+        "Pudding",
+        "Brownie",
+        "Keks",
+        "Cupcake",
+        "Sorbet",
+        "Vanillecreme",
+        "Tiramisu",
+        "Macaron",
+        "Eclair",
+        "Parfait",
+        "Souffle",
+        "Flan"
+      ]
+    },
+    {
+      "id": "cheeses",
+      "name": "Käsesorten",
+      "words": [
+        "Cheddar",
+        "Brie",
+        "Gouda",
+        "Feta",
+        "Parmesan",
+        "Mozzarella",
+        "Camembert",
+        "Ricotta",
+        "Dorblu",
+        "Stilton",
+        "Havarti",
+        "Edamer",
+        "Tilsiter",
+        "Gruyere"
+      ]
+    },
+    {
+      "id": "seasonings",
+      "name": "Gewürze",
+      "words": [
+        "Zimt",
+        "Muskat",
+        "Kreuzkümmel",
+        "Paprika",
+        "Basilikum",
+        "Oregano",
+        "Kurkuma",
+        "Thymian"
+      ]
+    },
+    {
+      "id": "flowers",
+      "name": "Blumen",
+      "words": [
+        "Tulpe",
+        "Margerite",
+        "Lilie",
+        "Nelke",
+        "Narzisse",
+        "Sonnenblume",
+        "Mohn",
+        "Pfingstrose",
+        "Rose",
+        "Aster",
+        "Ringelblume",
+        "Primel",
+        "Dahlie"
+      ]
+    },
+    {
+      "id": "jobs",
+      "name": "Berufe",
+      "words": [
+        "Arzt",
+        "Lehrer",
+        "Bauer",
+        "Pilot",
+        "Koch",
+        "Pfleger",
+        "Klempner",
+        "Zahnarzt",
+        "Schweißer",
+        "Ingenieur",
+        "Schauspieler",
+        "Kellner"
+      ]
+    },
+    {
+      "id": "buildings",
+      "name": "Gebäude",
+      "words": [
+        "Schloss",
+        "Kirche",
+        "Bibliothek",
+        "Museum",
+        "Krankenhaus",
+        "Schule",
+        "Hotel",
+        "Theater"
+      ]
+    },
+    {
+      "id": "landforms",
+      "name": "Landformen",
+      "words": ["Berg", "Tal", "Canyon", "Insel", "Wüste", "Vulkan", "Gletscher", "Hochebene"]
+    },
+    {
+      "id": "school-supplies",
+      "name": "Schulsachen",
+      "words": [
+        "Bleistift",
+        "Radiergummi",
+        "Lineal",
+        "Hefter",
+        "Buntstift",
+        "Kleber",
+        "Heft",
+        "Filzstift"
+      ]
+    },
+    {
+      "id": "dances",
+      "name": "Tänze",
+      "words": [
+        "Walzer",
+        "Tango",
+        "Samba",
+        "Foxtrott",
+        "Flamenco",
+        "Polka",
+        "Rumba",
+        "Ballett",
+        "Salsa",
+        "Merengue",
+        "Menuett",
+        "Jive",
+        "Cancan",
+        "Bachata",
+        "Mazurka"
+      ]
+    },
+    {
+      "id": "metals",
+      "name": "Metalle",
+      "words": [
+        "Eisen",
+        "Zink",
+        "Zinn",
+        "Aluminium",
+        "Nickel",
+        "Blei",
+        "Titan",
+        "Platin",
+        "Silber",
+        "Chrom",
+        "Vanadium",
+        "Osmium",
+        "Iridium",
+        "Rhodium",
+        "Yttrium",
+        "Europium",
+        "Erbium"
+      ]
+    },
+    {
+      "id": "pets",
+      "name": "Haustiere",
+      "words": ["Hund", "Hamster", "Katze", "Kaninchen", "Frettchen", "Degu", "Meerschwein"]
+    },
+    {
+      "id": "fast-food",
+      "name": "Fast Food",
+      "words": ["Pizza", "Burger", "Pommes", "Hotdog", "Nuggets", "Milkshakes"]
+    },
+    {
+      "id": "farm-animals",
+      "name": "Hoftiere",
+      "words": ["Schaf", "Schwein", "Ziege", "Pferd", "Kuh", "Henne", "Hahn"]
+    },
+    {
+      "id": "cinema",
+      "name": "Kino",
+      "words": [
+        "Popcorn",
+        "Kinokarte",
+        "Fortsetzung",
+        "Abspann",
+        "Platzanweiser",
+        "Matinee",
+        "Projektor"
+      ]
+    },
+    {
+      "id": "calendar",
+      "name": "Kalender",
+      "words": ["Tag", "Woche", "Monat", "Jahr", "Advent", "Schaltjahr"]
+    },
+    {
+      "id": "burger-layers",
+      "name": "Burgerzutaten",
+      "words": ["Rindfleisch", "Brötchen", "Käse", "Bulette", "Speckstreifen", "Zwiebelringe"]
+    },
+    {
+      "id": "parts-of-a-book",
+      "name": "Buchteile",
+      "words": ["Seite", "Papier", "Einband", "Kapitel", "Vorwort", "Glossar"]
+    },
+    {
+      "id": "continents",
+      "name": "Kontinente",
+      "words": ["Asien", "Afrika", "Europa", "Antarktis", "Südamerika", "Nordamerika"]
+    },
+    {
+      "id": "museum",
+      "name": "Museen",
+      "words": [
+        "Exponat",
+        "Artefakt",
+        "Saal",
+        "Vitrine",
+        "Kurator",
+        "Kunst",
+        "Diorama",
+        "Museumsshop"
+      ]
+    },
+    {
+      "id": "classic-writers",
+      "name": "Klassiker",
+      "words": ["Orwell", "Dickens", "Twain", "Wilde", "Tolkien", "Faulkner"]
+    },
+    {
+      "id": "chess",
+      "name": "Schach",
+      "words": ["Bauernopfer", "Turm", "Läufer", "Dame", "Schachmatt", "Rochade"]
+    },
+    {
+      "id": "bird-parts",
+      "name": "Vogelteile",
+      "words": ["Schnabel", "Flügel", "Schwanz", "Gefieder", "Muskelmagen", "Federkiel"]
+    },
+    {
+      "id": "fishing",
+      "name": "Angeln",
+      "words": ["Angelrute", "Schwimmer", "Köder", "Angelrolle", "Angelhaken"]
+    },
+    {
+      "id": "islands",
+      "name": "Inseln",
+      "words": [
+        "Jamaika",
+        "Island",
+        "Sizilien",
+        "Hawaii",
+        "Bali",
+        "Ibiza",
+        "Kreta",
+        "Barbados",
+        "Samoa",
+        "Fidschi",
+        "Sardinien",
+        "Korsika",
+        "Tahiti",
+        "Palau",
+        "Malta",
+        "Vanuatu",
+        "Kiribati",
+        "Tonga"
+      ]
+    },
+    {
+      "id": "molluscs",
+      "name": "Weichtiere",
+      "words": [
+        "Nacktschnecke",
+        "Auster",
+        "Schnecke",
+        "Venusmuschel",
+        "Herzmuschel",
+        "Napfschnecke"
+      ]
+    },
+    {
+      "id": "material-traits",
+      "name": "Materialart",
+      "words": ["Porös", "Spröde", "Biegsam", "Schwammig", "Elastisch", "Starr"]
+    },
+    {
+      "id": "bedtime",
+      "name": "Schlafenszeit",
+      "words": ["Schlafanzug", "Wiegenlied", "Traum", "Gähnen", "Bilderbuch", "Nachtlicht"]
+    },
+    {
+      "id": "airport",
+      "name": "Flughafen",
+      "words": ["Terminal", "Landebahn", "Flugsteig", "Hangar", "Abflug", "Gepäckausgabe"]
+    },
+    {
+      "id": "dairy-products",
+      "name": "Milchprodukte",
+      "words": ["Sahne", "Butter", "Joghurt", "Quark", "Molke", "Ghee", "Buttermilch"]
+    },
+    {
+      "id": "fish",
+      "name": "Fischarten",
+      "words": [
+        "Goldfisch",
+        "Thunfisch",
+        "Marlin",
+        "Sardine",
+        "Aal",
+        "Makrele",
+        "Zackenbarsch",
+        "Barsch",
+        "Lachs",
+        "Forelle",
+        "Kabeljau",
+        "Tilapia",
+        "Piranha",
+        "Blobfisch",
+        "Riemenfisch",
+        "Hering",
+        "Anglerfisch"
+      ]
+    },
+    {
+      "id": "emojis",
+      "name": "Emojis",
+      "words": [
+        "Herz",
+        "Augen",
+        "Kackhaufen",
+        "Smiley",
+        "Schmollmund",
+        "Grinsen",
+        "Weingesicht",
+        "Schockiert",
+        "Daumen hoch"
+      ]
+    },
+    {
+      "id": "knight",
+      "name": "Ritter",
+      "words": ["Rüstung", "Helm", "Schild", "Schlachtross", "Edelmut", "Lanzenstechen"]
+    },
+    {
+      "id": "fire",
+      "name": "Feuer",
+      "words": ["Glut", "Asche", "Holz", "Flamme", "Holzscheit", "Anzünder"]
+    },
+    {
+      "id": "game-genres",
+      "name": "Spielgenres",
+      "words": [
+        "Shooter",
+        "Arcade",
+        "Strategie",
+        "Plattformer",
+        "Knobelspiel",
+        "Roguelike",
+        "Sandbox"
+      ]
+    },
+    {
+      "id": "winter",
+      "name": "Winter",
+      "words": ["Kälte", "Frost", "Schneemann", "Eiszapfen", "Schneeball"]
+    },
+    {
+      "id": "appliances",
+      "name": "Hausgeräte",
+      "words": ["Trockner", "Heizlüfter", "Geschirrspüler", "Mikrowelle", "Kühlschrank"]
+    },
+    {
+      "id": "yoga",
+      "name": "Yoga",
+      "words": [
+        "Haltung",
+        "Dehnen",
+        "Meditieren",
+        "Asana",
+        "Mudra",
+        "Yogamatte",
+        "Sonnengruß",
+        "Lotussitz"
+      ]
+    },
+    {
+      "id": "grand-homes",
+      "name": "Noble Häuser",
+      "words": ["Herrenhaus", "Palast", "Villa", "Gutshof", "Anwesen", "Chateau"]
+    },
+    {
+      "id": "trees",
+      "name": "Bäume",
+      "words": [
+        "Zeder",
+        "Ulme",
+        "Baobab",
+        "Eiche",
+        "Fichte",
+        "Ahorn",
+        "Kiefer",
+        "Mammutbaum",
+        "Birke",
+        "Pappel",
+        "Weide",
+        "Linde",
+        "Redwood",
+        "Espe"
+      ]
+    },
+    {
+      "id": "reptiles",
+      "name": "Reptilien",
+      "words": [
+        "Eidechse",
+        "Schlange",
+        "Alligator",
+        "Gecko",
+        "Chamäleon",
+        "Leguan",
+        "Krokodil",
+        "Skink",
+        "Kaiman",
+        "Schildkröte",
+        "Komodowaran",
+        "Anolis"
+      ]
+    },
+    {
+      "id": "horror",
+      "name": "Horror",
+      "words": ["Zombie", "Vampir", "Monster", "Gespenst", "Fluch", "Angst", "Albtraum"]
+    },
+    {
+      "id": "fingers",
+      "name": "Finger",
+      "words": ["Zeigefinger", "Mittelfinger", "Ringfinger", "Langfinger", "Kleiner Finger"]
+    },
+    {
+      "id": "driving",
+      "name": "Autofahren",
+      "words": ["Straße", "Lenken", "Verkehr", "Einparken", "Gurt"]
+    },
+    {
+      "id": "baking-basics",
+      "name": "Backzutaten",
+      "words": ["Hefe", "Mehl", "Milch", "Eier", "Natron", "Backfett"]
+    },
+    {
+      "id": "explorers",
+      "name": "Entdecker",
+      "words": [
+        "Vespucci",
+        "Magellan",
+        "Kolumbus",
+        "Da Gama",
+        "Marco Polo",
+        "Amundsen",
+        "Livingstone"
+      ]
+    },
+    {
+      "id": "playing-cards",
+      "name": "Spielkarten",
+      "words": ["Ass", "König", "Bube", "Karo", "Pik", "Kreuz", "Herzdame", "Joker", "Pikdame"]
+    },
+    {
+      "id": "shopping",
+      "name": "Einkaufen",
+      "words": [
+        "Preis",
+        "Ausverkauf",
+        "Rabatt",
+        "Gutschein",
+        "Schnäppchen",
+        "Einkaufskorb",
+        "Produkt",
+        "Kassenbon"
+      ]
+    },
+    {
+      "id": "sauces",
+      "name": "Soßen",
+      "words": ["Ketchup", "Senf", "Tabasco", "Aioli", "Pesto", "Salsa verde"]
+    },
+    {
+      "id": "states-of-matter",
+      "name": "Aggregatzustände",
+      "words": ["Fest", "Flüssig", "Gasförmig", "Plasma", "Supraflüssig"]
+    },
+    {
+      "id": "cozy",
+      "name": "Gemütlich",
+      "words": ["Behaglich", "Warm", "Kuschlig", "Heimelig", "Erholsam", "Entspannend"]
+    },
+    {
+      "id": "zodiac",
+      "name": "Sternzeichen",
+      "words": ["Widder", "Stier", "Zwillinge", "Krebs", "Jungfrau", "Waage", "Skorpion", "Fische"]
+    },
+    {
+      "id": "deserts",
+      "name": "Wüsten",
+      "words": [
+        "Kalahari",
+        "Gobi",
+        "Namib",
+        "Tanami",
+        "Atacama",
+        "Sahara",
+        "Karakum",
+        "Mojave",
+        "Negev",
+        "Lut",
+        "Sonora",
+        "Thar",
+        "Panamint"
+      ]
+    },
+    {
+      "id": "ships",
+      "name": "Schiffe",
+      "words": [
+        "Fregatte",
+        "Karavelle",
+        "Galeone",
+        "Brigg",
+        "Tanker",
+        "Schlepper",
+        "Lastkahn",
+        "Fähre",
+        "Schoner"
+      ]
+    },
+    {
+      "id": "mail",
+      "name": "Post",
+      "words": [
+        "Briefmarke",
+        "Briefumschlag",
+        "Briefträger",
+        "Siegelwachs",
+        "Kurier",
+        "Poststempel",
+        "Briefkasten"
+      ]
+    },
+    {
+      "id": "sculptures",
+      "name": "Skulpturen",
+      "words": ["Büste", "Figurine", "Statue", "Denkmal", "Relief", "Marmorbüste"]
+    },
+    {
+      "id": "boxing",
+      "name": "Boxkampf",
+      "words": ["Sparring", "Aufwärtshaken", "Knockout", "Ringrichter", "Jab", "Meistergürtel"]
+    },
+    {
+      "id": "imperial-units",
+      "name": "Britische Maße",
+      "words": ["Zoll", "Fuß", "Yard", "Meile", "Unze", "Pfund", "Acre"]
+    },
+    {
+      "id": "drinks",
+      "name": "Getränke",
+      "words": [
+        "Kombucha",
+        "Matcha",
+        "Wasser",
+        "Tonic",
+        "Mocktail",
+        "Kaffee",
+        "Tee",
+        "Saft",
+        "Limonade",
+        "Brause",
+        "Kakao",
+        "Smoothie",
+        "Milchshake",
+        "Espresso",
+        "Cidre"
+      ]
+    },
+    {
+      "id": "languages",
+      "name": "Sprachen",
+      "words": [
+        "Englisch",
+        "Italienisch",
+        "Hindi",
+        "Japanisch",
+        "Hebräisch",
+        "Dänisch",
+        "Latein",
+        "Polnisch",
+        "Chinesisch",
+        "Koreanisch",
+        "Türkisch",
+        "Spanisch",
+        "Russisch",
+        "Finnisch",
+        "Suaheli",
+        "Deutsch"
+      ]
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "words": [
+        "Einzahlung",
+        "Kredit",
+        "Geldautomat",
+        "Geld",
+        "Darlehen",
+        "Konto",
+        "Ersparnisse",
+        "Girokonto",
+        "Dispokredit",
+        "Kontoauszug"
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "Kamera",
+      "words": ["Objektiv", "Blitz", "Zoom", "Farbfilter", "Auslöser", "Belichtung"]
+    },
+    {
+      "id": "compass-points",
+      "name": "Himmelsrichtung",
+      "words": ["Osten", "Norden", "Westen", "Süden", "Nordosten", "Südwesten"]
+    },
+    {
+      "id": "fog",
+      "name": "Nebel",
+      "words": ["Waschküche", "Schleier", "Smog", "Wasserdampf", "Trübung"]
+    },
+    {
+      "id": "snow",
+      "name": "Schnee",
+      "words": ["Schneeregen", "Schneeflocke", "Schneematsch", "Lawine", "Schneewehe"]
+    },
+    {
+      "id": "spiky-things",
+      "name": "Stachlig",
+      "words": ["Igel", "Kaktus", "Durian", "Kastanie", "Distel", "Dorn"]
+    },
+    {
+      "id": "mathematics",
+      "name": "Mathe",
+      "words": [
+        "Vektor",
+        "Division",
+        "Matrix",
+        "Integral",
+        "Lehrsatz",
+        "Subtrahieren",
+        "Dividieren",
+        "Multiplizieren",
+        "Gleichung"
+      ]
+    },
+    {
+      "id": "music-genres",
+      "name": "Musikstile",
+      "words": [
+        "Rap",
+        "Rockmusik",
+        "Pop",
+        "Jazz",
+        "Country",
+        "Blues",
+        "Reggae",
+        "Disco",
+        "Techno",
+        "Funk",
+        "Dubstep",
+        "Hip-Hop"
+      ]
+    },
+    {
+      "id": "philosophers",
+      "name": "Philosophen",
+      "words": [
+        "Sartre",
+        "Platon",
+        "Sokrates",
+        "Kant",
+        "Spinoza",
+        "Camus",
+        "Hegel",
+        "Diogenes",
+        "Hobbes",
+        "Locke",
+        "Aristoteles",
+        "Nietzsche"
+      ]
+    },
+    {
+      "id": "rooms",
+      "name": "Räume",
+      "words": [
+        "Dachboden",
+        "Badezimmer",
+        "Küche",
+        "Schlafzimmer",
+        "Keller",
+        "Salon",
+        "Loft",
+        "Studio"
+      ]
+    },
+    {
+      "id": "travel",
+      "name": "Reisen",
+      "words": ["Rundreise", "Trip", "Seereise", "Kreuzfahrt", "Spritztour", "Ausflug"]
+    },
+    {
+      "id": "shoe-parts",
+      "name": "Schuhteile",
+      "words": ["Sohle", "Schnürsenkel", "Einlegesohle", "Schuhzunge", "Öse", "Schnallen"]
+    },
+    {
+      "id": "ice-hockey",
+      "name": "Eishockey",
+      "words": ["Puck", "Strafzeit", "Tor", "Eisfläche", "Torwart", "Bully"]
+    },
+    {
+      "id": "date-night",
+      "name": "Date-Abend",
+      "words": ["Rendezvous", "Kerzenschein", "Rosen", "Pralinen", "Liebesbrief"]
+    },
+    {
+      "id": "actors",
+      "name": "Schauspieler",
+      "words": [
+        "Pitt",
+        "Eastwood",
+        "Hanks",
+        "Crowe",
+        "DiCaprio",
+        "Wahlberg",
+        "Hepburn",
+        "Brando",
+        "De Niro"
+      ]
+    },
+    {
+      "id": "planets",
+      "name": "Planeten",
+      "words": ["Merkur", "Jupiter", "Saturn", "Uranus", "Neptun", "Mars", "Erde", "Venus"]
+    },
+    {
+      "id": "face",
+      "name": "Gesicht",
+      "words": ["Wangen", "Lippen", "Augenbrauen", "Nase", "Mund", "Nasenlöcher", "Schläfen"]
+    },
+    {
+      "id": "breakfast",
+      "name": "Frühstück",
+      "words": [
+        "Omelett",
+        "Speck",
+        "Waffeln",
+        "Müsli",
+        "Toast",
+        "Pfannkuchen",
+        "Croissant",
+        "Granola"
+      ]
+    },
+    {
+      "id": "school-subjects",
+      "name": "Schulfächer",
+      "words": [
+        "Biologie",
+        "Physik",
+        "Geometrie",
+        "Algebra",
+        "Geschichte",
+        "Analysis",
+        "Chemie",
+        "Erdkunde"
+      ]
+    },
+    {
+      "id": "legwear",
+      "name": "Beinkleider",
+      "words": [
+        "Jeans",
+        "Leggings",
+        "Jogginghose",
+        "Chinos",
+        "Culottes",
+        "Stoffhose",
+        "Strumpfhose"
+      ]
+    },
+    {
+      "id": "ways-to-travel",
+      "name": "Verkehrsmittel",
+      "words": ["Hubschrauber", "Zug", "Flugzeug", "Autofähre", "Fahrrad", "Seilbahn"]
+    },
+    {
+      "id": "senses",
+      "name": "Sinne",
+      "words": ["Riechen", "Tasten", "Schmecken", "Sehen", "Hören"]
+    },
+    {
+      "id": "shades-of-blue",
+      "name": "Blautöne",
+      "words": ["Indigo", "Marineblau", "Azur", "Cyan", "Himmelblau", "Aqua", "Türkis"]
+    },
+    {
+      "id": "pharmacy",
+      "name": "Apotheke",
+      "words": [
+        "Tabletten",
+        "Kapseln",
+        "Lutschpastillen",
+        "Magenmittel",
+        "Diuretikum",
+        "Augentropfen",
+        "Sedativum"
+      ]
+    },
+    {
+      "id": "rainy-day",
+      "name": "Regentag",
+      "words": ["Regenschirm", "Pfütze", "Platzregen", "Gummistiefel", "Nieseln", "Grauer Himmel"]
+    },
+    {
+      "id": "school-life",
+      "name": "Schulalltag",
+      "words": [
+        "Schüler",
+        "Hausaufgaben",
+        "Schulpause",
+        "Klassenzimmer",
+        "Spind",
+        "Lehrbuch",
+        "Tafel"
+      ]
+    },
+    {
+      "id": "breads",
+      "name": "Brote",
+      "words": [
+        "Ciabatta",
+        "Baguette",
+        "Focaccia",
+        "Pita",
+        "Challa",
+        "Tortilla",
+        "Brioche",
+        "Arepa",
+        "Bagel",
+        "Sauerteig"
+      ]
+    },
+    {
+      "id": "word-games",
+      "name": "Wortspiele",
+      "words": ["Boggle", "Scrabble", "Wordle", "Wortsuche", "Hangman", "Kreuzwort", "Bananagrams"]
+    },
+    {
+      "id": "bags",
+      "name": "Taschen",
+      "words": [
+        "Schulranzen",
+        "Clutch",
+        "Beutel",
+        "Geldbörse",
+        "Rucksack",
+        "Handtasche",
+        "Bauchtasche",
+        "Tornister"
+      ]
+    },
+    {
+      "id": "brain",
+      "name": "Gehirn",
+      "words": ["Gyrus", "Kortex", "Hirnlappen", "Kleinhirn", "Neuronen", "Hippocampus"]
+    },
+    {
+      "id": "elements",
+      "name": "Elemente",
+      "words": [
+        "Wasserstoff",
+        "Stickstoff",
+        "Schwefel",
+        "Kohlenstoff",
+        "Natrium",
+        "Silizium",
+        "Jod",
+        "Sauerstoff",
+        "Bor",
+        "Fluor"
+      ]
+    },
+    {
+      "id": "board-games",
+      "name": "Brettspiele",
+      "words": ["Domino", "Schachspiel", "Monopoly", "Damespiel", "Backgammon", "Risiko", "Mühle"]
+    },
+    {
+      "id": "workout",
+      "name": "Workout",
+      "words": [
+        "Pilates",
+        "Joggen",
+        "Cardio",
+        "Kniebeugen",
+        "Step-ups",
+        "Planks",
+        "Dips",
+        "Klimmzug",
+        "Liegestütz",
+        "Stepper",
+        "Kurzhantel",
+        "Langhantel"
+      ]
+    },
+    {
+      "id": "gardening",
+      "name": "Gartenarbeit",
+      "words": ["Mulch", "Gartenschere", "Pflanzkübel", "Setzling", "Gießkanne", "Unkraut jäten"]
+    },
+    {
+      "id": "muscles",
+      "name": "Muskeln",
+      "words": [
+        "Bizeps",
+        "Deltamuskel",
+        "Bauchmuskeln",
+        "Trizeps",
+        "Schenkelbeuger",
+        "Gesäßmuskeln",
+        "Quadrizeps"
+      ]
+    },
+    {
+      "id": "light-sources",
+      "name": "Lichtquellen",
+      "words": [
+        "Lampe",
+        "Fackel",
+        "Kerze",
+        "Laterne",
+        "Scheinwerfer",
+        "Stehlampe",
+        "Kronleuchter",
+        "Öllampe",
+        "Stirnlampe",
+        "Taschenlampe"
+      ]
+    },
+    {
+      "id": "ancient-egypt",
+      "name": "Altes Ägypten",
+      "words": [
+        "Skarabäus",
+        "Pharao",
+        "Papyrus",
+        "Pyramide",
+        "Hieroglyphe",
+        "Sarkophag",
+        "Kleopatra",
+        "Mumie"
+      ]
+    },
+    {
+      "id": "pizzas",
+      "name": "Pizzas",
+      "words": ["Hawaii-Pizza", "Marinara", "Diavola", "Margherita", "Peperoni", "Capricciosa"]
+    },
+    {
+      "id": "berries",
+      "name": "Beeren",
+      "words": [
+        "Maulbeere",
+        "Heidelbeere",
+        "Berberitze",
+        "Himbeere",
+        "Blaubeere",
+        "Johannisbeere",
+        "Brombeere",
+        "Preiselbeere",
+        "Stachelbeere"
+      ]
+    },
+    {
+      "id": "comedy",
+      "name": "Komödie",
+      "words": ["Humor", "Parodie", "Ironie", "Satire", "Streich", "Stand-up"]
+    },
+    {
+      "id": "composers",
+      "name": "Komponisten",
+      "words": [
+        "Mozart",
+        "Bach",
+        "Vivaldi",
+        "Chopin",
+        "Wagner",
+        "Schubert",
+        "Strauss",
+        "Brahms",
+        "Beethoven"
+      ]
+    },
+    {
+      "id": "pc-parts",
+      "name": "PC-Teile",
+      "words": [
+        "Monitor",
+        "Tastatur",
+        "Maus",
+        "CPU",
+        "GPU",
+        "RAM",
+        "SSD",
+        "Chipsatz",
+        "Hauptplatine",
+        "Festplatte"
+      ]
+    },
+    {
+      "id": "weekdays",
+      "name": "Wochentage",
+      "words": ["Montag", "Dienstag", "Donnerstag", "Freitag", "Mittwoch"]
+    },
+    {
+      "id": "liking",
+      "name": "Mögen",
+      "words": ["Lieben", "Genießen", "Bewundern", "Verehren", "Gutheißen", "Vorziehen"]
+    },
+    {
+      "id": "work-roles",
+      "name": "Arbeitsrollen",
+      "words": ["CEO", "Manager", "Praktikant", "Vorgesetzter", "Azubi"]
+    },
+    {
+      "id": "luxury",
+      "name": "Luxus",
+      "words": ["Juwelen", "Armbanduhr", "Kaviar", "Yacht", "Limousine", "Champagner"]
+    },
+    {
+      "id": "biomes",
+      "name": "Biome",
+      "words": ["Savanne", "Tundra", "Taiga", "Regenwald", "Grasland", "Feuchtgebiet"]
+    },
+    {
+      "id": "spicy-foods",
+      "name": "Scharfes Essen",
+      "words": ["Sriracha", "Wasabi", "Habanero", "Jalapeno", "Cayenne", "Meerrettich"]
+    },
+    {
+      "id": "hospital",
+      "name": "Krankenhaus",
+      "words": [
+        "Patient",
+        "Chirurg",
+        "Spritze",
+        "Inhalator",
+        "Pille",
+        "Salbe",
+        "Impfstoff",
+        "Verband",
+        "Stethoskop"
+      ]
+    },
+    {
+      "id": "airplane-parts",
+      "name": "Flugzeugteile",
+      "words": [
+        "Cockpit",
+        "Tragflächen",
+        "Triebwerk",
+        "Seitenruder",
+        "Rumpf",
+        "Querruder",
+        "Spoiler",
+        "Vorflügel",
+        "Landeklappen",
+        "Heckflosse"
+      ]
+    },
+    {
+      "id": "kitchen-gear",
+      "name": "Küchengeräte",
+      "words": [
+        "Standmixer",
+        "Toaster",
+        "Rührgerät",
+        "Gefrierschrank",
+        "Backofen",
+        "Wasserkocher",
+        "Spüle"
+      ]
+    },
+    {
+      "id": "rodents",
+      "name": "Nagetiere",
+      "words": [
+        "Biber",
+        "Murmeltier",
+        "Nutria",
+        "Eichhörnchen",
+        "Capybara",
+        "Ratte",
+        "Aguti",
+        "Taschenratte",
+        "Rennmaus",
+        "Wühlmaus",
+        "Bisamratte",
+        "Stachelschwein",
+        "Chinchilla",
+        "Springmaus",
+        "Ziesel"
+      ]
+    },
+    {
+      "id": "dj",
+      "name": "DJ",
+      "words": ["Setlist", "Vinyl", "Lautsprecher", "Rave", "Plattenteller", "Kopfhörer"]
+    },
+    {
+      "id": "car-types",
+      "name": "Autotypen",
+      "words": ["SUV", "Roadster", "Kombi", "Coupe", "Stufenheck", "Hybrid", "Cabrio"]
+    },
+    {
+      "id": "parts-of-a-house",
+      "name": "Hausteile",
+      "words": ["Tür", "Fußboden", "Fenster", "Dach", "Wand", "Treppe"]
+    },
+    {
+      "id": "energy",
+      "name": "Energie",
+      "words": ["Solar", "Atomkraft", "Kinetisch", "Thermisch", "Wasserkraft", "Erdwärme"]
+    },
+    {
+      "id": "newspaper",
+      "name": "Zeitung",
+      "words": ["Schlagzeile", "Reporter", "Reportage", "Leitartikel", "Nachruf", "Titelseite"]
+    },
+    {
+      "id": "disasters",
+      "name": "Katastrophen",
+      "words": ["Tsunami", "Tornado", "Flut", "Erdbeben", "Waldbrand", "Erdrutsch"]
+    },
+    {
+      "id": "cat-breeds",
+      "name": "Katzenrassen",
+      "words": [
+        "Sphynx",
+        "Bengal",
+        "Bobtail",
+        "Perser",
+        "Ragdoll",
+        "Siam",
+        "Ocicat",
+        "Maine Coon",
+        "Abessinier"
+      ]
+    },
+    {
+      "id": "hats",
+      "name": "Hüte",
+      "words": [
+        "Barett",
+        "Turban",
+        "Sombrero",
+        "Panamahut",
+        "Derbyhut",
+        "Zylinder",
+        "Fedora",
+        "Bowler",
+        "Haube",
+        "Fes",
+        "Beanie",
+        "Trilby",
+        "Baseballkappe"
+      ]
+    },
+    {
+      "id": "capitals",
+      "name": "Hauptstädte",
+      "words": [
+        "Athen",
+        "Prag",
+        "Madrid",
+        "Riad",
+        "Ottawa",
+        "Rom",
+        "Oslo",
+        "Kairo",
+        "Kampala",
+        "Belgrad",
+        "Riga",
+        "Budapest",
+        "Sofia",
+        "Dublin",
+        "Caracas",
+        "Lima",
+        "Warschau"
+      ]
+    },
+    {
+      "id": "makeup",
+      "name": "Schminke",
+      "words": [
+        "Rouge",
+        "Wimperntusche",
+        "Eyeliner",
+        "Lippenstift",
+        "Lipgloss",
+        "Puder",
+        "Grundierung"
+      ]
+    },
+    {
+      "id": "martial-arts",
+      "name": "Kampfkünste",
+      "words": ["Judo", "Karate", "Kung-Fu", "Sumo", "Silat", "Taekwondo", "Aikido"]
+    },
+    {
+      "id": "guitar-parts",
+      "name": "Gitarrenteile",
+      "words": ["Tonabnehmer", "Saiten", "Griffbrett", "Kopfplatte", "Stimmwirbel"]
+    },
+    {
+      "id": "hunting",
+      "name": "Jagd",
+      "words": ["Falle", "Jagdschein", "Lockvogel", "Gewehr", "Spurenleser", "Bogenjäger"]
+    },
+    {
+      "id": "competition",
+      "name": "Wettbewerb",
+      "words": ["Verlierer", "Gewinner", "Podium", "Vizemeister", "Finalist"]
+    },
+    {
+      "id": "ballet",
+      "name": "Ballett",
+      "words": ["Spitzenschuh", "Tutu", "Ballettstange", "Pirouette", "Arabesque", "Plie"]
+    },
+    {
+      "id": "partnerships",
+      "name": "Bündnisse",
+      "words": ["Allianz", "Liga", "Union", "Föderation", "Koalition"]
+    },
+    {
+      "id": "primates",
+      "name": "Primaten",
+      "words": [
+        "Gibbon",
+        "Pavian",
+        "Lemur",
+        "Makak",
+        "Mandrill",
+        "Koboldmaki",
+        "Siamang",
+        "Bonobo",
+        "Schimpanse",
+        "Seidenäffchen",
+        "Tamarin",
+        "Kapuziner",
+        "Orang-Utan"
+      ]
+    },
+    {
+      "id": "programming",
+      "name": "Programmieren",
+      "words": ["Python", "Java", "Ruby", "Swift", "PHP", "SQL", "Kotlin", "Rust"]
+    },
+    {
+      "id": "hip-hop",
+      "name": "Rapmusik",
+      "words": ["Songtext", "Reim", "Freestyle", "Turntables", "Mixtape"]
+    },
+    {
+      "id": "waterfalls",
+      "name": "Wasserfälle",
+      "words": ["Niagara", "Victoria", "Yosemite", "Havasu", "Iguazu", "Angel Falls"]
+    },
+    {
+      "id": "sushi",
+      "name": "Sushi",
+      "words": ["Nigiri", "Maki", "Chirashi", "Sashimi", "Uramaki", "Temaki"]
+    },
+    {
+      "id": "toys",
+      "name": "Spielzeug",
+      "words": [
+        "Jo-Jo",
+        "Kreisel",
+        "Puppe",
+        "Teddy",
+        "Drachen",
+        "Lego",
+        "Springseil",
+        "Schaukelpferd"
+      ]
+    },
+    {
+      "id": "mountains",
+      "name": "Berge",
+      "words": [
+        "Denali",
+        "Everest",
+        "Fuji",
+        "Rainier",
+        "Kilimandscharo",
+        "Matterhorn",
+        "Mont Blanc"
+      ]
+    },
+    {
+      "id": "military-ranks",
+      "name": "Dienstgrade",
+      "words": [
+        "Feldwebel",
+        "Major",
+        "General",
+        "Oberst",
+        "Gefreiter",
+        "Unteroffizier",
+        "Hauptmann",
+        "Leutnant"
+      ]
+    },
+    {
+      "id": "emotions",
+      "name": "Gefühle",
+      "words": [
+        "Aufgeregt",
+        "Glücklich",
+        "Traurig",
+        "Wütend",
+        "Dankbar",
+        "Verwirrt",
+        "Gelangweilt",
+        "Nervös",
+        "Neugierig",
+        "Ängstlich",
+        "Gestresst",
+        "Amüsiert",
+        "Stolz",
+        "Einsam",
+        "Überrascht"
+      ]
+    },
+    {
+      "id": "dresses",
+      "name": "Kleider",
+      "words": ["Bodycon", "Tunika", "Robe", "Sommerkleid", "Ballkleid", "Cheongsam"]
+    },
+    {
+      "id": "tableware",
+      "name": "Geschirr",
+      "words": ["Löffel", "Gabel", "Teller", "Teelöffel", "Messerset", "Serviette"]
+    },
+    {
+      "id": "meditation",
+      "name": "Meditation",
+      "words": ["Zen", "Atem", "Mantra", "Achtsamkeit", "Innere Ruhe"]
+    },
+    {
+      "id": "celebrity",
+      "name": "Promis",
+      "words": ["Berühmt", "Ikonisch", "Beliebt", "Paparazzi", "Roter Teppich"]
+    },
+    {
+      "id": "grammar",
+      "name": "Grammatik",
+      "words": ["Syntax", "Subjekt", "Nomen", "Verb", "Adverb", "Adjektiv", "Zeitform"]
+    },
+    {
+      "id": "holidays",
+      "name": "Feiertage",
+      "words": ["Ostern", "Neujahr", "Weihnachten", "Chanukka", "Ramadan", "Halloween", "Erntedank"]
+    },
+    {
+      "id": "shakespeare",
+      "name": "Shakespeare",
+      "words": ["Macbeth", "Hamlet", "Othello", "Romeo", "Der Sturm", "Heinrich V", "König Lear"]
+    },
+    {
+      "id": "us-states",
+      "name": "US-Staaten",
+      "words": [
+        "Alabama",
+        "Florida",
+        "Colorado",
+        "Indiana",
+        "Missouri",
+        "Nevada",
+        "Ohio",
+        "Texas",
+        "Maine",
+        "Montana",
+        "Idaho",
+        "Oregon",
+        "Utah",
+        "Arizona",
+        "Iowa",
+        "Wyoming"
+      ]
+    },
+    {
+      "id": "houseplants",
+      "name": "Zimmerpflanzen",
+      "words": ["Efeutute", "Begonie", "Farn", "Calathea", "Orchidee", "Drachenbaum", "Aloe vera"]
+    },
+    {
+      "id": "canines",
+      "name": "Wildhunde",
+      "words": ["Wolf", "Kojote", "Dingo", "Schakal", "Fuchs", "Rothund"]
+    },
+    {
+      "id": "universities",
+      "name": "Unis",
+      "words": [
+        "Harvard",
+        "Stanford",
+        "Oxford",
+        "Yale",
+        "Sorbonne",
+        "MIT",
+        "Cambridge",
+        "Princeton"
+      ]
+    },
+    {
+      "id": "animal-groups",
+      "name": "Tiergruppen",
+      "words": ["Schwarm", "Schar", "Herde", "Rudel", "Meute"]
+    },
+    {
+      "id": "tastes",
+      "name": "Geschmack",
+      "words": ["Sauer", "Süß", "Bitter", "Umami", "Herzhaft"]
+    },
+    {
+      "id": "citrus-fruits",
+      "name": "Zitrusfrüchte",
+      "words": ["Zitrone", "Limette", "Pomelo", "Grapefruit", "Mandarine", "Clementine"]
+    },
+    {
+      "id": "aircraft",
+      "name": "Luftfahrzeug",
+      "words": ["Segelflieger", "Düsenjet", "Flieger", "Zeppelin", "Doppeldecker"]
+    },
+    {
+      "id": "hobbies",
+      "name": "Hobbys",
+      "words": [
+        "Stricken",
+        "Fischen",
+        "Lesen",
+        "Kochen",
+        "Wandern",
+        "Backen",
+        "Gaming",
+        "Zelten",
+        "Häkeln",
+        "Nähen",
+        "Vogelkunde"
+      ]
+    },
+    {
+      "id": "bees",
+      "name": "Bienen",
+      "words": [
+        "Wachs",
+        "Honig",
+        "Nektar",
+        "Waben",
+        "Imkerei",
+        "Bienenvolk",
+        "Pollen",
+        "Imker",
+        "Königin"
+      ]
+    },
+    {
+      "id": "wine-grapes",
+      "name": "Rebsorten",
+      "words": ["Merlot", "Riesling", "Shiraz", "Grenache", "Muskateller", "Malbec", "Chardonnay"]
+    },
+    {
+      "id": "mushrooms",
+      "name": "Pilze",
+      "words": [
+        "Steinpilz",
+        "Trüffel",
+        "Enoki",
+        "Shiitake",
+        "Morchel",
+        "Chaga",
+        "Pfifferling",
+        "Bovist",
+        "Portobello",
+        "Fliegenpilz"
+      ]
+    },
+    {
+      "id": "native-peoples",
+      "name": "Indigene Völker",
+      "words": ["Cherokee", "Sioux", "Navajo", "Apache", "Lakota", "Comanche", "Hopi"]
+    },
+    {
+      "id": "arctic-animals",
+      "name": "Arktistiere",
+      "words": ["Walross", "Eisbär", "Schneeeule", "Rentier", "Moschusochse", "Polarfuchs"]
+    },
+    {
+      "id": "baby-things",
+      "name": "Babysachen",
+      "words": [
+        "Windel",
+        "Kinderwagen",
+        "Gitterbett",
+        "Rassel",
+        "Kindersitz",
+        "Laufstall",
+        "Schnuller",
+        "Lätzchen"
+      ]
+    },
+    {
+      "id": "car-racing",
+      "name": "Autorennen",
+      "words": ["Boxenstopp", "Ziellinie", "Rennstrecke", "Pole-Position", "Zielflagge"]
+    },
+    {
+      "id": "helping",
+      "name": "Hilfe",
+      "words": ["Beistehen", "Unterstützen", "Spenden", "Helfen", "Retten"]
+    },
+    {
+      "id": "sharp-things",
+      "name": "Scharfe Dinge",
+      "words": ["Skalpell", "Messer", "Schere", "Axt", "Nähnadel"]
+    },
+    {
+      "id": "seafood",
+      "name": "Meeresfrüchte",
+      "words": [
+        "Miesmuschel",
+        "Krabbe",
+        "Jakobsmuschel",
+        "Garnele",
+        "Kalmar",
+        "Shrimp",
+        "Heilbutt",
+        "Schnapper",
+        "Schellfisch"
+      ]
+    },
+    {
+      "id": "gemstones",
+      "name": "Edelsteine",
+      "words": [
+        "Opal",
+        "Topas",
+        "Saphir",
+        "Granat",
+        "Diamant",
+        "Onyx",
+        "Achat",
+        "Smaragd",
+        "Perle",
+        "Jade",
+        "Amethyst",
+        "Peridot",
+        "Aquamarin"
+      ]
+    },
+    {
+      "id": "books",
+      "name": "Bücher",
+      "words": ["Lyrik", "Roman", "Memoiren", "Thriller", "Fantasy", "Novelle", "Biografie"]
+    },
+    {
+      "id": "constellations",
+      "name": "Sternbilder",
+      "words": ["Orion", "Perseus", "Draco", "Scorpius", "Cygnus", "Andromeda", "Cassiopeia"]
+    },
+    {
+      "id": "wedding",
+      "name": "Hochzeit",
+      "words": [
+        "Trauung",
+        "Heiratsantrag",
+        "Altar",
+        "Braut",
+        "Bräutigam",
+        "Ehegelübde",
+        "Brautstrauß",
+        "Eheringe"
+      ]
+    },
+    {
+      "id": "fuels",
+      "name": "Brennstoffe",
+      "words": ["Benzin", "Diesel", "Steinkohle", "Propan", "Kerosin"]
+    },
+    {
+      "id": "bedding",
+      "name": "Bettzeug",
+      "words": [
+        "Decke",
+        "Bettlaken",
+        "Kopfkissen",
+        "Matratze",
+        "Daunendecke",
+        "Steppdecke",
+        "Nackenrolle",
+        "Schlafmatte"
+      ]
+    },
+    {
+      "id": "coffees",
+      "name": "Kaffeesorten",
+      "words": ["Latte", "Lungo", "Mokka", "Americano", "Cappuccino", "Macchiato"]
+    },
+    {
+      "id": "elections",
+      "name": "Wahlen",
+      "words": ["Wähler", "Stimmzettel", "Wahlkampf", "Wahlurne", "Kandidat"]
+    },
+    {
+      "id": "railway",
+      "name": "Eisenbahn",
+      "words": ["Schiene", "Waggon", "Gleis", "Lokomotive", "Schaffner"]
+    },
+    {
+      "id": "presidents",
+      "name": "Präsidenten",
+      "words": [
+        "Kennedy",
+        "Clinton",
+        "Lincoln",
+        "Reagan",
+        "Obama",
+        "Adams",
+        "Biden",
+        "Washington",
+        "Roosevelt"
+      ]
+    },
+    {
+      "id": "circus",
+      "name": "Zirkus",
+      "words": [
+        "Akrobat",
+        "Trapezkünstler",
+        "Jongleur",
+        "Clown",
+        "Stelzen",
+        "Zirkusdirektor",
+        "Zirkuszelt"
+      ]
+    },
+    {
+      "id": "file-actions",
+      "name": "Dateiaktionen",
+      "words": [
+        "Umbenennen",
+        "Öffnen",
+        "Löschen",
+        "Kopieren",
+        "Speichern",
+        "Ausdrucken",
+        "Einfügen",
+        "Einsetzen"
+      ]
+    },
+    {
+      "id": "carpentry",
+      "name": "Schreinerei",
+      "words": ["Sägemehl", "Werkbank", "Holzleim", "Schleifpapier", "Handhobel"]
+    },
+    {
+      "id": "spies",
+      "name": "Spione",
+      "words": ["Tarnung", "Abhören", "Codebuch", "Informant", "Geheimagent"]
+    },
+    {
+      "id": "fast",
+      "name": "Schnell",
+      "words": ["Flott", "Rasant", "Geschwind", "Zügig", "Hastig", "Spritzig", "Flink"]
+    },
+    {
+      "id": "baby-animals",
+      "name": "Tierbabys",
+      "words": [
+        "Welpe",
+        "Kätzchen",
+        "Lamm",
+        "Kalb",
+        "Ferkel",
+        "Fohlen",
+        "Entlein",
+        "Jungtier",
+        "Rehkitz"
+      ]
+    },
+    {
+      "id": "punctuation",
+      "name": "Satzzeichen",
+      "words": [
+        "Komma",
+        "Doppelpunkt",
+        "Querstrich",
+        "Bindestrich",
+        "Klammern",
+        "Sternchen",
+        "Semikolon",
+        "Apostroph"
+      ]
+    },
+    {
+      "id": "grains",
+      "name": "Getreide",
+      "words": ["Reis", "Weizen", "Hafer", "Gerste", "Hirse", "Roggen", "Sorghum", "Mais", "Quinoa"]
+    },
+    {
+      "id": "seaweeds",
+      "name": "Algen",
+      "words": ["Kelp", "Wakame", "Nori", "Lappentang", "Sargassum"]
+    },
+    {
+      "id": "secret-codes",
+      "name": "Geheimschrift",
+      "words": ["Dekodieren", "Kodieren", "Geheimcode", "Kryptogramm", "Codeknacker"]
+    },
+    {
+      "id": "tempo-marks",
+      "name": "Musiktempo",
+      "words": ["Allegro", "Andante", "Presto", "Largo", "Vivace"]
+    },
+    {
+      "id": "artworks",
+      "name": "Kunstwerke",
+      "words": ["Foto", "Zeichnung", "Gemälde", "Gravur", "Aquarell", "Collage"]
+    },
+    {
+      "id": "mythical-beasts",
+      "name": "Fabelwesen",
+      "words": [
+        "Phönix",
+        "Pegasus",
+        "Greif",
+        "Hydra",
+        "Drache",
+        "Einhorn",
+        "Golem",
+        "Basilisk",
+        "Chimäre",
+        "Kelpie",
+        "Zyklop",
+        "Wyvern",
+        "Wasserspeier",
+        "Minotaurus"
+      ]
+    },
+    {
+      "id": "figures-of-speech",
+      "name": "Stilmittel",
+      "words": [
+        "Vergleich",
+        "Oxymoron",
+        "Metapher",
+        "Paradox",
+        "Anspielung",
+        "Allegorie",
+        "Hyperbel"
+      ]
+    },
+    {
+      "id": "dog-breeds",
+      "name": "Hunderassen",
+      "words": [
+        "Terrier",
+        "Beagle",
+        "Pudel",
+        "Spaniel",
+        "Husky",
+        "Collie",
+        "Bulldogge",
+        "Mops",
+        "Labrador",
+        "Mastiff",
+        "Corgi",
+        "Dackel",
+        "Chihuahua"
+      ]
+    },
+    {
+      "id": "auction",
+      "name": "Auktion",
+      "words": ["Posten", "Gebot", "Katalog", "Bieter", "Zuschlag", "Mindestpreis"]
+    },
+    {
+      "id": "achievements",
+      "name": "Leistungen",
+      "words": ["Triumph", "Sieg", "Verdienst", "Erfolg", "Durchbruch"]
+    },
+    {
+      "id": "sour-foods",
+      "name": "Saures",
+      "words": ["Essig", "Saure Gurke", "Tamarinde", "Sauerkraut", "Kefir"]
+    },
+    {
+      "id": "closet",
+      "name": "Kleiderschrank",
+      "words": ["Kleiderbügel", "Regalfächer", "Schubladen", "Kleiderhaken", "Schuhregal"]
+    },
+    {
+      "id": "legumes",
+      "name": "Hülsenfrüchte",
+      "words": [
+        "Mungbohne",
+        "Pintobohne",
+        "Adzuki",
+        "Erbsen",
+        "Linse",
+        "Sojabohne",
+        "Luzerne",
+        "Kichererbse"
+      ]
+    },
+    {
+      "id": "things-in-pairs",
+      "name": "Paarweise",
+      "words": ["Socken", "Zwillingspaar", "Skier", "Handschuhe", "Essstäbchen"]
+    },
+    {
+      "id": "camping",
+      "name": "Camping",
+      "words": [
+        "Zelt",
+        "Lagerfeuer",
+        "Hängematte",
+        "Plane",
+        "Feuerstelle",
+        "Klappstuhl",
+        "Schlafsack",
+        "Kochtopf",
+        "Wanderstiefel"
+      ]
+    },
+    {
+      "id": "bicycle-parts",
+      "name": "Fahrradteile",
+      "words": ["Kette", "Sattel", "Reifen", "Pedale", "Räder", "Speichen", "Griffe", "Lenker"]
+    },
+    {
+      "id": "gases",
+      "name": "Gase",
+      "words": ["Argon", "Helium", "Krypton", "Neon", "Radon", "Xenon", "Methan", "Butan"]
+    },
+    {
+      "id": "parts-of-a-boat",
+      "name": "Bootsteile",
+      "words": ["Schiffsrumpf", "Mast", "Kiel", "Deck", "Segel", "Heck", "Pinne"]
+    },
+    {
+      "id": "finance",
+      "name": "Finanzen",
+      "words": ["Einkommen", "Ausgabe", "Defizit", "Eigenkapital", "Umsatz", "Budget"]
+    },
+    {
+      "id": "middle-ages",
+      "name": "Mittelalter",
+      "words": ["Königreich", "Lehnsherr", "Rittertum", "Landmann", "Leibeigener", "Feudalismus"]
+    },
+    {
+      "id": "optics",
+      "name": "Optik",
+      "words": ["Fernrohr", "Blende", "Dioptrie", "Prisma", "Spektrum", "Blendung"]
+    },
+    {
+      "id": "navigation",
+      "name": "Navigation",
+      "words": ["Wegweiser", "Sextant", "Kompass", "Astrolabium", "Leitstern", "Seekarte"]
+    },
+    {
+      "id": "operas",
+      "name": "Opern",
+      "words": [
+        "Aida",
+        "Carmen",
+        "Turandot",
+        "La Boheme",
+        "Otello",
+        "Tosca",
+        "Fidelio",
+        "La Traviata"
+      ]
+    },
+    {
+      "id": "winds",
+      "name": "Winde",
+      "words": ["Chinook", "Sturm", "Windstoß", "Mistral", "Schirokko", "Bö", "Zephir", "Bora"]
+    },
+    {
+      "id": "like-an-animal",
+      "name": "Wie ein Tier",
+      "words": ["Katzenhaft", "Hündisch", "Affig", "Bärenstark", "Schweinisch"]
+    },
+    {
+      "id": "spa",
+      "name": "Wellness",
+      "words": [
+        "Maniküre",
+        "Massage",
+        "Pediküre",
+        "Waxing",
+        "Sauna",
+        "Gesichtspflege",
+        "Heiße Steine"
+      ]
+    },
+    {
+      "id": "stars",
+      "name": "Sterne",
+      "words": ["Altair", "Polaris", "Sirius", "Wega", "Rigel", "Antares", "Deneb", "Capella"]
+    },
+    {
+      "id": "parrots",
+      "name": "Papageien",
+      "words": ["Ara", "Kakadu", "Wellensittich", "Edelpapagei", "Sittich", "Lori"]
+    },
+    {
+      "id": "ai",
+      "name": "KI",
+      "words": ["Neuronal", "Datensatz", "Chatbot", "Softwareagent", "Algorithmus"]
+    },
+    {
+      "id": "main-dishes",
+      "name": "Hauptgerichte",
+      "words": [
+        "Paella",
+        "Hackbraten",
+        "Gulasch",
+        "Curry",
+        "Lasagne",
+        "Taco",
+        "Kebab",
+        "Sandwich",
+        "Burrito"
+      ]
+    },
+    {
+      "id": "tv-series",
+      "name": "TV-Serien",
+      "words": ["Episode", "Fangemeinde", "Rückblick", "Staffel", "Spin-off", "Cliffhanger"]
+    },
+    {
+      "id": "angles",
+      "name": "Winkel",
+      "words": ["Gestreckt", "Spitz", "Stumpf", "Schräg", "Senkrecht"]
+    },
+    {
+      "id": "reading-matter",
+      "name": "Lesestoff",
+      "words": ["Fachzeitschrift", "Illustrierte", "Broschüre", "Newsletter", "Comicheft"]
+    },
+    {
+      "id": "talking",
+      "name": "Reden",
+      "words": ["Dialog", "Debatte", "Gespräch", "Plauderei", "Monolog"]
+    },
+    {
+      "id": "hairstyles",
+      "name": "Frisuren",
+      "words": [
+        "Wellig",
+        "Lockig",
+        "Kraus",
+        "Zöpfe",
+        "Pferdeschwanz",
+        "Bob",
+        "Undercut",
+        "Irokese",
+        "Fade",
+        "Vokuhila",
+        "Afro",
+        "Dreadlocks"
+      ]
+    },
+    {
+      "id": "bbq",
+      "name": "Grillen",
+      "words": ["Grillspieße", "Steak", "Rippchen", "Marinade", "Brisket", "Holzkohle"]
+    },
+    {
+      "id": "file-formats",
+      "name": "Dateiformate",
+      "words": ["TXT", "PDF", "CSV", "HTML", "JPEG", "PNG", "GIF", "DOCX"]
+    },
+    {
+      "id": "injuries",
+      "name": "Verletzungen",
+      "words": ["Verstauchung", "Fraktur", "Prellung", "Wunde", "Verbrennung", "Platzwunde"]
+    },
+    {
+      "id": "magic-folk",
+      "name": "Zaubervolk",
+      "words": [
+        "Hexenmeister",
+        "Zauberer",
+        "Hexe",
+        "Magier",
+        "Hexer",
+        "Beschwörer",
+        "Schamane",
+        "Zauberin"
+      ]
+    },
+    {
+      "id": "symptoms",
+      "name": "Symptome",
+      "words": [
+        "Kopfschmerz",
+        "Husten",
+        "Schwellung",
+        "Schüttelfrost",
+        "Fieber",
+        "Ausschlag",
+        "Juckreiz",
+        "Übelkeit",
+        "Halsweh",
+        "Schnupfen"
+      ]
+    },
+    {
+      "id": "zombies",
+      "name": "Zombies",
+      "words": [
+        "Ausbruch",
+        "Horde",
+        "Untoter",
+        "Mutation",
+        "Überlebender",
+        "Kriecher",
+        "Beißer",
+        "Friedhof",
+        "Hirnfresser",
+        "Apokalypse"
+      ]
+    },
+    {
+      "id": "minerals",
+      "name": "Minerale",
+      "words": [
+        "Gips",
+        "Calcit",
+        "Azurit",
+        "Glimmer",
+        "Quarz",
+        "Beryll",
+        "Pyrit",
+        "Olivin",
+        "Feldspat",
+        "Bauxit",
+        "Dolomit",
+        "Bleiglanz",
+        "Halit",
+        "Talk"
+      ]
+    },
+    {
+      "id": "japan",
+      "name": "Japan",
+      "words": ["Mochi", "Miso", "Gyoza", "Ikebana", "Tempura", "Kimono", "Origami"]
+    },
+    {
+      "id": "noble-titles",
+      "name": "Adelstitel",
+      "words": [
+        "Sultan",
+        "Emir",
+        "Earl",
+        "Baron",
+        "Scheich",
+        "Prinz",
+        "Khan",
+        "Herzog",
+        "Kaiser",
+        "Edelfrau",
+        "Schah",
+        "Zar",
+        "Graf",
+        "Vicomte",
+        "Marquis"
+      ]
+    },
+    {
+      "id": "radiation",
+      "name": "Strahlung",
+      "words": ["Zerfall", "Fallout", "Curie", "Röntgen", "Geigerzähler"]
+    },
+    {
+      "id": "warnings",
+      "name": "Warnsignale",
+      "words": [
+        "Alarm",
+        "Sirene",
+        "Trillerpfeife",
+        "Hupe",
+        "Summer",
+        "Piepton",
+        "Warnruf",
+        "Vorsicht",
+        "Rote Flagge"
+      ]
+    },
+    {
+      "id": "hormones",
+      "name": "Hormone",
+      "words": ["Cortisol", "Insulin", "Adrenalin", "Östrogen", "Melatonin"]
+    },
+    {
+      "id": "the-eye",
+      "name": "Das Auge",
+      "words": ["Iris", "Pupille", "Netzhaut", "Wimper", "Augenlid", "Hornhaut", "Tränenkanal"]
+    },
+    {
+      "id": "shovel",
+      "name": "Schaufeln",
+      "words": ["Graben", "Ausheben", "Freilegen", "Schippen", "Buddeln"]
+    },
+    {
+      "id": "animal-sounds",
+      "name": "Tierlaute",
+      "words": [
+        "Miau",
+        "Quieken",
+        "Krächzen",
+        "Blöken",
+        "Quaken",
+        "Unken",
+        "Heulen",
+        "Bellen",
+        "Jaulen",
+        "Schreien",
+        "Grunzen",
+        "Wiehern",
+        "Kollern",
+        "Fiepen",
+        "Quak",
+        "Iah",
+        "Zirpen",
+        "Kreischen",
+        "Trällern"
+      ]
+    },
+    {
+      "id": "flooring",
+      "name": "Bodenbeläge",
+      "words": [
+        "Linoleum",
+        "Bambus",
+        "Hartholz",
+        "Laminat",
+        "Fliese",
+        "Parkett",
+        "Kork",
+        "Terrazzo"
+      ]
+    },
+    {
+      "id": "alloys",
+      "name": "Legierungen",
+      "words": ["Amalgam", "Messing", "Bronze", "Hartzinn", "Stahl", "Sterling", "Weißgold"]
+    },
+    {
+      "id": "herbs",
+      "name": "Kräuter",
+      "words": [
+        "Rosmarin",
+        "Schnittlauch",
+        "Dill",
+        "Petersilie",
+        "Salbei",
+        "Lorbeerblatt",
+        "Majoran",
+        "Minze",
+        "Fenchel",
+        "Estragon"
+      ]
+    },
+    {
+      "id": "roadwork",
+      "name": "Straßenbau",
+      "words": [
+        "Bitumen",
+        "Sand",
+        "Beton",
+        "Gehweg",
+        "Fräse",
+        "Dampfwalze",
+        "Leitkegel",
+        "Bohrhammer"
+      ]
+    },
+    {
+      "id": "breathing",
+      "name": "Atmung",
+      "words": ["Einatmen", "Bronchien", "Luftröhre", "Ausatmen", "Atemmaske", "Zwerchfell"]
+    },
+    {
+      "id": "mammoth",
+      "name": "Mammut",
+      "words": ["Fell", "Rüssel", "Stoßzähne", "Eiszeit", "Wollkleid"]
+    },
+    {
+      "id": "fingerprint",
+      "name": "Fingerabdruck",
+      "words": ["Bogenmuster", "Schleife", "Wirbel", "Rille", "Hautleisten", "Minuzien"]
+    },
+    {
+      "id": "festivals",
+      "name": "Feste",
+      "words": ["Diwali", "Holi", "Songkran", "Kwanzaa", "Pessach", "Karneval", "Oktoberfest"]
+    },
+    {
+      "id": "hoofed-animals",
+      "name": "Huftiere",
+      "words": [
+        "Addax",
+        "Alpaka",
+        "Antilope",
+        "Elch",
+        "Okapi",
+        "Bison",
+        "Kamel",
+        "Warzenschwein",
+        "Lama"
+      ]
+    },
+    {
+      "id": "relaxing",
+      "name": "Entspannen",
+      "words": ["Abschalten", "Durchatmen", "Zurücklehnen", "Chillen", "Ausruhen", "Schlafen"]
+    },
+    {
+      "id": "family",
+      "name": "Familie",
+      "words": [
+        "Ehemann",
+        "Geschwister",
+        "Neffe",
+        "Ehefrau",
+        "Sohn",
+        "Onkel",
+        "Schwester",
+        "Tante",
+        "Cousin",
+        "Nichte",
+        "Mutter",
+        "Bruder",
+        "Großmutter",
+        "Enkel"
+      ]
+    },
+    {
+      "id": "relics",
+      "name": "Reliquien",
+      "words": [
+        "Siegel",
+        "Totem",
+        "Schutzamulett",
+        "Andenken",
+        "Memento",
+        "Talisman",
+        "Grabtuch",
+        "Bundeslade",
+        "Kelch",
+        "Räucherfass",
+        "Heiliger Gral"
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Sicherheit",
+      "words": ["Wächter", "Videokamera", "Leibwächter", "Patrouille", "Wachhund", "Alarmanlage"]
+    },
+    {
+      "id": "ear-nose-throat",
+      "name": "Hals Nase Ohr",
+      "words": ["Rachen", "Nebenhöhlen", "Mandeln", "Polypen", "Trommelfell", "Nasenhöhle"]
+    },
+    {
+      "id": "new",
+      "name": "Neu ...",
+      "words": ["Seeland", "Guinea", "Fundland", "Schwanstein", "Brandenburg", "Kölln"]
+    },
+    {
+      "id": "aliens",
+      "name": "Außerirdische",
+      "words": ["Ufo", "Marsmensch", "Lebensform", "Invasion", "Kornkreis", "Alien", "Entführung"]
+    },
+    {
+      "id": "particles",
+      "name": "Teilchen",
+      "words": [
+        "Elektron",
+        "Neutron",
+        "Fermion",
+        "Boson",
+        "Lepton",
+        "Hadron",
+        "Proton",
+        "Photon",
+        "Gluon"
+      ]
+    },
+    {
+      "id": "swimming",
+      "name": "Schwimmen",
+      "words": [
+        "Pool",
+        "Schwimmbrille",
+        "Badeanzug",
+        "Badekappe",
+        "Badehose",
+        "Rückenkraul",
+        "Delfinstil",
+        "Schwimmbahn"
+      ]
+    },
+    {
+      "id": "amino-acids",
+      "name": "Aminosäuren",
+      "words": ["Alanin", "Glycin", "Leucin", "Lysin", "Tyrosin", "Cystein", "Valin"]
+    },
+    {
+      "id": "band",
+      "name": "Band",
+      "words": ["Produzent", "Schlagzeuger", "Sänger", "Bassist", "Pianist", "Album", "Tourbus"]
+    },
+    {
+      "id": "swords",
+      "name": "Schwerter",
+      "words": ["Rapier", "Krummsäbel", "Claymore", "Entermesser", "Falchion", "Breitschwert"]
+    },
+    {
+      "id": "places-of-worship",
+      "name": "Gotteshäuser",
+      "words": ["Moschee", "Tempel", "Abtei", "Kapelle", "Schrein", "Kathedrale", "Synagoge"]
+    },
+    {
+      "id": "new-york",
+      "name": "New York",
+      "words": ["Harlem", "Soho", "Tribeca", "Astoria", "Bronx", "Queens", "Brooklyn", "Manhattan"]
+    },
+    {
+      "id": "scents",
+      "name": "Düfte",
+      "words": [
+        "Fruchtig",
+        "Moschusartig",
+        "Minzig",
+        "Zitronig",
+        "Holzig",
+        "Blumig",
+        "Vanille",
+        "Erdig"
+      ]
+    },
+    {
+      "id": "invertebrates",
+      "name": "Wirbellose",
+      "words": ["Seepocke", "Spinne", "Wurm", "Hundertfüßer", "Tausendfüßer", "Seeschwamm"]
+    },
+    {
+      "id": "cafe",
+      "name": "Cafe",
+      "words": ["Barista", "Speisekarte", "Gebäck", "Mahlzeit", "Heißgetränk", "Terrassenplatz"]
+    },
+    {
+      "id": "legends",
+      "name": "Legenden",
+      "words": [
+        "Artus",
+        "Beowulf",
+        "Lancelot",
+        "Achilles",
+        "Odysseus",
+        "Herkules",
+        "Theseus",
+        "Robin Hood"
+      ]
+    },
+    {
+      "id": "stopping",
+      "name": "Anhalten",
+      "words": ["Innehalten", "Stoppen", "Pausieren", "Standbild", "Stillstand"]
+    },
+    {
+      "id": "mouse-actions",
+      "name": "Mausaktionen",
+      "words": ["Ziehen", "Ablegen", "Scrollen", "Klicken", "Drüberfahren"]
+    },
+    {
+      "id": "greetings",
+      "name": "Begrüßungen",
+      "words": ["Hi", "Hallo", "Hey", "Guten Abend", "Guten Tag"]
+    },
+    {
+      "id": "doctorate",
+      "name": "Doktorarbeit",
+      "words": ["Doktorgrad", "These", "Recherche", "Dissertation", "Kolloquium"]
+    },
+    {
+      "id": "moon-phases",
+      "name": "Mondphasen",
+      "words": ["Neumond", "Halbmond", "Vollmond", "Zunehmend", "Abnehmend"]
+    },
+    {
+      "id": "autumn",
+      "name": "Herbst",
+      "words": ["Laub", "Kürbis", "Eichel", "Heuernte", "Erntemond", "Fallobst"]
+    },
+    {
+      "id": "saying-yes",
+      "name": "Zustimmen",
+      "words": ["Einwilligung", "Okay", "Ja", "Einverstanden", "Jawohl"]
+    },
+    {
+      "id": "bouquet",
+      "name": "Blumenstrauß",
+      "words": [
+        "Blattwerk",
+        "Blume",
+        "Papierhülle",
+        "Ansteckblume",
+        "Schleierkraut",
+        "Florist",
+        "Zierband"
+      ]
+    },
+    {
+      "id": "music-theory",
+      "name": "Musiktheorie",
+      "words": [
+        "Legato",
+        "Oktave",
+        "Staccato",
+        "Adagio",
+        "Akkord",
+        "Tonhöhe",
+        "Tempo",
+        "Arpeggio",
+        "Nocturne",
+        "Sonate",
+        "Präludium",
+        "Melodie",
+        "Intervall",
+        "Rhythmus"
+      ]
+    },
+    {
+      "id": "clothing-sizes",
+      "name": "Kleidergrößen",
+      "words": ["L", "XXS", "XXXL", "S", "M", "XS", "XL", "Einheitsgröße"]
+    },
+    {
+      "id": "lipstick",
+      "name": "Lippenstift",
+      "words": ["Karminrot", "Rubinrot", "Scharlach", "Fuchsia", "Nude", "Burgunder", "Korallenrot"]
+    },
+    {
+      "id": "checkout",
+      "name": "An der Kasse",
+      "words": ["Kassierer", "Registrierkasse", "Strichcode", "Kunde", "Warentrenner"]
+    },
+    {
+      "id": "slang",
+      "name": "Chatkürzel",
+      "words": ["BFF", "OMG", "LOL", "BRB", "TTYL"]
+    },
+    {
+      "id": "courtroom",
+      "name": "Gerichtssaal",
+      "words": ["Justitia", "Richterhammer", "Klage", "Urteil", "Geschworene", "Gerichtsdiener"]
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "words": ["Webcam", "Touchpad", "Dockingstation", "Klappdisplay", "Laptopakku"]
+    },
+    {
+      "id": "prisoner",
+      "name": "Gefangener",
+      "words": ["Insasse", "Verbrecher", "Häftling", "Knastbruder", "Zellengenosse"]
+    },
+    {
+      "id": "whodunit",
+      "name": "Krimi",
+      "words": [
+        "Zeuge",
+        "Motiv",
+        "Opfer",
+        "Spur",
+        "Verbrechen",
+        "Mordfall",
+        "Verdächtiger",
+        "Alibi"
+      ]
+    },
+    {
+      "id": "clergy",
+      "name": "Geistliche",
+      "words": [
+        "Mönch",
+        "Pastor",
+        "Abt",
+        "Kardinal",
+        "Rabbi",
+        "Diakon",
+        "Mullah",
+        "Priester",
+        "Vikar",
+        "Ordensbruder",
+        "Pfarrer",
+        "Prediger"
+      ]
+    },
+    {
+      "id": "soil-types",
+      "name": "Bodenarten",
+      "words": ["Sandboden", "Kalkboden", "Schluff", "Humus", "Lehm", "Torf", "Tonboden"]
+    },
+    {
+      "id": "wild-west",
+      "name": "Wilder Westen",
+      "words": ["Glücksspieler", "Sheriff", "Lasso", "Saloon", "Rodeo", "Kakteen"]
+    },
+    {
+      "id": "sweet-toppings",
+      "name": "Süße Toppings",
+      "words": ["Karamell", "Gelee", "Sirup", "Streusel", "Schlagsahne"]
+    },
+    {
+      "id": "puzzles",
+      "name": "Rätsel",
+      "words": [
+        "Irrgarten",
+        "Rebus",
+        "Quizfrage",
+        "Scherzfrage",
+        "Enigma",
+        "Anagramm",
+        "Puzzle",
+        "Sudoku"
+      ]
+    },
+    {
+      "id": "pc-keys",
+      "name": "PC-Tasten",
+      "words": [
+        "Strg",
+        "Umschalttaste",
+        "Alt",
+        "Leertaste",
+        "Eingabe",
+        "Escape",
+        "Tab",
+        "Rücktaste",
+        "Feststelltaste"
+      ]
+    },
+    {
+      "id": "soups",
+      "name": "Suppen",
+      "words": [
+        "Gazpacho",
+        "Brühe",
+        "Tom Yam",
+        "Pho",
+        "Pozole",
+        "Soljanka",
+        "Chowder",
+        "Gumbo",
+        "Bisque"
+      ]
+    },
+    {
+      "id": "sweeteners",
+      "name": "Süßungsmittel",
+      "words": ["Sorbit", "Saccharose", "Zucker", "Stevia", "Maltit", "Fruktose", "Agavensirup"]
+    },
+    {
+      "id": "park",
+      "name": "Park",
+      "words": ["Parkbank", "Springbrunnen", "Spielwiese", "Ententeich", "Picknicktisch"]
+    },
+    {
+      "id": "mining",
+      "name": "Bergbau",
+      "words": ["Spitzhacke", "Mine", "Lore", "Kohlenflöz", "Bohrturm"]
+    },
+    {
+      "id": "shuffle",
+      "name": "Mischen",
+      "words": ["Vermengen", "Umrühren", "Mixen", "Verquirlen", "Durchschütteln"]
+    },
+    {
+      "id": "farming",
+      "name": "Landwirtschaft",
+      "words": [
+        "Koppel",
+        "Kompost",
+        "Ernte",
+        "Heu",
+        "Mutterboden",
+        "Sichel",
+        "Sense",
+        "Silo",
+        "Heuboden",
+        "Kornspeicher",
+        "Scheune",
+        "Mist"
+      ]
+    },
+    {
+      "id": "scientists",
+      "name": "Forscher",
+      "words": [
+        "Tesla",
+        "Einstein",
+        "Newton",
+        "Darwin",
+        "Faraday",
+        "Bohr",
+        "Galileo",
+        "Marie Curie"
+      ]
+    },
+    {
+      "id": "management",
+      "name": "Führungsarbeit",
+      "words": ["Frist", "Zeitplan", "Delegieren", "Priorität", "Planung", "Finanzplan"]
+    },
+    {
+      "id": "library-life",
+      "name": "Bücherei",
+      "words": [
+        "Bücherbord",
+        "Magazinraum",
+        "Bibliothekar",
+        "Mahngebühr",
+        "Leihausweis",
+        "Lesesaal"
+      ]
+    },
+    {
+      "id": "winter-sports",
+      "name": "Wintersport",
+      "words": [
+        "Rodeln",
+        "Skeleton",
+        "Skilaufen",
+        "Eislaufen",
+        "Rennrodeln",
+        "Bobfahren",
+        "Snowboarden"
+      ]
+    },
+    {
+      "id": "painting-media",
+      "name": "Malmittel",
+      "words": ["Ölfarbe", "Acryl", "Gouache", "Tempera", "Pastell"]
+    },
+    {
+      "id": "market",
+      "name": "Markt",
+      "words": ["Basar", "Marktstand", "Händler", "Flohmarkt", "Feilschen"]
+    },
+    {
+      "id": "rice-dishes",
+      "name": "Reisgerichte",
+      "words": ["Risotto", "Congee", "Sushi", "Biryani", "Pilaw", "Jambalaya"]
+    },
+    {
+      "id": "rocks",
+      "name": "Gesteine",
+      "words": [
+        "Felsbrocken",
+        "Kieselstein",
+        "Schotter",
+        "Hornstein",
+        "Schiefer",
+        "Feuerstein",
+        "Obsidian",
+        "Basalt",
+        "Bimsstein"
+      ]
+    },
+    {
+      "id": "interface",
+      "name": "Bedienfelder",
+      "words": ["Knopf", "Umschalter", "Seitenleiste", "Schieberegler", "Symbolbild", "Checkbox"]
+    },
+    {
+      "id": "brightness",
+      "name": "Helligkeit",
+      "words": ["Leuchten", "Sonnenlicht", "Schimmer", "Blenden", "Funkelnd"]
+    },
+    {
+      "id": "hippie",
+      "name": "Hippies",
+      "words": ["Batik", "Peacezeichen", "Flower-Power", "Lavalampe", "Woodstock"]
+    },
+    {
+      "id": "enormous",
+      "name": "Riesig",
+      "words": ["Gigantisch", "Massiv", "Kolossal", "Gewaltig", "Immens", "Enorm"]
+    },
+    {
+      "id": "sticky",
+      "name": "Klebrig",
+      "words": ["Melasse", "Baumharz", "Klebstoff", "Matsch", "Superkleber", "Kaugummi"]
+    },
+    {
+      "id": "world-cities",
+      "name": "Weltstädte",
+      "words": [
+        "Chicago",
+        "Paris",
+        "Tokio",
+        "Toronto",
+        "Wien",
+        "Lissabon",
+        "Austin",
+        "Dallas",
+        "Osaka",
+        "Delhi",
+        "Shanghai",
+        "Santiago",
+        "Peking",
+        "Teheran",
+        "Jakarta",
+        "Miami",
+        "Turin"
+      ]
+    },
+    {
+      "id": "robots",
+      "name": "Roboter",
+      "words": ["Robovac", "Nanobot", "Cyborg", "Android", "Droide", "Autobot"]
+    },
+    {
+      "id": "pc-ports",
+      "name": "Anschlüsse",
+      "words": ["USB", "HDMI", "Typ-C", "DisplayPort", "LAN-Buchse", "Klinke"]
+    },
+    {
+      "id": "shoe-styles",
+      "name": "Schuharten",
+      "words": ["Stiletto", "Pantolette", "Pumps", "Plateauschuh", "Kitten Heels", "Slingback"]
+    },
+    {
+      "id": "greek-letters",
+      "name": "Griechisch",
+      "words": ["Sigma", "Delta", "Kappa", "Omega", "Lambda", "Epsilon"]
+    },
+    {
+      "id": "physics",
+      "name": "Physik",
+      "words": [
+        "Bewegung",
+        "Trägheit",
+        "Fliehkraft",
+        "Reibung",
+        "Impuls",
+        "Energie",
+        "Masse",
+        "Beschleunigung",
+        "Schwerkraft",
+        "Drehmoment"
+      ]
+    },
+    {
+      "id": "mountaineering",
+      "name": "Bergsteigen",
+      "words": [
+        "Gipfel",
+        "Kletterer",
+        "Eispickel",
+        "Höhenlage",
+        "Abstieg",
+        "Aufstieg",
+        "Basislager",
+        "Kletterseil"
+      ]
+    },
+    {
+      "id": "noises",
+      "name": "Geräusche",
+      "words": [
+        "Flüstern",
+        "Knall",
+        "Summen",
+        "Seufzen",
+        "Krachen",
+        "Quietschen",
+        "Sprudeln",
+        "Zischen",
+        "Klingeln",
+        "Brutzeln",
+        "Knistern",
+        "Klirren",
+        "Knacken",
+        "Knirschen",
+        "Platschen",
+        "Surren",
+        "Schmatzen",
+        "Rascheln",
+        "Scheppern",
+        "Wummern",
+        "Grollen",
+        "Klappern"
+      ]
+    },
+    {
+      "id": "cleaning",
+      "name": "Putzen",
+      "words": [
+        "Besen",
+        "Wischmopp",
+        "Staubsauger",
+        "Staubwedel",
+        "Putzeimer",
+        "Kehrblech",
+        "Abzieher"
+      ]
+    },
+    {
+      "id": "nuts",
+      "name": "Nüsse",
+      "words": [
+        "Pekannuss",
+        "Erdnuss",
+        "Mandel",
+        "Cashew",
+        "Walnuss",
+        "Haselnuss",
+        "Buchecker",
+        "Pistazie"
+      ]
+    },
+    {
+      "id": "lakes",
+      "name": "Seen",
+      "words": [
+        "Ontariosee",
+        "Oberer See",
+        "Titicaca",
+        "Baikal",
+        "Michigan",
+        "Huronsee",
+        "Genfer See",
+        "Tahoe",
+        "Comer See",
+        "Ladoga"
+      ]
+    },
+    {
+      "id": "codes",
+      "name": "Codes",
+      "words": ["Morsecode", "Postleitzahl", "Binärcode", "Unicode", "QR-Code", "Vorwahl"]
+    },
+    {
+      "id": "coins",
+      "name": "Münzen",
+      "words": [
+        "Penny",
+        "Dime",
+        "Cent",
+        "Dukat",
+        "Gulden",
+        "Denar",
+        "Taler",
+        "Dinar",
+        "Quarter",
+        "Dublone"
+      ]
+    },
+    {
+      "id": "love",
+      "name": "Liebe",
+      "words": [
+        "Amor",
+        "Agape",
+        "Kuss",
+        "Hingabe",
+        "Seelenpartner",
+        "Zuneigung",
+        "Zärtlichkeit",
+        "Valentin"
+      ]
+    },
+    {
+      "id": "theater",
+      "name": "Theater",
+      "words": [
+        "Bühne",
+        "Vorhang",
+        "Spielplan",
+        "Szene",
+        "Publikum",
+        "Applaus",
+        "Puppenspiel",
+        "Kulisse"
+      ]
+    },
+    {
+      "id": "dental-care",
+      "name": "Zahnpflege",
+      "words": [
+        "Schneidezahn",
+        "Zahnschmelz",
+        "Backenzahn",
+        "Zahnbürste",
+        "Zahnpasta",
+        "Zahnstocher",
+        "Zahnspange",
+        "Mundspülung"
+      ]
+    },
+    {
+      "id": "police",
+      "name": "Polizei",
+      "words": [
+        "Dienstmarke",
+        "Wachtmeister",
+        "Handschelle",
+        "Schlagstock",
+        "Blaulicht",
+        "Streifenwagen"
+      ]
+    },
+    {
+      "id": "volcanoes",
+      "name": "Vulkane",
+      "words": [
+        "Lava",
+        "Eruption",
+        "Krater",
+        "Kilauea",
+        "Krakatau",
+        "Vesuv",
+        "Ascheregen",
+        "Schlot"
+      ]
+    },
+    {
+      "id": "italy",
+      "name": "Italien",
+      "words": ["Mailand", "Venedig", "Florenz", "Toskana", "Vespa"]
+    },
+    {
+      "id": "lamp-parts",
+      "name": "Lampenteile",
+      "words": ["Glühbirne", "Stecker", "Kabel", "Lampenschirm", "Dimmer"]
+    },
+    {
+      "id": "skin-types",
+      "name": "Hauttypen",
+      "words": ["Normal", "Trocken", "Fettig", "Empfindlich", "Mischhaut"]
+    },
+    {
+      "id": "opposites",
+      "name": "Gegensätze",
+      "words": ["Heiß", "Groß", "Kurz", "Hell", "Dunkel", "Schnell", "Langsam"]
+    },
+    {
+      "id": "card-games",
+      "name": "Kartenspiele",
+      "words": [
+        "Cribbage",
+        "Canasta",
+        "Bridge",
+        "Mau-Mau",
+        "Poker",
+        "Whist",
+        "Go Fish",
+        "Baccara",
+        "Solitär"
+      ]
+    },
+    {
+      "id": "tailoring",
+      "name": "Schneiderei",
+      "words": ["Faden", "Naht", "Maßband", "Nadelkissen", "Änderung"]
+    },
+    {
+      "id": "internet",
+      "name": "Internet",
+      "words": ["Browser", "Domain", "Firewall", "Protokoll", "Website"]
+    },
+    {
+      "id": "magic",
+      "name": "Zauberei",
+      "words": ["Zauberstab", "Zauberspruch", "Zaubertrank", "Schweben", "Beschwörung"]
+    },
+    {
+      "id": "teas",
+      "name": "Teesorten",
+      "words": ["Kräutertee", "Oolong", "Rooibos", "Sencha", "Ceylon", "Kamille", "Earl Grey"]
+    },
+    {
+      "id": "groups-of-people",
+      "name": "Gruppen",
+      "words": ["Clan", "Team", "Menge", "Truppe", "Crew"]
+    },
+    {
+      "id": "filmmaking",
+      "name": "Filmdreh",
+      "words": ["Leinwand", "Regisseur", "Filmset", "Stuntdouble", "Filmklappe", "Kamerateam"]
+    },
+    {
+      "id": "textures",
+      "name": "Oberflächen",
+      "words": [
+        "Rau",
+        "Glatt",
+        "Weich",
+        "Seidig",
+        "Klebrig",
+        "Flauschig",
+        "Körnig",
+        "Holprig",
+        "Grob",
+        "Zerklüftet",
+        "Plüsch"
+      ]
+    },
+    {
+      "id": "xmas-decor",
+      "name": "Adventsdeko",
+      "words": ["Lichterkette", "Baumkugeln", "Adventskranz", "Lametta", "Mistelzweig"]
+    },
+    {
+      "id": "government",
+      "name": "Regierung",
+      "words": ["Monarchie", "Tyrannei", "Anarchie", "Demokratie", "Republik", "Diktatur"]
+    },
+    {
+      "id": "atmosphere",
+      "name": "Atmosphäre",
+      "words": ["Vibe", "Ambiente", "Stimmung", "Gefühl", "Aura"]
+    },
+    {
+      "id": "vikings",
+      "name": "Wikinger",
+      "words": ["Langschiff", "Raubzug", "Runen", "Thrall", "Jarl"]
+    },
+    {
+      "id": "sci-fi",
+      "name": "Science-Fiction",
+      "words": [
+        "Laser",
+        "Blaster",
+        "Raumschiff",
+        "Teleporter",
+        "Zeitreise",
+        "Cyberspace",
+        "Hyperraum"
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "Wirtschaft",
+      "words": ["Angebot", "Nachfrage", "Knappheit", "Überschuss", "Inflation", "Rezession"]
+    },
+    {
+      "id": "strength",
+      "name": "Stärke",
+      "words": ["Mächtig", "Robust", "Kräftig", "Stämmig", "Muskulös"]
+    },
+    {
+      "id": "months",
+      "name": "Monate",
+      "words": [
+        "Mai",
+        "April",
+        "Juli",
+        "Juni",
+        "August",
+        "Dezember",
+        "Januar",
+        "Oktober",
+        "Februar",
+        "März",
+        "November",
+        "September"
+      ]
+    },
+    {
+      "id": "artists",
+      "name": "Künstler",
+      "words": [
+        "Picasso",
+        "Da Vinci",
+        "Monet",
+        "Van Gogh",
+        "Dali",
+        "Warhol",
+        "Munch",
+        "Vermeer",
+        "Rembrandt"
+      ]
+    },
+    {
+      "id": "acids",
+      "name": "Säuren",
+      "words": [
+        "Folsäure",
+        "Schwefelsäure",
+        "Milchsäure",
+        "Essigsäure",
+        "Salpetersäure",
+        "Ascorbinsäure",
+        "Zitronensäure",
+        "Kohlensäure"
+      ]
+    },
+    {
+      "id": "clouds",
+      "name": "Wolken",
+      "words": ["Cumulus", "Stratus", "Cirrus", "Nimbus", "Altostratus", "Gewitterwolke"]
+    },
+    {
+      "id": "diving",
+      "name": "Tauchen",
+      "words": [
+        "Schnorchel",
+        "Flossen",
+        "Taucheranzug",
+        "Pressluft",
+        "Gerättauchen",
+        "Korallenriff"
+      ]
+    },
+    {
+      "id": "philosophies",
+      "name": "Weltanschauung",
+      "words": ["Dualismus", "Stoizismus", "Nihilismus", "Humanismus", "Rationalismus"]
+    },
+    {
+      "id": "organs",
+      "name": "Organe",
+      "words": [
+        "Lunge",
+        "Niere",
+        "Magen",
+        "Leber",
+        "Blase",
+        "Milz",
+        "Pankreas",
+        "Eierstöcke",
+        "Thymus",
+        "Blinddarm"
+      ]
+    },
+    {
+      "id": "concert",
+      "name": "Konzert",
+      "words": ["Fans", "Sängerin", "Zugabe", "Ovation", "Klang", "Rampenlicht"]
+    },
+    {
+      "id": "taxonomy",
+      "name": "Taxonomie",
+      "words": ["Stamm", "Gattung", "Art", "Klasse", "Ordnung"]
+    },
+    {
+      "id": "ways-of-teaching",
+      "name": "Unterricht",
+      "words": ["Tutorial", "Seminar", "Vorlesung", "Webinar", "Workshop"]
+    },
+    {
+      "id": "potato-chips",
+      "name": "Kartoffelchips",
+      "words": ["Kross", "Knusprig", "Sauerrahm", "Barbecue", "Ungarisch"]
+    },
+    {
+      "id": "email-folders",
+      "name": "Mail-Ordner",
+      "words": ["Posteingang", "Gesendet", "Entwürfe", "Papierkorb", "Archiviert", "Spam"]
+    },
+    {
+      "id": "moving",
+      "name": "Fortbewegung",
+      "words": ["Reiten", "Fliegen", "Schwimmen", "Segeln", "Krabbeln"]
+    },
+    {
+      "id": "heraldry",
+      "name": "Heraldik",
+      "words": ["Blason", "Emblem", "Wappen", "Sparren", "Motto"]
+    },
+    {
+      "id": "fashion",
+      "name": "Mode",
+      "words": ["Models", "Outfit", "Vogue", "Laufsteg", "Glamour", "Trend", "Stil"]
+    },
+    {
+      "id": "gestures",
+      "name": "Gesten",
+      "words": ["Winken", "Nicken", "Salutieren", "Klatschen", "Händedruck", "Achselzucken"]
+    },
+    {
+      "id": "meat",
+      "name": "Fleisch",
+      "words": [
+        "Wurst",
+        "Chorizo",
+        "Koteletts",
+        "Kalbfleisch",
+        "Hammel",
+        "Hirschfleisch",
+        "Beefsteak"
+      ]
+    },
+    {
+      "id": "subway",
+      "name": "U-Bahn",
+      "words": ["Haltestelle", "Tunnel", "Bahnsteig", "Rolltreppe", "Drehkreuz"]
+    },
+    {
+      "id": "storytelling",
+      "name": "Erzählen",
+      "words": ["Erzähler", "Nebenhandlung", "Höhepunkt", "Konflikt", "Prolog"]
+    },
+    {
+      "id": "public-speaking",
+      "name": "Vortrag",
+      "words": ["Charisma", "Rhetorik", "Podest", "Redenschreiber", "Rednerpult"]
+    },
+    {
+      "id": "teatime",
+      "name": "Teestunde",
+      "words": ["Teekanne", "Teetasse", "Teebeutel", "Zuckerwürfel", "Milchkännchen"]
+    },
+    {
+      "id": "traffic",
+      "name": "Verkehr",
+      "words": ["Ampel", "Stau", "Schnellstraße", "Verkehrschaos", "Stoßzeit", "Umleitung"]
+    },
+    {
+      "id": "animal-homes",
+      "name": "Tierbauten",
+      "words": ["Nest", "Höhle", "Erdloch", "Fuchsbau", "Zwinger", "Kaninchenbau", "Bienenkorb"]
+    },
+    {
+      "id": "eclipses",
+      "name": "Finsternisse",
+      "words": ["Umbra", "Halbschatten", "Total", "Partiell", "Ringförmig"]
+    },
+    {
+      "id": "geometry",
+      "name": "Geometrie",
+      "words": ["Punkt", "Linie", "Winkel", "Diagonale", "Parallele", "Radius"]
+    },
+    {
+      "id": "boats",
+      "name": "Boote",
+      "words": ["Kanu", "Floß", "Kajak", "Schaluppe", "Skiff", "Ruderboot", "Beiboot"]
+    },
+    {
+      "id": "singing-voices",
+      "name": "Singstimmen",
+      "words": ["Sopran", "Tenor", "Bariton", "Bass", "Kontraalt", "Falsett"]
+    },
+    {
+      "id": "poetry",
+      "name": "Dichtkunst",
+      "words": [
+        "Sonett",
+        "Haiku",
+        "Ode",
+        "Ballade",
+        "Akrostichon",
+        "Hymne",
+        "Barde",
+        "Elegie",
+        "Limerick",
+        "Tanka"
+      ]
+    },
+    {
+      "id": "nutrients",
+      "name": "Nährstoffe",
+      "words": ["Fette", "Kohlenhydrate", "Proteine", "Vitamine", "Elektrolyte"]
+    },
+    {
+      "id": "meals",
+      "name": "Mahlzeiten",
+      "words": ["Abendbrot", "Mittagessen", "Abendessen", "Brotzeit", "Brunch"]
+    },
+    {
+      "id": "card-payment",
+      "name": "Kartenzahlung",
+      "words": ["EC-Karte", "CVV", "Chip", "PIN", "Kontaktlos", "Magnetstreifen"]
+    },
+    {
+      "id": "sky",
+      "name": "Himmel",
+      "words": ["Sterne", "Sonne", "Regenbogen", "Wolkenlos", "Sonnenaufgang", "Sternbild"]
+    },
+    {
+      "id": "door-parts",
+      "name": "Türteile",
+      "words": ["Türknauf", "Scharniere", "Guckloch", "Türklingel", "Türklinke", "Türriegel"]
+    },
+    {
+      "id": "sewing",
+      "name": "Nähen",
+      "words": ["Nähstich", "Fingerhut", "Nähgarn", "Saum", "Flicken"]
+    },
+    {
+      "id": "salads",
+      "name": "Salate",
+      "words": ["Waldorf", "Caesar", "Krautsalat", "Caprese", "Cobb", "Ambrosia", "Bauernsalat"]
+    },
+    {
+      "id": "ways-to-drink",
+      "name": "Trinken",
+      "words": ["Nippen", "Kippen", "Schlucken", "Schlürfen", "Saufen"]
+    },
+    {
+      "id": "criminals",
+      "name": "Kriminelle",
+      "words": [
+        "Bandit",
+        "Gangster",
+        "Schmuggler",
+        "Räuber",
+        "Pirat",
+        "Brandstifter",
+        "Sträfling",
+        "Dieb",
+        "Einbrecher",
+        "Entführer"
+      ]
+    },
+    {
+      "id": "germs",
+      "name": "Keime",
+      "words": ["Bakterien", "Mikrobe", "Pilzspore", "Erreger", "Bazillus"]
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta",
+      "words": [
+        "Ravioli",
+        "Makkaroni",
+        "Rigatoni",
+        "Penne",
+        "Farfalle",
+        "Rotini",
+        "Ziti",
+        "Linguine",
+        "Fusilli",
+        "Spaghetti",
+        "Fettuccine"
+      ]
+    },
+    {
+      "id": "fasteners",
+      "name": "Befestigung",
+      "words": ["Bolzen", "Nagel", "Schraube", "Niete", "Heftklammer", "Reißnagel"]
+    },
+    {
+      "id": "grasslands",
+      "name": "Grünland",
+      "words": ["Wiese", "Feld", "Weideland", "Prärie", "Steppe", "Pampas"]
+    },
+    {
+      "id": "firearms",
+      "name": "Schusswaffen",
+      "words": ["Pistole", "Schrotflinte", "Revolver", "Muskete", "Karabiner"]
+    },
+    {
+      "id": "fears",
+      "name": "Ängste",
+      "words": ["Spinnen", "Clowns", "Dunkelheit", "Schlangen", "Gewitter", "Nadeln"]
+    },
+    {
+      "id": "fibers",
+      "name": "Fasern",
+      "words": ["Hanf", "Nylon", "Jute", "Kevlar", "Sisal"]
+    },
+    {
+      "id": "warehouse",
+      "name": "Warenlager",
+      "words": ["Lagerist", "Packer", "Sortierer", "Karton", "Palette", "Kiste"]
+    },
+    {
+      "id": "masonry",
+      "name": "Mauerwerk",
+      "words": ["Granit", "Betonstahl", "Gerüst", "Mörtel", "Ziegelwand"]
+    },
+    {
+      "id": "the-present",
+      "name": "Gegenwart",
+      "words": ["Aktuell", "Jetzt", "Heute", "Gerade eben", "Heutzutage"]
+    },
+    {
+      "id": "repair",
+      "name": "Reparatur",
+      "words": ["Reparieren", "Restaurieren", "Ausbessern", "Renovieren", "Erneuern"]
+    },
+    {
+      "id": "snakes",
+      "name": "Schlangen",
+      "words": [
+        "Viper",
+        "Kobra",
+        "Anakonda",
+        "Boa",
+        "Taipan",
+        "Mamba",
+        "Krait",
+        "Kreuzotter",
+        "Ringelnatter"
+      ]
+    },
+    {
+      "id": "spices",
+      "name": "Gewürzregal",
+      "words": ["Pfeffer", "Ingwer", "Safran", "Gewürznelken", "Anis", "Piment", "Kardamom"]
+    },
+    {
+      "id": "equines",
+      "name": "Pferdeartige",
+      "words": ["Esel", "Maultier", "Mustang", "Pony", "Hengst", "Stute"]
+    },
+    {
+      "id": "shelters",
+      "name": "Unterkünfte",
+      "words": ["Tipi", "Jurte", "Baldachin", "Wigwam", "Schutzdach"]
+    },
+    {
+      "id": "climates",
+      "name": "Klimazonen",
+      "words": ["Arid", "Humid", "Tropisch", "Gemäßigt", "Mediterran"]
+    },
+    {
+      "id": "clocks",
+      "name": "Uhren",
+      "words": [
+        "Digitaluhr",
+        "Sonnenuhr",
+        "Pendeluhr",
+        "Kuckucksuhr",
+        "Analog",
+        "Atomuhr",
+        "Taschenuhr"
+      ]
+    },
+    {
+      "id": "leather",
+      "name": "Leder",
+      "words": ["Rindsleder", "Nubuk", "Wildleder", "Lackleder", "Kalbsleder"]
+    },
+    {
+      "id": "cooking-oils",
+      "name": "Speiseöle",
+      "words": ["Olivenöl", "Kokosöl", "Sesamöl", "Rapsöl", "Erdnussöl"]
+    },
+    {
+      "id": "friends",
+      "name": "Freunde",
+      "words": [
+        "Kumpel",
+        "Spielkamerad",
+        "Verbündeter",
+        "Kamerad",
+        "Gefährte",
+        "Buddy",
+        "Beste Freundin",
+        "Kumpan"
+      ]
+    },
+    {
+      "id": "fabrics",
+      "name": "Stoffe",
+      "words": [
+        "Denim",
+        "Tweed",
+        "Tartan",
+        "Flanell",
+        "Baumwolle",
+        "Seide",
+        "Satin",
+        "Samt",
+        "Leinen",
+        "Filz",
+        "Organza",
+        "Musselin",
+        "Köper",
+        "Krepp",
+        "Brokat",
+        "Damast",
+        "Gaze",
+        "Jacquard",
+        "Taft",
+        "Velours"
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "Badezimmer",
+      "words": [
+        "Badeente",
+        "Duschgel",
+        "Bademantel",
+        "Duschkopf",
+        "Seifenschale",
+        "Handtuchhalter",
+        "Badewanne",
+        "Shampoo",
+        "Rasierer",
+        "Seife",
+        "Dusche",
+        "Handtuch",
+        "Rasierklinge"
+      ]
+    },
+    {
+      "id": "ways-to-move",
+      "name": "Bewegungen",
+      "words": [
+        "Rennen",
+        "Humpeln",
+        "Schlängeln",
+        "Treten",
+        "Gehen",
+        "Springen",
+        "Kauern",
+        "Ausfallschritt"
+      ]
+    },
+    {
+      "id": "cell-biology",
+      "name": "Zellbiologie",
+      "words": [
+        "Vesikel",
+        "Vakuole",
+        "Membran",
+        "Mitose",
+        "Lysosom",
+        "Protein",
+        "Ribosom",
+        "Enzym",
+        "Zelle",
+        "Gen",
+        "Chromosom"
+      ]
+    }
+  ],
+  "neverTogether": [
+    ["fruits", "vegetables"],
+    ["fruits", "colors"],
+    ["fruits", "spiky-things"],
+    ["fruits", "berries"],
+    ["fruits", "citrus-fruits"],
+    ["fruits", "legumes"],
+    ["fruits", "cooking-oils"],
+    ["vegetables", "seasonings"],
+    ["vegetables", "burger-layers"],
+    ["vegetables", "berries"],
+    ["vegetables", "citrus-fruits"],
+    ["vegetables", "mushrooms"],
+    ["vegetables", "legumes"],
+    ["vegetables", "herbs"],
+    ["vegetables", "spices"],
+    ["colors", "flowers"],
+    ["colors", "metals"],
+    ["colors", "shades-of-blue"],
+    ["colors", "herbs"],
+    ["colors", "aliens"],
+    ["colors", "scents"],
+    ["colors", "lipstick"],
+    ["colors", "teas"],
+    ["wild-animals", "birds"],
+    ["wild-animals", "sea-animals"],
+    ["wild-animals", "insects"],
+    ["wild-animals", "pets"],
+    ["wild-animals", "farm-animals"],
+    ["wild-animals", "reptiles"],
+    ["wild-animals", "rodents"],
+    ["wild-animals", "primates"],
+    ["wild-animals", "canines"],
+    ["wild-animals", "arctic-animals"],
+    ["wild-animals", "baby-animals"],
+    ["wild-animals", "mammoth"],
+    ["wild-animals", "hoofed-animals"],
+    ["wild-animals", "snakes"],
+    ["wild-animals", "equines"],
+    ["birds", "sea-animals"],
+    ["birds", "insects"],
+    ["birds", "pets"],
+    ["birds", "farm-animals"],
+    ["birds", "bird-parts"],
+    ["birds", "parrots"],
+    ["sea-animals", "insects"],
+    ["sea-animals", "farm-animals"],
+    ["sea-animals", "molluscs"],
+    ["sea-animals", "fish"],
+    ["sea-animals", "arctic-animals"],
+    ["sea-animals", "seafood"],
+    ["sea-animals", "invertebrates"],
+    ["sea-animals", "enormous"],
+    ["insects", "molluscs"],
+    ["insects", "ancient-egypt"],
+    ["insects", "bees"],
+    ["insects", "invertebrates"],
+    ["body-parts", "emojis"],
+    ["body-parts", "fingers"],
+    ["body-parts", "face"],
+    ["body-parts", "brain"],
+    ["body-parts", "muscles"],
+    ["body-parts", "the-eye"],
+    ["body-parts", "breathing"],
+    ["body-parts", "ear-nose-throat"],
+    ["body-parts", "organs"],
+    ["clothing", "footwear"],
+    ["clothing", "jewelry"],
+    ["clothing", "shoe-parts"],
+    ["clothing", "legwear"],
+    ["clothing", "hats"],
+    ["clothing", "dresses"],
+    ["clothing", "shoe-styles"],
+    ["clothing", "fashion"],
+    ["footwear", "shoe-parts"],
+    ["footwear", "hats"],
+    ["footwear", "universities"],
+    ["footwear", "swimming"],
+    ["footwear", "shoe-styles"],
+    ["footwear", "fashion"],
+    ["footwear", "equines"],
+    ["jewelry", "metals"],
+    ["jewelry", "fingers"],
+    ["jewelry", "luxury"],
+    ["jewelry", "gemstones"],
+    ["jewelry", "bicycle-parts"],
+    ["jewelry", "relics"],
+    ["furniture", "library-life"],
+    ["kitchen-tools", "tools"],
+    ["kitchen-tools", "appliances"],
+    ["kitchen-tools", "kitchen-gear"],
+    ["kitchen-tools", "tableware"],
+    ["kitchen-tools", "teatime"],
+    ["tools", "school-supplies"],
+    ["tools", "sculptures"],
+    ["tools", "gardening"],
+    ["tools", "sharp-things"],
+    ["tools", "carpentry"],
+    ["tools", "auction"],
+    ["tools", "roadwork"],
+    ["tools", "fasteners"],
+    ["tools", "masonry"],
+    ["instruments", "guitar-parts"],
+    ["instruments", "winds"],
+    ["instruments", "music-theory"],
+    ["instruments", "pc-keys"],
+    ["sports", "boxing"],
+    ["sports", "ice-hockey"],
+    ["sports", "workout"],
+    ["sports", "martial-arts"],
+    ["sports", "hobbies"],
+    ["sports", "car-racing"],
+    ["sports", "winter-sports"],
+    ["weather", "winter"],
+    ["weather", "fog"],
+    ["weather", "snow"],
+    ["weather", "rainy-day"],
+    ["weather", "disasters"],
+    ["weather", "shakespeare"],
+    ["weather", "winds"],
+    ["weather", "clouds"],
+    ["vehicles", "cinema"],
+    ["vehicles", "driving"],
+    ["vehicles", "ways-to-travel"],
+    ["vehicles", "car-types"],
+    ["vehicles", "toys"],
+    ["vehicles", "bicycle-parts"],
+    ["vehicles", "farming"],
+    ["vehicles", "filmmaking"],
+    ["vehicles", "boats"],
+    ["space", "planets"],
+    ["space", "constellations"],
+    ["space", "stars"],
+    ["space", "aliens"],
+    ["space", "moon-phases"],
+    ["space", "eclipses"],
+    ["space", "sky"],
+    ["countries", "continents"],
+    ["countries", "islands"],
+    ["countries", "yoga"],
+    ["countries", "music-genres"],
+    ["countries", "school-subjects"],
+    ["countries", "bees"],
+    ["countries", "middle-ages"],
+    ["countries", "japan"],
+    ["countries", "new"],
+    ["countries", "italy"],
+    ["countries", "government"],
+    ["shapes", "emojis"],
+    ["shapes", "gemstones"],
+    ["shapes", "angles"],
+    ["shapes", "geometry"],
+    ["desserts", "baking-basics"],
+    ["desserts", "drinks"],
+    ["desserts", "sweet-toppings"],
+    ["desserts", "sweeteners"],
+    ["desserts", "internet"],
+    ["cheeses", "burger-layers"],
+    ["cheeses", "dairy-products"],
+    ["seasonings", "sauces"],
+    ["seasonings", "spicy-foods"],
+    ["seasonings", "mushrooms"],
+    ["seasonings", "herbs"],
+    ["seasonings", "spices"],
+    ["flowers", "trees"],
+    ["flowers", "houseplants"],
+    ["flowers", "bouquet"],
+    ["jobs", "cinema"],
+    ["jobs", "actors"],
+    ["jobs", "school-life"],
+    ["jobs", "work-roles"],
+    ["jobs", "military-ranks"],
+    ["jobs", "aircraft"],
+    ["jobs", "cafe"],
+    ["jobs", "bouquet"],
+    ["jobs", "farming"],
+    ["jobs", "salads"],
+    ["buildings", "museum"],
+    ["buildings", "grand-homes"],
+    ["buildings", "rooms"],
+    ["buildings", "hospital"],
+    ["buildings", "middle-ages"],
+    ["buildings", "relics"],
+    ["buildings", "places-of-worship"],
+    ["buildings", "greetings"],
+    ["buildings", "theater"],
+    ["buildings", "shelters"],
+    ["landforms", "islands"],
+    ["landforms", "deserts"],
+    ["landforms", "biomes"],
+    ["landforms", "mountains"],
+    ["landforms", "mountaineering"],
+    ["landforms", "volcanoes"],
+    ["landforms", "grasslands"],
+    ["school-supplies", "school-life"],
+    ["school-supplies", "sticky"],
+    ["school-supplies", "ways-of-teaching"],
+    ["dances", "music-genres"],
+    ["dances", "ballet"],
+    ["metals", "actors"],
+    ["metals", "planets"],
+    ["metals", "elements"],
+    ["metals", "work-roles"],
+    ["metals", "alloys"],
+    ["metals", "coins"],
+    ["metals", "tailoring"],
+    ["pets", "farm-animals"],
+    ["pets", "reptiles"],
+    ["pets", "rodents"],
+    ["pets", "cat-breeds"],
+    ["pets", "canines"],
+    ["pets", "baby-animals"],
+    ["pets", "dog-breeds"],
+    ["pets", "parrots"],
+    ["pets", "hoofed-animals"],
+    ["pets", "snakes"],
+    ["pets", "equines"],
+    ["fast-food", "burger-layers"],
+    ["fast-food", "pizzas"],
+    ["fast-food", "sushi"],
+    ["fast-food", "main-dishes"],
+    ["fast-food", "soups"],
+    ["fast-food", "rice-dishes"],
+    ["fast-food", "salads"],
+    ["fast-food", "pasta"],
+    ["farm-animals", "rodents"],
+    ["farm-animals", "cat-breeds"],
+    ["farm-animals", "canines"],
+    ["farm-animals", "baby-animals"],
+    ["farm-animals", "dog-breeds"],
+    ["farm-animals", "parrots"],
+    ["farm-animals", "hoofed-animals"],
+    ["farm-animals", "farming"],
+    ["farm-animals", "equines"],
+    ["cinema", "actors"],
+    ["cinema", "newspaper"],
+    ["cinema", "circus"],
+    ["cinema", "tv-series"],
+    ["cinema", "theater"],
+    ["cinema", "filmmaking"],
+    ["calendar", "weekdays"],
+    ["calendar", "holidays"],
+    ["calendar", "festivals"],
+    ["calendar", "new"],
+    ["calendar", "months"],
+    ["calendar", "the-present"],
+    ["burger-layers", "dairy-products"],
+    ["burger-layers", "baking-basics"],
+    ["burger-layers", "sauces"],
+    ["burger-layers", "breakfast"],
+    ["burger-layers", "pizzas"],
+    ["burger-layers", "sushi"],
+    ["burger-layers", "sour-foods"],
+    ["burger-layers", "main-dishes"],
+    ["burger-layers", "soups"],
+    ["burger-layers", "rice-dishes"],
+    ["burger-layers", "meat"],
+    ["burger-layers", "salads"],
+    ["burger-layers", "pasta"],
+    ["parts-of-a-book", "light-sources"],
+    ["parts-of-a-book", "newspaper"],
+    ["parts-of-a-book", "books"],
+    ["parts-of-a-book", "reading-matter"],
+    ["parts-of-a-book", "library-life"],
+    ["parts-of-a-book", "storytelling"],
+    ["parts-of-a-book", "poetry"],
+    ["continents", "islands"],
+    ["museum", "sculptures"],
+    ["museum", "pc-parts"],
+    ["museum", "artworks"],
+    ["museum", "painting-media"],
+    ["museum", "artists"],
+    ["classic-writers", "philosophers"],
+    ["classic-writers", "shakespeare"],
+    ["chess", "playing-cards"],
+    ["chess", "board-games"],
+    ["chess", "bees"],
+    ["chess", "middle-ages"],
+    ["chess", "noble-titles"],
+    ["chess", "clergy"],
+    ["bird-parts", "mammoth"],
+    ["fishing", "hobbies"],
+    ["islands", "holidays"],
+    ["molluscs", "fish"],
+    ["molluscs", "bees"],
+    ["molluscs", "mushrooms"],
+    ["molluscs", "arctic-animals"],
+    ["molluscs", "seafood"],
+    ["molluscs", "invertebrates"],
+    ["molluscs", "nuts"],
+    ["material-traits", "sticky"],
+    ["material-traits", "textures"],
+    ["bedtime", "bedding"],
+    ["bedtime", "relaxing"],
+    ["airport", "travel"],
+    ["airport", "ways-to-travel"],
+    ["airport", "airplane-parts"],
+    ["airport", "aircraft"],
+    ["airport", "fashion"],
+    ["dairy-products", "baking-basics"],
+    ["fish", "arctic-animals"],
+    ["fish", "seafood"],
+    ["fish", "invertebrates"],
+    ["fish", "fears"],
+    ["emojis", "face"],
+    ["emojis", "emotions"],
+    ["emojis", "slang"],
+    ["emojis", "love"],
+    ["emojis", "organs"],
+    ["knight", "hats"],
+    ["knight", "middle-ages"],
+    ["knight", "swords"],
+    ["knight", "vikings"],
+    ["knight", "heraldry"],
+    ["fire", "light-sources"],
+    ["fire", "brightness"],
+    ["fire", "volcanoes"],
+    ["fire", "lamp-parts"],
+    ["game-genres", "word-games"],
+    ["game-genres", "board-games"],
+    ["game-genres", "puzzles"],
+    ["game-genres", "card-games"],
+    ["winter", "fog"],
+    ["winter", "snow"],
+    ["winter", "rainy-day"],
+    ["winter", "disasters"],
+    ["winter", "winds"],
+    ["winter", "winter-sports"],
+    ["winter", "opposites"],
+    ["winter", "clouds"],
+    ["appliances", "pc-parts"],
+    ["appliances", "kitchen-gear"],
+    ["appliances", "tableware"],
+    ["appliances", "laptop"],
+    ["appliances", "pc-ports"],
+    ["appliances", "teatime"],
+    ["yoga", "workout"],
+    ["yoga", "meditation"],
+    ["yoga", "breathing"],
+    ["yoga", "relaxing"],
+    ["grand-homes", "rooms"],
+    ["grand-homes", "parts-of-a-house"],
+    ["grand-homes", "places-of-worship"],
+    ["grand-homes", "shelters"],
+    ["trees", "spiky-things"],
+    ["trees", "houseplants"],
+    ["trees", "carpentry"],
+    ["trees", "scents"],
+    ["trees", "nuts"],
+    ["reptiles", "programming"],
+    ["reptiles", "nuts"],
+    ["reptiles", "snakes"],
+    ["horror", "emotions"],
+    ["horror", "mythical-beasts"],
+    ["horror", "magic-folk"],
+    ["horror", "zombies"],
+    ["horror", "warnings"],
+    ["horror", "magic"],
+    ["horror", "fears"],
+    ["fingers", "face"],
+    ["fingers", "school-life"],
+    ["fingers", "brain"],
+    ["fingers", "muscles"],
+    ["fingers", "the-eye"],
+    ["fingers", "breathing"],
+    ["fingers", "ear-nose-throat"],
+    ["fingers", "library-life"],
+    ["fingers", "organs"],
+    ["driving", "stopping"],
+    ["driving", "traffic"],
+    ["baking-basics", "drinks"],
+    ["baking-basics", "breakfast"],
+    ["baking-basics", "breads"],
+    ["explorers", "presidents"],
+    ["explorers", "scientists"],
+    ["playing-cards", "noble-titles"],
+    ["shopping", "bank"],
+    ["shopping", "auction"],
+    ["shopping", "finance"],
+    ["shopping", "checkout"],
+    ["shopping", "market"],
+    ["shopping", "economy"],
+    ["shopping", "card-payment"],
+    ["sauces", "spicy-foods"],
+    ["sauces", "herbs"],
+    ["sauces", "italy"],
+    ["sauces", "spices"],
+    ["states-of-matter", "light-sources"],
+    ["cozy", "relaxing"],
+    ["zodiac", "constellations"],
+    ["deserts", "mountains"],
+    ["deserts", "hoofed-animals"],
+    ["deserts", "wild-west"],
+    ["deserts", "volcanoes"],
+    ["deserts", "grasslands"],
+    ["deserts", "climates"],
+    ["ships", "luxury"],
+    ["ships", "parts-of-a-boat"],
+    ["ships", "boats"],
+    ["sculptures", "emotions"],
+    ["sculptures", "artworks"],
+    ["sculptures", "relics"],
+    ["sculptures", "painting-media"],
+    ["sculptures", "artists"],
+    ["boxing", "ice-hockey"],
+    ["boxing", "car-racing"],
+    ["drinks", "bags"],
+    ["drinks", "elements"],
+    ["drinks", "coffees"],
+    ["drinks", "cafe"],
+    ["drinks", "teas"],
+    ["drinks", "teatime"],
+    ["languages", "slang"],
+    ["languages", "greek-letters"],
+    ["languages", "cleaning"],
+    ["bank", "finance"],
+    ["bank", "checkout"],
+    ["bank", "economy"],
+    ["bank", "card-payment"],
+    ["camera", "optics"],
+    ["camera", "the-eye"],
+    ["compass-points", "navigation"],
+    ["fog", "snow"],
+    ["fog", "rainy-day"],
+    ["fog", "disasters"],
+    ["fog", "winds"],
+    ["fog", "clouds"],
+    ["snow", "rainy-day"],
+    ["snow", "disasters"],
+    ["snow", "winds"],
+    ["snow", "winter-sports"],
+    ["snow", "clouds"],
+    ["spiky-things", "nuts"],
+    ["mathematics", "school-subjects"],
+    ["mathematics", "ai"],
+    ["mathematics", "geometry"],
+    ["music-genres", "ballet"],
+    ["music-genres", "hip-hop"],
+    ["music-genres", "books"],
+    ["music-genres", "rocks"],
+    ["philosophers", "shakespeare"],
+    ["philosophers", "scientists"],
+    ["philosophers", "philosophies"],
+    ["rooms", "parts-of-a-house"],
+    ["rooms", "door-parts"],
+    ["rooms", "bathroom"],
+    ["travel", "actors"],
+    ["travel", "hunting"],
+    ["travel", "camping"],
+    ["travel", "mountaineering"],
+    ["travel", "traffic"],
+    ["shoe-parts", "shoe-styles"],
+    ["ice-hockey", "car-racing"],
+    ["date-night", "wedding"],
+    ["date-night", "love"],
+    ["actors", "celebrity"],
+    ["actors", "presidents"],
+    ["actors", "circus"],
+    ["actors", "tv-series"],
+    ["actors", "theater"],
+    ["actors", "filmmaking"],
+    ["planets", "elements"],
+    ["planets", "constellations"],
+    ["planets", "stars"],
+    ["planets", "moon-phases"],
+    ["planets", "eclipses"],
+    ["face", "brain"],
+    ["face", "muscles"],
+    ["face", "the-eye"],
+    ["face", "breathing"],
+    ["face", "ear-nose-throat"],
+    ["face", "organs"],
+    ["breakfast", "breads"],
+    ["breakfast", "meat"],
+    ["school-subjects", "physics"],
+    ["school-subjects", "geometry"],
+    ["legwear", "hats"],
+    ["legwear", "dresses"],
+    ["ways-to-travel", "airplane-parts"],
+    ["ways-to-travel", "car-types"],
+    ["ways-to-travel", "aircraft"],
+    ["ways-to-travel", "bicycle-parts"],
+    ["ways-to-travel", "subway"],
+    ["senses", "tastes"],
+    ["senses", "scents"],
+    ["senses", "ways-to-drink"],
+    ["shades-of-blue", "lipstick"],
+    ["pharmacy", "hospital"],
+    ["pharmacy", "injuries"],
+    ["pharmacy", "symptoms"],
+    ["pharmacy", "germs"],
+    ["rainy-day", "disasters"],
+    ["rainy-day", "winds"],
+    ["rainy-day", "clouds"],
+    ["rainy-day", "bathroom"],
+    ["school-life", "military-ranks"],
+    ["school-life", "ways-of-teaching"],
+    ["breads", "grains"],
+    ["word-games", "board-games"],
+    ["word-games", "puzzles"],
+    ["word-games", "card-games"],
+    ["bags", "camping"],
+    ["brain", "muscles"],
+    ["brain", "ai"],
+    ["brain", "the-eye"],
+    ["brain", "breathing"],
+    ["brain", "ear-nose-throat"],
+    ["brain", "organs"],
+    ["elements", "fuels"],
+    ["elements", "gases"],
+    ["elements", "alloys"],
+    ["elements", "coins"],
+    ["board-games", "puzzles"],
+    ["board-games", "card-games"],
+    ["workout", "martial-arts"],
+    ["workout", "meditation"],
+    ["workout", "hobbies"],
+    ["workout", "winter-sports"],
+    ["workout", "moving"],
+    ["gardening", "soil-types"],
+    ["gardening", "farming"],
+    ["gardening", "animal-homes"],
+    ["gardening", "grasslands"],
+    ["muscles", "the-eye"],
+    ["muscles", "breathing"],
+    ["muscles", "ear-nose-throat"],
+    ["muscles", "organs"],
+    ["light-sources", "fuels"],
+    ["light-sources", "camping"],
+    ["light-sources", "library-life"],
+    ["light-sources", "painting-media"],
+    ["light-sources", "brightness"],
+    ["light-sources", "lamp-parts"],
+    ["ancient-egypt", "vikings"],
+    ["pizzas", "sushi"],
+    ["pizzas", "main-dishes"],
+    ["pizzas", "soups"],
+    ["pizzas", "rice-dishes"],
+    ["pizzas", "salads"],
+    ["pizzas", "pasta"],
+    ["berries", "citrus-fruits"],
+    ["berries", "legumes"],
+    ["comedy", "books"],
+    ["comedy", "figures-of-speech"],
+    ["comedy", "poetry"],
+    ["composers", "operas"],
+    ["pc-parts", "rodents"],
+    ["pc-parts", "laptop"],
+    ["pc-parts", "pc-ports"],
+    ["weekdays", "holidays"],
+    ["weekdays", "festivals"],
+    ["weekdays", "months"],
+    ["weekdays", "the-present"],
+    ["liking", "toys"],
+    ["liking", "emotions"],
+    ["liking", "love"],
+    ["liking", "fears"],
+    ["work-roles", "military-ranks"],
+    ["biomes", "grasslands"],
+    ["biomes", "climates"],
+    ["spicy-foods", "herbs"],
+    ["spicy-foods", "spices"],
+    ["hospital", "injuries"],
+    ["hospital", "symptoms"],
+    ["hospital", "germs"],
+    ["airplane-parts", "toys"],
+    ["airplane-parts", "aircraft"],
+    ["kitchen-gear", "tableware"],
+    ["kitchen-gear", "hobbies"],
+    ["kitchen-gear", "sharp-things"],
+    ["kitchen-gear", "teatime"],
+    ["rodents", "cat-breeds"],
+    ["rodents", "primates"],
+    ["rodents", "canines"],
+    ["rodents", "arctic-animals"],
+    ["rodents", "dog-breeds"],
+    ["rodents", "mammoth"],
+    ["rodents", "hoofed-animals"],
+    ["dj", "hip-hop"],
+    ["dj", "flooring"],
+    ["dj", "band"],
+    ["dj", "concert"],
+    ["car-types", "bicycle-parts"],
+    ["car-types", "eclipses"],
+    ["parts-of-a-house", "railway"],
+    ["parts-of-a-house", "cleaning"],
+    ["parts-of-a-house", "door-parts"],
+    ["energy", "radiation"],
+    ["energy", "particles"],
+    ["energy", "physics"],
+    ["energy", "eclipses"],
+    ["newspaper", "books"],
+    ["newspaper", "reading-matter"],
+    ["newspaper", "library-life"],
+    ["newspaper", "storytelling"],
+    ["newspaper", "poetry"],
+    ["disasters", "winds"],
+    ["disasters", "clouds"],
+    ["cat-breeds", "canines"],
+    ["cat-breeds", "dog-breeds"],
+    ["cat-breeds", "hoofed-animals"],
+    ["hats", "dresses"],
+    ["capitals", "us-states"],
+    ["capitals", "new-york"],
+    ["capitals", "world-cities"],
+    ["capitals", "italy"],
+    ["makeup", "spa"],
+    ["makeup", "lipstick"],
+    ["makeup", "dental-care"],
+    ["makeup", "bathroom"],
+    ["martial-arts", "hobbies"],
+    ["martial-arts", "winter-sports"],
+    ["hunting", "camping"],
+    ["hunting", "mountaineering"],
+    ["hunting", "firearms"],
+    ["competition", "achievements"],
+    ["competition", "fashion"],
+    ["partnerships", "wedding"],
+    ["partnerships", "family"],
+    ["partnerships", "groups-of-people"],
+    ["partnerships", "friends"],
+    ["primates", "canines"],
+    ["primates", "arctic-animals"],
+    ["primates", "mammoth"],
+    ["primates", "hoofed-animals"],
+    ["programming", "gemstones"],
+    ["programming", "file-actions"],
+    ["programming", "fast"],
+    ["programming", "file-formats"],
+    ["programming", "interface"],
+    ["programming", "codes"],
+    ["programming", "internet"],
+    ["programming", "snakes"],
+    ["hip-hop", "band"],
+    ["hip-hop", "music-theory"],
+    ["hip-hop", "concert"],
+    ["waterfalls", "lakes"],
+    ["sushi", "main-dishes"],
+    ["sushi", "japan"],
+    ["sushi", "soups"],
+    ["sushi", "rice-dishes"],
+    ["sushi", "salads"],
+    ["sushi", "pasta"],
+    ["mountains", "volcanoes"],
+    ["mountains", "grasslands"],
+    ["military-ranks", "music-theory"],
+    ["emotions", "animal-groups"],
+    ["emotions", "love"],
+    ["emotions", "fears"],
+    ["tableware", "sharp-things"],
+    ["tableware", "bicycle-parts"],
+    ["tableware", "teatime"],
+    ["meditation", "relaxing"],
+    ["celebrity", "presidents"],
+    ["grammar", "punctuation"],
+    ["holidays", "festivals"],
+    ["holidays", "xmas-decor"],
+    ["holidays", "months"],
+    ["holidays", "the-present"],
+    ["us-states", "new-york"],
+    ["us-states", "world-cities"],
+    ["houseplants", "relics"],
+    ["canines", "arctic-animals"],
+    ["canines", "dog-breeds"],
+    ["canines", "like-an-animal"],
+    ["canines", "mammoth"],
+    ["canines", "hoofed-animals"],
+    ["tastes", "bees"],
+    ["tastes", "scents"],
+    ["tastes", "ways-to-drink"],
+    ["citrus-fruits", "legumes"],
+    ["citrus-fruits", "minerals"],
+    ["hobbies", "artworks"],
+    ["hobbies", "camping"],
+    ["hobbies", "japan"],
+    ["hobbies", "winter-sports"],
+    ["hobbies", "moving"],
+    ["hobbies", "sewing"],
+    ["bees", "invertebrates"],
+    ["bees", "sweet-toppings"],
+    ["bees", "sticky"],
+    ["bees", "textures"],
+    ["mushrooms", "herbs"],
+    ["mushrooms", "spices"],
+    ["native-peoples", "hairstyles"],
+    ["arctic-animals", "seafood"],
+    ["arctic-animals", "mammoth"],
+    ["arctic-animals", "hoofed-animals"],
+    ["arctic-animals", "invertebrates"],
+    ["sharp-things", "sewing"],
+    ["sharp-things", "bathroom"],
+    ["seafood", "invertebrates"],
+    ["seafood", "nuts"],
+    ["gemstones", "minerals"],
+    ["gemstones", "rocks"],
+    ["books", "figures-of-speech"],
+    ["books", "reading-matter"],
+    ["books", "whodunit"],
+    ["books", "library-life"],
+    ["books", "storytelling"],
+    ["books", "poetry"],
+    ["constellations", "stars"],
+    ["constellations", "legends"],
+    ["constellations", "moon-phases"],
+    ["constellations", "eclipses"],
+    ["constellations", "sky"],
+    ["wedding", "bouquet"],
+    ["wedding", "clergy"],
+    ["wedding", "love"],
+    ["fuels", "gases"],
+    ["bedding", "relaxing"],
+    ["coffees", "teas"],
+    ["coffees", "teatime"],
+    ["elections", "government"],
+    ["railway", "subway"],
+    ["presidents", "scientists"],
+    ["circus", "camping"],
+    ["circus", "tv-series"],
+    ["circus", "magic-folk"],
+    ["circus", "theater"],
+    ["circus", "filmmaking"],
+    ["file-actions", "file-formats"],
+    ["file-actions", "mouse-actions"],
+    ["file-actions", "pc-keys"],
+    ["file-actions", "interface"],
+    ["file-actions", "internet"],
+    ["file-actions", "email-folders"],
+    ["carpentry", "roadwork"],
+    ["carpentry", "fasteners"],
+    ["carpentry", "masonry"],
+    ["spies", "ai"],
+    ["spies", "security"],
+    ["spies", "courtroom"],
+    ["spies", "prisoner"],
+    ["spies", "whodunit"],
+    ["spies", "police"],
+    ["spies", "criminals"],
+    ["fast", "opposites"],
+    ["baby-animals", "shoe-styles"],
+    ["baby-animals", "meat"],
+    ["baby-animals", "equines"],
+    ["punctuation", "dental-care"],
+    ["punctuation", "ways-to-move"],
+    ["grains", "legumes"],
+    ["secret-codes", "puzzles"],
+    ["secret-codes", "codes"],
+    ["secret-codes", "salads"],
+    ["tempo-marks", "music-theory"],
+    ["artworks", "painting-media"],
+    ["artworks", "artists"],
+    ["mythical-beasts", "magic-folk"],
+    ["mythical-beasts", "zombies"],
+    ["mythical-beasts", "legends"],
+    ["figures-of-speech", "public-speaking"],
+    ["figures-of-speech", "poetry"],
+    ["dog-breeds", "hoofed-animals"],
+    ["auction", "library-life"],
+    ["legumes", "nuts"],
+    ["camping", "navigation"],
+    ["camping", "warnings"],
+    ["camping", "mountaineering"],
+    ["camping", "boats"],
+    ["gases", "brightness"],
+    ["parts-of-a-boat", "boats"],
+    ["finance", "checkout"],
+    ["finance", "economy"],
+    ["finance", "card-payment"],
+    ["middle-ages", "noble-titles"],
+    ["middle-ages", "swords"],
+    ["middle-ages", "legends"],
+    ["optics", "the-eye"],
+    ["winds", "clouds"],
+    ["like-an-animal", "equines"],
+    ["spa", "dental-care"],
+    ["spa", "bathroom"],
+    ["stars", "moon-phases"],
+    ["stars", "eclipses"],
+    ["stars", "sky"],
+    ["ai", "aliens"],
+    ["ai", "robots"],
+    ["ai", "sci-fi"],
+    ["main-dishes", "soups"],
+    ["main-dishes", "rice-dishes"],
+    ["main-dishes", "salads"],
+    ["main-dishes", "pasta"],
+    ["tv-series", "theater"],
+    ["tv-series", "filmmaking"],
+    ["angles", "geometry"],
+    ["reading-matter", "library-life"],
+    ["reading-matter", "storytelling"],
+    ["reading-matter", "poetry"],
+    ["talking", "greetings"],
+    ["talking", "saying-yes"],
+    ["talking", "public-speaking"],
+    ["bbq", "meat"],
+    ["file-formats", "interface"],
+    ["file-formats", "internet"],
+    ["injuries", "symptoms"],
+    ["injuries", "germs"],
+    ["magic-folk", "zombies"],
+    ["magic-folk", "relics"],
+    ["magic-folk", "magic"],
+    ["symptoms", "germs"],
+    ["minerals", "rocks"],
+    ["minerals", "clocks"],
+    ["japan", "soups"],
+    ["japan", "italy"],
+    ["radiation", "particles"],
+    ["radiation", "physics"],
+    ["warnings", "animal-sounds"],
+    ["warnings", "security"],
+    ["warnings", "clocks"],
+    ["hormones", "amino-acids"],
+    ["hormones", "acids"],
+    ["hormones", "nutrients"],
+    ["the-eye", "breathing"],
+    ["the-eye", "ear-nose-throat"],
+    ["the-eye", "organs"],
+    ["animal-sounds", "noises"],
+    ["alloys", "coins"],
+    ["herbs", "scents"],
+    ["herbs", "spices"],
+    ["roadwork", "fasteners"],
+    ["roadwork", "masonry"],
+    ["breathing", "ear-nose-throat"],
+    ["breathing", "organs"],
+    ["mammoth", "hoofed-animals"],
+    ["fingerprint", "farming"],
+    ["festivals", "xmas-decor"],
+    ["festivals", "months"],
+    ["festivals", "the-present"],
+    ["family", "groups-of-people"],
+    ["family", "friends"],
+    ["relics", "mouse-actions"],
+    ["security", "courtroom"],
+    ["security", "prisoner"],
+    ["security", "whodunit"],
+    ["security", "police"],
+    ["security", "criminals"],
+    ["ear-nose-throat", "organs"],
+    ["new", "fabrics"],
+    ["aliens", "robots"],
+    ["aliens", "sci-fi"],
+    ["particles", "brightness"],
+    ["particles", "physics"],
+    ["swimming", "diving"],
+    ["swimming", "moving"],
+    ["swimming", "boats"],
+    ["swimming", "bathroom"],
+    ["amino-acids", "acids"],
+    ["amino-acids", "nutrients"],
+    ["band", "concert"],
+    ["swords", "firearms"],
+    ["places-of-worship", "clergy"],
+    ["places-of-worship", "shelters"],
+    ["new-york", "world-cities"],
+    ["scents", "ways-to-drink"],
+    ["cafe", "interface"],
+    ["cafe", "meals"],
+    ["mouse-actions", "pc-keys"],
+    ["mouse-actions", "noises"],
+    ["mouse-actions", "email-folders"],
+    ["greetings", "saying-yes"],
+    ["greetings", "public-speaking"],
+    ["moon-phases", "eclipses"],
+    ["saying-yes", "public-speaking"],
+    ["music-theory", "whodunit"],
+    ["music-theory", "noises"],
+    ["checkout", "market"],
+    ["checkout", "codes"],
+    ["checkout", "economy"],
+    ["checkout", "card-payment"],
+    ["slang", "greek-letters"],
+    ["courtroom", "prisoner"],
+    ["courtroom", "whodunit"],
+    ["courtroom", "park"],
+    ["courtroom", "police"],
+    ["courtroom", "criminals"],
+    ["laptop", "pc-ports"],
+    ["laptop", "filmmaking"],
+    ["prisoner", "whodunit"],
+    ["prisoner", "police"],
+    ["prisoner", "criminals"],
+    ["whodunit", "police"],
+    ["whodunit", "criminals"],
+    ["clergy", "interface"],
+    ["soil-types", "farming"],
+    ["soil-types", "animal-homes"],
+    ["soil-types", "grasslands"],
+    ["wild-west", "grasslands"],
+    ["sweet-toppings", "sweeteners"],
+    ["puzzles", "codes"],
+    ["puzzles", "card-games"],
+    ["pc-keys", "email-folders"],
+    ["soups", "rice-dishes"],
+    ["soups", "salads"],
+    ["soups", "pasta"],
+    ["farming", "animal-homes"],
+    ["farming", "grasslands"],
+    ["scientists", "physics"],
+    ["library-life", "storytelling"],
+    ["library-life", "poetry"],
+    ["painting-media", "artists"],
+    ["rice-dishes", "salads"],
+    ["rice-dishes", "pasta"],
+    ["rocks", "volcanoes"],
+    ["rocks", "masonry"],
+    ["interface", "tailoring"],
+    ["interface", "internet"],
+    ["brightness", "lamp-parts"],
+    ["brightness", "sky"],
+    ["enormous", "opposites"],
+    ["sticky", "textures"],
+    ["robots", "sci-fi"],
+    ["noises", "textures"],
+    ["codes", "salads"],
+    ["love", "fears"],
+    ["love", "friends"],
+    ["theater", "filmmaking"],
+    ["theater", "storytelling"],
+    ["dental-care", "bathroom"],
+    ["police", "criminals"],
+    ["volcanoes", "grasslands"],
+    ["volcanoes", "masonry"],
+    ["italy", "salads"],
+    ["tailoring", "textures"],
+    ["tailoring", "sewing"],
+    ["tailoring", "fibers"],
+    ["tailoring", "leather"],
+    ["tailoring", "fabrics"],
+    ["internet", "taxonomy"],
+    ["teas", "teatime"],
+    ["groups-of-people", "friends"],
+    ["textures", "sewing"],
+    ["textures", "fibers"],
+    ["textures", "leather"],
+    ["textures", "fabrics"],
+    ["economy", "card-payment"],
+    ["months", "the-present"],
+    ["acids", "nutrients"],
+    ["diving", "boats"],
+    ["moving", "ways-to-move"],
+    ["storytelling", "poetry"],
+    ["animal-homes", "grasslands"],
+    ["sewing", "fears"],
+    ["sewing", "fibers"],
+    ["sewing", "leather"],
+    ["sewing", "fabrics"],
+    ["salads", "pasta"],
+    ["germs", "cell-biology"],
+    ["fasteners", "masonry"],
+    ["fears", "snakes"],
+    ["fibers", "leather"],
+    ["fibers", "fabrics"],
+    ["leather", "fabrics"]
+  ]
+}

@@ -1,3 +1,4 @@
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
 import hugeWordBank from '@/infrastructure/data/word-bank-huge.json';
 import { fitStripLabel, stripLabelWidth } from '@/presentation/layout/card-label';
 import { calculateCardWidth, wordCardFontSize } from '@/presentation/layout/card-layout';
@@ -12,9 +13,9 @@ import {
 
 /**
  * Words that stay on one line, however small: one syllable, or no split point that reads well.
- * The large bank is part of the huge one, so this file covers both.
+ * Each large bank is part of the huge one, so this file covers both.
  */
-const UNSPLIT_WORDS: readonly string[] = [
+const UNSPLIT_ENGLISH_WORDS: readonly string[] = [
   'AMOLED',
   'Amazed',
   'Amounts',
@@ -61,30 +62,59 @@ const UNSPLIT_WORDS: readonly string[] = [
   'Wrench',
 ];
 
-describe('huge English bank labels on the phone cards', () => {
+const UNSPLIT_GERMAN_WORDS: readonly string[] = [
+  'AMOLED',
+  'Brahms',
+  'Brogues',
+  'Chrome',
+  'Deutsch',
+  'Dschinn',
+  'Haddsch',
+  'Quatsch',
+  'Queens',
+  'Ramsch',
+  'Schacht',
+  'Scheich',
+  'Schlank',
+  'Schlucht',
+  'Schmuck',
+  'Schrank',
+  'Schwach',
+  'Schwan',
+  'Schwanz',
+  'Schwarm',
+  'Schwarz',
+  'Schwein',
+  'Schweiß',
+  'Schwert',
+  'Tschüss',
+];
+
+describe.each([
+  ['English', hugeWordBank, UNSPLIT_ENGLISH_WORDS],
+  ['German', germanHugeWordBank, UNSPLIT_GERMAN_WORDS],
+] as const)('huge %s bank labels on the phone cards', (_language, wordBank, unsplitWords) => {
   it.each(CARD_FONTS)(
     'fits every bank word and category name, with no break inside a word, on every 4- to 8-column card from 360 to 480 points in the %s card fonts',
     (_font, widths) => {
-      expect(
-        labelsOverflowingACard(hugeWordBank, widths, undefined, NARROWEST_CARD_WIDTHS),
-      ).toEqual([]);
+      expect(labelsOverflowingACard(wordBank, widths, undefined, NARROWEST_CARD_WIDTHS)).toEqual(
+        [],
+      );
     },
   );
 
   it.each([0.7, 1])('fits them with the Break words below option at %f too', (splitScale) => {
     const widths = DEFAULT_THEME.cardLabelWidths;
 
-    expect(labelsOverflowingACard(hugeWordBank, widths, splitScale, NARROWEST_CARD_WIDTHS)).toEqual(
-      [],
-    );
+    expect(labelsOverflowingACard(wordBank, widths, splitScale, NARROWEST_CARD_WIDTHS)).toEqual([]);
   });
 
   it.each(CARD_FONTS)(
     'has a split point for every word that would shrink below 85% in the %s card fonts',
     (_font, widths) => {
-      const missing = wordsMissingASplitPoint(hugeWordBank, widths, NARROWEST_CARD_WIDTHS);
+      const missing = wordsMissingASplitPoint(wordBank, widths, NARROWEST_CARD_WIDTHS);
 
-      expect(missing.filter((word) => !UNSPLIT_WORDS.includes(word))).toEqual([]);
+      expect(missing.filter((word) => !unsplitWords.includes(word))).toEqual([]);
     },
   );
 
@@ -94,7 +124,7 @@ describe('huge English bank labels on the phone cards', () => {
       const cardWidth = calculateCardWidth(MIN_WINDOW_WIDTH, 6);
       const sizeOf = (word: string) =>
         fitStripLabel(word, stripLabelWidth(cardWidth), wordCardFontSize(cardWidth), widths);
-      const words = hugeWordBank.categories.flatMap((category) => category.words);
+      const words = wordBank.categories.flatMap((category) => category.words);
 
       expect(words.filter((word) => sizeOf(word) < 5.5)).toEqual([]);
     },

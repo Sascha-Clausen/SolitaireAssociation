@@ -224,6 +224,11 @@ describe('Settings screen', () => {
       within(screen.getByTestId('settings-word-bank-german')).getByText('✓ Deutsch (klein)'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-word-bank-english')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-word-bank-german-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'german-huge' });
+    expect(screen.getByText('✓ Deutsch (riesig)')).toBeOnTheScreen();
   });
 
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {

@@ -20,8 +20,8 @@ The hand-written bank repeats itself quickly. Two levels text files hold far mor
 ## Consequences
 
 - Do not import a source file into its bank again: it would bring back the categories and words the edits removed.
-- German has only the small bank, which mirrors the small English one. A German large or huge bank is a catalog entry, a JSON file and the same mirror check.
-- The long-word check of ADR-0021 and ADR-0049 covers every bank. The split points of the words only these two banks have are in `word-splits-large-banks.ts`.
+- German has the same three banks. Each mirrors the English one of its size: the same category IDs, word counts and `neverTogether` pairs, so an edit goes into both languages. Where a word has no good translation (wordplay, a clash with another German word, too long for a card), the German word is another one that fits the category.
+- The long-word check of ADR-0021 and ADR-0049 covers every bank. The split points of the words only these two banks have are in `word-splits-large-banks.ts` and `word-splits-large-german-banks.ts`; a word spelled the same in both languages has one split point.
 
 ## Rules
 

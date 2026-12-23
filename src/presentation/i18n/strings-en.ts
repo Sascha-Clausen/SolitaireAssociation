@@ -136,6 +136,8 @@ export const en = {
         'english-large': 'English (large)',
         'english-huge': 'English (huge)',
         german: 'German (small)',
+        'german-large': 'German (large)',
+        'german-huge': 'German (huge)',
       },
     },
     theme: 'Theme',

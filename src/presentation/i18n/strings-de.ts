@@ -133,6 +133,8 @@ export const de: Strings = {
         'english-large': 'Englisch (groß)',
         'english-huge': 'Englisch (riesig)',
         german: 'Deutsch (klein)',
+        'german-large': 'Deutsch (groß)',
+        'german-huge': 'Deutsch (riesig)',
       },
     },
     theme: 'Thema',
