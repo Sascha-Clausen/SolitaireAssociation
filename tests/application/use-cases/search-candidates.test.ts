@@ -7,7 +7,7 @@ import {
 } from '@tests/support/fakes/in-memory-repositories';
 
 const ONE = { candidates: 1, branches: 1 } as const;
-const BASE = { mode: 'easy', wordBank: TEST_WORD_BANK, avoid: [], timeLimitMs: 1000 } as const;
+const BASE = { mode: 'medium', wordBank: TEST_WORD_BANK, avoid: [], timeLimitMs: 1000 } as const;
 
 describe('searchCandidates', () => {
   it('stops at the candidate limit', async () => {

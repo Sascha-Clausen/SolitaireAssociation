@@ -60,7 +60,7 @@ export async function searchCandidates(
   options: CandidateSearchOptions,
 ): Promise<SolvedCandidate[]> {
   const { mode, wordBank, avoid, config, selection, timeLimitMs, seedCap } = options;
-  const limit = candidateLimit(selection);
+  const limit = candidateLimit(mode, selection);
   const started = dependencies.clock.now();
   const timeIsUp = () => dependencies.clock.now() - started >= timeLimitMs;
   const candidates: SolvedCandidate[] = [];

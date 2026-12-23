@@ -46,7 +46,7 @@ describe('options wiring', () => {
     const services = createAppServices({ storage: new MemoryStorage(), seedSource });
 
     await services.options.set({ ...services.options.get(), candidateLimit: 2, branchLimit: 1 });
-    await services.createGeneratedGame('easy');
+    await services.createGeneratedGame('medium');
 
     expect(seedSource).toHaveBeenCalledTimes(2);
   });
@@ -71,7 +71,7 @@ describe('options wiring', () => {
       seedSource,
     });
 
-    await services.createGeneratedGame('easy');
+    await services.createGeneratedGame('medium');
 
     expect(seedSource).toHaveBeenCalledTimes(4);
     expect(services.options.get().candidateLimit).toBe(4);

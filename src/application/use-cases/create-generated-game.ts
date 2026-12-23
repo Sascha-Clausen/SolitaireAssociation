@@ -79,7 +79,7 @@ export async function createGeneratedGame(
   if (candidates.length === 0) {
     throw new LevelGenerationFailedError(difficulty, lastReason);
   }
-  const { seed, level } = bestCandidate(candidates, dependencies.selection);
+  const { seed, level } = bestCandidate(difficulty, candidates, dependencies.selection);
 
   throwIfCancelled(signal);
   return startNewGame(dependencies, freshGeneratedGame(level, seed, difficulty));

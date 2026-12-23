@@ -166,7 +166,7 @@ export const de: Strings = {
       seedsPerRequest: 'Startwerte pro Suche',
       candidateLimit: 'Level zur Auswahl',
       branchLimit: 'Lösungswege pro Level',
-      unsolvedRank: 'Rang ungelöster Level',
+      unsolvedRanking: 'Rang ungelöster Level',
       associationCost: 'Falsche Zuordnung',
       undoMode: 'Rückgängig',
       undoDepth: 'Rückgängig, höchstens',
@@ -200,7 +200,7 @@ export const de: Strings = {
       soundLose: 'Verloren',
     },
     choices: {
-      unsolvedRank: { first: 'Zuerst', last: 'Zuletzt' },
+      unsolvedRanking: { preset: 'Je nach Schwierigkeit', first: 'Zuerst', last: 'Zuletzt' },
       associationCost: { charge: 'Kostet 1 Zug', free: 'Kostenlos' },
       undoMode: { charge: 'Zug bleibt verbraucht', refund: 'Zug kommt zurück' },
       joinAnimation: { dip: 'Eintauchen', glow: 'Goldglanz' },

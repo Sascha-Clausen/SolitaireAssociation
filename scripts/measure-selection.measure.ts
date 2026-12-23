@@ -4,7 +4,7 @@
  * in environment variables and prints the report.
  *
  * Each request mirrors the app: request r draws seeds r × 1000 + 1, + 2, … and keeps the first
- * `CANDIDATE_LIMIT` levels they make (up to 50 seeds), solves each with `BRANCH_LIMIT` branches
+ * levels they make, up to the mode's candidate limit (at most 50 seeds), solves each with `BRANCH_LIMIT` branches
  * and picks the most interesting. A Custom request uses the starting settings and the
  * `CUSTOM_TIME_LIMIT_MS` clock, as `createCustomGame` does.
  */
@@ -24,7 +24,7 @@ import {
   CANDIDATE_LIMIT,
   CUSTOM_TIME_LIMIT_MS,
   SEEDS_PER_REQUEST,
-  UNSOLVED_RANK,
+  MODE_SELECTION,
 } from '@/domain/generation/selection-config';
 import { solveLevel, type SolverOutcome, type SolverResult } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
@@ -82,6 +82,8 @@ function request(mode: GeneratedMode, index: number, bank: WordBank) {
   const config = mode === 'custom' ? customConfig(DEFAULT_CUSTOM_SETTINGS) : undefined;
   const started = performance.now();
   const timeIsUp = () => mode === 'custom' && performance.now() - started >= CUSTOM_TIME_LIMIT_MS;
+  const { maxCandidates, unsolvedRank } = MODE_SELECTION[mode];
+  const limit = Math.min(CANDIDATE_LIMIT, maxCandidates);
   const candidates: Candidate[] = [];
   let hitLimit = false;
   for (let draw = 1; draw <= SEEDS_PER_REQUEST || mode === 'custom'; draw += 1) {
@@ -98,7 +100,7 @@ function request(mode: GeneratedMode, index: number, bank: WordBank) {
         }),
       });
     }
-    if (candidates.length >= CANDIDATE_LIMIT) {
+    if (candidates.length >= limit) {
       break;
     }
     if (timeIsUp()) {
@@ -107,7 +109,8 @@ function request(mode: GeneratedMode, index: number, bank: WordBank) {
     }
   }
   const ms = performance.now() - started;
-  const ranked = candidates.length === 0 ? null : selectMostInterestingLevel(candidates);
+  const ranked =
+    candidates.length === 0 ? null : selectMostInterestingLevel(candidates, { unsolvedRank });
   return { candidates, ranked, ms, hitLimit };
 }
 
@@ -173,7 +176,7 @@ function format(report: SelectionReport): string {
   const { SOLVED, DEAD_END, OUT_OF_MOVES } = report.branchOutcomes;
   const branches = Math.max(1, SOLVED + DEAD_END + OUT_OF_MOVES);
   const lines = [
-    `## ${report.mode} (${report.requests} requests, ${CANDIDATE_LIMIT} candidates, ${BRANCH_LIMIT} branches, unsolved ${UNSOLVED_RANK})`,
+    `## ${report.mode} (${report.requests} requests, ${Math.min(CANDIDATE_LIMIT, MODE_SELECTION[report.mode].maxCandidates)} candidates, ${BRANCH_LIMIT} branches, unsolved ${MODE_SELECTION[report.mode].unsolvedRank})`,
     `- Candidates per request: ${spread(report.candidatesPerRequest, 1)}`,
     `- Candidates with a solved branch: ${percent(report.solvedCandidateShare)}`,
     `- Branch outcomes: solved ${percent(SOLVED / branches)}, dead end ${percent(DEAD_END / branches)}, out of moves ${percent(OUT_OF_MOVES / branches)}`,

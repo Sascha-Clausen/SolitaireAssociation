@@ -60,7 +60,7 @@ describe.each([
   [
     'createGeneratedGame',
     (deps: Parameters<typeof createGeneratedGame>[0], signal: AbortSignal) =>
-      createGeneratedGame(deps, 'easy', signal),
+      createGeneratedGame(deps, 'medium', signal),
   ],
   [
     'createCustomGame',

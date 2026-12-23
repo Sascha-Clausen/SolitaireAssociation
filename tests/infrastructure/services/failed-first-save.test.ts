@@ -16,8 +16,8 @@ let generated: LevelDefinition[] = [];
 
 beforeEach(() => {
   generated = [];
-  jest.spyOn(selectLevel, 'bestCandidate').mockImplementation((candidates, settings) => {
-    const best = bestCandidate(candidates, settings);
+  jest.spyOn(selectLevel, 'bestCandidate').mockImplementation((...args) => {
+    const best = bestCandidate(...args);
     generated.push(best.level);
     return best;
   });

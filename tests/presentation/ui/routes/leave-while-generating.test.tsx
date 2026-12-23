@@ -130,8 +130,8 @@ describe('Leaving the game screen while its level is searched for', () => {
   it.each([
     ['Custom', 'in-app', '/custom'],
     ['Custom', 'hardware', '/custom'],
-    ['Easy', 'in-app', '/'],
-    ['Easy', 'hardware', '/'],
+    ['Medium', 'in-app', '/'],
+    ['Medium', 'hardware', '/'],
   ])('cancels a new %s game on %s Back and keeps the saved game', async (game, button, path) => {
     await startScreen();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -141,7 +141,7 @@ describe('Leaving the game screen while its level is searched for', () => {
       await advance(PAN_DURATION_MS * 2);
       await user.press(screen.getByTestId('custom-generate'));
     } else {
-      await user.press(screen.getByTestId('difficulty-easy'));
+      await user.press(screen.getByTestId('difficulty-medium'));
     }
     await user.press(screen.getByTestId('confirm-modal-confirm'));
     await advance(PAN_DURATION_MS * 2);

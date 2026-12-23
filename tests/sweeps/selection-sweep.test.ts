@@ -5,6 +5,7 @@ import { replaySolution } from '@/domain/generation/replay-solution';
 import {
   BRANCH_LIMIT,
   CANDIDATE_LIMIT,
+  MODE_SELECTION,
   SEEDS_PER_REQUEST,
 } from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
@@ -30,7 +31,9 @@ function selectFor(request: number, difficulty: Difficulty, bank: WordBank) {
     lowerBound: number;
     solver: ReturnType<typeof solveLevel>;
   }[] = [];
-  for (let draw = 1; draw <= SEEDS_PER_REQUEST && candidates.length < CANDIDATE_LIMIT; draw += 1) {
+  const { maxCandidates, unsolvedRank } = MODE_SELECTION[difficulty];
+  const limit = Math.min(CANDIDATE_LIMIT, maxCandidates);
+  for (let draw = 1; draw <= SEEDS_PER_REQUEST && candidates.length < limit; draw += 1) {
     const seed = (request * 1000 + draw) >>> 0;
     const generated = generateLevel(seed, difficulty, bank);
     if (generated.ok) {
@@ -42,12 +45,12 @@ function selectFor(request: number, difficulty: Difficulty, bank: WordBank) {
       });
     }
   }
-  return selectMostInterestingLevel(candidates).best;
+  return selectMostInterestingLevel(candidates, { unsolvedRank }).best;
 }
 
 describe.each(DIFFICULTIES)('selection sweep: %s', (difficulty) => {
   it(
-    `selects among ${CANDIDATE_LIMIT} candidates within ${MAX_MEAN_REQUEST_MS} ms per request on average`,
+    `selects a level within ${MAX_MEAN_REQUEST_MS} ms per request on average`,
     async () => {
       const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
       selectFor(0, difficulty, bank); // warm-up
