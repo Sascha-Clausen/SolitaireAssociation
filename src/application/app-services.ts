@@ -6,6 +6,7 @@ import type { PlayerSettingsStore } from './player-settings/player-settings-stor
 import type { GameSaveV2 } from './ports/game-repository';
 import type { CreateCustomGameResult } from './use-cases/create-custom-game';
 import type { CreateGeneratedGameResult } from './use-cases/create-generated-game';
+import type { SearchControl } from './use-cases/search-control';
 
 /**
  * Everything the presentation layer may call: use-case operations and the option stores.
@@ -21,9 +22,15 @@ export type AppServices = {
   readonly loadActiveSave: () => Promise<GameSaveV2 | null>;
   /** Clears the saved game, so the start screen offers no Continue (`docs/game-rules.md` §12.4). */
   readonly cancelGame: () => Promise<void>;
-  readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
+  readonly createGeneratedGame: (
+    difficulty: Difficulty,
+    control?: SearchControl,
+  ) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<CustomSettings>;
   /** Saves the Custom settings; a failed write is logged, never thrown. */
   readonly saveCustomSettings: (settings: CustomSettings) => Promise<void>;
-  readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
+  readonly createCustomGame: (
+    settings: CustomSettings,
+    control?: SearchControl,
+  ) => Promise<CreateCustomGameResult>;
 };

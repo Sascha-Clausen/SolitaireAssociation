@@ -11,9 +11,9 @@ import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
 import { StringsProvider } from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
+import { NewGameProvider } from '@/presentation/new-game/new-game-context';
 import {
   backgroundDepth,
-  gameAnimation,
   slideInterpolator,
   slideTransitionSpec,
 } from '@/presentation/navigation/screen-transition';
@@ -36,7 +36,9 @@ export default function RootLayout() {
         <ServicesProvider services={services}>
           <AppThemeProvider>
             <StringsProvider>
-              <ThemedStack />
+              <NewGameProvider>
+                <ThemedStack />
+              </NewGameProvider>
             </StringsProvider>
           </AppThemeProvider>
         </ServicesProvider>
@@ -88,15 +90,10 @@ function ThemedStack() {
         >
           {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
           <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
-          <Stack.Screen name="custom" />
+          <Stack.Screen name="custom" options={{ animationTypeForReplace: 'pop' }} />
           <Stack.Screen name="options" />
           <Stack.Screen name="settings" />
-          <Stack.Screen
-            name="game/[levelId]"
-            options={({ route }: { route: { params?: object } }) => ({
-              animation: gameAnimation(route.params),
-            })}
-          />
+          <Stack.Screen name="game/[levelId]" />
         </Stack>
       </NavigationThemeProvider>
     </View>

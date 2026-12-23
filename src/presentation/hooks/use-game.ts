@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import type { Difficulty } from '@/domain/generation/difficulty-config';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import { canSendBack } from '@/domain/rules/stuck';
@@ -16,7 +17,6 @@ import {
 } from '../selectors/game-view-model';
 import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
-import { useServices } from '../services-context';
 import { useGameCues } from './use-game-cues';
 import { useGameInteraction, useSelectionState, type DropResult } from './use-game-interaction';
 import { useGameSession } from './use-game-session';
@@ -84,11 +84,14 @@ export type UseGameResult = {
   readonly restart: () => Promise<boolean>;
   /** True for a generated game, which can be followed by a new level at its difficulty. */
   readonly canCreateNewLevel: boolean;
-  /** Stays true after success: this screen is waiting to be replaced. */
-  readonly newLevelPending: boolean;
   readonly newLevelError: string | null;
-  /** Generates and saves a new level. Resolves with its ID, or `null` when there is none to open. */
-  readonly createNewLevel: () => Promise<string | null>;
+  /**
+   * Takes the busy guard for a New level and returns its difficulty, or `null` when there is none
+   * to make. While it is held the old game accepts no action and saves nothing.
+   */
+  readonly beginNewLevel: () => Difficulty | null;
+  /** Gives the guard back after a New level that was cancelled or failed, keeping the failure. */
+  readonly endNewLevel: (cause?: unknown) => void;
   readonly clearNewLevelError: () => void;
 };
 
@@ -97,8 +100,7 @@ export type UseGameResult = {
  * session (`useGameSession`), taps and drags (`useGameInteraction`) and the transient cues
  * (`useGameCues`), and adds the game-level commands: draw, recycle, undo, restart, New level.
  */
-export function useGame(levelId: string): UseGameResult {
-  const services = useServices();
+export function useGame(levelId: string | null): UseGameResult {
   const strings = useStrings();
   const playSound = useSound();
   const cues = useGameCues();
@@ -106,7 +108,6 @@ export function useGame(levelId: string): UseGameResult {
   const { selection, setSelection, resetSelectionState, clearSelectionRef } = selectionState;
   const sendBack = useSendBackPick();
   const { setPicking, cancelPick, resetPickState, clearPickingRef } = sendBack;
-  const [newLevelPending, setNewLevelPending] = useState(false);
   // The failure itself is kept, so its text follows the player's language (`errorText`).
   const [newLevelFailure, setNewLevelError] = useState<{ readonly cause: unknown } | null>(null);
 
@@ -123,7 +124,6 @@ export function useGame(levelId: string): UseGameResult {
     resetSelectionState();
     resetPickState();
     resetCues();
-    setNewLevelPending(false);
     setNewLevelError(null);
   });
 
@@ -196,36 +196,27 @@ export function useGame(levelId: string): UseGameResult {
     return result !== null;
   }, [runOperation, clearCelebration, cancelPick]);
 
-  // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
-  const createNewLevel = useCallback(async (): Promise<string | null> => {
-    const current = sessionRef.current;
-    if (!current || difficulty === null || isBusy()) {
+  // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile. After
+  // a success it is never released: the save then holds the new level.
+  const beginNewLevel = useCallback((): Difficulty | null => {
+    if (!sessionRef.current || difficulty === null || isBusy()) {
       return null;
     }
-
-    const isCurrent = () => sessionRef.current === current;
     cancelPick();
     setBusy(true);
-    setNewLevelPending(true);
     setNewLevelError(null);
+    return difficulty;
+  }, [sessionRef, isBusy, setBusy, difficulty, cancelPick]);
 
-    try {
-      const created = await services.createGeneratedGame(difficulty);
-      // The guard is not released: the save now holds the new level, and the old game must
-      // never overwrite it.
-      if (!isCurrent()) {
-        return null;
-      }
-      return created.levelId;
-    } catch (cause: unknown) {
-      if (isCurrent()) {
+  const endNewLevel = useCallback(
+    (cause?: unknown) => {
+      setBusy(false);
+      if (cause !== undefined) {
         setNewLevelError({ cause });
-        setNewLevelPending(false);
-        setBusy(false);
       }
-      return null;
-    }
-  }, [services, sessionRef, isBusy, setBusy, difficulty, cancelPick]);
+    },
+    [setBusy],
+  );
 
   const level = isCurrentLevel ? (loaded?.level ?? null) : null;
   const state = isCurrentLevel ? (loaded?.state ?? null) : null;
@@ -292,9 +283,9 @@ export function useGame(levelId: string): UseGameResult {
     reload: session.reload,
     restart,
     canCreateNewLevel: isCurrentLevel && difficulty !== null,
-    newLevelPending,
     newLevelError,
-    createNewLevel,
+    beginNewLevel,
+    endNewLevel,
     clearNewLevelError: () => setNewLevelError(null),
   };
 }

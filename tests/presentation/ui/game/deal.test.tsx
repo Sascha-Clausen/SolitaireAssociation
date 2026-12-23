@@ -21,6 +21,8 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   configureAudio: jest.fn(),
 }));
 
+jest.setTimeout(20000);
+
 const play = soundPlayer.play as jest.Mock;
 const cuesOf = (name: string) => play.mock.calls.filter(([cue]) => cue === name);
 
@@ -42,27 +44,51 @@ const SPEC: LevelSpec = {
   drawPile: [categoryCardId('pets'), CAT, ROSE],
 };
 
+async function renderScreen(
+  props: GameScreenProps,
+  services: ReturnType<typeof makeServices>,
+  appear: string = 'game-menu-button',
+) {
+  const user = userEvent.setup();
+  const Wrapper = makeWrapper(services);
+  const screenWith = (more: Partial<GameScreenProps>) => (
+    <TestSafeArea>
+      <Wrapper>
+        <GameScreen {...props} {...more} />
+      </Wrapper>
+    </TestSafeArea>
+  );
+  const view = await render(screenWith({}));
+  await screen.findByTestId(appear);
+  return {
+    user,
+    rerender: (more: Partial<GameScreenProps>) => view.rerender(screenWith(more)),
+  };
+}
+
+/** A game that exists already, as Continue opens it. */
 async function renderGame(
   props: Partial<GameScreenProps> = {},
   level: LevelDefinition = createLevelFromSpec(SPEC),
   saved: GameSaveV2 | null = null,
 ) {
-  const user = userEvent.setup();
   const services = makeServices([level], saved);
-  const Wrapper = makeWrapper(services);
-  const screenWith = (more: Partial<GameScreenProps>) => (
-    <TestSafeArea>
-      <Wrapper>
-        <GameScreen levelId={level.id} {...props} {...more} />
-      </Wrapper>
-    </TestSafeArea>
-  );
-  const view = await render(screenWith({}));
-  await screen.findByTestId('game-menu-button');
   return {
-    user,
     services,
-    rerender: (more: Partial<GameScreenProps>) => view.rerender(screenWith(more)),
+    ...(await renderScreen({ levelId: level.id, ...props }, services)),
+  };
+}
+
+/** A new Easy game, which is searched for and then dealt. */
+async function renderNewGame(props: Partial<GameScreenProps> = {}) {
+  const services = makeServices([]);
+  return {
+    services,
+    ...(await renderScreen(
+      { levelId: null, request: { mode: 'easy' }, ...props },
+      services,
+      'game-back-button',
+    )),
   };
 }
 
@@ -71,13 +97,13 @@ beforeEach(() => {
 });
 
 describe('GameScreen deal', () => {
-  it('opens a new game with a deal, then the board is playable', async () => {
-    const { user } = await renderGame({ dealOnOpen: true });
+  it('deals a new game, then the board is playable', async () => {
+    const { user } = await renderNewGame();
 
     await skipDeal(user);
     await user.press(screen.getByTestId('draw-pile-button'));
 
-    expect(await screen.findByTestId(`waste-card-${ROSE}`)).toBeTruthy();
+    expect(await screen.findAllByTestId(/^waste-card-/)).not.toHaveLength(0);
     expect(cuesOf('deal')).toHaveLength(1);
   });
 
@@ -90,19 +116,23 @@ describe('GameScreen deal', () => {
   });
 
   it('only ends the deal on a tap: nothing is played or selected', async () => {
-    const { user, services } = await renderGame({ dealOnOpen: true });
+    const { user, services } = await renderNewGame();
+    await screen.findByTestId('deal-layer');
     const before = await services.loadActiveSave();
 
     await skipDeal(user);
 
     expect(await services.loadActiveSave()).toEqual(before);
-    expect(screen.getByTestId(`tableau-card-${DOG}`)).not.toBeSelected();
+    for (const card of screen.getAllByTestId(/^tableau-card-/)) {
+      expect(card).not.toBeSelected();
+    }
   });
 
   it('waits for the screen to have entered', async () => {
-    const { rerender } = await renderGame({ dealOnOpen: true, entered: false });
+    const { rerender } = await renderNewGame({ entered: false });
+    await waitFor(() => expect(screen.getByTestId('shuffle-layer')).toBeTruthy());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 500)));
     expect(screen.queryByTestId('deal-layer')).toBeNull();
-    expect(screen.getByTestId('table-shield')).toBeTruthy();
     expect(cuesOf('deal')).toHaveLength(0);
 
     await rerender({ entered: true });
@@ -166,7 +196,7 @@ describe('GameScreen deal', () => {
   });
 
   it('finishes the deal and opens the menu', async () => {
-    const { user } = await renderGame({ dealOnOpen: true });
+    const { user } = await renderNewGame();
     await screen.findByTestId('deal-layer');
 
     await user.press(screen.getByTestId('game-menu-button'));
@@ -177,7 +207,7 @@ describe('GameScreen deal', () => {
 
   it('leaves on Back during the deal', async () => {
     const onExit = jest.fn();
-    const { user } = await renderGame({ dealOnOpen: true, onExit });
+    const { user } = await renderNewGame({ onExit });
     await screen.findByTestId('deal-layer');
 
     await user.press(screen.getByTestId('game-back-button'));
@@ -185,22 +215,14 @@ describe('GameScreen deal', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
-  it('shows neither layer nor shield on the 3D board', async () => {
-    const level = createLevelFromSpec(SPEC);
-    const services = makeServices([level]);
+  it('shows no layer or shield on the 3D board', async () => {
+    const services = makeServices([]);
     await services.options.set({ ...DEFAULT_APP_OPTIONS, boardStyle: '3d' });
-    const Wrapper = makeWrapper(services);
-    await render(
-      <TestSafeArea>
-        <Wrapper>
-          <GameScreen levelId={level.id} dealOnOpen />
-        </Wrapper>
-      </TestSafeArea>,
-    );
-    await screen.findByTestId('game-menu-button');
+    await renderScreen({ levelId: null, request: { mode: 'easy' } }, services, 'game-menu-button');
     await act(async () => undefined);
 
     expect(screen.queryByTestId('deal-layer')).toBeNull();
+    expect(screen.queryByTestId('table-shield')).toBeNull();
     expect(cuesOf('deal')).toHaveLength(1);
   });
 });

@@ -1,12 +1,19 @@
 import { act, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { CardRectsContext, type CardRects } from '@/presentation/components/card-rects';
-import { DealLayer } from '@/presentation/components/deal-layer';
+import { DealLayer, type DealLayerProps } from '@/presentation/components/deal-layer';
 import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { en } from '@/presentation/i18n/strings-en';
-import { CARD_FLIGHT_MS, DEAL_MS, dealSchedule } from '@/presentation/layout/deal-timing';
+import {
+  CARD_FLIGHT_MS,
+  DEAL_MS,
+  DECK_MOVE_MS,
+  dealSchedule,
+} from '@/presentation/layout/deal-timing';
+import { SHUFFLE_CARDS, shufflePose } from '@/presentation/layout/shuffle-pose';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { cardId, createFixture } from '@tests/support/fixtures/engine';
 import {
@@ -44,13 +51,28 @@ function rectsOf(missing: CardId | null = null): CardRects {
   };
 }
 
-const layer = (onDealt: () => void, rects: CardRects = rectsOf()): ReactElement => (
+/** A deal whose shuffle stopped at `shuffledAt` of a round. */
+function ShuffledDealLayer({
+  shuffledAt,
+  ...props
+}: Omit<DealLayerProps, 'shuffleRound'> & { readonly shuffledAt: number }) {
+  return <DealLayer {...props} shuffleRound={useSharedValue(shuffledAt)} />;
+}
+
+const layer = (
+  onDealt: () => void,
+  rects: CardRects = rectsOf(),
+  fromCentre = false,
+  shuffledAt = 0,
+): ReactElement => (
   <CardRectsContext.Provider value={rects}>
-    <DealLayer
+    <ShuffledDealLayer
+      shuffledAt={shuffledAt}
       columns={tableauColumns}
       cardWidth={60}
       cardHeight={84}
       pileRef={pileRef}
+      fromCentre={fromCentre}
       onDealt={onDealt}
     />
   </CardRectsContext.Provider>
@@ -128,6 +150,45 @@ describe('DealLayer', () => {
     expect(within(locked).queryByText('Colors')).toBeNull();
     expect(screen.queryByTestId(`deal-front-${COLORS}`)).toBeNull();
     expect(screen.queryByTestId(`deal-back-${COLORS}`)).toBeNull();
+  });
+
+  it('moves the deck of a shuffle from the centre to the pile before the first card', async () => {
+    await render(layer(jest.fn(), rectsOf(), true));
+    const deck = screen.getByTestId('deal-deck');
+    const centre = { x: (LAYER.width - 60) / 2, y: (LAYER.height - 84) / 2 };
+
+    await pass(16);
+    expect(screen.getByTestId(`deal-card-${ROSE}`)).toHaveAnimatedStyle({ opacity: 0 });
+    await pass(DECK_MOVE_MS);
+
+    expect(deck).toHaveAnimatedStyle({
+      transform: [
+        { translateX: PILE.x - LAYER.x - centre.x },
+        { translateY: PILE.y - LAYER.y - centre.y },
+      ],
+    });
+  });
+
+  it('takes over the deck where the shuffle left it, and closes it on the way', async () => {
+    await render(layer(jest.fn(), rectsOf(), true, 0.5));
+    const poses = Array.from({ length: SHUFFLE_CARDS }, (_, index) => shufflePose(0.5, index, 60));
+
+    poses.forEach(({ translateX, rotate }, index) =>
+      expect(screen.getByTestId(`deal-deck-card-${index}`)).toHaveAnimatedStyle({
+        transform: [{ translateX }, { rotate: `${rotate}deg` }],
+      }),
+    );
+    await pass(DECK_MOVE_MS + 32);
+
+    expect(screen.getByTestId('deal-deck-card-1')).toHaveAnimatedStyle({
+      transform: [{ translateX: 0 }, { rotate: '0deg' }],
+    });
+  });
+
+  it('has no deck without a shuffle', async () => {
+    await render(layer(jest.fn()));
+
+    expect(screen.queryByTestId('deal-deck')).toBeNull();
   });
 
   it('ends at once when a card cannot be measured', async () => {

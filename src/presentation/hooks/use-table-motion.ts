@@ -12,8 +12,13 @@ import { useSound } from './use-sound';
 export type UseTableMotionResult = {
   readonly phase: TablePhase;
   readonly holding: boolean;
+  readonly kind: DealKind;
+  /** True for a deal that follows a shuffle. */
+  readonly fromCentre: boolean;
   /** Fades the old cards, then calls `onFaded`. Ignored unless the table is at rest. */
   readonly fade: (kind: DealKind, onFaded: () => void) => void;
+  /** Shuffles the deck while the next level is searched for. Only from a covered table. */
+  readonly shuffle: () => void;
   /** The next board exists now; the deal may start. */
   readonly release: () => void;
   /** Back to rest. Stops a pending fade, so its `onFaded` never runs. */
@@ -63,6 +68,7 @@ export function useTableMotion({
     },
     [animated, send],
   );
+  const shuffle = useCallback(() => send({ type: 'SHUFFLE' }), [send]);
   const release = useCallback(() => send({ type: 'RELEASE' }), [send]);
   const reset = useCallback(() => {
     clearTimeout(fadeTimer.current);
@@ -72,11 +78,12 @@ export function useTableMotion({
 
   useEffect(() => () => clearTimeout(fadeTimer.current), []);
 
-  const { phase, holding } = state;
+  const { phase, holding, kind, fromCentre } = state;
 
   useEffect(() => {
     const current = stateRef.current;
-    if (!ready || current.phase !== 'covered' || current.holding) {
+    const waiting = current.phase === 'covered' || current.phase === 'shuffling';
+    if (!ready || !waiting || current.holding) {
       return;
     }
     // The only place that plays Deal, for both boards.
@@ -94,5 +101,5 @@ export function useTableMotion({
     return () => clearTimeout(cap);
   }, [phase, finish]);
 
-  return { phase, holding, fade, release, reset, finish };
+  return { phase, holding, kind, fromCentre, fade, shuffle, release, reset, finish };
 }

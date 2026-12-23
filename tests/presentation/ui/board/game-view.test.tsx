@@ -298,27 +298,30 @@ describe('GameView', () => {
 });
 
 describe('GameView before a deal', () => {
-  it('scrolls to the top while the cards are covered, before the deal measures them', async () => {
-    const { level, state } = await loadLevel();
-    const viewModel = selectGameViewModel(state, level, { strings: en });
-    // Without a `DragProvider` every caller reads the same context, and so the board's scroll view.
-    let board: DragContextValue['boardClipRef'] | null = null;
-    const Probe = () => {
-      board = useDrag().boardClipRef;
-      return null;
-    };
-    const view = (phase: TablePhase) => (
-      <TestSafeArea>
-        <Probe />
-        <GameView viewModel={viewModel} motion={{ phase, onDealt: () => undefined }} />
-      </TestSafeArea>
-    );
-    const { rerender } = await render(view('fading'));
-    const scrollTo = jest.fn();
-    Object.assign(board!.current!, { scrollTo });
+  it.each(['covered', 'shuffling'] as const)(
+    'scrolls to the top in `%s`, before the deal measures the cards',
+    async (hidden) => {
+      const { level, state } = await loadLevel();
+      const viewModel = selectGameViewModel(state, level, { strings: en });
+      // Without a `DragProvider` every caller reads the same context, and so the board's scroll view.
+      let board: DragContextValue['boardClipRef'] | null = null;
+      const Probe = () => {
+        board = useDrag().boardClipRef;
+        return null;
+      };
+      const view = (phase: TablePhase) => (
+        <TestSafeArea>
+          <Probe />
+          <GameView viewModel={viewModel} motion={{ phase, onDealt: () => undefined }} />
+        </TestSafeArea>
+      );
+      const { rerender } = await render(view('fading'));
+      const scrollTo = jest.fn();
+      Object.assign(board!.current!, { scrollTo });
 
-    await rerender(view('covered'));
+      await rerender(view(hidden));
 
-    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
-  });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    },
+  );
 });

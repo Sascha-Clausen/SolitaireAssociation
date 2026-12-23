@@ -3,6 +3,7 @@ import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
 import { errorText } from '../i18n/error-text';
+import { useNewGame } from '../new-game/new-game-context';
 import { useStrings } from '../i18n/strings-context';
 import {
   selectDifficultyPickerViewModel,
@@ -13,32 +14,27 @@ export type UseDifficultyPickerResult = {
   readonly viewModel: DifficultyPickerViewModel;
   /** True until the saved game has been read. */
   readonly loading: boolean;
-  readonly generating: boolean;
+  /** Why the last new game of a difficulty could not be made, or `null`. */
   readonly error: string | null;
   readonly generate: (difficulty: Difficulty) => void;
-  /** Generates again at the difficulty that failed. */
+  /** Asks again for the difficulty that failed. */
   readonly retry: () => void;
   readonly reload: () => void;
 };
 
-type GenerationFailure = { readonly difficulty: Difficulty; readonly cause: unknown };
-
 /**
- * Reads the active save for the difficulty picker and generates new games. `onGenerated` receives
- * the ID of each level that was generated and saved.
+ * Reads the active save for the difficulty picker and asks for new games. The level itself is
+ * searched for on the game screen, which `onOpenNewGame` opens (ADR-0042).
  */
-export function useDifficultyPicker(
-  onGenerated: (levelId: string) => void,
-): UseDifficultyPickerResult {
+export function useDifficultyPicker(onOpenNewGame: () => void): UseDifficultyPickerResult {
   const services = useServices();
   const strings = useStrings();
+  const { failure, open } = useNewGame();
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [failure, setFailure] = useState<GenerationFailure | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  // State updates too late to stop a second press in the same frame.
-  const generatingRef = useRef(false);
+  // Stops a second press before the game screen covers this one.
+  const openingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,39 +53,26 @@ export function useDifficultyPicker(
   }, [services, reloadToken]);
 
   const reload = useCallback(() => {
+    openingRef.current = false;
     setLoading(true);
-    setFailure(null);
     setReloadToken((token) => token + 1);
   }, []);
 
   const generate = useCallback(
     (difficulty: Difficulty) => {
-      if (generatingRef.current) {
+      if (openingRef.current) {
         return;
       }
-      generatingRef.current = true;
-      setGenerating(true);
-      setFailure(null);
-
-      services
-        .createGeneratedGame(difficulty)
-        .then(({ levelId }) => {
-          onGenerated(levelId);
-        })
-        .catch((cause: unknown) => {
-          setFailure({ difficulty, cause });
-        })
-        .finally(() => {
-          generatingRef.current = false;
-          setGenerating(false);
-        });
+      openingRef.current = true;
+      open({ mode: difficulty });
+      onOpenNewGame();
     },
-    [services, onGenerated],
+    [open, onOpenNewGame],
   );
 
   const retry = useCallback(() => {
-    if (failure) {
-      generate(failure.difficulty);
+    if (failure && failure.request.mode !== 'custom') {
+      generate(failure.request.mode);
     }
   }, [failure, generate]);
 
@@ -99,12 +82,15 @@ export function useDifficultyPicker(
   );
   // Shown in the player's language; the application's own message is English (`errorText`).
   const error = useMemo(
-    () => (failure === null ? null : errorText(failure.cause, strings)),
+    () =>
+      failure === null || failure.request.mode === 'custom'
+        ? null
+        : errorText(failure.cause, strings),
     [failure, strings],
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, generate, retry, reload }),
-    [viewModel, loading, generating, error, generate, retry, reload],
+    () => ({ viewModel, loading, error, generate, retry, reload }),
+    [viewModel, loading, error, generate, retry, reload],
   );
 }

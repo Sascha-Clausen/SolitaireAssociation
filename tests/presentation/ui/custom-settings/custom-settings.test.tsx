@@ -8,7 +8,6 @@ import {
   within,
 } from '@testing-library/react-native';
 import { CustomGenerationTimedOutError } from '@/application/errors';
-import type { CreateCustomGameResult } from '@/application/use-cases/create-custom-game';
 import CustomRoute from '@/app/custom';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import type { AppServices } from '@/application/app-services';
@@ -17,6 +16,7 @@ import type {
   InMemoryGameRepository,
 } from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
+import { newGame, NewGameProbe } from '@tests/support/ui/new-game-probe';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -32,6 +32,10 @@ jest.mock('expo-router', () => ({
     replace: (href: unknown) => mockReplace(href),
     back: () => mockBack(),
     canGoBack: () => mockCanGoBack(),
+  },
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(effect, [effect]);
   },
   Redirect: ({ href }: { href: string }) => {
     mockRedirect(href);
@@ -59,10 +63,19 @@ async function renderCustom(services: AppServices) {
     <TestSafeArea>
       <Wrapper>
         <CustomRoute />
+        <NewGameProbe />
       </Wrapper>
     </TestSafeArea>,
   );
   return user;
+}
+
+/** A new game replaces this screen at once; the level is searched for there. */
+const NEW_GAME = { pathname: '/game/[levelId]', params: { levelId: 'new' } };
+
+/** The search of the game screen fails, and the player lands on this screen again. */
+async function failSearch(cause: unknown) {
+  await act(async () => newGame.current!.fail(cause));
 }
 
 /** Renders the screen and waits until the saved values have been read. */
@@ -115,148 +128,105 @@ function deferred<T>() {
 }
 
 describe('Custom settings Generate', () => {
-  it('keeps a timed-out set saved, so reopening the screen shows it', async () => {
+  it('keeps the values of a started game, so reopening the screen shows them', async () => {
     const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 390 });
-    const games = services.games as InMemoryGameRepository;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-minSolutionLength-increment'));
     await user.press(screen.getByTestId('custom-generate'));
-    await screen.findByTestId('custom-error');
-    expect(games.saved).toBeNull();
-
     await screen.unmount();
     await renderReadyCustom(services);
 
     expect(screen.getByTestId('custom-minSolutionLength-value')).toHaveTextContent('400 moves');
   });
 
-  it('saves the values, generates the level, and replaces this screen with the game', async () => {
+  it('saves the values and replaces this screen with the game screen', async () => {
     const { services } = setup(null);
     const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
-    const games = services.games as InMemoryGameRepository;
+    const createCustomGame = jest.spyOn(services, 'createCustomGame');
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-generate'));
 
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/game/[levelId]',
-      params: { levelId: 'gen-custom-1', deal: '1' },
-    });
+    expect(mockReplace.mock.calls).toEqual([[NEW_GAME]]);
     expect(mockPush).not.toHaveBeenCalled();
-    expect(customSettings.saveCount).toBe(1);
     expect(customSettings.saved).toEqual(DEFAULT_CUSTOM_SETTINGS);
-    expect(games.saved?.level.id).toBe('gen-custom-1');
-    expect(games.saved?.generation?.difficulty).toBe('custom');
+    expect(newGame.current!.request).toEqual({
+      mode: 'custom',
+      settings: DEFAULT_CUSTOM_SETTINGS,
+    });
+    expect(createCustomGame).not.toHaveBeenCalled();
   });
 
-  it('generates from the values on screen, not from the saved ones', async () => {
+  it('asks for the values on screen, not the saved ones, and only once', async () => {
     const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, columns: 6 });
-    const createCustomGame = jest
-      .spyOn(services, 'createCustomGame')
-      .mockResolvedValue({ levelId: 'gen-custom-1' });
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-columns-increment'));
     await user.press(screen.getByTestId('custom-generate'));
+    await user.press(screen.getByTestId('custom-generate'));
 
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    expect(createCustomGame).toHaveBeenCalledWith({ ...DEFAULT_CUSTOM_SETTINGS, columns: 7 });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(newGame.current!.request).toEqual({
+      mode: 'custom',
+      settings: { ...DEFAULT_CUSTOM_SETTINGS, columns: 7 },
+    });
   });
 });
 
-describe('Custom settings search', () => {
-  it('shows a busy row and locks the controls while searching, then keeps the timeout message', async () => {
+describe('Custom settings failure', () => {
+  async function renderFailed(cause: unknown, language: 'en' | 'de' = 'en') {
     const { services } = setup(null);
-    const search = deferred<CreateCustomGameResult>();
-    const createCustomGame = jest
-      .spyOn(services, 'createCustomGame')
-      .mockImplementation(() => search.promise);
-    const user = await renderReadyCustom(services);
+    const user = await renderReadyCustom(withUiLanguage(services, language));
+    await act(async () =>
+      newGame.current!.open({ mode: 'custom', settings: DEFAULT_CUSTOM_SETTINGS }),
+    );
+    await failSearch(cause);
+    return user;
+  }
 
-    await user.press(screen.getByTestId('custom-generate'));
+  it('shows the timeout of the search, below the scrolling list', async () => {
+    await renderFailed(
+      new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000),
+    );
 
-    expect(screen.getByTestId('custom-busy')).toHaveTextContent('Searching for a level…');
-    expect(screen.getByTestId('custom-generate')).toBeDisabled();
-    expect(screen.getByTestId('custom-columns-increment')).toBeDisabled();
-    expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('5 columns');
-
-    await act(async () => {
-      search.reject(new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000));
-    });
-
-    const error = await screen.findByTestId('custom-error');
+    const footer = within(screen.getByTestId('custom-footer'));
+    const error = footer.getByTestId('custom-error');
     expect(within(error).getByText('The level could not be generated')).toBeVisible();
     expect(
       within(error).getByText(
         'No level was found with these settings within 5 seconds. Most common problem: Category mixing.',
       ),
     ).toBeVisible();
-    expect(screen.queryByTestId('custom-busy')).toBeNull();
+    expect(within(screen.getByTestId('custom-scroll')).queryByTestId('custom-error')).toBeNull();
     expect(screen.getByTestId('custom-generate')).toBeEnabled();
-    expect(screen.getByTestId('custom-columns-increment')).toBeEnabled();
-    expect(createCustomGame).toHaveBeenCalledTimes(1);
-    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('words a timeout with no missed check without naming one', async () => {
-    const { services } = setup(null);
-    jest
-      .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
-    const user = await renderReadyCustom(services);
+    await renderFailed(new CustomGenerationTimedOutError(0, null, 5000));
 
-    await user.press(screen.getByTestId('custom-generate'));
-
-    const error = await screen.findByTestId('custom-error');
     expect(
-      within(error).getByText('No level was found with these settings within 5 seconds.'),
+      screen.getByText('No level was found with these settings within 5 seconds.'),
     ).toBeVisible();
   });
 
   it('clears the timeout message when a value changes', async () => {
-    const { services } = setup(null);
-    jest
-      .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
-    const user = await renderReadyCustom(services);
-    await user.press(screen.getByTestId('custom-generate'));
-    await screen.findByTestId('custom-error');
+    const user = await renderFailed(new CustomGenerationTimedOutError(0, null, 5000));
 
     await user.press(screen.getByTestId('custom-drawPileMin-increment'));
 
     expect(screen.queryByTestId('custom-error')).toBeNull();
   });
-});
 
-describe('Custom settings footer', () => {
-  it.each(['en', 'de'] as const)(
-    'keeps Start game, the busy row and the error below the scrolling list (%s)',
-    async (language) => {
-      const { services } = setup(null);
-      const search = deferred<CreateCustomGameResult>();
-      jest.spyOn(services, 'createCustomGame').mockImplementation(() => search.promise);
-      const user = await renderReadyCustom(withUiLanguage(services, language));
-      const list = within(screen.getByTestId('custom-scroll'));
-      const footer = within(screen.getByTestId('custom-footer'));
+  it('shows no error of a difficulty', async () => {
+    const { services } = setup(null);
+    await renderReadyCustom(services);
+    await act(async () => newGame.current!.open({ mode: 'easy' }));
 
-      expect(list.queryByTestId('custom-generate')).toBeNull();
-      await user.press(footer.getByTestId('custom-generate'));
+    await failSearch(new Error('easy failed'));
 
-      expect(footer.getByTestId('custom-busy')).toBeVisible();
-      expect(list.queryByTestId('custom-busy')).toBeNull();
-
-      await act(async () => {
-        search.reject(new CustomGenerationTimedOutError(0, null, 5000));
-      });
-
-      expect(footer.getByTestId('custom-error')).toBeVisible();
-      expect(list.queryByTestId('custom-error')).toBeNull();
-      expect(screen.queryByTestId('custom-busy')).toBeNull();
-      expect(footer.getByTestId('custom-generate')).toBeEnabled();
-    },
-  );
+    expect(screen.queryByTestId('custom-error')).toBeNull();
+  });
 });
 
 describe('Custom settings Back', () => {
@@ -316,16 +286,16 @@ describe('Custom settings screen in German', () => {
 
   it('words a timeout in German', async () => {
     const { services } = setup(null);
-    jest
-      .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(
-        new CustomGenerationTimedOutError(10, { check: 'drawPile', missed: 10 }, 5000),
-      );
-    const user = await renderReadyCustom(withUiLanguage(services, 'de'));
+    await renderReadyCustom(withUiLanguage(services, 'de'));
+    await act(async () =>
+      newGame.current!.open({ mode: 'custom', settings: DEFAULT_CUSTOM_SETTINGS }),
+    );
 
-    await user.press(screen.getByTestId('custom-generate'));
+    await failSearch(
+      new CustomGenerationTimedOutError(10, { check: 'drawPile', missed: 10 }, 5000),
+    );
 
-    const error = await screen.findByTestId('custom-error');
+    const error = screen.getByTestId('custom-error');
     expect(within(error).getByText('Das Level konnte nicht erstellt werden')).toBeVisible();
     expect(
       within(error).getByText(
@@ -348,12 +318,11 @@ describe('Custom settings screen in German', () => {
 });
 
 describe('Custom settings replace dialog', () => {
-  it('asks before replacing a game in progress, and generates only when confirmed', async () => {
+  it('asks before replacing a game in progress, and starts only when confirmed', async () => {
     const { services } = setup(null);
     const games = services.games as InMemoryGameRepository;
     const inProgress = freshSave(7, 'hard');
     games.saved = inProgress;
-    const createCustomGame = jest.spyOn(services, 'createCustomGame');
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -365,19 +334,13 @@ describe('Custom settings replace dialog', () => {
     await user.press(screen.getByTestId('confirm-modal-cancel'));
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    expect(createCustomGame).not.toHaveBeenCalled();
     expect(games.saved).toBe(inProgress);
     expect(mockReplace).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('custom-generate'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    expect(createCustomGame).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/game/[levelId]',
-      params: { levelId: 'gen-custom-1', deal: '1' },
-    });
+    expect(mockReplace.mock.calls).toEqual([[NEW_GAME]]);
   });
 });
 
@@ -517,24 +480,11 @@ describe('Custom settings reset', () => {
     expect(screen.getByTestId('custom-reset')).toBeDisabled();
   });
 
-  it('is disabled while a level is searched for', async () => {
-    const { services } = setup(changed);
-    jest.spyOn(services, 'createCustomGame').mockImplementation(() => deferred<never>().promise);
-    const user = await renderReadyCustom(services);
-
-    await user.press(screen.getByTestId('custom-generate'));
-
-    expect(screen.getByTestId('custom-reset')).toBeDisabled();
-  });
-
   it('clears the timeout message', async () => {
     const { services } = setup(changed);
-    jest
-      .spyOn(services, 'createCustomGame')
-      .mockRejectedValueOnce(new CustomGenerationTimedOutError(0, null, 5000));
     const user = await renderReadyCustom(services);
-    await user.press(screen.getByTestId('custom-generate'));
-    await screen.findByTestId('custom-error');
+    await act(async () => newGame.current!.open({ mode: 'custom', settings: changed }));
+    await failSearch(new CustomGenerationTimedOutError(0, null, 5000));
 
     await user.press(screen.getByTestId('custom-reset'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
