@@ -8,10 +8,7 @@ export type RestartLevelDependencies = {
   readonly logger?: SessionLogger;
 };
 
-/**
- * Rebuilds the level from its immutable definition and saves the fresh state. Completed-level
- * progress is untouched because it lives in a separate repository.
- */
+/** Rebuilds the level from its immutable definition and saves the fresh state. */
 export function restartLevel(
   dependencies: RestartLevelDependencies,
   { level, generation }: ActiveGame,

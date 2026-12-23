@@ -81,6 +81,12 @@ function lineCount(file: string): number {
   return read(file).replace(/\n$/, '').split('\n').length;
 }
 
+/** Every version AGENTS.md states for a package, by the name it uses there. */
+function documentedVersions(name: string): string[] {
+  const pattern = new RegExp(`(?<![\\w-])${name} (\\d+(?:\\.\\d+)*)`, 'g');
+  return [...read('AGENTS.md').matchAll(pattern)].map((match) => match[1]!);
+}
+
 describe('documentation', () => {
   const files = docFiles();
 
@@ -101,6 +107,26 @@ describe('documentation', () => {
     const stale = Object.keys(LINE_BUDGETS).filter((file) => !existsSync(join(ROOT, file)));
 
     expect(stale).toEqual([]);
+  });
+
+  it.each([
+    ['Expo SDK', 'expo'],
+    ['React Native', 'react-native'],
+    ['React', 'react'],
+    ['Expo Router', 'expo-router'],
+    ['TypeScript', 'typescript'],
+    ['Jest', 'jest'],
+    ['`jest-expo`', 'jest-expo'],
+    ['RNTL', '@testing-library/react-native'],
+  ])('states the version of %s that package.json has', (name, packageName) => {
+    const { dependencies, devDependencies } = JSON.parse(read('package.json'));
+    const range: string = { ...dependencies, ...devDependencies }[packageName];
+    const installed = range.replace(/^[~^]/, '');
+    const documented = documentedVersions(name);
+
+    expect(documented).not.toEqual([]);
+    // "0.88" fits 0.88.2, but not 0.8.8 or 0.880.
+    expect(documented.filter((version) => !`${installed}.`.startsWith(`${version}.`))).toEqual([]);
   });
 
   it('keeps no plan files in the repository', () => {

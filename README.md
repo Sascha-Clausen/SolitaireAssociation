@@ -41,7 +41,7 @@ src/app/             Expo Router routes only
 src/presentation/    screens, components, hooks, selectors, theme, strings
 src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
-src/infrastructure/  word bank and level JSON, AsyncStorage repositories, composition root
+src/infrastructure/  word banks, AsyncStorage repositories, composition root
 tests/               domain, application, presentation, gameplay, support
 docs/                rules, level format, generator, UI map, architecture, decision records
 ```
@@ -50,7 +50,7 @@ docs/                rules, level format, generator, UI map, architecture, decis
 
 Dependencies point inward. The domain is pure TypeScript game logic; the application layer
 orchestrates it through `GameSession` and repository ports; infrastructure supplies the word
-bank, the level files and AsyncStorage; presentation renders view models.
+banks and AsyncStorage; presentation renders view models.
 
 ```text
 Presentation ──> Application ──> Domain

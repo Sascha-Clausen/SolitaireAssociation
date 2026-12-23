@@ -65,7 +65,6 @@ export type UseGameResult = {
   /** Counts restarts of the level. */
   readonly dealKey: number;
   readonly busy: boolean;
-  /** The level after this one in the level index, or `null` on the last level. */
   readonly draw: () => void;
   readonly recycle: () => void;
   readonly grantMoves: () => void;

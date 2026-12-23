@@ -37,7 +37,7 @@ Expo ships breaking changes every SDK release. Before writing code that touches 
 2. Fetch the matching docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt and follow its links to the page you need; never answer from memory.
 
-Stack: Expo SDK 58.1, React Native 0.88.1, React 19.3, Expo Router 58, TypeScript 6 (strict). Node >= 22.13; local Node is 26.
+Stack: Expo SDK 58.1, React Native 0.88, React 19.3, Expo Router 58, TypeScript 6 (strict). Node >= 22.13; local Node is 26.
 
 ## Commands
 
@@ -48,7 +48,7 @@ npm test                    # full Jest suite — end-of-task gate only
 npm run test:fast           # every suite except UI rendering (tests/presentation/ui)
 npm run test:domain         # domain, gameplay, architecture suites
 npm run test:application    # application, gameplay, architecture suites
-npm run test:infrastructure # repositories, storage, levels
+npm run test:infrastructure # repositories, storage, composition root
 npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
@@ -85,7 +85,7 @@ Presentation  ──>  Application  ──>  Domain
 
 - `src/domain/` — pure game logic: entities, value objects, models, rules, reducer, validators, and `generation/` (seeded RNG, word bank validator, difficulty config, generator, solution replay). **Never import React, React Native, Expo, AsyncStorage, or infrastructure code here, and never call `Math.random`.**
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
-- `src/infrastructure/` — JSON level and word-bank repositories, AsyncStorage repositories, level JSON files, composition root (`createAppServices`) and the system generation clock. No React imports here.
+- `src/infrastructure/` — the word banks (JSON) and their repository, AsyncStorage repositories, composition root (`createAppServices`) and the system generation clock. No React imports here.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
 - `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx` Advanced settings; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
@@ -101,7 +101,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Saved words live in `GameState.savedWordIds`, keyed by category card; stuck is computed (`isStuck`), never stored (`docs/adr/0037-stuck-players-send-a-category-back.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
 - A level loads only by its generated ID (`gen-<mode>-<seed>`): from memory when the game was just created, else from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
-- Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
+- Two-step engine: `validateGameAction` returns a validated action or a rejection; `gameReducer` applies it immutably.
 - Incorrect word associations are a **valid attempt**: they cost one move (none when the **Wrong association** option is `free`; the reducer takes it as `MoveRules`), leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.
 - Components receive view models and callbacks; they never compute legal moves, mutate state, or hardcode levels and rules.
@@ -147,7 +147,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 |---|---|---|---|
 | `test:domain` | `tests/domain/`, `tests/gameplay/`, `tests/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs, `package.json` scripts, `.github/workflows/` |
 | `test:application` | `tests/application/`, `tests/gameplay/`, `tests/architecture/` | `src/application/` | session, use cases, ports, persistence |
-| `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, generation clock, composition root |
+| `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/` | repositories, envelopes, AsyncStorage, word banks, generation clock, composition root |
 | `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
 | `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, motion |
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |

@@ -66,7 +66,7 @@ export const slideInterpolator: StackCardStyleInterpolator = ({
 
 /**
  * Where the background rests for a path: the start screen is depth 0, every other screen depth 1.
- * A replace at depth 1 (Generate, Next level, New level) leaves it where it is.
+ * A replace at depth 1 (Start game, New level) leaves it where it is.
  */
 export function backgroundDepth(pathname: string): 0 | 1 {
   return pathname === '/' || pathname === '' ? 0 : 1;
@@ -78,7 +78,7 @@ export function panOffset(depth: number, screenWidth: number): number {
 }
 
 /**
- * Set on a game that replaced another game (Next level, New level) until it has appeared. Such a
+ * Set on a game that replaced another game (New level) until it has appeared. Such a
  * game appears with no slide.
  */
 export const REPLACED_PARAM = 'replaced';

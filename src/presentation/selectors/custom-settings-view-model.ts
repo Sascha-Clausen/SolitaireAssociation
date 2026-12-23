@@ -35,7 +35,7 @@ export type CustomSettingsViewModel = {
   readonly sections: readonly CustomSettingSection[];
   /** False while every setting has its starting value. */
   readonly canReset: boolean;
-  /** The name of the game in progress, which Generate would replace; `null` when there is none. */
+  /** The name of the game in progress, which Start game would replace; `null` when there is none. */
   readonly inProgressName: string | null;
 };
 

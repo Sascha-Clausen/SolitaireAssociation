@@ -28,7 +28,7 @@ The user tracks these limitations in Jira project SOL; an agent files no ticket 
 
 ## 4. Architecture
 
-The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
+The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds`, `movesRemaining`, `locks`, `collectedKeyIds` and `savedWordIds`.
 
 ### 4.1 Drag stack notes
 
