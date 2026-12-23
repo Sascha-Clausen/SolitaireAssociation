@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WordBankId } from '@/application/player-settings/word-banks';
 import type { Language } from '@/domain/generation/word-bank';
+import { Greeting } from '../components/greeting';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
 import { CONTROL_ICONS } from '../icons/control-icons';
@@ -29,7 +30,7 @@ export type SettingsScreenProps = {
 
 /**
  * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
- * the Advanced settings (round Back button, title, scrolling rows).
+ * the Advanced settings (round Back button, title, scrolling rows), with the greeting under the title.
  */
 export function SettingsScreen({
   onBack,
@@ -57,7 +58,10 @@ export function SettingsScreen({
       >
         <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="settings-back" />
 
-        <Text style={styles.title}>{strings.settings.title}</Text>
+        <Text style={styles.title} testID="settings-title">
+          {strings.settings.title}
+        </Text>
+        <Greeting />
 
         <SwitchRow
           row={sound}

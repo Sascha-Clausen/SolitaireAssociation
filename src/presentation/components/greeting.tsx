@@ -1,11 +1,14 @@
 import { StyleSheet, Text } from 'react-native';
 import { useStrings } from '../i18n/strings-context';
-import { GREETING_LINE_HEIGHT, GREETING_SIZE } from '../layout/picker-layout';
 import { useThemedStyles, type Theme } from '../themes';
 
+const GREETING_SIZE = 24;
+/** Fits Dancing Script's tallest and lowest letters. */
+const GREETING_LINE_HEIGHT = 30;
+
 /**
- * The dedication at the foot of the start screen, in a script font. Its size ignores the phone's
- * font size, so that the start screen still fits.
+ * The dedication at the top of the Settings screen, in a script font. Its size ignores the phone's
+ * font size, so that it stays on one line.
  */
 export function Greeting() {
   const { greeting } = useStrings();
