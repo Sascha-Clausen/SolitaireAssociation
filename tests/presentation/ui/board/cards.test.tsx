@@ -8,9 +8,9 @@ import { fitCardLabel, stripLabelWidth, textWidth } from '@/presentation/layout/
 import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_THEME } from '@/presentation/themes';
+import { unsafeCardId } from '@/domain/value-objects/card-id';
 
 const { colors } = DEFAULT_THEME;
-import { unsafeCardId } from '@/domain/value-objects/card-id';
 
 /**
  * React Native's Fabric attribute diff turns an explicit `undefined` style value into `null`

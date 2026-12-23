@@ -142,7 +142,6 @@ describe('game board components', () => {
       />,
     );
 
-    const slot = screen.getByTestId('foundation-slot-0');
     const category = screen.getByTestId('foundation-category-0');
     expect(StyleSheet.flatten(category.props.style)).toEqual(
       expect.objectContaining({ width: 60, height: 84 }),

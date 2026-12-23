@@ -1,14 +1,13 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { withClassicBoard } from '@tests/support/ui/test-services';
+import { withClassicBoard, makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { ServicesProvider } from '@/presentation/services-context';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { cardId, categoryCardId, createEngineFixture } from '@tests/support/fixtures/engine';
 import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 

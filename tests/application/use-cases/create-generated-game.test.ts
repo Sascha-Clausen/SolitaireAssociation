@@ -6,11 +6,10 @@ import {
   SEEDS_PER_REQUEST,
 } from '@/application/use-cases/create-generated-game';
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
-import { measureLevel } from '@/domain/generation/generate-level';
+import { generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
 import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
-import { generateLevel } from '@/domain/generation/generate-level';
 import { validateWordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';

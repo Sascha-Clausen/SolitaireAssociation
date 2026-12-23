@@ -479,7 +479,7 @@ describe('GameSession.flush', () => {
     const saveCountBefore = games.saveCount;
     const state = session.getState();
 
-    const result = await session.flush();
+    await session.flush();
 
     expect(games.saveCount).toBe(saveCountBefore + 1);
     expect(games.saved?.state).toBe(state);

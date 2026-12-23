@@ -7,9 +7,9 @@ import type {
   TableauColumnViewModel,
 } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_THEME } from '@/presentation/themes';
+import { cardId } from '@tests/support/fixtures/engine';
 
 const { colors } = DEFAULT_THEME;
-import { cardId } from '@tests/support/fixtures/engine';
 
 const COLUMN: TableauColumnViewModel = {
   columnIndex: 1,

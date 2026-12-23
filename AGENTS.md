@@ -59,10 +59,11 @@ npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
 npm run test:coverage       # full suite + per-layer thresholds
-npm run lint                # = npx expo lint
+npm run lint                # src, tests and scripts; fails on any warning
 npm run typecheck           # = npx tsc --noEmit
 npm run format              # Prettier (format:check to verify)
 npx expo-doctor             # dependency/config diagnosis
+npx expo export --platform android --platform ios  # bundle check (web is not set up)
 npx expo install <package>  # ALWAYS instead of npm/yarn/pnpm add (SDK-compatible versions)
 npx expo install --fix      # fix incompatible package versions
 npx expo install <package> "--" --dev  # dev dependency (Windows syntax)
@@ -144,13 +145,13 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 
 | Command | Test files | Code under test | Run when changing |
 |---|---|---|---|
-| `test:domain` | `tests/domain/`, `tests/gameplay/`, `tests/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs |
+| `test:domain` | `tests/domain/`, `tests/gameplay/`, `tests/architecture/` | `src/domain/` | entities, value objects, rules, reducer, validators, import boundaries, docs, `package.json` scripts, `.github/workflows/` |
 | `test:application` | `tests/application/`, `tests/gameplay/`, `tests/architecture/` | `src/application/` | session, use cases, ports, persistence |
 | `test:infrastructure` | `tests/infrastructure/` | `src/infrastructure/`, `src/infrastructure/data/levels/*.json` | repositories, envelopes, AsyncStorage, levels, generation clock, composition root |
 | `test:presentation` | `tests/presentation/` | `src/presentation/`, `src/app/` | selectors, strings, layout, hooks, components, screens, routes |
 | `test:components` | `tests/presentation/ui/` | presentation UI only | rendering, interaction, motion |
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
-| `test:fast` | every `.ts` suite (all but `tests/presentation/ui/`) | all logic layers | first check after shared edits |
+| `test:fast` | every suite outside `tests/presentation/ui/` | all logic layers | first check after shared edits |
 
 - Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `board3d/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `routes/`), the pure 3D board tests in `tests/presentation/board3d/`, and the 500-seed sweep in `tests/sweeps/`.
 - Every game starts from a save. `makeServices(levels, saved)` (`tests/support/ui/test-services.tsx`) seeds the first fixture level as a fresh Custom game's save; `savedGame`, `seedGame` and `solveFixtureLevel` are in `tests/support/fixtures/`. Fixture levels (`createEngineFixture`, `createBloomFixture`, `createValidLevel`) are plain TypeScript, not files.
@@ -166,6 +167,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
 - Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
+- The workflows pin every action to a commit and the EAS CLI to a version. To update an action, change the hash and its version comment together (`docs/adr/0044-ci-runs-every-check-with-pinned-tools.md`).
 - The preview workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.
 - Do not add advertising, analytics, or backend SDKs in the MVP.

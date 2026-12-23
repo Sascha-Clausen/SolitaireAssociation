@@ -19,7 +19,7 @@ export type RawFoundationSlot = {
 export type RawGameState = {
   levelId: unknown;
   status: unknown;
-  categories: Array<{ id: unknown; name: unknown; requiredCount: unknown }>;
+  categories: { id: unknown; name: unknown; requiredCount: unknown }[];
   cards: Record<string, RawStateCard>;
   tableau: unknown[][];
   drawPile: unknown[];

@@ -17,7 +17,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - Quick play is the only flow: every level is generated (ADR-0026).
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §8.
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform all`.
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android --platform ios`. CI runs them all and only reports outdated Expo patches (ADR-0044).
 - Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
 ### Known limitations
@@ -59,7 +59,7 @@ A feature is complete only when:
 
 - Its behavior is stated in the rule docs before implementation, and a decision worth keeping has an ADR.
 - Tests are written first and the affected layer suite passes during development.
-- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean.
+- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean apart from outdated Expo patches (ADR-0044).
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.

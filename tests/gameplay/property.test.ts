@@ -166,9 +166,8 @@ describe('game engine properties', () => {
             break;
           }
 
-          const valid: Array<
-            Extract<ReturnType<typeof validateGameAction>, { ok: true }>['action']
-          > = [];
+          const valid: Extract<ReturnType<typeof validateGameAction>, { ok: true }>['action'][] =
+            [];
           for (const action of candidates) {
             const validation = validateGameAction(state, action);
             if (validation.ok) {

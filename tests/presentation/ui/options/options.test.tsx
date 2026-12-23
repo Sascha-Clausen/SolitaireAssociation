@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';

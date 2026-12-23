@@ -1,6 +1,8 @@
 import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
-import { withLanguage } from '@/application/player-settings/player-settings';
+import {
+  DEFAULT_PLAYER_SETTINGS,
+  withLanguage,
+} from '@/application/player-settings/player-settings';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
 import {

@@ -28,10 +28,10 @@ npm run test:generation # 500-seed generator sweep per difficulty
 npm run test:coverage  # Jest with per-layer thresholds
 node scripts/coverage-by-layer.mjs # per-layer summary after a coverage run
 npm run typecheck      # tsc --noEmit
-npm run lint           # expo lint
+npm run lint           # src, tests and scripts; fails on any warning
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
-npx expo export --platform all  # bundle check (Android and iOS)
+npx expo export --platform android --platform ios  # bundle check
 ```
 
 ## Project structure

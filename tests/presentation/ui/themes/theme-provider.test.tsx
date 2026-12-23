@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { isLoaded, loadAsync } from 'expo-font';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
 import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
@@ -31,7 +32,9 @@ let probedTheme: Theme | undefined;
 
 function Probe() {
   const theme = useTheme();
-  probedTheme = theme;
+  useEffect(() => {
+    probedTheme = theme;
+  }, [theme]);
   return (
     <Text testID="probe" style={theme.fonts.bold}>
       {theme.id}

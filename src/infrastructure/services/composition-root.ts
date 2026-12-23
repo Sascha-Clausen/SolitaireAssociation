@@ -1,5 +1,5 @@
 import type { AppServices } from '@/application/app-services';
-import { createGameSession, type GameSession } from '@/application/game-session';
+import { createGameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
 import { createNewGameHolder } from '@/application/new-game-holder';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
@@ -8,26 +8,15 @@ import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { AppOptions } from '@/application/options/app-options';
-import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
+import { createOptionsStore } from '@/application/options/options-store';
 import type { WordBankId } from '@/application/player-settings/word-banks';
-import {
-  createPlayerSettingsStore,
-  type PlayerSettingsStore,
-} from '@/application/player-settings/player-settings-store';
-import {
-  createCustomGame,
-  type CreateCustomGameResult,
-} from '@/application/use-cases/create-custom-game';
-import {
-  createGeneratedGame,
-  type CreateGeneratedGameResult,
-} from '@/application/use-cases/create-generated-game';
+import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
+import { createCustomGame } from '@/application/use-cases/create-custom-game';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
 import { readSave, reportPersistenceFailure } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
-import type { CustomSettings } from '@/domain/generation/custom-settings';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { systemGenerationClock } from '../clock/system-generation-clock';
 import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
