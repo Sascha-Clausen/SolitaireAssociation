@@ -385,18 +385,19 @@ describe('card views', () => {
     });
 
     it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
+      // No bank has this word, so it has no split point and stays whole.
       const fitted = fitCardLabel(
-        'Mathematics',
+        'Mathematica',
         70,
         categoryCardFontSize(70),
         DEFAULT_THEME.cardLabelWidths.category,
       );
 
       await render(
-        <CategoryCardView label="Mathematics" width={70} height={98} testID="category-card" />,
+        <CategoryCardView label="Mathematica" width={70} height={98} testID="category-card" />,
       );
 
-      expect(screen.getByText('Mathematics')).toHaveStyle({ fontSize: fitted.fontSize });
+      expect(screen.getByText('Mathematica')).toHaveStyle({ fontSize: fitted.fontSize });
       expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 8 });
     });
   });

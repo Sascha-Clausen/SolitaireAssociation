@@ -61,15 +61,31 @@ export function wordSlug(text: string): string {
   return text.toLowerCase().replace(' ', '-');
 }
 
+/** The pairs of each `neverTogether` list as keys, built once: the huge bank has thousands. */
+const pairKeysByList = new WeakMap<WordBank['neverTogether'], ReadonlySet<string>>();
+
+function pairKeysOf(neverTogether: WordBank['neverTogether']): ReadonlySet<string> {
+  let keys = pairKeysByList.get(neverTogether);
+  if (keys === undefined) {
+    keys = new Set(neverTogether.map(([first, second]) => pairKey(first, second)));
+    pairKeysByList.set(neverTogether, keys);
+  }
+
+  return keys;
+}
+
+/** The key of an unordered pair of category IDs, the same in either order. */
+function pairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
 /** True when the pair of category IDs is marked never together, in either order. */
 export function isNeverTogether(
   neverTogether: WordBank['neverTogether'],
   a: string,
   b: string,
 ): boolean {
-  return neverTogether.some(
-    ([first, second]) => (first === a && second === b) || (first === b && second === a),
-  );
+  return pairKeysOf(neverTogether).has(pairKey(a, b));
 }
 
 /** Checks a bank read from a file; the bank names its own language, and that picks the word rule. */

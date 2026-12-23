@@ -12,14 +12,16 @@ The hand-written bank repeats itself quickly. Two levels text files hold far mor
 ## Decision
 
 - The levels text files are kept unchanged in `word-sources/<language>/`, as the input of `npm run import:word-bank`.
-- The large bank is the small English bank with `First50Levels.txt` imported into it; the huge bank is the small English bank with `First341Levels.txt` imported. The smaller file's category lines are all in the larger one.
+- The huge bank starts as the small English bank with `First341Levels.txt` imported, the large bank as the small one with `First50Levels.txt`. The import is only the start: both are then edited by hand, because the source repeats categories, holds fragments and tags pictures, not words.
+- The large bank is a part of the huge one: the same categories, words and `neverTogether` pairs. An edit goes into both.
+- A category of these banks has at least 5 words. Two categories that share a word in the source file, that a player could mix up, or of which one has the other's name as a word are `neverTogether`.
 - The small bank is unchanged and stays the English default. Large and huge are choices of the **Word bank** player setting.
 
 ## Consequences
 
-- A bank is a generated result that may then be edited by hand. Importing its source file again can bring back a word an edit removed, so read the dry run first.
+- Do not import a source file into its bank again: it would bring back the categories and words the edits removed.
 - German has only the small bank, which mirrors the small English one. A German large or huge bank is a catalog entry, a JSON file and the same mirror check.
-- The long-word check of ADR-0021 covers the small banks only. The large and huge banks hold words without a split point, which can draw small on a card.
+- The long-word check of ADR-0021 and ADR-0049 covers every bank. The split points of the words only these two banks have are in `word-splits-large-banks.ts`.
 
 ## Rules
 
