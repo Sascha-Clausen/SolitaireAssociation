@@ -1,5 +1,5 @@
 /**
- * The generator's knobs per difficulty. `docs/level-format.md` section 11.2 mirrors this table:
+ * The generator's knobs per difficulty. `docs/level-format.md` section 9.2 mirrors this table:
  * change both together.
  */
 
@@ -18,6 +18,8 @@ export type DifficultyConfig = {
   readonly foundationSlots: number;
   /** Tableau columns. Their face-down counts are `tableauLayout(config)`. */
   readonly columns: number;
+  /** Face-down cards in the leftmost tableau column. Each column to the right holds one more. */
+  readonly firstColumnFaceDown: number;
   /**
    * The draw pile holds the cards left after the tableau: `Σ (1 + requiredCount) − tableauSize(config)`.
    * Categories are added until it reaches `drawPile.min`.
@@ -33,6 +35,12 @@ export type DifficultyConfig = {
   readonly slack: number;
   /** The most tableau and waste-to-tableau moves the witness may add over the lower bound. */
   readonly maxExtraMoves: number;
+  /** The fewest moves the witness solution may take. A filter: a shorter one is rejected. */
+  readonly minSolutionLength: number;
+  /** Locks in the level (`docs/generation.md` §3.4). The most is `MAX_LOCKS`. */
+  readonly locks: Band;
+  /** Each lock draws its key count from this band. */
+  readonly keysPerLock: Band;
   /** Chances that steer the reverse construction's random choices. Not measured on the level. */
   readonly steering: Steering;
 };
@@ -42,12 +50,9 @@ export type Steering = {
   readonly draw: number;
 };
 
-/** Face-down cards in the leftmost tableau column. Each column to the right holds one more. */
-const FIRST_COLUMN_FACE_DOWN = 2;
-
 /** The face-down card count of each tableau column, left to right. */
 export function tableauLayout(config: DifficultyConfig): readonly number[] {
-  return Array.from({ length: config.columns }, (_, column) => FIRST_COLUMN_FACE_DOWN + column);
+  return Array.from({ length: config.columns }, (_, column) => config.firstColumnFaceDown + column);
 }
 
 /** Cards dealt to the tableau: every face-down card plus one face-up card per column. */
@@ -56,7 +61,10 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
+
+/** No locks: Easy's bands. */
+const NO_LOCKS: Band = { min: 0, max: 0 };
 
 export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> = {
   easy: {
@@ -64,12 +72,16 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 4,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 0, max: 1 },
     mixing: 0.45,
     mixingTolerance: 0.15,
     slack: 0.6,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
+    locks: NO_LOCKS,
+    keysPerLock: NO_LOCKS,
     steering: { draw: 0.5 },
   },
   medium: {
@@ -77,12 +89,16 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 5,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 0, max: 1 },
     mixing: 0.55,
     mixingTolerance: 0.15,
     slack: 0.35,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
+    locks: { min: 1, max: 2 },
+    keysPerLock: { min: 1, max: 2 },
     steering: { draw: 0.4 },
   },
   hard: {
@@ -90,12 +106,16 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     wordsPerCategory: { min: 3, max: 9 },
     foundationSlots: 3,
     columns: 6,
+    firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 1, max: Number.POSITIVE_INFINITY },
     mixing: 0.8,
     mixingTolerance: 0.15,
     slack: 0.15,
     maxExtraMoves: 0,
+    minSolutionLength: 0,
+    locks: { min: 3, max: 4 },
+    keysPerLock: { min: 1, max: 3 },
     steering: { draw: 0.3 },
   },
 };

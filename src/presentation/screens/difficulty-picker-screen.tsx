@@ -1,22 +1,35 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
+import { AppTitle } from '../components/app-title';
 import { ConfirmModal } from '../components/confirm-modal';
-import { useAnnouncement } from '../hooks/use-announcement';
-import { colors, radii, shadows, spacing, typography } from '../theme';
-import { strings } from '../strings';
+import { SoundPressable } from '../components/sound-pressable';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import { SymbolIcon } from '../icons/symbol-icon';
+import {
+  GAME_GAP,
+  pickerSizes,
+  SETTINGS_EXTRA_GAP,
+  SETTINGS_HEIGHT,
+  type PickerSizes,
+} from '../layout/picker-layout';
+import { spacing } from '../theme';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { useStrings } from '../i18n/strings-context';
 import type { DifficultyPickerViewModel } from '../selectors/difficulty-picker-view-model';
 
 export type DifficultyPickerScreenProps = {
   readonly viewModel: DifficultyPickerViewModel;
   readonly loading: boolean;
-  readonly generating: boolean;
   readonly error: string | null;
   readonly onNewGame: (difficulty: Difficulty) => void;
   readonly onContinue: (levelId: string) => void;
-  readonly onHowToPlay: () => void;
   readonly onRetry: () => void;
+  /** Opens the Custom game screen (`docs/game-rules.md` §12.3); every build. */
+  readonly onCustom: () => void;
+  /** Opens the Settings screen (`docs/game-rules.md` §12.7) from the Settings button; every build. */
+  readonly onSettings: () => void;
 };
 
 /**
@@ -26,20 +39,22 @@ export type DifficultyPickerScreenProps = {
 export function DifficultyPickerScreen({
   viewModel,
   loading,
-  generating,
   error,
   onNewGame,
   onContinue,
-  onHowToPlay,
   onRetry,
+  onCustom,
+  onSettings,
 }: DifficultyPickerScreenProps) {
+  const strings = useStrings();
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const { continueItem, options } = viewModel;
-  const disabled = loading || generating;
-
-  useAnnouncement(
-    generating ? strings.picker.busy : error ? `${strings.picker.errorTitle}. ${error}` : null,
-  );
+  const disabled = loading;
+  const frame = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const sizes = pickerSizes(frame.width, frame.height - insets.top - insets.bottom);
 
   const chooseDifficulty = (difficulty: Difficulty) => {
     if (continueItem) {
@@ -59,96 +74,85 @@ export function DifficultyPickerScreen({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView
+        testID="picker-scroll"
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: sizes.paddingTop, paddingBottom: sizes.paddingBottom, gap: sizes.gap },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>{strings.appName}</Text>
-          <Text style={styles.title}>{strings.picker.title}</Text>
-          <Text style={styles.subtitle}>{strings.picker.subtitle}</Text>
-        </View>
-
-        {generating ? (
-          <View style={styles.busyRow} testID="picker-busy">
-            <ActivityIndicator color={colors.gold} />
-            <Text style={styles.busyText}>{strings.picker.busy}</Text>
-          </View>
-        ) : null}
+        <AppTitle />
 
         {error ? (
           <View style={styles.errorBox} testID="picker-error">
             <Text style={styles.errorTitle}>{strings.picker.errorTitle}</Text>
             <Text style={styles.errorBody}>{error}</Text>
-            <Pressable
-              accessibilityRole="button"
+            <SoundPressable
               disabled={disabled}
               onPress={onRetry}
               testID="picker-retry"
               style={({ pressed }) => [styles.retryButton, pressed ? styles.pressed : null]}
             >
               <Text style={styles.retryText}>{strings.picker.retry}</Text>
-            </Pressable>
+            </SoundPressable>
           </View>
         ) : null}
 
         {continueItem ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={strings.picker.continue(continueItem.name)}
-            accessibilityHint={strings.picker.continueHint}
+          <SoundPressable
             disabled={disabled}
             onPress={() => onContinue(continueItem.levelId)}
             testID="continue-button"
             style={({ pressed }) => [
               styles.continueCard,
-              shadows.floating,
+              { minHeight: sizes.continueHeight, paddingVertical: sizes.buttonPadding },
+              theme.shadows.floating,
               pressed ? styles.pressed : null,
               disabled ? styles.disabled : null,
             ]}
           >
-            <View style={styles.rowText}>
-              <Text style={styles.continueLabel}>{strings.picker.continue(continueItem.name)}</Text>
-              <Text style={styles.continueHint}>{strings.picker.continueHint}</Text>
-            </View>
+            <Text style={styles.continueLabel}>{strings.picker.continue(continueItem.name)}</Text>
             <Text style={styles.continueChevron}>›</Text>
-          </Pressable>
+          </SoundPressable>
         ) : null}
 
         <View style={styles.list}>
           {options.map((option) => (
-            <Pressable
+            <GameRow
               key={option.difficulty}
-              accessibilityRole="button"
-              accessibilityLabel={`${option.name}, ${strings.picker.columns(option.columnCount)}`}
+              sizes={sizes}
+              testID={`difficulty-${option.difficulty}`}
+              name={option.name}
               disabled={disabled}
               onPress={() => chooseDifficulty(option.difficulty)}
-              testID={`difficulty-${option.difficulty}`}
-              style={({ pressed }) => [
-                styles.difficultyRow,
-                pressed ? styles.pressed : null,
-                disabled ? styles.disabled : null,
-              ]}
-            >
-              <View style={styles.rowText}>
-                <Text style={styles.difficultyName}>{option.name}</Text>
-                <Text style={styles.difficultyMeta}>
-                  {strings.picker.columns(option.columnCount)}
-                </Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+            />
           ))}
+
+          <GameRow
+            testID="custom-button"
+            sizes={sizes}
+            name={strings.picker.customName}
+            disabled={disabled}
+            onPress={onCustom}
+          />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={onHowToPlay}
-          testID="how-to-play-button"
-          style={({ pressed }) => [styles.rulesButton, pressed ? styles.pressed : null]}
+        <SoundPressable
+          onPress={onSettings}
+          testID="picker-settings-button"
+          style={({ pressed }) => [styles.settingsButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.rulesButtonText}>{strings.picker.howToPlay}</Text>
-        </Pressable>
+          <SymbolIcon
+            testID="picker-settings-icon"
+            android={CONTROL_ICONS.settings.android}
+            ios={CONTROL_ICONS.settings.ios}
+            size={20}
+            color={theme.colors.textOnBackground}
+            fallback={<Text style={styles.settingsIcon}>{CONTROL_ICONS.settings.text}</Text>}
+          />
+          <Text style={styles.settingsName}>{strings.picker.settingsName}</Text>
+        </SoundPressable>
       </ScrollView>
 
       <ConfirmModal
@@ -165,159 +169,153 @@ export function DifficultyPickerScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.felt,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.xs,
-  },
-  eyebrow: {
-    color: colors.gold,
-    fontSize: typography.caption.fontSize,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.textOnDark,
-    fontSize: typography.title.fontSize,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  busyText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 14,
-  },
-  errorBox: {
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(192, 57, 43, 0.18)',
-    padding: spacing.lg,
-  },
-  errorTitle: {
-    color: colors.textOnDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  errorBody: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 13,
-  },
-  retryButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  retryText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  continueCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radii.lg,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  continueLabel: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  continueHint: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  continueChevron: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: '600',
-    lineHeight: 32,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  difficultyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 64,
-    borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  difficultyName: {
-    color: colors.textOnDark,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  difficultyMeta: {
-    color: 'rgba(255, 255, 255, 0.62)',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  chevron: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 26,
-    lineHeight: 28,
-  },
-  rulesButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    paddingVertical: spacing.md,
-    marginTop: spacing.sm,
-  },
-  rulesButtonText: {
-    color: colors.textOnDark,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-});
+type GameRowProps = {
+  readonly testID: string;
+  readonly sizes: PickerSizes;
+  readonly name: string;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+};
+
+/** One game to start: a difficulty or Custom game. */
+function GameRow({ testID, sizes, name, disabled, onPress }: GameRowProps) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <SoundPressable
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.gameRow,
+        { minHeight: sizes.gameHeight, paddingVertical: sizes.buttonPadding },
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+      ]}
+    >
+      <Text style={styles.gameName}>{name}</Text>
+      <Text style={styles.chevron}>›</Text>
+    </SoundPressable>
+  );
+}
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+    },
+    errorBox: {
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+      backgroundColor: theme.colors.dangerPanel,
+      padding: spacing.lg,
+    },
+    errorTitle: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    errorBody: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 13,
+    },
+    retryButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+      borderRadius: theme.radii.md,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    retryText: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 14,
+      ...theme.fonts.bold,
+    },
+    continueCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.buttonPrimary,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
+    },
+    continueLabel: {
+      flex: 1,
+      minWidth: 0,
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 20,
+      ...theme.fonts.heavy,
+    },
+    continueChevron: {
+      color: theme.colors.buttonPrimaryText,
+      fontSize: 30,
+      ...theme.fonts.medium,
+      lineHeight: 32,
+    },
+    list: {
+      gap: GAME_GAP,
+    },
+    gameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+    },
+    gameName: {
+      flex: 1,
+      minWidth: 0,
+      color: theme.colors.textOnBackground,
+      fontSize: 20,
+      ...theme.fonts.bold,
+    },
+    chevron: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 26,
+      lineHeight: 28,
+    },
+    settingsButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'center',
+      gap: spacing.sm,
+      marginTop: SETTINGS_EXTRA_GAP,
+      minHeight: SETTINGS_HEIGHT,
+      borderRadius: theme.radii.pill,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.sm,
+    },
+    settingsIcon: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      lineHeight: 20,
+    },
+    settingsName: {
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+  });

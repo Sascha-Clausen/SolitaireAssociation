@@ -1,35 +1,57 @@
 # Level Generation
 
 **Status:** Current implementation reference
-**Last updated:** 2026-12-06
 
-How the app builds a level on the device. The schema of the result is in `docs/level-format.md` §11; this document covers the algorithm, the difficulty knobs and the acceptance checks.
+How the app builds a level on the device. The schema of the result is in `docs/level-format.md` §9; this document covers the algorithm, the difficulty knobs and the acceptance checks.
 
-Generated levels are the only levels the player sees. The three shipped levels, level select and progress are dormant: kept, wired and tested, but not shown.
+Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 
 ---
 
 ## 1. Determinism and identity
 
-- `generateLevel(seed, difficulty, wordBank, options?)` is pure. It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
+- `generateLevel(seed, mode, wordBank, options?)` is pure. `mode` is a difficulty or `custom`; `custom` needs `options.config`, from `customConfig` (section 2.1). It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, difficulty, word bank, GENERATOR_VERSION)` always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
-- The ID is `gen-<difficulty>-<seed>`. With an unchanged generator and word bank and no `avoid`, the ID alone rebuilds the level; with `avoid` it may not (`docs/level-format.md` §11.4).
-- A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
+- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank player setting names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. The optional `avoid` set is an input too: the app passes the previous level's categories.
+- The ID is `gen-<mode>-<seed>`. With an unchanged generator and word bank and no `avoid`, a difficulty's ID alone rebuilds the level; with `avoid` it may not, and a custom ID never does: its settings are not in it (`docs/level-format.md` §9.4).
+- A generated level exists only in memory and in the save envelope. It is never written to a file.
 
 ## 2. Config
 
-`DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts` is the single source of the knobs. The table in `docs/level-format.md` §11.2 must match it; a config test compares the two.
+`DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts` is the single source of the knobs. The table in `docs/level-format.md` §9.2 must match it; a config test compares the two.
 
-- `tableauLayout(config)` returns the face-down count of each column: `[2, 3, …, columns + 1]`.
+- `tableauLayout(config)` returns the face-down count of each column: `firstColumnFaceDown` for the first, then one more per column to the right. Every preset uses 2, so its columns hold `[2, 3, …, columns + 1]`.
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
 - `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
+- `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
+- `minSolutionLength` is a filter, not steering: a construction whose witness solution is shorter is rejected like any other missed band (the `solutionLength` knob). It is 0 for every preset, so the presets never reject on it.
 - `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
 
 Changing a knob means changing the table and the tests in the same commit.
+
+### 2.1 Custom settings
+
+`customConfig(settings)` in `src/domain/generation/custom-settings.ts` turns a `CustomSettings` value into a `DifficultyConfig` named `Custom`. The settings are whole numbers: percentages are stored as percent (55 is 55%), and `customConfig` divides them by 100. `isValidCustomSettings` accepts only whole values inside their range and on their step.
+
+| Setting | Config field | Range | Step | Starting value |
+|---|---|---|---|---|
+| `foundationSlots` | `foundationSlots` | 1 to 6 | 1 | 3 |
+| `columns` | `columns` | 3 to 8 | 1 | 5 |
+| `firstColumnFaceDown` | `firstColumnFaceDown` | 0 to 6 | 1 | 2 |
+| `drawPileMin` | `drawPile.min` | 5 to 120 | 5 | 50 |
+| `recycles` | `recycles`, exact: `{ min: n, max: n }` | 0 to 4 | 1 | 1 |
+| `mixing` | `mixing` (%) | 0 to 100 | 5 | 55 |
+| `mixingTolerance` | `mixingTolerance` (percentage points) | 0 to 50 | 5 | 15 |
+| `minSolutionLength` | `minSolutionLength` | 0 to 400 | 10 | 0 |
+| `slack` | `slack` (%) | 0 to 200 | 5 | 35 |
+| `drawChance` | `steering.draw` (%) | 0 to 100 | 5 | 40 |
+| `locks` | `locks`, exact: `{ min: n, max: n }` | 0 to 4 | 1 | 0 |
+| `maxKeysPerLock` | `keysPerLock`: `{ min: 1, max: n }` | 1 to 3 | 1 | 2 |
+
+Words per category stay 3 to 9 and `maxExtraMoves` stays 0. A combination that makes no level within the time limit fails with a timeout (section 4); `isValidCustomSettings` does not reject it up front.
 
 ## 3. Algorithm
 
@@ -43,28 +65,24 @@ Changing a knob means changing the table and the tests in the same commit.
 
 ### 3.2 Reverse construction
 
-Start from the solved end state — every category complete, every card removed, all piles empty — and apply inverse steps until every card is back on the board. The forward solution is those steps in reverse order.
+Start from the solved end state (every category complete, every card removed, all piles empty) and apply inverse steps until every card is back on the board. The forward solution is those steps in reverse order.
 
 | Inverse step | Undoes | Allowed when |
 |---|---|---|
 | Un-complete + un-assign | The `ASSIGN_WORD` that completed a category | A slot is free. The category card and its words go into the slot, and one word leaves it immediately, so no intermediate state is over-full. |
 | Un-assign | `ASSIGN_WORD` | The slot holds fewer words than `requiredCount`. |
 | Un-activate | `ACTIVATE_CATEGORY` | The slot holds the category card and no words. |
-| Un-move stack | `MOVE_TABLEAU_STACK` | A face-up single-category run moves from one column top to another. The source must stay empty or keep a face-up same-category top. |
-| Un-move waste | `MOVE_WASTE_TO_TABLEAU` | A column top moves to the waste top, under the same source condition. |
 | Un-draw | `DRAW_CARD` | The waste top goes face-down onto the draw pile. |
 | Un-recycle | `RECYCLE_WASTE` | The waste is empty and the draw pile is not; `wastePile = [...drawPile].reverse()`, face-up. |
 
-Phase 11 rules for every placement on a column:
+Rules for every placement on a column:
 
 - **Capacity.** Column `i` takes `tableauLayout[i] + 1` cards in total. A card may only land on a column that still has room, and because tableau placements equal the total capacity, every column ends full.
 - **Burying.** A card landing on a non-empty column turns the old top face-down. The first card on an empty column stays face-up. So each column ends with exactly one face-up card, on top.
 - **Empty columns.** Empty columns are filled before tableau placements run out, so no column starts empty.
 - **Mixing.** Each card lands on a column whose top is the same or another category, whichever brings the measured mixing closer to its target, among columns with room. It falls back to an empty column, then to any column with room.
 - **Recycles.** Waste placements are split into `recycles + 1` non-empty groups. Between groups the whole waste is un-drawn and un-recycled, so every pass of the draw pile holds a card the solution uses.
-- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the un-move steps cannot apply. The witness solution is exactly the lower bound.
-
-The inverse steps `UNMOVE_STACK` and `UNMOVE_WASTE` stay in `reverse-construction.ts` with their tests; a later phase may use them again.
+- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the solution never moves a card between columns or from the waste to a column. The witness solution is exactly the lower bound.
 
 The forward solution flips each face-down card when the card above it leaves, at no cost (`docs/game-rules.md` §5.5). Players may use tableau moves the witness does not need.
 
@@ -72,18 +90,29 @@ The forward solution flips each face-down card when the card above it leaves, at
 
 1. `moves = ceil(solutionLength × (1 + slack))`.
 2. `measureLevel` reports columns, `faceDownPerColumn`, `faceUpPerColumn`, draw pile size, recycles, mixing and extra moves.
-3. `findOutOfBand` rejects a level that misses a band. Its knob order is `columns`, `layout`, `drawPile`, `recycles`, `mixing`, `extraMoves`.
+3. `findOutOfBand` rejects a level that misses a band. Its knob order is `columns`, `layout`, `drawPile`, `recycles`, `mixing`, `extraMoves`, `solutionLength`, `locks`. `measureLevel` also reports the lock count.
 
-The lower bound is `Σ (1 + requiredCount) + draws + recycles` : the level's card count plus draws and recycles.
+The lower bound is `Σ (1 + requiredCount) + draws + recycles`: the level's card count plus draws and recycles.
 
 Activating a category stack costs one move (`docs/game-rules.md` §8.1), yet the bound holds: a generated deal has one face-up card per column, and each move puts at most one face-up card onto another, so a stack of n words took at least n moves to build.
 
-### 3.4 Accept or retry
+### 3.4 Place locks
+
+Runs in each attempt once every other band passes, before validation and replay. With `locks.max` at 0 (Easy) it does nothing and draws no random number, so an Easy level stays what it was.
+
+1. Replay the lock-free witness through `validateGameAction` and `gameReducer` and record, per card, when it first turns face-up (`faceUpAt`; -1 when dealt face-up) and, per tableau card, when the witness first touches it (`touchedAt`): the first action whose stack, card or destination top it is.
+2. Draw the lock count from `locks`, and the colors with `random.shuffle(LOCK_COLORS)`.
+3. Go through the tableau cards in shuffled order. For each candidate, its keys come from the tableau cards in other columns than the candidate that are not face-up at the deal, turn face-up before `touchedAt` of the candidate, and are not already a lock or a key; the key count is drawn from `keysPerLock`. A candidate without enough such cards is skipped.
+4. If fewer locks than drawn can be placed, the attempt fails with the `locks` knob and the next attempt tries again. The generator never makes fewer locks than its band.
+
+Every key turns face-up before its lock is first touched, so the witness opens every lock in time. A key may lie under another lock (a chain); a cycle cannot arise, because the witness order is one key order that works. `replaySolution` through the lock rules (`docs/game-rules.md` §13) is the proof. Locks add no witness moves, so the move budget is unchanged. The selection solver plays through the engine and so respects locks; the lock count does not change the ranking.
+
+### 3.5 Accept or retry
 
 1. `validateLevelDefinition(level)` must pass.
 2. `replaySolution` runs the solution from `initializeGameState(level)`: every action must validate and the final status must be `LEVEL_COMPLETED` with `movesUsed <= moves`.
 3. A failed band check starts another construction attempt from the same random sequence, up to `ATTEMPTS_PER_SEED` (5) per seed.
-4. If a seed fails, the application tries the next seed, up to 50 (`SEEDS_PER_REQUEST`).
+4. If a seed fails, the application tries the next seed, up to 50 (`SEEDS_PER_REQUEST`), or for Custom until the time limit (section 4).
 5. The optional `onAttempt` callback in `GenerateLevelOptions` receives every construction attempt: its number from 1, its `measureLevel` result, and the knobs it missed (empty when accepted). It never changes the result. `npm run measure:generation` uses it to report rejected attempts.
 
 Steps 1 and 2 pass by construction; they guard against a generator bug.
@@ -93,51 +122,94 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 `createGeneratedGame(difficulty)`:
 
 1. Read the save to get the previous level's categories. A failed read means none.
-2. Draw up to 50 seeds, generate each with the previous categories as `avoid`, and take the first level made.
-3. Save a fresh game and return `{ levelId, failures }`. A save failure is listed and logged, not fatal. If no seed produced a level, throw `LevelGenerationFailedError` and leave the save as it was.
+2. Draw seeds, generate each with the previous categories as `avoid`, and solve each level made (section 4.1), until the candidate limit is reached, `SEEDS_PER_REQUEST` seeds are drawn, or the quick play time limit (`QUICK_PLAY_TIME_LIMIT_MS`, 3000 ms) has passed. The solver checks the time between branches, as for Custom. Between seeds the search yields to the UI through the `GenerationClock` port, so the spinner keeps turning.
+3. Pick the most interesting level (section 4.2) as a fresh game with its own seed. Hold it in memory for the session that opens it, start its save in the background and return `{ levelId }`. A save failure is logged through the session logger, not returned, and is not fatal. If no seed produced a level by then, throw `LevelGenerationFailedError` and leave the save as it was.
 
-`GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
+`createCustomGame(settings)`:
 
-The save envelope is version 2 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §10).
+1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
+2. Read the save for the previous categories and load the word bank, as above.
+3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, and solve each level made, until the candidate limit is reached or the Custom time limit (`CUSTOM_TIME_LIMIT_MS`, 5000 ms) has passed. The solver checks the time between branches, so a level found late gets fewer branches. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
+4. If at least one level was made, take the most interesting as a fresh game with mode `custom`. Hold it in memory for the session that opens it, start its save in the background and return `{ levelId }`. A failed read or write of the save or of the settings is logged, never returned. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count, the most-missed check and the time limit used. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
 
-## 5. Measured behaviour (500-seed sweep)
+Both use cases take an optional `AbortSignal`. They check it before each seed and once more before saving; an aborted request throws `GenerationCancelledError` and writes no game save (the Custom settings of step 1 stay saved). A save that has already started is not undone.
 
-- Category mixing: Easy 51.0% against a 45% target, Medium 57.3% against 55%, Hard 79.4% against 80%. All are inside the ±15-point band; 9% of Easy seeds need a second construction attempt for mixing.
-- Recycles: Easy 0 or 1; Medium 0 or 1; Hard 1 or 2.
-- Solution length (mean, max): Easy 137, 187; Medium 145, 195; Hard 183, 251. Draws make up about half.
-- Slack: Easy +60.3%, Medium +35.3%, Hard +15.3%.
-- Generation time in Node: Easy mean 4.4 ms, Medium 4.6 ms, Hard 6.6 ms; the sweep limit is 100 ms.
+`loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is logged. `saveCustomSettings(settings)` saves on every change on the Custom screen, and a failed write is logged. Writes run in order and a read waits for them, so quick taps never leave an older value saved.
 
-Easy's mixing floor comes from its small tableau (4 columns, 14 adjacent pairs) and the many categories a level now holds: with a 30% target, half the first attempts missed the band, so Phase 12 moved the target to 45%. The order Easy < Medium < Hard holds; playtesting decides the rest. A change here is a generator change, not a config tweak.
+`GameSession.load` for a `gen-` ID opens a game that was just created from memory, once, even when its save failed. After that it restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID that is neither held nor saved, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
+
+The save envelope is version 4 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
+
+### 4.1 Solver
+
+`solveLevel(level, options)` in `src/domain/generation/solver.ts` scores a level by playing it. It is pure and seeded; it never calls `Math.random`.
+
+- It plays only progress moves through `validateGameAction` and `gameReducer`: a matching `ASSIGN_WORD` whenever one exists, otherwise a random choice among `ACTIVATE_CATEGORY` (into the first empty slot), `DRAW_CARD` and `RECYCLE_WASTE`. Tableau moves, waste-to-tableau moves, incorrect associations and `GRANT_MOVES` are never played. The witness solution needs none of them (section 3.2).
+- A branch ends `SOLVED` at `LEVEL_COMPLETED`, `OUT_OF_MOVES` when the budget (`level.moves`, or `maxMoves`) runs out, or `DEAD_END` when no progress move is valid or it makes a full pass through the draw pile and the waste (every card drawn once, plus one recycle) without an activation or assignment.
+- Branches fork at choice points. The first branch records each random choice with more than one option; every later branch resumes a recorded choice point that still has an untried option, takes one, and plays on at random. Forking stops at `maxBranches` (default `BRANCH_LIMIT`, 10), when no untried option is left, or when `shouldStop()` returns true between branches.
+- The result counts solved, dead-end and out-of-moves branches, the fewest moves of a solved branch, the best progress (cards assigned or removed) and the shortest solved path, which replays through `replaySolution`.
+
+### 4.2 Choosing the most interesting level
+
+`selectMostInterestingLevel(candidates, options)` in `src/domain/generation/level-selection.ts` ranks candidates by their solver results and returns the best with every ranked candidate.
+
+- A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
+- Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
+- `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10), `UNSOLVED_RANK`, the two time limits and `SEEDS_PER_REQUEST`. They are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
+
+The decision behind selection is `docs/adr/0006-solver-based-candidate-selection.md`.
+
+---
+
+## 5. Measuring
+
+- `npm run test:generation` runs the 500-seed sweep per difficulty: every level is inside its bands, replays its own solution, and generates in under 100 ms in Node.
+- `npm run measure:generation -- --seeds 500 --difficulty easy,medium,hard,custom` reports every construction attempt, rejected ones included, and the mixing before the band filter.
+- `npm run measure:selection -- --requests 50 --difficulty easy,medium,hard,custom` reports the selection outcomes: candidates with a solved branch, branch outcomes, relative moves and request time.
+
+Record measured numbers in the PR body, not in this file (`docs/adr/0032-agents-create-tickets-only-when-asked.md`).
+
+### 5.1 Selection
+
+A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves.
+
+Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs and many categories, and at 30% half the first attempts missed the band. Easy's mixing averages above its target, inside the band; this is a known limitation in `docs/architecture.md` §3.
+
+---
 
 ## 6. Tests
 
-- `tests/domain/generation/`: RNG, word-bank validator, config, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
-- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit.
-- `tests/infrastructure/data/word-bank.test.ts`: the shipped bank validates.
+- `tests/domain/generation/`: RNG, word-bank validator, config, custom settings, generator, replay, and a 50-seed property test per difficulty. It asserts validation, replay, the exact layout, the draw pile size (cards minus tableau), `extraMoves === 0` and every band.
+- `tests/application/use-cases/create-custom-game.test.ts` and `load-custom-settings.test.ts`: the Custom search, its time limit and hint, the settings order and the logged failures, with a fake clock.
+- `tests/domain/generation/solver.test.ts`, `solver-forking.test.ts` and `level-selection.test.ts`: the solver's action set, outcomes, forking and determinism, and the ranking. `create-generated-game.test.ts` and `create-custom-game.test.ts` cover choosing among candidates.
+- `tests/sweeps/`: the 500-seed sweep per difficulty (`npm run test:generation`), including the 100 ms limit, and the selection sweep: 20 requests per difficulty, every winner's solver solution replays, at most 1500 ms per request on average in Node.
+- `tests/infrastructure/repositories/json-word-bank-repository.test.ts`: the shipped bank validates.
+- `tests/infrastructure/clock/` and `tests/infrastructure/repositories/async-storage-custom-settings-repository.test.ts`: the system clock, and the stored Custom settings with their fallbacks.
 - `tests/domain/generation/word-bank-import.test.ts`: the levels text parser and the merge of section 8.
 
 ## 7. Rules for changing the generator
 
 - Never call `Math.random` in the domain and never weaken the replay check.
-- A new layout, difficulty or word rule is a phase plan, not a quiet config edit.
-- Bump `GENERATOR_VERSION` when the output for a seed changes; update the table in `docs/level-format.md` §11.2 in the same commit.
-- Keep the measured numbers in section 5 current after a sweep: take them from `npm run measure:generation`, which also reports rejected attempts and mixing before the band filters it.
+- A new layout, difficulty or word rule is planned with the user, in its SOL ticket if it has one, and recorded as an ADR. It is not a quiet config edit (`docs/adr/0004-deterministic-generation-proven-by-replay.md`).
+- Bump `GENERATOR_VERSION` when the output for a seed changes, and update the table in `docs/level-format.md` §9.2 in the same commit.
+- A change to the solver, the ranking or `selection-config.ts` is measured with `npm run measure:selection` before it merges, and the numbers go in the PR body.
+- Keep measured numbers out of this file (section 5).
 
 ## 8. Extending the word bank
 
-`npm run import:word-bank -- <file.txt>` merges a levels text file into `src/infrastructure/data/word-bank.json`. It is a dry run that prints a report; `--write` saves the bank, `--report <file>` also saves the report, and `--bank <file>` merges into another bank. It exits 1 for unreadable lines and 2 when the bank, before or after the merge, is invalid. The pure parser and merge live in `src/domain/generation/word-bank-import.ts`; `scripts/import-word-bank.run.ts` runs them in Jest, like `measure:generation`, and `scripts/import-word-bank.mjs` writes the bank, formatted with the repo's Prettier config.
+`npm run import:word-bank -- <file.txt>` merges a levels text file into `src/infrastructure/data/word-bank.json`. It is a dry run that prints a report; `--write` saves the bank, `--report <file>` also saves the report, and `--bank <file>` merges into another bank, such as the German one. It exits 1 for unreadable lines and 2 when the bank, before or after the merge, is invalid. The pure parser and merge live in `src/domain/generation/word-bank-import.ts`; `scripts/import-word-bank.run.ts` runs them in Jest, like `measure:generation`, and `scripts/import-word-bank.mjs` writes the bank, formatted with the repo's Prettier config.
 
 **Input.** Lines `Word Solitaire Associations Level <n>:` start a level and are otherwise ignored. A category line is `<Category name> : <word>, <word>, ...`, split on the first colon, then on commas. Each part is trimmed and its inner whitespace collapsed to one space. Blank lines, CRLF and a UTF-8 BOM are allowed. Any other line is an error with its line number, and nothing is merged.
 
 **Merge**, in file order, so the first claim to a word wins:
 
 1. A txt category matches a bank category when the names are equal ignoring case, or when its derived ID equals the bank ID; two file names with the same derived ID are one category too. The derived ID is the name in lower case, with every run of characters other than `a-z` and `0-9` turned into one hyphen, and no hyphen at either end (`Hot dog` → `hot-dog`). There is no singular, plural or synonym matching. A name that repeats in the file is one category.
-2. A word is added to its category unless it is not plain English (`docs/level-format.md` §12.3), is already in that category ignoring case, or is in another category, in the bank or earlier in the file. Words never move between categories; a word owned by another category is skipped.
+2. A word is added to its category unless it is not plain text of the bank's language (`docs/level-format.md` §10.3), is already in that category ignoring case, or is in another category, in the bank or earlier in the file. Words never move between categories; a word owned by another category is skipped.
 3. An existing category keeps its ID, name and words; new words are appended in file order.
 4. A new category gets its name as written and the derived ID, and is appended after the existing ones. One left with fewer than 3 words is not added, and its words do not count as claimed, so a later category can take them.
 5. `version` and `neverTogether` are kept as they are.
 
 **Report.** New and extended categories with the words added; skipped words with the reason and, for a duplicate, the category that owns it; categories left out for too few words; and, for skipped duplicates, each pair of categories involved once, as a suggested `neverTogether` pair. A category left out names no pair. Pairs are only suggested, never added.
 
-The merged bank must pass `validateWordBank`; otherwise nothing is written. Running the same file twice changes nothing. After a `--write`, run `npm run test:infrastructure` and `npm run test:generation`.
+The merged bank must pass `validateWordBank`; otherwise nothing is written. Running the same file twice changes nothing. The import changes one bank; the German bank must mirror the English one (`docs/level-format.md` §10), so add the same categories and as many words to the other by hand. After a `--write`, run `npm run test:infrastructure` and `npm run test:generation`.

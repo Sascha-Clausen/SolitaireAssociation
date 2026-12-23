@@ -17,9 +17,14 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
+import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
+import { stackCardStep } from '../layout/card-layout';
+import { RUN_FOLD_MS } from '../layout/run-fold';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
+import { aimDrop } from './throw-aim';
 
-export type ViewRef = RefObject<ComponentRef<typeof View> | null>;
+export type ViewNode = ComponentRef<typeof View>;
+export type ViewRef = RefObject<ViewNode | null>;
 /** A scroll view ref; it is also usable wherever a `ViewRef` is expected, for measuring. */
 export type ScrollRef = RefObject<ComponentRef<typeof ScrollView> | null>;
 
@@ -31,7 +36,9 @@ export type ActiveDrag = {
   readonly origin: Rect | null;
   readonly cardWidth: number;
   readonly cardHeight: number;
-  readonly phase: 'dragging' | 'returning';
+  readonly phase: 'dragging' | 'returning' | 'flying';
+  /** For a flying card: the translation, from where it was picked up, where it lands. */
+  readonly flight?: Point;
 };
 
 export type ZoneRegistration = {
@@ -39,6 +46,10 @@ export type ZoneRegistration = {
   readonly ref: ViewRef;
   readonly clipRef?: ViewRef;
   readonly extendToClipBottom?: boolean;
+  /** Whether the dragged cards may legally move here, read when the card is released. */
+  readonly legalRef?: RefObject<boolean>;
+  /** Whether the column holds no cards, read when a drag starts: a card lands on its top. */
+  readonly emptyRef?: RefObject<boolean>;
 };
 
 export type StartDragInput = {
@@ -57,26 +68,39 @@ export type DragContextValue = {
   readonly activeDrag: ActiveDrag | null;
   readonly translationX: SharedValue<number>;
   readonly translationY: SharedValue<number>;
+  /** The sideways speed of the finger, in points per second; the ghost tilts with it. */
+  readonly velocityX: SharedValue<number>;
   readonly isCarried: (id: CardId) => boolean;
   /** True for the cards of the last 'moved' drop, so they skip the enter animation. */
   readonly isLanded: (id: CardId) => boolean;
+  /** The run just dropped on a column, while it spreads out; bottom to top, else empty. */
+  readonly landingRun: readonly CardId[];
   readonly boardClipRef: ScrollRef;
   readonly measure: (ref: ViewRef) => Promise<Rect | null>;
   readonly registerZone: (zone: ZoneRegistration) => () => void;
   readonly startDrag: (input: StartDragInput) => boolean;
-  readonly finishDrag: (translation: Point) => Promise<DropResult>;
+  /** Releases the card with the finger's translation and velocity (points, points/second). */
+  readonly finishDrag: (translation: Point, velocity?: Point) => Promise<DropResult>;
   readonly endReturn: () => void;
   readonly cancelDrag: () => void;
+  readonly config: DragConfig;
 };
+
+const inertSharedValue = (): SharedValue<number> =>
+  ({ value: 0, get: () => 0, set: () => {} }) as unknown as SharedValue<number>;
+
+const NO_CARDS: readonly CardId[] = [];
 
 const inertValue = (): DragContextValue => ({
   isEnabled: false,
   isDragging: false,
   activeDrag: null,
-  translationX: { value: 0 } as SharedValue<number>,
-  translationY: { value: 0 } as SharedValue<number>,
+  translationX: inertSharedValue(),
+  translationY: inertSharedValue(),
+  velocityX: inertSharedValue(),
   isCarried: () => false,
   isLanded: () => false,
+  landingRun: NO_CARDS,
   boardClipRef: createRef<ScrollRef['current']>(),
   measure: async () => null,
   registerZone: () => () => {},
@@ -84,6 +108,7 @@ const inertValue = (): DragContextValue => ({
   finishDrag: async () => 'cancelled',
   endReturn: () => {},
   cancelDrag: () => {},
+  config: DEFAULT_DRAG_CONFIG,
 });
 
 const DragContext = createContext<DragContextValue>(inertValue());
@@ -112,6 +137,7 @@ const intersect = (a: Rect | null, b: Rect | null): Rect | undefined => {
 type Snapshot = {
   readonly source: Rect | null;
   readonly zones: readonly DropZone[];
+  readonly registrations: readonly ZoneRegistration[];
 };
 
 type Props = {
@@ -122,6 +148,8 @@ type Props = {
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly blocked?: boolean;
   readonly resetKey?: string;
+  /** Start distance, snap-back time and ghost scale; defaults to `DEFAULT_DRAG_CONFIG`. */
+  readonly config?: DragConfig;
 };
 
 export function DragProvider({
@@ -132,15 +160,18 @@ export function DragProvider({
   measure = defaultMeasure,
   blocked = false,
   resetKey,
+  config = DEFAULT_DRAG_CONFIG,
 }: Props) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [landedIds, setLandedIds] = useState<readonly CardId[]>([]);
+  const [landingRun, setLandingRun] = useState<readonly CardId[]>(NO_CARDS);
   const activeRef = useRef<ActiveDrag | null>(null);
   const zonesRef = useRef(new Set<ZoneRegistration>());
   const snapshotRef = useRef<Promise<Snapshot> | null>(null);
   const boardClipRef = useRef<ScrollRef['current']>(null);
   const translationX = useSharedValue(0);
   const translationY = useSharedValue(0);
+  const velocityX = useSharedValue(0);
 
   const update = useCallback((next: ActiveDrag | null) => {
     activeRef.current = next;
@@ -155,7 +186,12 @@ export function DragProvider({
   }, []);
 
   const takeSnapshot = useCallback(
-    async (sourceRef: ViewRef, registrations: readonly ZoneRegistration[]): Promise<Snapshot> => {
+    async (
+      sourceRef: ViewRef,
+      registrations: readonly ZoneRegistration[],
+      cardWidth: number,
+      cardHeight: number,
+    ): Promise<Snapshot> => {
       const board = await measure(boardClipRef);
       const source = await measure(sourceRef);
       const zones = await Promise.all(
@@ -167,10 +203,20 @@ export function DragProvider({
           if (zone.extendToClipBottom && ownClip) {
             rect = { ...rect, height: ownClip.y + ownClip.height - rect.y };
           }
-          return { destination: zone.destination, rect, clip };
+          // An empty column measures one card, like a column of one card, so only `emptyRef` tells
+          // them apart: a card lands on the placeholder, or one strip below the last card.
+          const lastCardCenterY = (measured?.y ?? 0) + (measured?.height ?? 0) - cardHeight / 2;
+          const columnLandY = zone.emptyRef?.current
+            ? (measured?.y ?? 0) + cardHeight / 2
+            : lastCardCenterY + stackCardStep(cardWidth);
+          const land: Point = {
+            x: (measured?.x ?? 0) + (measured?.width ?? 0) / 2,
+            y: zone.extendToClipBottom ? columnLandY : rect.y + rect.height / 2,
+          };
+          return { destination: zone.destination, rect, clip, land };
         }),
       );
-      return { source, zones };
+      return { source, zones, registrations };
     },
     [measure],
   );
@@ -185,6 +231,7 @@ export function DragProvider({
       translationX.set(0);
       translationY.set(0);
       setLandedIds([]);
+      setLandingRun(NO_CARDS);
       update({
         cardId: grabbedId,
         carriedIds,
@@ -195,7 +242,12 @@ export function DragProvider({
         cardHeight: input.cardHeight,
         phase: 'dragging',
       });
-      const snapshot = takeSnapshot(input.sourceRef, [...zonesRef.current]);
+      const snapshot = takeSnapshot(
+        input.sourceRef,
+        [...zonesRef.current],
+        input.cardWidth,
+        input.cardHeight,
+      );
       snapshotRef.current = snapshot;
       void snapshot.then(({ source }) => {
         const current = activeRef.current;
@@ -209,32 +261,67 @@ export function DragProvider({
   );
 
   const finishDrag = useCallback(
-    async (translation: Point): Promise<DropResult> => {
+    async (translation: Point, velocity: Point = { x: 0, y: 0 }): Promise<DropResult> => {
       const drag = activeRef.current;
       const pending = snapshotRef.current;
       if (!drag || !pending) return 'cancelled';
-      const { source, zones } = await pending;
+      const { source, zones: measured, registrations } = await pending;
       if (!source) {
         update({ ...drag, origin: source, phase: 'returning' });
         return 'cancelled';
       }
-      const point = {
-        x: source.x + source.width / 2 + translation.x,
-        y: source.y + source.height / 2 + translation.y,
-      };
-      const result = await onDrop(findDropTarget(point, zones));
+      const center = { x: source.x + source.width / 2, y: source.y + source.height / 2 };
+      const point = { x: center.x + translation.x, y: center.y + translation.y };
+      const zones = measured.map((zone, index) => ({
+        ...zone,
+        legal: registrations[index]?.legalRef?.current ?? false,
+      }));
+      const { destination, redirected } = aimDrop(
+        point,
+        velocity,
+        zones,
+        findDropTarget(center, zones),
+        {
+          minSpeed: config.throwSpeed,
+          coneDegrees: config.throwAngle,
+          nearRadius: config.nearMiss * drag.cardWidth,
+          help: config.help,
+        },
+      );
+      const result = await onDrop(destination);
       if (result === 'moved') {
-        setLandedIds(drag.carriedIds);
-        update(null);
+        const land = zones.find((zone) => zone.destination === destination)?.land;
+        // A foundation slot plays its own join or completion animation, so the ghost must not
+        // linger over it: only a tableau landing flies.
+        if (redirected && land && destination?.kind === 'tableau') {
+          // `land` is for the first carried card; the grabbed card sits `grabIndex` strips lower.
+          const grabOffset = (drag.grabIndex ?? 0) * stackCardStep(drag.cardWidth);
+          update({
+            ...drag,
+            origin: source,
+            phase: 'flying',
+            flight: { x: land.x - center.x, y: land.y + grabOffset - center.y },
+          });
+        } else {
+          setLandedIds(drag.carriedIds);
+          if (destination?.kind === 'tableau' && drag.carriedIds.length > 1) {
+            setLandingRun(drag.carriedIds);
+          }
+          update(null);
+        }
       } else {
         update({ ...drag, origin: source, phase: 'returning' });
       }
       return result;
     },
-    [onDrop, update],
+    [onDrop, update, config],
   );
 
-  const endReturn = useCallback(() => update(null), [update]);
+  const endReturn = useCallback(() => {
+    const drag = activeRef.current;
+    if (drag?.phase === 'flying') setLandedIds(drag.carriedIds);
+    update(null);
+  }, [update]);
 
   const cancelDrag = useCallback(() => {
     onDragCancel?.();
@@ -255,6 +342,12 @@ export function DragProvider({
     if ((blocked || keyChanged) && activeRef.current) cancelDrag();
   }, [blocked, resetKey, cancelDrag]);
 
+  useEffect(() => {
+    if (landingRun.length === 0) return;
+    const timeout = setTimeout(() => setLandingRun(NO_CARDS), RUN_FOLD_MS);
+    return () => clearTimeout(timeout);
+  }, [landingRun]);
+
   const isCarried = useCallback(
     (id: CardId) => activeDrag?.carriedIds.includes(id) ?? false,
     [activeDrag],
@@ -269,8 +362,10 @@ export function DragProvider({
       activeDrag,
       translationX,
       translationY,
+      velocityX,
       isCarried,
       isLanded,
+      landingRun,
       boardClipRef,
       measure,
       registerZone,
@@ -278,14 +373,18 @@ export function DragProvider({
       finishDrag,
       endReturn,
       cancelDrag,
+      config,
     }),
     [
+      config,
       measure,
       activeDrag,
       translationX,
       translationY,
+      velocityX,
       isCarried,
       isLanded,
+      landingRun,
       registerZone,
       startDrag,
       finishDrag,

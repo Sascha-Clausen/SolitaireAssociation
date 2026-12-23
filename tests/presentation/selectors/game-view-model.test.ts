@@ -1,3 +1,4 @@
+import { createEmptyFoundationSlot } from '@/domain/entities/foundation-slot';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import type { GameAction } from '@/domain/models/game-action';
@@ -9,9 +10,21 @@ import {
   createEngineFixture,
   createFixture,
   engineSolution,
+  setCardFaceUp,
   wordCardId,
 } from '@tests/support/fixtures/engine';
-import type { Selection } from '@/presentation/models/selection';
+import { play } from '@tests/support/fixtures/locks';
+import { withSavedWords } from '@tests/support/fixtures/saved-words';
+import {
+  APPLE,
+  COLORS,
+  createStuckFixture,
+  DOG,
+  STUCK_SPEC,
+  TULIP,
+} from '@tests/support/fixtures/stuck';
+import { de } from '@/presentation/i18n/strings-de';
+import { locateSelection, type Selection } from '@/presentation/models/selection';
 import { selectGameViewModel, WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 
 function apply(state: GameState, action: GameAction): GameState {
@@ -24,13 +37,37 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 describe('selectGameViewModel', () => {
+  it('names a generated level by its difficulty in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+    const generated = { ...level, id: 'gen-hard-5', name: 'Hard' };
+
+    expect(selectGameViewModel(state, generated).levelName).toBe('Hard');
+    expect(selectGameViewModel(state, generated, { strings: de }).levelName).toBe('Schwer');
+  });
+
+  it('keeps the name of a level that is not a generated one', () => {
+    const { level, state } = createEngineFixture();
+    const other = { ...level, id: 'level-engine' };
+
+    expect(selectGameViewModel(state, other, { strings: de }).levelName).toBe('Engine Level');
+  });
+
+  it('labels an empty foundation slot in the language of the strings', () => {
+    const { level, state } = createEngineFixture();
+
+    expect(selectGameViewModel(state, level).foundationSlots[0].progressLabel).toBe('Empty');
+    expect(
+      selectGameViewModel(state, level, { strings: de }).foundationSlots[0].progressLabel,
+    ).toBe('Leer');
+  });
+
   it('maps the level, tableau, and initial piles', () => {
     const { level, state } = createEngineFixture();
 
     const viewModel = selectGameViewModel(state, level);
 
-    expect(viewModel.levelId).toBe('level-engine');
-    expect(viewModel.levelName).toBe('Engine Level');
+    expect(viewModel.levelId).toBe('gen-custom-1');
+    expect(viewModel.levelName).toBe('Custom');
     expect(viewModel.movesRemaining).toBe(40);
     expect(viewModel.tableauColumns).toHaveLength(4);
     expect(viewModel.tableauColumns[0].cards.map((card) => card.label)).toEqual([
@@ -49,7 +86,9 @@ describe('selectGameViewModel', () => {
     const { level, state } = createEngineFixture();
     const selected = cardId('word-flowers-tulip');
 
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
     const selectedCards = viewModel.tableauColumns
       .flatMap((column) => column.cards)
       .filter((card) => card.selected);
@@ -81,6 +120,74 @@ describe('selectGameViewModel', () => {
     expect(slot).not.toHaveProperty('progress');
     expect(slot.progressLabel).toBe('1 / 2');
     expect(slot).not.toHaveProperty('words');
+  });
+
+  it('marks only the pulsed slot with the pulse id', () => {
+    const { level, state } = createEngineFixture();
+
+    const pulsed = selectGameViewModel(state, level, { pulse: { id: 7, slotIndex: 1 } });
+    const plain = selectGameViewModel(state, level);
+
+    expect(pulsed.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, 7]);
+    expect(plain.foundationSlots.map((slot) => slot.pulseKey)).toEqual([null, null]);
+  });
+
+  describe('completing category (docs/game-rules.md §8.3)', () => {
+    function flowersCompleted() {
+      const { level, state } = createEngineFixture();
+      const completed = engineSolution().slice(0, 4).reduce(apply, state);
+      const flowers = level.categories.find((category) => category.name === 'Flowers');
+      if (!flowers) {
+        throw new Error('Fixture has no Flowers category');
+      }
+      return {
+        level,
+        state: completed,
+        categoryId: flowers.id,
+        requiredCount: flowers.requiredCount,
+      };
+    }
+
+    it('shows the completed card at full count in its empty slot, which stays an empty slot', () => {
+      const { level, state, categoryId, requiredCount } = flowersCompleted();
+
+      const slots = selectGameViewModel(state, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots;
+
+      expect(slots[0].completing).toEqual({ key: 3, categoryName: 'Flowers', requiredCount });
+      expect(slots[0].isEmpty).toBe(true);
+      expect(slots[0].progressLabel).toBe('Empty');
+      expect(slots[1].completing).toBeNull();
+      expect(selectGameViewModel(state, level).foundationSlots[0].completing).toBeNull();
+    });
+
+    it('drops the completing look once a new category fills the slot', () => {
+      const { level, state, categoryId } = flowersCompleted();
+      const refilled = engineSolution().slice(4, 6).reduce(apply, state);
+
+      const slot = selectGameViewModel(refilled, level, {
+        completing: { id: 3, slotIndex: 0, categoryId },
+      }).foundationSlots[0];
+
+      expect(slot.completing).toBeNull();
+      expect(slot.categoryName).toBe('Pets');
+    });
+  });
+
+  it('marks only the pulsed column and its landed cards', () => {
+    const { level, state } = createEngineFixture();
+    const landed = state.tableau[2].slice(-1);
+
+    const pulsed = selectGameViewModel(state, level, {
+      columnPulse: { id: 4, columnIndex: 2, cardIds: landed },
+    });
+    const plain = selectGameViewModel(state, level);
+
+    expect(pulsed.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, 4, null]);
+    expect(pulsed.tableauColumns[2].pulseCardIds).toEqual(landed);
+    expect(pulsed.tableauColumns[0].pulseCardIds).toEqual([]);
+    expect(plain.tableauColumns.map((column) => column.pulseKey)).toEqual([null, null, null, null]);
   });
 
   it('maps empty foundation slots', () => {
@@ -317,5 +424,223 @@ describe('selectGameViewModel waste pile visibility', () => {
     expect(wastePile.cards.map((card) => card.id)).toEqual(drawn.wastePile);
     expect(wastePile.cards.map((card) => card.label)).toEqual(['Alpha', 'Bravo']);
     expect(wastePile.cards.map((card) => card.isTop)).toEqual([false, true]);
+  });
+});
+
+describe('category word count', () => {
+  const RUN_SPEC = {
+    id: 'level-word-count',
+    name: 'Word Count Level',
+    moves: 20,
+    foundationSlots: 2,
+    categories: [
+      { id: 'fruit', name: 'Fruit', words: ['Apple', 'Pear', 'Plum'] },
+      { id: 'tools', name: 'Tools', words: ['Saw', 'Drill'] },
+    ],
+    tableau: [
+      [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), categoryCardId('fruit')],
+      [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+      [wordCardId('tools', 'Drill')],
+    ],
+    drawPile: [wordCardId('fruit', 'Plum')],
+  };
+
+  function cardIn(viewModel: ReturnType<typeof selectGameViewModel>, id: string) {
+    const card = viewModel.tableauColumns
+      .flatMap((column) => column.cards)
+      .concat(viewModel.wastePile.cards)
+      .find((candidate) => candidate.id === cardId(id));
+    if (!card) {
+      throw new Error(`No card ${id} in the view model`);
+    }
+    return card;
+  }
+
+  it('counts the face-up words of its own category directly below a tableau category card', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Apple')]: true, [wordCardId('fruit', 'Pear')]: true },
+    });
+
+    const card = cardIn(selectGameViewModel(state, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 2, total: 3 });
+  });
+
+  it('stops the run at a face-down card', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Pear')]: true },
+    });
+
+    const card = cardIn(selectGameViewModel(state, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 1, total: 3 });
+  });
+
+  it('shows 0 for a category card on face-down cards or alone in its column', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), wordCardId('fruit', 'Plum')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [categoryCardId('fruit')],
+      ],
+      drawPile: [wordCardId('tools', 'Drill')],
+    });
+
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(cardIn(viewModel, categoryCardId('tools')).wordCount).toEqual({ current: 0, total: 2 });
+    expect(cardIn(viewModel, categoryCardId('fruit')).wordCount).toEqual({ current: 0, total: 3 });
+  });
+
+  it('shows 0 for a face-up category card on the waste pile', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear'), wordCardId('fruit', 'Plum')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [wordCardId('tools', 'Drill')],
+      ],
+      drawPile: [categoryCardId('fruit')],
+    });
+    const drawn = apply(state, { type: 'DRAW_CARD' });
+
+    const card = cardIn(selectGameViewModel(drawn, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 0, total: 3 });
+  });
+
+  it('gives word cards and face-down category cards no count', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      tableau: [
+        [categoryCardId('fruit'), wordCardId('fruit', 'Apple'), wordCardId('fruit', 'Pear')],
+        [wordCardId('tools', 'Saw'), categoryCardId('tools')],
+        [wordCardId('tools', 'Drill')],
+      ],
+    });
+
+    const viewModel = selectGameViewModel(state, level);
+
+    expect(cardIn(viewModel, categoryCardId('fruit')).wordCount).toBeNull();
+    expect(cardIn(viewModel, wordCardId('fruit', 'Pear')).wordCount).toBeNull();
+  });
+
+  it('keeps the count when the game is no longer playing', () => {
+    const { level, state } = createFixture({
+      ...RUN_SPEC,
+      faceUp: { [wordCardId('fruit', 'Pear')]: true },
+    });
+    const over: GameState = { ...state, status: GAME_STATUS.OUT_OF_MOVES };
+
+    const card = cardIn(selectGameViewModel(over, level), categoryCardId('fruit'));
+
+    expect(card.wordCount).toEqual({ current: 1, total: 3 });
+  });
+});
+
+describe('selectGameViewModel and Send back (docs/game-rules.md §8.5, §8.6)', () => {
+  const colorsOnWaste = () => {
+    const { level, state } = createStuckFixture();
+    let next = play(state, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
+    for (let draw = 0; draw < 4; draw += 1) {
+      next = play(next, { type: 'DRAW_CARD' });
+    }
+    return { level, state: next };
+  };
+
+  it('counts the saved words and the stack below, with a stack mark', () => {
+    const flowers = cardId(categoryCardId('flowers'));
+    const fixture = createEngineFixture();
+    const stacked = setCardFaceUp(fixture.state, cardId(wordCardId('flowers', 'Tulip')), true);
+    const state = withSavedWords(stacked, flowers, [cardId(wordCardId('flowers', 'Rose'))]);
+
+    const card = selectGameViewModel(state, fixture.level).tableauColumns[0].cards.at(-1);
+
+    expect(card).toMatchObject({ wordCount: { current: 2, total: 2 }, stackMark: true });
+  });
+
+  it('shows the saved count on the top waste card', () => {
+    const { level, state } = colorsOnWaste();
+
+    const top = selectGameViewModel(state, level).wastePile.cards.at(-1);
+
+    expect(top).toMatchObject({
+      id: cardId(COLORS),
+      wordCount: { current: 1, total: 2 },
+      stackMark: true,
+    });
+  });
+
+  it('shows no count and no mark on the face-down card', () => {
+    const { level, state } = createStuckFixture();
+    const sentBack = play(state, { type: 'SEND_BACK_CATEGORY', slotIndex: 0 });
+    const moved: GameState = {
+      ...sentBack,
+      tableau: [...sentBack.tableau.slice(0, 1), [cardId(COLORS), ...sentBack.tableau[1]]],
+      drawPile: sentBack.drawPile.slice(1),
+    };
+
+    const card = selectGameViewModel(moved, level).tableauColumns[1].cards[0];
+
+    expect(card).toMatchObject({ id: cardId(COLORS), faceUp: false, stackMark: false });
+    expect(card.wordCount).toBeNull();
+  });
+
+  it('marks no category card without saved words', () => {
+    const { level, state } = createEngineFixture();
+
+    const card = selectGameViewModel(state, level).tableauColumns[0].cards.at(-1);
+
+    expect(card).toMatchObject({ kind: 'category', stackMark: false });
+  });
+
+  it('says when the player is stuck and can send back', () => {
+    const stuck = createStuckFixture();
+    const initial = createFixture(STUCK_SPEC);
+
+    expect(selectGameViewModel(stuck.state, stuck.level)).toMatchObject({
+      isStuck: true,
+      canSendBack: true,
+    });
+    expect(selectGameViewModel(initial.state, initial.level)).toMatchObject({
+      isStuck: false,
+      canSendBack: false,
+    });
+  });
+});
+
+describe('selectGameViewModel Send back targets (docs/game-rules.md §12.2)', () => {
+  const targets = (state: GameState, sendBackPicking: boolean) => {
+    const { level } = createStuckFixture();
+    return selectGameViewModel(state, level, { sendBackPicking }).foundationSlots.map(
+      (slot) => slot.sendBackTarget,
+    );
+  };
+
+  /** Stuck, with slot 0 occupied by Colors and slot 1 empty. */
+  function stuckWithAnEmptySlot(): GameState {
+    const { state } = createStuckFixture();
+    return {
+      ...state,
+      tableau: [[cardId(DOG)], [cardId(TULIP)]],
+      drawPile: [],
+      foundation: [...state.foundation, createEmptyFoundationSlot()],
+    };
+  }
+
+  it('marks only occupied slots, and only while picking', () => {
+    const state = stuckWithAnEmptySlot();
+
+    expect(targets(state, true)).toEqual([true, false]);
+    expect(targets(state, false)).toEqual([false, false]);
+  });
+
+  it('marks no slot when the game is not stuck', () => {
+    const state = { ...stuckWithAnEmptySlot(), drawPile: [cardId(APPLE)], tableau: [[], []] };
+
+    expect(targets(state, true)).toEqual([false, false]);
   });
 });

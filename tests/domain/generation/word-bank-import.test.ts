@@ -119,6 +119,7 @@ describe('categoryIdFromName', () => {
 describe('mergeWordBank', () => {
   const bank = deepFreeze<WordBank>({
     version: 2,
+    language: 'en',
     categories: [
       { id: 'fruits', name: 'Fruits', words: ['Apple', 'Pear', 'Plum'] },
       { id: 'hot-dog', name: 'Sausages', words: ['Bratwurst', 'Frankfurter', 'Chorizo'] },
@@ -129,6 +130,7 @@ describe('mergeWordBank', () => {
   // Birds holds Parrot, so a txt category that lists parrot skips it as a duplicate owned by Birds.
   const birds = deepFreeze<WordBank>({
     version: 2,
+    language: 'en',
     categories: [{ id: 'birds', name: 'Birds', words: ['Parrot', 'Robin', 'Sparrow'] }],
     neverTogether: [],
   });
@@ -144,6 +146,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...bank.categories, sciFi, rockRoll],
         neverTogether: [['fruits', 'hot-dog']],
       },
@@ -157,6 +160,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [
           { id: 'fruits', name: 'Fruits', words: ['Apple', 'Pear', 'Plum', 'Cherry', 'Fig'] },
           bank.categories[1],
@@ -175,6 +179,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [
           bank.categories[0],
           {
@@ -197,6 +202,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [
           { id: 'fruits', name: 'Fruits', words: ['Apple', 'Pear', 'Plum', 'Cherry'] },
           bank.categories[1],
@@ -219,6 +225,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...bank.categories, sciFi],
         neverTogether: [['fruits', 'hot-dog']],
       },
@@ -243,6 +250,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toStrictEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...bank.categories, pets],
         neverTogether: [['fruits', 'hot-dog']],
       },
@@ -257,6 +265,22 @@ describe('mergeWordBank', () => {
     });
   });
 
+  it('checks words with the rule of the bank language, so a German bank takes umlauts', () => {
+    const german = deepFreeze<WordBank>({ ...bank, language: 'de' });
+    const categories = fileOf([
+      { name: 'Tiere', words: ['Löwe', 'Bär', 'Känguru', '10 Hasen'], line: 1 },
+    ]);
+    const tiere = { id: 'tiere', name: 'Tiere', words: ['Löwe', 'Bär', 'Känguru'] };
+
+    expect(mergeWordBank(german, categories)).toEqual({
+      wordBank: { ...german, categories: [...german.categories, tiere] },
+      report: reportWith({
+        newCategories: [tiere],
+        skippedWords: [{ category: 'Tiere', word: '10 Hasen', reason: 'invalid' }],
+      }),
+    });
+  });
+
   it('skips a word another bank category holds, ignoring case, as a duplicate that names its owner, and suggests the pair', () => {
     const categories = fileOf([
       { name: 'Pets', words: ['parrot', 'Dog', 'Cat', 'Hamster'], line: 1 },
@@ -266,6 +290,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(birds, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...birds.categories, pets],
         neverTogether: [],
       },
@@ -288,6 +313,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...bank.categories, seats, furniture],
         neverTogether: [['fruits', 'hot-dog']],
       },
@@ -317,6 +343,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(birds, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [extendedBirds, pets],
         neverTogether: [],
       },
@@ -364,6 +391,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(bank, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [...bank.categories, cards],
         neverTogether: [['fruits', 'hot-dog']],
       },
@@ -381,6 +409,7 @@ describe('mergeWordBank', () => {
   it('never drops a category the bank already holds, whatever its size', () => {
     const small = deepFreeze<WordBank>({
       version: 2,
+      language: 'en',
       categories: [{ id: 'pair', name: 'Pair', words: ['Sock'] }],
       neverTogether: [],
     });
@@ -389,6 +418,7 @@ describe('mergeWordBank', () => {
     expect(mergeWordBank(small, categories)).toEqual({
       wordBank: {
         version: 2,
+        language: 'en',
         categories: [{ id: 'pair', name: 'Pair', words: ['Sock', 'Shoe'] }],
         neverTogether: [],
       },

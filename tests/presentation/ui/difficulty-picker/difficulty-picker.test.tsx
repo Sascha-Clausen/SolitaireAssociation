@@ -1,22 +1,24 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import type { Metrics } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
-import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
+import type { GameSave } from '@/application/ports/game-repository';
 import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
-import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
-import { createAppServices, type AppServices } from '@/infrastructure/services/composition-root';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
+import type { AppServices } from '@/application/app-services';
+import { createAppServices } from '@/infrastructure/services/composition-root';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import { freshSave } from '@tests/support/fixtures/generation';
+import { completedSave, freshSave } from '@tests/support/fixtures/generation';
+import { newGame, NewGameProbe } from '@tests/support/ui/new-game-probe';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-let mockFocusEffect: () => void = () => undefined;
+type FocusEffect = () => void | (() => void);
+let mockFocusEffect: FocusEffect = () => undefined;
 
 // Like the real hook, the callback runs after mount; `refocus` runs it again.
 jest.mock('expo-router', () => {
@@ -26,7 +28,7 @@ jest.mock('expo-router', () => {
       push: (href: unknown) => mockPush(href),
       replace: (href: unknown) => mockReplace(href),
     },
-    useFocusEffect: (effect: () => void) => {
+    useFocusEffect: (effect: FocusEffect) => {
       mockFocusEffect = effect;
       useEffect(effect, [effect]);
     },
@@ -39,19 +41,25 @@ beforeEach(() => {
 });
 
 const gameRoute = (levelId: string) => ({ pathname: '/game/[levelId]', params: { levelId } });
+/** A new game opens its screen at once; the level is searched for there. */
+const NEW_GAME = { pathname: '/game/[levelId]', params: { levelId: 'new' } };
 
-function setup(saved: GameSaveV2 | null = null) {
+function setup(saved: GameSave | null = null) {
   const services = makeServices([], saved);
   const generate = jest.fn(services.createGeneratedGame);
   return {
     services: { ...services, createGeneratedGame: generate },
-    games: services.games as InMemoryGameRepository,
+    games: services.stored.game,
     generate,
   };
 }
 
-function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
-  return { ...save, state: { ...save.state, status } };
+/** A save the app keeps: an out-of-moves game also has no moves left. */
+function outOfMoves(save: GameSave): GameSave {
+  return {
+    ...save,
+    state: { ...save.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
+  };
 }
 
 function deferred<T>() {
@@ -62,13 +70,14 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function renderPicker(services: AppServices) {
+async function renderPicker(services: AppServices, metrics?: Metrics) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(services);
   await render(
-    <TestSafeArea>
+    <TestSafeArea metrics={metrics}>
       <Wrapper>
         <HomeRoute />
+        <NewGameProbe />
       </Wrapper>
     </TestSafeArea>,
   );
@@ -76,8 +85,8 @@ async function renderPicker(services: AppServices) {
 }
 
 /** Renders the picker and waits until the saved game has been read. */
-async function renderReadyPicker(services: AppServices) {
-  const user = await renderPicker(services);
+async function renderReadyPicker(services: AppServices, metrics?: Metrics) {
+  const user = await renderPicker(services, metrics);
   await waitFor(() => expect(screen.getByTestId('difficulty-easy')).toBeEnabled());
   return user;
 }
@@ -89,25 +98,91 @@ function expectDifficultiesDisabled() {
 }
 
 describe('Difficulty picker', () => {
-  it('shows each difficulty with its column count', async () => {
+  it('shows the title and the rows, without a subtitle or a How to play button', async () => {
     await renderReadyPicker(setup().services);
 
-    expect(screen.getByRole('button', { name: 'Easy, 4 columns' })).toBeVisible();
-    expect(within(screen.getByTestId('difficulty-hard')).getByText('6 columns')).toBeVisible();
+    expect(screen.getByTestId('app-title')).toBeOnTheScreen();
+    expect(screen.queryByText('New Game')).toBeNull();
+    expect(screen.queryByText('Pick a difficulty. Every level is new.')).toBeNull();
+    expect(screen.queryByText('How to play')).toBeNull();
+    expect(screen.queryByTestId('how-to-play-button')).toBeNull();
+  });
+
+  it.each([
+    ['difficulty-easy', 'Easy'],
+    ['difficulty-medium', 'Medium'],
+    ['difficulty-hard', 'Hard'],
+    ['custom-button', 'Custom game'],
+  ])('shows only its name in the %s row', async (testID, name) => {
+    await renderReadyPicker(setup().services);
+
+    // The name and the chevron: no caption under it.
+    expect(screen.getByTestId(testID)).toHaveTextContent(`${name}›`);
+  });
+
+  it('shows Settings as a small centred button with a gear, no arrow and the fill of the games', async () => {
+    await renderReadyPicker(setup().services);
+
+    const settings = screen.getByTestId('picker-settings-button');
+    const label = within(settings).getByText('Settings');
+    expect(within(settings).queryByText('›')).toBeNull();
+    expect(settings).toHaveStyle({ alignSelf: 'center', minHeight: 44 });
+    expect(label).toHaveStyle({ fontSize: 16 });
+    expect(within(settings).getByTestId('picker-settings-icon')).toBeOnTheScreen();
+    const { backgroundColor } = StyleSheet.flatten(screen.getByTestId('custom-button').props.style);
+    expect(backgroundColor).toBeTruthy();
+    expect(settings).toHaveStyle({ backgroundColor });
+  });
+
+  it.each([
+    { height: 844, continueHeight: 64, gameHeight: 64 },
+    { height: 640, continueHeight: 60, gameHeight: 52 },
+  ])(
+    'sizes the buttons for a 360 x $height phone with both system bars',
+    async ({ height, continueHeight, gameHeight }) => {
+      await renderReadyPicker(setup(freshSave(7, 'hard')).services, {
+        frame: { x: 0, y: 0, width: 360, height },
+        insets: { top: 24, left: 0, right: 0, bottom: 48 },
+      });
+
+      expect(await screen.findByTestId('continue-button')).toHaveStyle({
+        minHeight: continueHeight,
+      });
+      for (const id of [...DIFFICULTIES.map((d) => `difficulty-${d}`), 'custom-button']) {
+        expect(screen.getByTestId(id)).toHaveStyle({ minHeight: gameHeight });
+      }
+    },
+  );
+
+  it('keeps room for Continue without a saved game, so the buttons never change size', async () => {
+    // The regular sizes would fit this height without Continue, but not with it.
+    await renderReadyPicker(setup().services, {
+      frame: { x: 0, y: 0, width: 360, height: 700 },
+      insets: { top: 24, left: 0, right: 0, bottom: 48 },
+    });
+
+    expect(screen.queryByTestId('continue-button')).toBeNull();
+    expect(screen.getByTestId('difficulty-easy')).toHaveStyle({ minHeight: 52 });
+  });
+
+  it('shows only its name on Continue', async () => {
+    await renderReadyPicker(setup(freshSave(7, 'hard')).services);
+
+    expect(await screen.findByTestId('continue-button')).toHaveTextContent('Continue (Hard)›');
   });
 
   it.each(DIFFICULTIES)(
-    'starts a new %s game without asking when nothing is saved',
+    'asks for a new %s game without asking to confirm when nothing is saved',
     async (difficulty) => {
-      const { services, games } = setup();
+      const { services, generate } = setup();
       const user = await renderReadyPicker(services);
       expect(screen.queryByTestId('continue-button')).toBeNull();
 
       await user.press(screen.getByTestId(`difficulty-${difficulty}`));
 
-      await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-      expect(games.saved?.generation?.difficulty).toBe(difficulty);
-      expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+      expect(mockPush.mock.calls).toEqual([[NEW_GAME]]);
+      expect(newGame.current!.request).toEqual({ mode: difficulty });
+      expect(generate).not.toHaveBeenCalled();
       expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     },
   );
@@ -116,7 +191,8 @@ describe('Difficulty picker', () => {
     { status: GAME_STATUS.PLAYING, difficulty: 'hard' as const, label: 'Continue (Hard)' },
     { status: GAME_STATUS.OUT_OF_MOVES, difficulty: 'easy' as const, label: 'Continue (Easy)' },
   ])('continues a $status game without generating', async ({ status, difficulty, label }) => {
-    const saved = withStatus(freshSave(7, difficulty), status);
+    const fresh = freshSave(7, difficulty);
+    const saved = status === GAME_STATUS.OUT_OF_MOVES ? outOfMoves(fresh) : fresh;
     const { services, generate } = setup(saved);
     const user = await renderReadyPicker(services);
 
@@ -130,16 +206,14 @@ describe('Difficulty picker', () => {
   });
 
   it('offers no Continue and no confirmation after a completed game', async () => {
-    const { services, generate } = setup(
-      withStatus(freshSave(7, 'easy'), GAME_STATUS.LEVEL_COMPLETED),
-    );
+    const { services } = setup(completedSave(7, 'easy'));
     const user = await renderReadyPicker(services);
     expect(screen.queryByTestId('continue-button')).toBeNull();
 
     await user.press(screen.getByTestId('difficulty-medium'));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('medium');
+    expect(mockPush).toHaveBeenCalledWith(NEW_GAME);
+    expect(newGame.current!.request).toEqual({ mode: 'medium' });
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
@@ -157,88 +231,83 @@ describe('Difficulty picker', () => {
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     expect(generate).not.toHaveBeenCalled();
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('difficulty-easy'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('easy');
-    expect(games.saved?.generation?.difficulty).toBe('easy');
-    expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+    expect(mockPush.mock.calls).toEqual([[NEW_GAME]]);
+    expect(newGame.current!.request).toEqual({ mode: 'easy' });
+    expect(games.saved).toEqual(saved);
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
-  it('is busy and starts only one generation while generating', async () => {
-    const { services, generate } = setup(freshSave(7, 'hard'));
-    const pending = deferred<CreateGeneratedGameResult>();
-    generate.mockImplementation(() => pending.promise);
+  it('opens one game screen for two quick presses', async () => {
+    const { services } = setup();
     const user = await renderReadyPicker(services);
-    await screen.findByTestId('continue-button');
-    expect(screen.queryByTestId('picker-busy')).toBeNull();
 
     await user.press(screen.getByTestId('difficulty-medium'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-
-    expect(screen.getByTestId('picker-busy')).toBeVisible();
-    expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    expectDifficultiesDisabled();
-    expect(screen.getByTestId('continue-button')).toBeDisabled();
-
     await user.press(screen.getByTestId('difficulty-easy'));
-    await user.press(screen.getByTestId('continue-button'));
-    expect(generate).toHaveBeenCalledTimes(1);
-    expect(mockPush).not.toHaveBeenCalled();
 
-    await act(async () => {
-      pending.resolve({ levelId: 'gen-medium-1', failures: [] });
-    });
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(gameRoute('gen-medium-1')));
-    await waitFor(() => expect(screen.queryByTestId('picker-busy')).toBeNull());
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(newGame.current!.request).toEqual({ mode: 'medium' });
   });
 
-  it('shows a failed generation and retries the same difficulty without asking', async () => {
+  it('shows a failure on return and repeats the request without asking', async () => {
     const saved = freshSave(7, 'easy');
-    const { services, games, generate } = setup(saved);
-    generate.mockRejectedValueOnce(
-      new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'),
-    );
+    const { services } = setup(saved);
     const user = await renderReadyPicker(services);
     await screen.findByTestId('continue-button');
-
     await user.press(screen.getByTestId('difficulty-hard'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
+
+    await act(async () => {
+      newGame.current!.fail(new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'));
+      mockFocusEffect();
+    });
 
     const errorBox = await screen.findByTestId('picker-error');
     expect(within(errorBox).getByText('The level could not be loaded')).toBeVisible();
     expect(within(errorBox).getByText('Could not generate the Hard level.')).toBeVisible();
-    expect(screen.queryByTestId('picker-busy')).toBeNull();
-    expect(games.saved).toBe(saved);
-    expect(mockPush).not.toHaveBeenCalled();
-
     const retry = screen.getByTestId('picker-retry');
     expect(within(retry).getByText('Try again')).toBeVisible();
     await user.press(retry);
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate.mock.calls).toEqual([['hard'], ['hard']]);
-    expect(games.saved?.generation?.difficulty).toBe('hard');
-    expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
+    expect(mockPush.mock.calls).toEqual([[NEW_GAME], [NEW_GAME]]);
+    expect(newGame.current!.request).toEqual({ mode: 'hard' });
+    expect(screen.queryByTestId('picker-error')).toBeNull();
+  });
+
+  it('drops the failure when the player leaves the screen', async () => {
+    const { services } = setup();
+    const user = await renderReadyPicker(services);
+    await user.press(screen.getByTestId('difficulty-easy'));
+    await act(async () => newGame.current!.fail(new Error('nothing')));
+    let leave: void | (() => void);
+    await act(async () => {
+      leave = mockFocusEffect();
+    });
+    expect(await screen.findByTestId('picker-error')).toBeVisible();
+
+    await act(async () => {
+      if (leave) leave();
+    });
+
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
   it('waits for the saved game and reads it again on refocus', async () => {
-    const { services, games, generate } = setup();
-    const firstRead = deferred<GameSaveV2 | null>();
-    const load = jest.spyOn(games, 'load').mockReturnValue(firstRead.promise);
+    const { services, games } = setup();
+    const firstRead = deferred<GameSave | null>();
+    const load = jest.spyOn(services.games, 'load').mockReturnValue(firstRead.promise);
     const user = await renderPicker(services);
 
     expectDifficultiesDisabled();
     await user.press(screen.getByTestId('difficulty-easy'));
-    expect(generate).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
 
     await act(async () => {
       firstRead.resolve(null);
@@ -271,45 +340,76 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('picker-error')).toBeNull();
   });
 
-  // Live regions are Android-only; VoiceOver on iOS hears only explicit announcements.
-  it('announces generating and a failed generation to the screen reader', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
-    // The React Native Jest setup shares one mock across tests.
-    announce.mockClear();
-    const { services, generate } = setup();
-    let fail: (cause: Error) => void = () => undefined;
-    generate.mockImplementationOnce(
-      () =>
-        new Promise<CreateGeneratedGameResult>((_, reject) => {
-          fail = reject;
-        }),
-    );
-    const user = await renderReadyPicker(services);
-    expect(announce).not.toHaveBeenCalled();
+  describe('Custom and Settings buttons', () => {
+    const globals = globalThis as unknown as { __DEV__: boolean };
 
-    await user.press(screen.getByTestId('difficulty-hard'));
-
-    expect(announce.mock.calls).toEqual([['Dealing a new level…']]);
-
-    await act(async () => {
-      fail(new LevelGenerationFailedError('hard', 'NO_COMPATIBLE_CATEGORIES'));
+    afterEach(() => {
+      globals.__DEV__ = true;
     });
 
-    expect(announce.mock.calls).toEqual([
-      ['Dealing a new level…'],
-      ['The level could not be loaded. Could not generate the Hard level.'],
-    ]);
-    announce.mockRestore();
-  });
+    it('shows Custom game in a release build and opens the Custom screen', async () => {
+      globals.__DEV__ = false;
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
 
-  it('opens the rules, which explain new levels', async () => {
-    const { services } = setup();
-    const user = await renderReadyPicker(services);
+      const custom = screen.getByTestId('custom-button');
+      expect(within(custom).getByText('Custom game')).toBeVisible();
+      expect(custom).not.toHaveStyle({ opacity: 0.6 });
+      await user.press(custom);
 
-    await user.press(screen.getByTestId('how-to-play-button'));
+      expect(mockPush).toHaveBeenCalledWith('/custom');
+      expect(generate).not.toHaveBeenCalled();
+    });
 
-    expect(within(screen.getByTestId('rules-modal')).getByText('New levels')).toBeVisible();
+    it('opens Custom game without asking, even with a game in progress', async () => {
+      const { services } = setup(freshSave(7, 'hard'));
+      const user = await renderReadyPicker(services);
+      await screen.findByTestId('continue-button');
+
+      await user.press(screen.getByTestId('custom-button'));
+
+      expect(screen.queryByTestId('replace-game-modal')).toBeNull();
+      expect(mockPush).toHaveBeenCalledWith('/custom');
+    });
+
+    it('lists Continue, the difficulties, Custom game and Settings in that order', async () => {
+      const { services } = setup(freshSave(7, 'hard'));
+      await renderReadyPicker(services);
+      await screen.findByTestId('continue-button');
+
+      const ids = screen
+        .getAllByTestId(/^(continue-button|difficulty-.*|custom-button|picker-settings-button)$/)
+        .map((button) => button.props.testID);
+      expect(ids).toEqual([
+        'continue-button',
+        'difficulty-easy',
+        'difficulty-medium',
+        'difficulty-hard',
+        'custom-button',
+        'picker-settings-button',
+      ]);
+    });
+
+    it('shows a Settings button in a release build that opens the Settings screen', async () => {
+      globals.__DEV__ = false;
+      const { services, generate } = setup();
+      const user = await renderReadyPicker(services);
+
+      const settings = screen.getByTestId('picker-settings-button');
+      expect(within(settings).getByText('Settings')).toBeVisible();
+      await user.press(settings);
+
+      expect(mockPush).toHaveBeenCalledWith('/settings');
+      expect(screen.queryByTestId('settings-modal')).toBeNull();
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])('shows no options row when __DEV__ is %s', async (dev) => {
+      globals.__DEV__ = dev;
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.queryByTestId('options-button')).toBeNull();
+    });
   });
 });

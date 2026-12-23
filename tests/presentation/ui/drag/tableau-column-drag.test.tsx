@@ -31,6 +31,8 @@ const column: TableauColumnViewModel = {
   isEmpty: false,
   topCardId: ROSE,
   validDestination: false,
+  pulseKey: null,
+  pulseCardIds: [],
 };
 
 describe('TableauColumnView drag', () => {

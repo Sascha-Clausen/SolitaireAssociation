@@ -4,8 +4,6 @@ import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
-import { initializeGameState } from '@/domain/services/game-initializer';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { DrawPile } from '@/presentation/components/draw-pile';
 import { FeedbackBanner } from '@/presentation/components/feedback-banner';
@@ -14,15 +12,10 @@ import { GameHeader } from '@/presentation/components/game-header';
 import { WastePile } from '@/presentation/components/waste-pile';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
+import { createBloomFixture } from '@tests/support/fixtures/engine';
 
-const repository = new JsonLevelRepository();
-
-async function loadLevel(levelId: string) {
-  const level = await repository.load(levelId);
-  if (!level) {
-    throw new Error(`Missing test level ${levelId}`);
-  }
-  return { level, state: initializeGameState(level) };
+async function loadLevel() {
+  return createBloomFixture();
 }
 
 function apply(state: GameState, action: GameAction): GameState {
@@ -34,7 +27,7 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 async function activeFlowersViewModel() {
-  const { level, state } = await loadLevel('level-001');
+  const { level, state } = await loadLevel();
   const activated = apply(state, {
     type: 'ACTIVATE_CATEGORY',
     cardId: unsafeCardId('category-flowers'),
@@ -63,6 +56,26 @@ describe('game board components', () => {
     expect(screen.getByText('1 / 3 categories')).toBeTruthy();
     expect(screen.getByText('72')).toBeTruthy();
     expect(screen.getByText('Moves left')).toBeTruthy();
+  });
+
+  it('groups the level name, progress and moves in one status pill between the round buttons', async () => {
+    await render(
+      <GameHeader
+        levelName="First Bloom"
+        movesRemaining={72}
+        completedCategories={1}
+        totalCategories={3}
+      />,
+    );
+
+    const pill = screen.getByTestId('game-status-pill');
+    expect(within(pill).getByText('First Bloom')).toBeTruthy();
+    expect(within(pill).getByText('1 / 3 categories')).toBeTruthy();
+    expect(within(pill).getByTestId('moves-pill')).toBeTruthy();
+    expect(within(pill).queryByTestId('game-back-button')).toBeNull();
+    expect(within(pill).queryByTestId('game-menu-button')).toBeNull();
+    expect(screen.getByTestId('game-back-button')).toBeTruthy();
+    expect(screen.getByTestId('game-menu-button')).toBeTruthy();
   });
 
   it('highlights the move counter when moves are low', async () => {
@@ -129,14 +142,13 @@ describe('game board components', () => {
       />,
     );
 
-    const slot = screen.getByTestId('foundation-slot-0');
-    const category = within(slot).getByLabelText('Flowers');
+    const category = screen.getByTestId('foundation-category-0');
     expect(StyleSheet.flatten(category.props.style)).toEqual(
       expect.objectContaining({ width: 60, height: 84 }),
     );
   });
 
-  it('shows an active slot progress and label without listing its assigned words', async () => {
+  it('shows an active slot progress without listing its assigned words', async () => {
     const viewModel = await activeFlowersViewModel();
 
     await render(
@@ -151,11 +163,10 @@ describe('game board components', () => {
     const slot = screen.getByTestId('foundation-slot-0');
     expect(within(slot).getByText('1 / 4')).toBeTruthy();
     expect(within(slot).queryByText('Rose')).toBeNull();
-    expect(screen.getByLabelText('Flowers 1 / 4')).toBeTruthy();
   });
 
   it('renders empty foundation slots with an invite affordance', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
 
     await render(
@@ -169,9 +180,9 @@ describe('game board components', () => {
 
     expect(screen.getAllByText('+')).toHaveLength(3);
     expect(screen.queryByText('Empty')).toBeNull();
-    expect(screen.getByLabelText('Empty foundation slot 1')).toBeTruthy();
-    expect(screen.getByLabelText('Empty foundation slot 2')).toBeTruthy();
-    expect(screen.getByLabelText('Empty foundation slot 3')).toBeTruthy();
+    for (const slotIndex of [0, 1, 2]) {
+      expect(screen.getByTestId(`foundation-slot-${slotIndex}`)).toBeTruthy();
+    }
   });
 
   it('spreads the foundation slots across the screen width inside the padded board', async () => {
@@ -212,7 +223,7 @@ describe('game board components', () => {
       />,
     );
 
-    expect(screen.getByText('3 left')).toBeTruthy();
+    expect(screen.getByText('3 left').props.numberOfLines).toBe(1);
     await user.press(screen.getByTestId('draw-pile-button'));
     expect(onDraw).toHaveBeenCalledTimes(1);
     expect(onRecycle).not.toHaveBeenCalled();
@@ -268,8 +279,8 @@ describe('game board components', () => {
     expect(onRecycle).not.toHaveBeenCalled();
   });
 
-  it('shows an empty waste pile with no visible text but keeps its VoiceOver label', async () => {
-    const { level, state } = await loadLevel('level-001');
+  it('shows an empty waste pile with no visible text', async () => {
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
 
     expect(viewModel.wastePile.isEmpty).toBe(true);
@@ -278,13 +289,12 @@ describe('game board components', () => {
 
     expect(screen.queryByText('Waste empty')).toBeNull();
     expect(screen.queryByText('Waste pile')).toBeNull();
-    expect(screen.getByLabelText('Waste empty')).toBeTruthy();
   });
 
   it('makes only the top waste card pressable', async () => {
     const user = userEvent.setup();
     const onCardPress = jest.fn();
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const once = apply(state, { type: 'DRAW_CARD' });
     const twice = apply(once, { type: 'DRAW_CARD' });
     const viewModel = selectGameViewModel(twice, level);
@@ -312,14 +322,12 @@ describe('game board components', () => {
     const { rerender } = await render(<FeedbackBanner feedback={null} />);
     expect(screen.queryByTestId('feedback-banner')).toBeNull();
 
-    await rerender(
-      <FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }} />,
-    );
+    await rerender(<FeedbackBanner feedback={{ message: 'Rose does not belong to Pets.' }} />);
     expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
   });
 
   it('renders a status hint when the out-of-moves status is projected', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const outOfMoves: GameState = {
       ...state,
       status: GAME_STATUS.OUT_OF_MOVES,
@@ -333,7 +341,7 @@ describe('game board components', () => {
   });
 
   it('maps category and word labels from the level data', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
     const labels = viewModel.tableauColumns.flatMap((column) =>
       column.cards.map((card) => card.label),

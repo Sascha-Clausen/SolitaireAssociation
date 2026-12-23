@@ -2,25 +2,24 @@ import { StyleSheet } from 'react-native';
 import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
-import { initializeGameState } from '@/domain/services/game-initializer';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
-import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
+import { useDrag, type DragContextValue } from '@/presentation/drag/drag-context';
 import { GameView } from '@/presentation/components/game-view';
+import { TestSafeArea } from '@tests/support/ui/test-utils';
+import { en } from '@/presentation/i18n/strings-en';
+import type { TablePhase } from '@/presentation/models/table-motion';
 import { selectGameViewModel } from '@/presentation/selectors/game-view-model';
-import { colors } from '@/presentation/theme';
+import { locateSelection } from '@/presentation/models/selection';
+import { DEFAULT_THEME } from '@/presentation/themes';
+import { createBloomFixture } from '@tests/support/fixtures/engine';
 
-const repository = new JsonLevelRepository();
+const { colors } = DEFAULT_THEME;
 
-async function loadLevel(levelId: string): Promise<{ level: LevelDefinition; state: GameState }> {
-  const level = await repository.load(levelId);
-  if (!level) {
-    throw new Error(`Missing test level ${levelId}`);
-  }
-  return { level, state: initializeGameState(level) };
+async function loadLevel() {
+  return createBloomFixture();
 }
 
 /** Flattened style of the nearest ancestor that carries a margin: the waste card's fan wrapper. */
@@ -45,94 +44,71 @@ function apply(state: GameState, action: GameAction): GameState {
 }
 
 describe('GameView', () => {
-  it.each(['level-001', 'level-002', 'level-003'])(
-    'renders every tableau column for %s',
-    async (levelId) => {
-      const { level, state } = await loadLevel(levelId);
-      const viewModel = selectGameViewModel(state, level);
+  it('renders every tableau column', async () => {
+    const { level, state } = await loadLevel();
+    const viewModel = selectGameViewModel(state, level);
 
-      await render(<GameView viewModel={viewModel} />);
+    await render(<GameView viewModel={viewModel} />);
 
-      expect(screen.getByText(level.name)).toBeTruthy();
-      expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(
-        viewModel.tableauColumns.length,
-      );
-      expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
-    },
-  );
+    expect(screen.getByText('Custom')).toBeTruthy();
+    expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(viewModel.tableauColumns.length);
+    expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
+  });
 
-  it('applies the gold selection style to the selected card', async () => {
-    const { level, state } = await loadLevel('level-001');
+  it('applies the selection style to the selected card', async () => {
+    const { level, state } = await loadLevel();
     const selected = unsafeCardId('category-flowers');
-    const viewModel = selectGameViewModel(state, level, { selectedCardId: selected });
+    const viewModel = selectGameViewModel(state, level, {
+      selection: locateSelection(state, selected),
+    });
 
     await render(<GameView viewModel={viewModel} />);
 
     expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
     });
   });
 
-  it('shows association feedback above the board', async () => {
-    const { level, state } = await loadLevel('level-001');
+  it('shows association feedback as a floating hint that ignores touches', async () => {
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
 
     await render(
       <GameView
         viewModel={viewModel}
-        feedback={{ message: 'Rose does not belong to Pets.', tone: 'error' }}
+        cues={{ hint: { message: 'Rose does not belong to Pets.' } }}
       />,
     );
 
-    expect(screen.getByTestId('feedback-banner')).toBeTruthy();
+    const banner = screen.getByTestId('feedback-banner');
     expect(screen.getByText('Rose does not belong to Pets.')).toBeTruthy();
+    const style = StyleSheet.flatten(banner.props.style);
+    expect(style).toMatchObject({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+    });
+    expect(style.bottom).toEqual(expect.any(Number));
+    expect(banner).toHaveProp('pointerEvents', 'none');
   });
 
-  it('shows the completion overlay with a next-level action', async () => {
-    const user = userEvent.setup();
-    const onNextLevel = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
-    const viewModel = selectGameViewModel(completed, level);
-
-    await render(<GameView viewModel={viewModel} hasNextLevel onNextLevel={onNextLevel} />);
-
-    expect(screen.getByTestId('level-completed-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('completion-next-button'));
-    expect(onNextLevel).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the out-of-moves overlay and forwards the grant action', async () => {
-    const user = userEvent.setup();
-    const onGrantMoves = jest.fn();
-    const { level, state } = await loadLevel('level-001');
-    const outOfMoves: GameState = {
-      ...state,
-      status: GAME_STATUS.OUT_OF_MOVES,
-      movesRemaining: 0,
-    };
-    const viewModel = selectGameViewModel(outOfMoves, level);
-
-    await render(<GameView viewModel={viewModel} onGrantMoves={onGrantMoves} />);
-
-    expect(screen.getByTestId('out-of-moves-overlay')).toBeTruthy();
-    await user.press(screen.getByTestId('grant-moves-button'));
-    expect(onGrantMoves).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the menu and the rules reference', async () => {
-    const { level, state } = await loadLevel('level-001');
+  it('centers the feedback pill and sizes it to its text', async () => {
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
-    const { rerender } = await render(<GameView viewModel={viewModel} menuVisible />);
+    const message = 'Rose does not belong to Pets.';
 
-    expect(screen.getByTestId('menu-modal')).toBeTruthy();
+    await render(<GameView viewModel={viewModel} cues={{ hint: { message } }} />);
 
-    await rerender(<GameView viewModel={viewModel} rulesVisible />);
-
-    expect(screen.getByTestId('rules-modal')).toBeTruthy();
-    expect(screen.getByText('How to play')).toBeTruthy();
-    expect(screen.getByText('The goal')).toBeTruthy();
+    const banner = screen.getByTestId('feedback-banner');
+    const pill = within(banner).getByTestId('feedback-pill');
+    expect(within(pill).getByText(message)).toBeTruthy();
+    const pillStyle = StyleSheet.flatten(pill.props.style);
+    expect(pillStyle.left).toBeUndefined();
+    expect(pillStyle.right).toBeUndefined();
+    expect(pillStyle.width).toBeUndefined();
+    expect(pillStyle.maxWidth).toEqual(expect.any(Number));
   });
 
   it('forwards taps from the header, draw pile, and tableau cards', async () => {
@@ -140,7 +116,7 @@ describe('GameView', () => {
     const onMenuPress = jest.fn();
     const onDraw = jest.fn();
     const onCardPress = jest.fn();
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const viewModel = selectGameViewModel(state, level);
     const firstColumnCards = viewModel.tableauColumns[0].cards;
     const firstCard = firstColumnCards[firstColumnCards.length - 1];
@@ -150,8 +126,7 @@ describe('GameView', () => {
       <GameView
         viewModel={viewModel}
         onMenuPress={onMenuPress}
-        onDraw={onDraw}
-        onCardPress={onCardPress}
+        commands={{ draw: onDraw, pressCard: onCardPress }}
       />,
     );
 
@@ -166,7 +141,7 @@ describe('GameView', () => {
   });
 
   it('does not enable draw or recycle after completion', async () => {
-    const { level, state } = await loadLevel('level-001');
+    const { level, state } = await loadLevel();
     const completed: GameState = { ...state, status: GAME_STATUS.LEVEL_COMPLETED };
     const viewModel = selectGameViewModel(completed, level);
 
@@ -178,7 +153,7 @@ describe('GameView', () => {
 
   describe('pile row', () => {
     it('places the waste pile before the draw pile in a row above the board scroll', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -191,7 +166,7 @@ describe('GameView', () => {
     });
 
     it('right-aligns the pile row', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -200,7 +175,7 @@ describe('GameView', () => {
     });
 
     it('keeps the pile row outside the scrolling board', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
       await render(<GameView viewModel={viewModel} />);
@@ -211,7 +186,7 @@ describe('GameView', () => {
     });
 
     it('fans the waste out to the left so the newest card is leftmost', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       const drawn = apply(apply(state, { type: 'DRAW_CARD' }), { type: 'DRAW_CARD' });
       const viewModel = selectGameViewModel(drawn, level);
       const [, secondCard] = viewModel.wastePile.cards;
@@ -231,14 +206,14 @@ describe('GameView', () => {
     });
 
     it('shows only the newest three waste cards in a plain row with no scroll view', async () => {
-      const { level, state } = await loadLevel('level-001');
+      const { level, state } = await loadLevel();
       let drawn = state;
       for (let i = 0; i < 5; i += 1) {
         drawn = apply(drawn, { type: 'DRAW_CARD' });
       }
       const viewModel = selectGameViewModel(drawn, level);
 
-      await render(<GameView viewModel={viewModel} onCardPress={jest.fn()} />);
+      await render(<GameView viewModel={viewModel} commands={{ pressCard: jest.fn() }} />);
 
       const newestThree = drawn.wastePile.slice(-3);
       const [oldestShown, middle, top] = newestThree;
@@ -259,4 +234,33 @@ describe('GameView', () => {
       expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
   });
+});
+
+describe('GameView before a deal', () => {
+  it.each(['covered', 'shuffling'] as const)(
+    'scrolls to the top in `%s`, before the deal measures the cards',
+    async (hidden) => {
+      const { level, state } = await loadLevel();
+      const viewModel = selectGameViewModel(state, level, { strings: en });
+      // Without a `DragProvider` every caller reads the same context, and so the board's scroll view.
+      let board: DragContextValue['boardClipRef'] | null = null;
+      const Probe = () => {
+        board = useDrag().boardClipRef;
+        return null;
+      };
+      const view = (phase: TablePhase) => (
+        <TestSafeArea>
+          <Probe />
+          <GameView viewModel={viewModel} motion={{ phase, onDealt: () => undefined }} />
+        </TestSafeArea>
+      );
+      const { rerender } = await render(view('fading'));
+      const scrollTo = jest.fn();
+      Object.assign(board!.current!, { scrollTo });
+
+      await rerender(view(hidden));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    },
+  );
 });

@@ -11,7 +11,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import {
   cardId,
   categoryCardId,
@@ -32,7 +32,6 @@ const CAT = wordCardId('pets', 'Cat');
  * Two foundation slots start empty.
  */
 const FOUNDATION_SPEC: LevelSpec = {
-  id: 'level-foundation',
   name: 'Foundation Level',
   moves: 20,
   foundationSlots: 2,
@@ -45,11 +44,10 @@ const FOUNDATION_SPEC: LevelSpec = {
 };
 
 /**
- * Column 0 holds a category stack: the face-up Flowers card covered only by Tulip, on top of a
- * face-down Cat. Two foundation slots start empty.
+ * Column 0 holds a category stack: Tulip under the Flowers cap, on top of a face-down Cat. Two
+ * foundation slots start empty.
  */
 const CATEGORY_STACK_SPEC: LevelSpec = {
-  id: 'level-category-stack',
   name: 'Category Stack Level',
   moves: 20,
   foundationSlots: 2,
@@ -57,9 +55,9 @@ const CATEGORY_STACK_SPEC: LevelSpec = {
     { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] },
     { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
   ],
-  tableau: [[CAT, FLOWERS, TULIP], [DOG], [categoryCardId('pets')]],
+  tableau: [[CAT, TULIP, FLOWERS], [DOG], [categoryCardId('pets')]],
   drawPile: [ROSE],
-  faceUp: { [FLOWERS]: true },
+  faceUp: { [TULIP]: true },
 };
 
 /**
@@ -67,7 +65,6 @@ const CATEGORY_STACK_SPEC: LevelSpec = {
  * column 1, so it can be activated first. Three Flowers words keep the category incomplete.
  */
 const WORD_STACK_SPEC: LevelSpec = {
-  id: 'level-word-stack',
   name: 'Word Stack Level',
   moves: 20,
   foundationSlots: 2,
@@ -81,11 +78,10 @@ const WORD_STACK_SPEC: LevelSpec = {
 };
 
 /**
- * Column 0 is a flowers category stack: the Flowers card with Tulip and Rose on top. Column 1
+ * Column 0 is a flowers category stack: Tulip and Rose under the Flowers cap. Column 1
  * holds a face-down pets card. Two foundation slots start empty.
  */
 const CATEGORY_RUN_SPEC: LevelSpec = {
-  id: 'level-category-run',
   name: 'Category Run Level',
   moves: 20,
   foundationSlots: 2,
@@ -93,7 +89,7 @@ const CATEGORY_RUN_SPEC: LevelSpec = {
     { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy'] },
     { id: 'pets', name: 'Pets', words: ['Dog', 'Cat'] },
   ],
-  tableau: [[FLOWERS, TULIP, ROSE], [CAT, categoryCardId('pets')], [DOG]],
+  tableau: [[TULIP, ROSE, FLOWERS], [CAT, categoryCardId('pets')], [DOG]],
   drawPile: [wordCardId('flowers', 'Daisy')],
   faceUp: { [FLOWERS]: true, [TULIP]: true, [ROSE]: true, [categoryCardId('pets')]: true },
 };
@@ -104,12 +100,12 @@ async function renderFoundationGame() {
   const level = createLevelFromSpec(FOUNDATION_SPEC);
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return rendered;
 }
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -120,13 +116,12 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
 }
 
 async function placeInSlot(result: GameResult, id: string, slotIndex: number) {
-  await settle(result, () => result.current.pressCard(cardId(id)));
-  expect(result.current.selectedCardId).toBe(id);
-  await settle(result, () => result.current.pressFoundationSlot(slotIndex));
+  await settle(result, () => result.current.commands.pressCard(cardId(id)));
+  expect(result.current.board.selectedCardId).toBe(id);
+  await settle(result, () => result.current.commands.pressFoundationSlot(slotIndex));
 }
 
 describe('useGame foundation', () => {
@@ -139,7 +134,7 @@ describe('useGame foundation', () => {
     const after = currentState(result);
     expect(after.foundation[0].categoryCardId).toBe(FLOWERS);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('assign a correct word', async () => {
@@ -155,13 +150,13 @@ describe('useGame foundation', () => {
     );
     expect(after.foundation[0].assignedWordIds).toContain(TULIP);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('assign from the waste', async () => {
     const { result } = await renderFoundationGame();
     await placeInSlot(result, FLOWERS, 0);
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
     const before = currentState(result);
     expect(before.wastePile).toEqual([ROSE]);
 
@@ -184,33 +179,34 @@ describe('useGame foundation', () => {
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
     expect(after.tableau[1]).toEqual([DOG]);
     expect(after.foundation[0].assignedWordIds).toEqual([]);
-    expect(result.current.feedback?.message).toContain('does not belong to');
-    expect(result.current.feedback?.message).toBe('Dog does not belong to Flowers.');
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toContain('does not belong to');
+    expect(result.current.cues.feedback?.message).toBe('Dog does not belong to Flowers.');
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('category completion frees the slot', async () => {
     const { result } = await renderFoundationGame();
     await placeInSlot(result, FLOWERS, 0);
     await placeInSlot(result, TULIP, 0);
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
     await placeInSlot(result, ROSE, 0);
 
     const after = currentState(result);
     expect(after.completedCategoryIds).toContain('flowers');
     expect(after.foundation[0].categoryCardId).toBeNull();
     expect(after.foundation[0].assignedWordIds).toEqual([]);
-    expect(result.current.feedback?.message).toContain('complete!');
+    expect(result.current.cues.feedback).toBeNull();
+    expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
   });
 
   it('no selection is a no-op', async () => {
     const { result } = await renderFoundationGame();
     const before = currentState(result);
 
-    await settle(result, () => result.current.pressFoundationSlot(0));
+    await settle(result, () => result.current.commands.pressFoundationSlot(0));
 
     expect(currentState(result)).toBe(before);
-    expect(result.current.feedback).toBeNull();
+    expect(result.current.cues.feedback).toBeNull();
   });
 
   it('invalid slot target costs zero moves', async () => {
@@ -223,8 +219,8 @@ describe('useGame foundation', () => {
     expect(after.movesRemaining).toBe(before.movesRemaining);
     expect(after.tableau).toEqual(before.tableau);
     expect(after.foundation).toEqual(before.foundation);
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 });
 
@@ -239,7 +235,7 @@ describe('GameScreen foundation taps', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     return level;
   }
 
@@ -261,10 +257,6 @@ describe('GameScreen foundation taps', () => {
     const level = await renderGameScreen(CATEGORY_STACK_SPEC);
 
     await user.press(screen.getByTestId(`tableau-card-${FLOWERS}`));
-    expect(screen.getByTestId('foundation-slot-0')).toHaveProp(
-      'accessibilityHint',
-      strings.game.destinationHint,
-    );
     await user.press(screen.getByTestId('foundation-slot-0'));
 
     const slot = screen.getByTestId('foundation-slot-0');
@@ -273,7 +265,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 1)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 
@@ -293,7 +287,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${ROSE}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 2))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 2)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 
@@ -310,7 +306,9 @@ describe('GameScreen foundation taps', () => {
     const column0 = screen.getByTestId('tableau-column-0');
     expect(within(column0).queryByTestId(`tableau-card-${FLOWERS}`)).toBeNull();
     expect(within(column0).queryByTestId(`tableau-card-${TULIP}`)).toBeNull();
-    expect(screen.getByLabelText(strings.game.movesRemaining(level.moves - 1))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('moves-pill')).getByText(String(level.moves - 1)),
+    ).toBeTruthy();
     expect(screen.queryByText(strings.feedback.invalidMove)).toBeNull();
   });
 });

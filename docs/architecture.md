@@ -1,51 +1,36 @@
-# Architecture and Decisions
+# Architecture
 
-**Last updated:** 2026-12-06
-
-The locked decisions and the rules for changing the game. The layers, key model decisions, dormant parts, persistence and UI style are in [AGENTS.md](../AGENTS.md). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and completed phases in `docs/history.md`.
+The goal, the constraints, the current state, the risks and the Definition of Done. The layers, the UI style rules and the workflow are in [AGENTS.md](../AGENTS.md). Decisions and their reasons are in `docs/adr/` (index in `docs/adr/README.md`). Game behavior is in `docs/game-rules.md`, the level schema in `docs/level-format.md`, the generator in `docs/generation.md`, and the UI map in `docs/ui.md`.
 
 ## 1. Goal
 
-A playable, offline solitaire and word-association game for iPhone, built with Expo Go.
+A playable, offline solitaire and word-association phone game, built with Expo and tested in Expo Go on a physical Android phone.
 
 The engine is fully playable through automated tests before UI work. The UI is a thin layer: it renders state, collects taps and drags, and dispatches actions. It contains no game rules.
 
 ## 2. Constraints
 
-Platform, stack and package rules are in [AGENTS.md](../AGENTS.md). In addition: no local iOS Simulator, no backend, TDD bottom-up.
+Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013. In addition: no local emulator or simulator, no backend, and test-first, bottom-up. Hints, ads and music are deferred: each needs a plan and the user's go before any work.
 
 ## 3. Current state
 
-- Quick play and dormant parts: see [AGENTS.md](../AGENTS.md) ("Status", "Architecture").
-- Drag-and-drop is presentation-only and builds the same actions as taps.
-- The save envelope: see [AGENTS.md](../AGENTS.md) ("Persistence").
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform ios`.
+- Quick play is the only flow: every level is generated (ADR-0026).
+- Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
+- The save envelopes are described in `docs/level-format.md` §8.
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android --platform ios`. CI runs them all and only reports outdated Expo patches (ADR-0044).
+- Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
-### Open items
+### Known limitations
 
-- **VoiceOver on iOS does not announce move feedback:** the feedback banner and move counter use Android-only live regions.
-- **Easy category mixing** averages above its target; see `docs/generation.md` §5.
+- **Easy category mixing** averages above its target, inside the band; see `docs/generation.md` §5.1.
 
-## 4. Locked decisions
+The user tracks these limitations in Jira project SOL; an agent files no ticket for one unless asked (ADR-0032). This section records only the current behavior.
 
-| Area | Decision |
-|---|---|
-| Level flow | Quick play only. The player picks a difficulty and the app generates the level. |
-| Generated level | An ordinary `LevelDefinition` with ID `gen-<difficulty>-<seed>`. The rules do not change for it. |
-| Recycle order | `drawPile = [...wastePile].reverse()`, all recycled cards face-down. The draw sequence repeats. |
-| Stack selection | Any face-up tableau card starts a stack and carries every card above it. The whole stack must be face-up and single-category. |
-| Single-card access | Category activation and word assignment only from a column top or the waste top. |
-| Category cards | Uniform tableau rules; only foundation interactions differ. |
-| Board width | Generated levels use 4, 5 or 6 columns. |
-| Move costs | Valid actions 1; invalid actions 0; incorrect associations 1; grant and restart 0. |
-| Status precedence | `LEVEL_COMPLETED` > `OUT_OF_MOVES` > `PLAYING`. |
-| Interaction | Tap-first, plus drag. Undo, hints, ads and sound are deferred. |
+## 4. Architecture
 
-## 5. Architecture
+The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds`, `movesRemaining`, `locks`, `collectedKeyIds` and `savedWordIds`.
 
-Dependency direction, folder responsibilities, naming and key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture"). `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
-
-### 5.1 Drag stack notes
+### 4.1 Drag stack notes
 
 Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 4 with Worklets. These are the non-obvious parts:
 
@@ -57,30 +42,27 @@ Drag uses `react-native-gesture-handler` 3 with `usePanGesture`, and Reanimated 
 
 The rules of the interaction are in `docs/game-rules.md` §5.6.
 
-## 6. Live risks
+## 5. Live risks
 
 | Risk | Mitigation |
 |---|---|
-| A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`). |
-| A generator or word-bank change breaks a game in progress | The save stores the full definition. |
+| A generated level is unsolvable, too easy, or outside its bands | Built from its solution and replayed before use; 50-seed property test and 500-seed sweep (`docs/generation.md`, ADR-0004). |
+| Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4, ADR-0006). |
+| A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
-| VoiceOver silence on iOS after a move | Known open item; do not claim accessibility done until fixed. |
+| A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0020). |
 
-## 7. Definition of Done
+## 6. Definition of Done
 
 A feature is complete only when:
 
-- Requirements are documented before implementation.
+- Its behavior is stated in the rule docs before implementation, and a decision worth keeping has an ADR.
 - Tests are written first and the affected layer suite passes during development.
-- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean.
+- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean apart from outdated Expo patches (ADR-0044).
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.
-- The feature is tested on the physical iPhone when applicable.
+- The feature is tested on the physical Android phone through the pull request's preview when applicable, and the PR body lists the checks.
 - The relevant documentation is updated.
 
-A phase is complete only when its gate criteria are satisfied.
-
-## 8. Start here
-
-Follow "Project documents" in [AGENTS.md](../AGENTS.md). At a phase gate, delete the plan, add a row to `docs/history.md` and update the status in `AGENTS.md`.
+A change is complete when its Android checks pass and the user has merged its PR.

@@ -1,676 +1,131 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
-import type { GameSession } from '@/application/game-session';
-import type { GameSessionActionResult } from '@/application/game-session-types';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
-import type { ActionRejectionCode, GameAction } from '@/domain/models/game-action';
-import type { GameState } from '@/domain/models/game-state';
+import { useCallback, useMemo } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
+import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { useServices } from '@/infrastructure/services/services-provider';
-import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
-import { haptics } from '../haptics';
-import { destinationAction, type Destination } from '../models/destination';
-import { locateSelection, type Selection } from '../models/selection';
-import {
-  selectGameViewModel,
-  type CardViewModel,
-  type GameViewModel,
-} from '../selectors/game-view-model';
-import { strings } from '../strings';
+import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
+import { useStrings } from '../i18n/strings-context';
+import { useBoardPick } from './use-board-pick';
+import { useGameButtons, type GameButtons } from './use-game-buttons';
+import { useGameCues, type GameCues } from './use-game-cues';
+import { useGameInteraction, type GameInteraction } from './use-game-interaction';
+import { useGameSession, useSessionKey } from './use-game-session';
+import { useNewLevel, type NewLevel } from './use-new-level';
+
+export type { DropResult } from './use-game-interaction';
 
 export type UseGamePhase = 'loading' | 'ready' | 'error';
 
-export type DropResult = 'moved' | 'incorrect' | 'rejected' | 'cancelled';
-
-export type UseGameResult = {
+/** What the game shows. */
+export type GameBoard = {
   readonly phase: UseGamePhase;
+  readonly error: Error | null;
   readonly level: LevelDefinition | null;
   readonly state: GameState | null;
   readonly viewModel: GameViewModel | null;
-  readonly error: Error | null;
   readonly selectedCardId: CardId | null;
-  readonly feedback: FeedbackViewModel | null;
-  /** Set briefly when a category completes; cleared after 1.2 s. */
-  readonly celebration: CategoryCelebrationViewModel | null;
-  readonly busy: boolean;
-  /** The level after this one in the level index, or `null` on the last level. */
-  readonly nextLevelId: string | null;
-  readonly draw: () => void;
-  readonly recycle: () => void;
-  readonly grantMoves: () => void;
-  readonly pressCard: (cardId: CardId) => void;
-  readonly pressColumn: (columnIndex: number) => void;
-  readonly pressFoundationSlot: (slotIndex: number) => void;
-  /** Starts a drag: selects the card and returns its stack, or `null` when it cannot be dragged. */
-  readonly beginDrag: (cardId: CardId) => readonly CardId[] | null;
-  readonly dropCard: (destination: Destination | null) => Promise<DropResult>;
-  readonly cancelDrag: () => void;
-  readonly reload: () => void;
-  readonly restart: () => Promise<void>;
-  /** True for a generated game, which can be followed by a new level at its difficulty. */
-  readonly canCreateNewLevel: boolean;
-  /** Stays true after success: this screen is waiting to be replaced. */
-  readonly newLevelPending: boolean;
-  readonly newLevelError: string | null;
-  /** Generates and saves a new level. Resolves with its ID, or `null` when there is none to open. */
-  readonly createNewLevel: () => Promise<string | null>;
-  readonly clearNewLevelError: () => void;
+  /** True while a tap on a slot sends its category back (`docs/game-rules.md` §12.2). */
+  readonly sendBackPicking: boolean;
+  /** True when the session has a card movement to take back (`docs/game-rules.md` §10.6). */
+  readonly canUndo: boolean;
 };
 
-type LoadedGame = {
-  readonly levelId: string;
-  readonly level: LevelDefinition;
-  readonly state: GameState;
-  /** `null` for a shipped level. */
-  readonly difficulty: Difficulty | null;
+/** What the player can do: taps, drags and buttons. */
+export type GameCommands = GameInteraction &
+  GameButtons & {
+    /** Loads the level again after an error. */
+    readonly reload: () => void;
+  };
+
+/** The transient cues. */
+export type GameCuesView = GameCues & {
+  /** The hint to show: the Send back pick hint, else `feedback`, else the stuck hint. */
+  readonly hint: FeedbackViewModel | null;
 };
 
-function toError(cause: unknown): Error {
-  return cause instanceof Error ? cause : new Error(String(cause));
-}
-
-const MOVE_REJECTION_CODES: ReadonlySet<ActionRejectionCode> = new Set([
-  'COLUMN_NOT_FOUND',
-  'CARD_UNKNOWN',
-  'CARD_NOT_IN_COLUMN',
-  'CARD_NOT_FACE_UP',
-  'STACK_HAS_FACE_DOWN_CARD',
-  'STACK_MIXED_CATEGORIES',
-  'SAME_COLUMN',
-  'DESTINATION_TOP_FACE_DOWN',
-  'DESTINATION_CATEGORY_MISMATCH',
-  'DRAW_PILE_EMPTY',
-  'DRAW_PILE_NOT_EMPTY',
-  'WASTE_PILE_EMPTY',
-  'CARD_NOT_ACCESSIBLE',
-  'CARD_NOT_CATEGORY',
-  'CARD_NOT_WORD',
-  'SLOT_NOT_FOUND',
-  'SLOT_OCCUPIED',
-  'SLOT_EMPTY',
-  'CATEGORY_ALREADY_COMPLETED',
-  'CATEGORY_ALREADY_FULL',
-]);
-
-function toFeedback(result: GameSessionActionResult): FeedbackViewModel | null {
-  if (result.rejection !== null) {
-    return MOVE_REJECTION_CODES.has(result.rejection.code)
-      ? { message: strings.feedback.invalidMove, tone: 'info' }
-      : null;
-  }
-
-  const outcome = result.outcome;
-  if (outcome === null) {
-    return null;
-  }
-
-  if (outcome.kind === 'INCORRECT_ASSOCIATION') {
-    const word = result.state.cards[outcome.cardId];
-    const category = result.state.categories.find(
-      (candidate) => candidate.id === outcome.slotCategoryId,
-    );
-
-    return {
-      message: strings.feedback.incorrectAssociation(
-        word?.type === 'word' ? word.text : 'That word',
-        category?.name ?? 'that category',
-      ),
-      tone: 'error',
-    };
-  }
-
-  if (outcome.kind === 'CATEGORY_COMPLETED') {
-    const category = result.state.categories.find(
-      (candidate) => candidate.id === outcome.categoryId,
-    );
-
-    return {
-      message: strings.feedback.categoryCompleted(category?.name ?? 'Category'),
-      tone: 'success',
-    };
-  }
-
-  if (outcome.kind === 'MOVES_GRANTED') {
-    return { message: strings.feedback.movesGranted(outcome.amount), tone: 'info' };
-  }
-
-  return null;
-}
-
-function columnOfCard(state: GameState, cardId: CardId): number | null {
-  const index = state.tableau.findIndex((column) => column.includes(cardId));
-  return index === -1 ? null : index;
-}
-
-/** Card moves get the move cue. Draws, recycles and grants are not card moves. */
-function isCardMove(action: GameAction): boolean {
-  return (
-    action.type !== 'DRAW_CARD' && action.type !== 'RECYCLE_WASTE' && action.type !== 'GRANT_MOVES'
-  );
-}
+export type UseGameResult = {
+  readonly board: GameBoard;
+  readonly commands: GameCommands;
+  readonly cues: GameCuesView;
+  readonly newLevel: NewLevel;
+};
 
 /**
- * Loads one level through `GameSession` and projects it into a view model.
- *
- * It also owns presentation-only state: card selection, the busy guard, and transient feedback.
- * Taps on cards, empty columns, and foundation slots become engine actions; the engine decides
- * whether they are legal. When the app leaves the foreground, the current state is flushed to
- * storage through the session.
+ * Loads one level through `GameSession` and projects it into a view model. It composes the
+ * session (`useGameSession`), the pick (`useBoardPick`), taps and drags (`useGameInteraction`),
+ * the other commands (`useGameButtons`), New level (`useNewLevel`) and the transient cues
+ * (`useGameCues`).
  */
-export function useGame(levelId: string): UseGameResult {
-  const services = useServices();
-  const sessionRef = useRef<GameSession | null>(null);
-  const [loaded, setLoaded] = useState<LoadedGame | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const selectionRef = useRef<Selection | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-  const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
-  const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
-  const celebrationIdRef = useRef(0);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const [nextLevelId, setNextLevelId] = useState<string | null>(null);
-  const [newLevelPending, setNewLevelPending] = useState(false);
-  const [newLevelError, setNewLevelError] = useState<string | null>(null);
-  const loadedLevel = loaded?.level ?? null;
-  const difficulty = loaded?.difficulty ?? null;
+export function useGame(levelId: string | null): UseGameResult {
+  const strings = useStrings();
+  const { sessionKey, reload } = useSessionKey(levelId);
+  const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(sessionKey);
+  const boardPick = useBoardPick(sessionKey);
+  const { pick, clearPick, endSendBack } = boardPick;
+  const session = useGameSession(levelId, sessionKey, {
+    onBegin: begin,
+    onResult: applyResult,
+    onSettled: clearPick,
+  });
+  const interaction = useGameInteraction(session, boardPick, showFeedback);
+  const buttons = useGameButtons(session, boardPick, { showFeedback, clearCelebration });
+  const newLevel = useNewLevel(sessionKey, session, endSendBack);
 
-  const setSelectionBoth = useCallback((next: Selection | null) => {
-    selectionRef.current = next;
-    setSelection(next);
-  }, []);
+  const { clearError: clearNewLevelError } = newLevel;
+  const { restart: restartLevel } = buttons;
+  const restart = useCallback(() => {
+    clearNewLevelError();
+    return restartLevel();
+  }, [clearNewLevelError, restartLevel]);
 
-  const setBusyBoth = useCallback((next: boolean) => {
-    busyRef.current = next;
-    setBusy(next);
-  }, []);
-
-  // Each level load or reload creates a new session, which starts with no selection, no
-  // feedback, and nothing in flight. The state is reset here during render; the refs are
-  // reset in the load effect.
-  const sessionKey = `${levelId}:${reloadToken}`;
-  const [stateSessionKey, setStateSessionKey] = useState(sessionKey);
-  if (stateSessionKey !== sessionKey) {
-    setStateSessionKey(sessionKey);
-    setSelection(null);
-    setBusy(false);
-    setFeedback(null);
-    setCelebration(null);
-    setNextLevelId(null);
-    setNewLevelPending(false);
-    setNewLevelError(null);
-  }
-
-  useEffect(() => {
-    if (feedback === null) {
-      return;
-    }
-
-    const timer = setTimeout(() => setFeedback(null), 2500);
-    return () => clearTimeout(timer);
-  }, [feedback]);
-
-  useEffect(() => {
-    if (celebration === null) {
-      return;
-    }
-
-    const timer = setTimeout(() => setCelebration(null), 1200);
-    return () => clearTimeout(timer);
-  }, [celebration]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const session = services.createSession();
-    sessionRef.current = session;
-
-    // Any operation still running against the previous session is dropped by the session
-    // check in `runOperation`, so the new session must not inherit its busy flag.
-    selectionRef.current = null;
-    busyRef.current = false;
-
-    // A failing level index only hides the next-level button; it never fails the game.
-    const findNextLevelId = async () => {
-      try {
-        const summaries = await services.levels.list();
-        if (!cancelled) {
-          const index = summaries.findIndex((summary) => summary.id === levelId);
-          setNextLevelId(index >= 0 ? (summaries[index + 1]?.id ?? null) : null);
-        }
-      } catch {
-        if (!cancelled) {
-          setNextLevelId(null);
-        }
-      }
-    };
-
-    session
-      .load(levelId)
-      .then((result) => {
-        if (cancelled) {
-          return;
-        }
-        setLoaded({
-          levelId,
-          level: result.level,
-          state: result.state,
-          difficulty: result.generation?.difficulty ?? null,
-        });
-        setError(null);
-        return findNextLevelId();
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) {
-          return;
-        }
-        setError(toError(cause));
-      });
-
-    return () => {
-      cancelled = true;
-      // Also after unmount, so a late result is dropped.
-      if (sessionRef.current === session) {
-        sessionRef.current = null;
-      }
-    };
-  }, [services, levelId, reloadToken]);
-
-  // Autosave already runs after every applied action; this flush covers the app being
-  // backgrounded or killed. The flush counts as a busy operation, so it never races a dispatch
-  // and a dispatch never starts during it. Skipping a flush while busy loses nothing, because
-  // the in-flight operation saves when it completes.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        return;
-      }
-
-      const session = sessionRef.current;
-      if (!session || busyRef.current) {
-        return;
-      }
-
-      const isCurrent = () => sessionRef.current === session;
-      setBusyBoth(true);
-      session
-        .flush()
-        .catch(() => undefined)
-        .finally(() => {
-          if (isCurrent()) {
-            setBusyBoth(false);
-          }
-        });
-    });
-
-    return () => subscription.remove();
-  }, [setBusyBoth]);
-
-  const reload = useCallback(() => {
-    setLoaded(null);
-    setError(null);
-    setCelebration(null);
-    setNextLevelId(null);
-    setReloadToken((token) => token + 1);
-  }, []);
-
-  /**
-   * The single path for every session call. It ignores calls while another operation is in
-   * flight, and drops a result whose session was replaced by a reload or a level change.
-   */
-  const runOperation = useCallback(
-    async (
-      operation: (session: GameSession) => Promise<GameSessionActionResult>,
-      cardMove: boolean,
-    ): Promise<GameSessionActionResult | null> => {
-      const session = sessionRef.current;
-      if (!session || busyRef.current) {
-        return null;
-      }
-
-      const isCurrent = () => sessionRef.current === session;
-
-      setBusyBoth(true);
-      setFeedback(null);
-
-      try {
-        const result = await operation(session);
-        if (!isCurrent()) {
-          return null;
-        }
-        setLoaded((current) => (current === null ? null : { ...current, state: result.state }));
-        setError(null);
-        const outcome = result.outcome;
-        if (outcome?.kind === 'CATEGORY_COMPLETED') {
-          celebrationIdRef.current += 1;
-          const categoryName =
-            result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
-            strings.game.categoryCard;
-          setCelebration({ id: celebrationIdRef.current, categoryName });
-        }
-        setFeedback(toFeedback(result));
-
-        // Status rejections (out of moves, level complete) stay silent; the overlay explains them.
-        if (
-          (result.rejection !== null && MOVE_REJECTION_CODES.has(result.rejection.code)) ||
-          result.outcome?.kind === 'INCORRECT_ASSOCIATION'
-        ) {
-          haptics.warning();
-        }
-
-        // A valid card move is an applied action. Category completion keeps only the success cue.
-        if (cardMove && result.rejection === null && result.outcome?.kind === 'APPLIED') {
-          haptics.move();
-        }
-
-        if (result.outcome?.kind === 'CATEGORY_COMPLETED') {
-          haptics.success();
-        }
-        return result;
-      } catch (cause: unknown) {
-        if (isCurrent()) {
-          setError(toError(cause));
-        }
-        return null;
-      } finally {
-        if (isCurrent()) {
-          setBusyBoth(false);
-          setSelectionBoth(null);
-        }
-      }
-    },
-    [setBusyBoth, setSelectionBoth],
-  );
-
-  const runAction = useCallback(
-    (action: GameAction) => {
-      void runOperation((session) => session.dispatch(action), isCardMove(action));
-    },
-    [runOperation],
-  );
-
-  const pressCard = useCallback(
-    (cardId: CardId) => {
-      const session = sessionRef.current;
-      if (!session || busyRef.current) {
-        return;
-      }
-
-      const state = session.getState();
-      // Out of moves or completed: the board is behind an overlay and nothing can be selected.
-      if (state.status !== GAME_STATUS.PLAYING) {
-        setSelectionBoth(null);
-        return;
-      }
-
-      const card = state.cards[cardId];
-      if (!card || !card.faceUp) {
-        return;
-      }
-
-      const current = selectionRef.current;
-      if (current === null) {
-        const located = locateSelection(state, cardId);
-        if (located !== null) {
-          setSelectionBoth(located);
-          haptics.select();
-        }
-        return;
-      }
-
-      if (current.cardId === cardId) {
-        setSelectionBoth(null);
-        return;
-      }
-
-      if (current.kind === 'tableau') {
-        const targetColumn = columnOfCard(state, cardId);
-        if (targetColumn === null) {
-          return;
-        }
-
-        if (targetColumn === current.columnIndex) {
-          setSelectionBoth({ kind: 'tableau', cardId, columnIndex: targetColumn });
-          return;
-        }
-
-        runAction({
-          type: 'MOVE_TABLEAU_STACK',
-          fromColumnIndex: current.columnIndex,
-          cardId: current.cardId,
-          toColumnIndex: targetColumn,
-        });
-        return;
-      }
-
-      const targetColumn = columnOfCard(state, cardId);
-      if (targetColumn === null) {
-        return;
-      }
-
-      runAction({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: targetColumn });
-    },
-    [runAction, setSelectionBoth],
-  );
-
-  const pressColumn = useCallback(
-    (columnIndex: number) => {
-      const current = selectionRef.current;
-      if (current === null || busyRef.current) {
-        return;
-      }
-
-      if (current.kind === 'tableau' && current.columnIndex === columnIndex) {
-        setSelectionBoth(null);
-        return;
-      }
-
-      const session = sessionRef.current;
-      if (!session) {
-        return;
-      }
-
-      const action = destinationAction(session.getState(), current, {
-        kind: 'tableau',
-        columnIndex,
-      });
-      if (action !== null) {
-        runAction(action);
-      }
-    },
-    [runAction, setSelectionBoth],
-  );
-
-  const pressFoundationSlot = useCallback(
-    (slotIndex: number) => {
-      const session = sessionRef.current;
-      const current = selectionRef.current;
-      if (!session || current === null || busyRef.current) {
-        return;
-      }
-
-      const action = destinationAction(session.getState(), current, {
-        kind: 'foundation',
-        slotIndex,
-      });
-      if (action === null) {
-        setSelectionBoth(null);
-        return;
-      }
-
-      runAction(action);
-    },
-    [runAction, setSelectionBoth],
-  );
-
-  const beginDrag = useCallback(
-    (cardId: CardId): readonly CardId[] | null => {
-      const session = sessionRef.current;
-      if (!session || busyRef.current) {
-        return null;
-      }
-
-      const state = session.getState();
-      const card = state.cards[cardId];
-      if (!loadedLevel || state.status !== GAME_STATUS.PLAYING || !card || !card.faceUp) {
-        return null;
-      }
-      const model = selectGameViewModel(state, loadedLevel, { selection: null });
-      const cards: readonly CardViewModel[] = [
-        ...model.tableauColumns.flatMap((column) => column.cards),
-        ...model.wastePile.cards,
-      ];
-      const draggable = cards.find((candidate) => candidate.id === cardId);
-      const located = draggable?.draggable ? locateSelection(state, cardId) : null;
-      if (!draggable || located === null) {
-        return null;
-      }
-      setSelectionBoth(located);
-      haptics.select();
-      return draggable.dragStackCardIds;
-    },
-    [loadedLevel, setSelectionBoth],
-  );
-
-  const dropCard = useCallback(
-    async (destination: Destination | null): Promise<DropResult> => {
-      const session = sessionRef.current;
-      const current = selectionRef.current;
-      const action =
-        session && current !== null && destination !== null
-          ? destinationAction(session.getState(), current, destination)
-          : null;
-      if (action === null) {
-        setSelectionBoth(null);
-        return 'cancelled';
-      }
-
-      const result = await runOperation((s) => s.dispatch(action), isCardMove(action));
-      if (result === null) {
-        setSelectionBoth(null);
-        return 'cancelled';
-      }
-      if (result.rejection !== null) {
-        return 'rejected';
-      }
-      return result.outcome?.kind === 'INCORRECT_ASSOCIATION' ? 'incorrect' : 'moved';
-    },
-    [runOperation, setSelectionBoth],
-  );
-
-  const cancelDrag = useCallback(() => setSelectionBoth(null), [setSelectionBoth]);
-
-  const draw = useCallback(() => runAction({ type: 'DRAW_CARD' }), [runAction]);
-  const recycle = useCallback(() => runAction({ type: 'RECYCLE_WASTE' }), [runAction]);
-  const grantMoves = useCallback(() => {
-    void runOperation((session) => session.grantAdditionalMoves(5), false);
-  }, [runOperation]);
-  const restart = useCallback(async () => {
-    setCelebration(null);
-    setNewLevelError(null);
-    await runOperation((session) => session.restart(), false);
-  }, [runOperation]);
-
-  // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
-  const createNewLevel = useCallback(async (): Promise<string | null> => {
-    const session = sessionRef.current;
-    if (!session || difficulty === null || busyRef.current) {
-      return null;
-    }
-
-    const isCurrent = () => sessionRef.current === session;
-    setBusyBoth(true);
-    setNewLevelPending(true);
-    setNewLevelError(null);
-
-    try {
-      const created = await services.createGeneratedGame(difficulty);
-      // The guard is not released: the save now holds the new level, and the old game must
-      // never overwrite it.
-      return isCurrent() ? created.levelId : null;
-    } catch (cause: unknown) {
-      if (isCurrent()) {
-        setNewLevelError(toError(cause).message);
-        setNewLevelPending(false);
-        setBusyBoth(false);
-      }
-      return null;
-    }
-  }, [services, difficulty, setBusyBoth]);
-
-  const clearNewLevelError = useCallback(() => setNewLevelError(null), []);
-
-  const isCurrentLevel = loaded !== null && loaded.levelId === levelId;
-  const phase: UseGamePhase = error !== null ? 'error' : isCurrentLevel ? 'ready' : 'loading';
-  const level = loaded !== null && loaded.levelId === levelId ? loaded.level : null;
-  const state = loaded !== null && loaded.levelId === levelId ? loaded.state : null;
-  const canCreateNewLevel = isCurrentLevel && difficulty !== null;
+  const level = session.loaded?.level ?? null;
+  const state = session.loaded?.state ?? null;
+  const selection = pick?.kind === 'card' ? pick.selection : null;
+  const picking = pick?.kind === 'send-back';
+  const { pulse, completing, columnPulse } = cues;
 
   const viewModel = useMemo(
     () =>
-      level !== null && state !== null ? selectGameViewModel(state, level, { selection }) : null,
-    [level, state, selection],
+      level !== null && state !== null
+        ? selectGameViewModel(state, level, {
+            selection,
+            pulse,
+            completing,
+            columnPulse,
+            sendBackPicking: picking,
+            strings,
+          })
+        : null,
+    [level, state, selection, pulse, completing, columnPulse, picking, strings],
   );
 
-  return useMemo(
-    () => ({
-      phase,
-      level,
-      state,
-      viewModel,
-      error,
-      selectedCardId: selection?.cardId ?? null,
-      feedback,
-      celebration,
-      busy,
-      nextLevelId,
-      draw,
-      recycle,
-      grantMoves,
-      pressCard,
-      pressColumn,
-      pressFoundationSlot,
-      beginDrag,
-      dropCard,
-      cancelDrag,
-      reload,
-      restart,
-      canCreateNewLevel,
-      newLevelPending,
-      newLevelError,
-      createNewLevel,
-      clearNewLevelError,
-    }),
-    [
-      phase,
-      level,
-      state,
-      viewModel,
-      error,
-      selection,
-      feedback,
-      celebration,
-      busy,
-      nextLevelId,
-      draw,
-      recycle,
-      grantMoves,
-      pressCard,
-      pressColumn,
-      pressFoundationSlot,
-      beginDrag,
-      dropCard,
-      cancelDrag,
-      reload,
-      restart,
-      canCreateNewLevel,
-      newLevelPending,
-      newLevelError,
-      createNewLevel,
-      clearNewLevelError,
-    ],
+  // A pick never outlives the stuck state it was started in.
+  const sendBackPicking = picking && (viewModel?.canSendBack ?? false);
+  // Stable objects: the banner fades a hint in again whenever it gets a new one.
+  const offersSendBack = viewModel?.canSendBack ?? false;
+  const stuckHint = useMemo(
+    () => ({ message: offersSendBack ? strings.feedback.stuckSendBack : strings.feedback.stuck }),
+    [offersSendBack, strings],
   );
+  const pickHint = useMemo(() => ({ message: strings.feedback.sendBackPick }), [strings]);
+  const hint = sendBackPicking
+    ? pickHint
+    : (cues.feedback ?? (viewModel?.isStuck ? stuckHint : null));
+
+  return {
+    board: {
+      phase: session.error !== null ? 'error' : session.loaded !== null ? 'ready' : 'loading',
+      error: session.error,
+      level,
+      state,
+      viewModel,
+      selectedCardId: selection?.cardId ?? null,
+      sendBackPicking,
+      canUndo: session.canUndo,
+    },
+    // `restart` comes after the buttons, whose `restart` it replaces.
+    commands: { ...interaction, ...buttons, restart, reload },
+    cues: { ...cues, hint },
+    newLevel,
+  };
 }

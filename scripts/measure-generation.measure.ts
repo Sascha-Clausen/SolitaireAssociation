@@ -4,15 +4,18 @@
  *
  * Seeds follow the sweep (`docs/generation.md` §6): for base seed s, seeds s..s+49 are tried in order
  * and the first accepted one counts. Every construction attempt is recorded through `onAttempt`, so
- * rejected attempts are visible, not just the levels that survived them.
+ * rejected attempts are visible, not just the levels that survived them. A Custom run uses the
+ * starting settings, and its time to a level is the number to set against the 1 s limit.
  */
 import { writeFileSync } from 'node:fs';
 
+import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
   DIFFICULTIES,
   DIFFICULTY_CONFIG,
-  type Difficulty,
+  type DifficultyConfig,
 } from '@/domain/generation/difficulty-config';
+import { GENERATED_MODES, type GeneratedMode } from '@/domain/generation/generated-level-id';
 import { generateLevel, type AttemptReport, type Knob } from '@/domain/generation/generate-level';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
@@ -30,7 +33,7 @@ type Stats = {
 };
 
 export type DifficultyReport = {
-  readonly difficulty: Difficulty;
+  readonly difficulty: GeneratedMode;
   readonly baseSeeds: number;
   readonly missingBaseSeeds: readonly number[];
   /** Base seeds whose first seed failed, so a later seed was used. */
@@ -55,7 +58,14 @@ export type DifficultyReport = {
   readonly maxExtraMoves: number;
   /** Milliseconds per accepted `generateLevel` call, after a warm-up. */
   readonly generationMs: Stats;
+  /** Milliseconds from the first seed of a base seed to its accepted level, rejected seeds included. */
+  readonly timeToLevelMs: Stats;
 };
+
+/** The config a mode is measured with: the preset, or the Custom starting settings. */
+function configOf(mode: GeneratedMode): DifficultyConfig {
+  return mode === 'custom' ? customConfig(DEFAULT_CUSTOM_SETTINGS) : DIFFICULTY_CONFIG[mode];
+}
 
 function stats(values: readonly number[]): Stats {
   if (values.length === 0) {
@@ -74,10 +84,10 @@ function stats(values: readonly number[]): Stats {
   };
 }
 
-function measure(difficulty: Difficulty, baseSeeds: number, bank: WordBank): DifficultyReport {
-  const config = DIFFICULTY_CONFIG[difficulty];
+function measure(difficulty: GeneratedMode, baseSeeds: number, bank: WordBank): DifficultyReport {
+  const config = configOf(difficulty);
   for (let seed = 1; seed <= WARM_UP_SEEDS; seed += 1) {
-    generateLevel(seed, difficulty, bank);
+    generateLevel(seed, difficulty, bank, { config });
   }
 
   const missing: number[] = [];
@@ -94,17 +104,21 @@ function measure(difficulty: Difficulty, baseSeeds: number, bank: WordBank): Dif
   const draws: number[] = [];
   const recycles: Record<string, number> = {};
   const generationMs: number[] = [];
+  const timeToLevelMs: number[] = [];
   let maxExtraMoves = 0;
 
   for (let baseSeed = 1; baseSeed <= baseSeeds; baseSeed += 1) {
     let accepted = false;
+    let spentMs = 0;
     for (let offset = 0; offset < SEEDS_PER_BASE_SEED && !accepted; offset += 1) {
       const reports: AttemptReport[] = [];
       const started = performance.now();
       const result = generateLevel((baseSeed + offset) >>> 0, difficulty, bank, {
+        config,
         onAttempt: (report) => reports.push(report),
       });
       const elapsed = performance.now() - started;
+      spentMs += elapsed;
 
       seedsTried += 1;
       attempts += reports.length;
@@ -136,6 +150,7 @@ function measure(difficulty: Difficulty, baseSeeds: number, bank: WordBank): Dif
         recycles[String(measured.recycles)] = (recycles[String(measured.recycles)] ?? 0) + 1;
         maxExtraMoves = Math.max(maxExtraMoves, measured.extraMoves);
         generationMs.push(elapsed);
+        timeToLevelMs.push(spentMs);
       }
     }
     if (!accepted) {
@@ -164,6 +179,7 @@ function measure(difficulty: Difficulty, baseSeeds: number, bank: WordBank): Dif
     draws: stats(draws),
     maxExtraMoves,
     generationMs: stats(generationMs),
+    timeToLevelMs: stats(timeToLevelMs),
   };
 }
 
@@ -193,18 +209,21 @@ function format(report: DifficultyReport): string {
     `- Slack: ${spread(report.slack.accepted, percent)}; target ${percent(report.slack.target)}`,
     `- Solution length: ${spread(report.solutionLength, (value) => value.toFixed(1))}; draws ${report.draws.mean.toFixed(1)}; max extra moves ${report.maxExtraMoves}`,
     `- Generation time: ${spread(report.generationMs, ms)}`,
+    `- Time to a level, rejected seeds included: ${spread(report.timeToLevelMs, ms)}`,
   ].join('\n');
 }
 
 test('measure the generator', async () => {
   const baseSeeds = Number(process.env.MEASURE_SEEDS ?? '500');
   const requested = (process.env.MEASURE_DIFFICULTIES ?? '').split(',').filter(Boolean);
-  const difficulties = DIFFICULTIES.filter(
-    (difficulty) => requested.length === 0 || requested.includes(difficulty),
-  );
+  // The default report is the three presets; Custom is measured when asked for by name.
+  const modes: readonly GeneratedMode[] =
+    requested.length === 0
+      ? DIFFICULTIES
+      : GENERATED_MODES.filter((mode) => requested.includes(mode));
   const bank = await new JsonWordBankRepository().load();
 
-  const reports = difficulties.map((difficulty) => measure(difficulty, baseSeeds, bank));
+  const reports = modes.map((mode) => measure(mode, baseSeeds, bank));
 
   const out = process.env.MEASURE_OUT;
   if (out) {

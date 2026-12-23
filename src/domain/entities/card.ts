@@ -18,11 +18,3 @@ export type CategoryCard = CardBase & {
 };
 
 export type Card = WordCard | CategoryCard;
-
-export function isWordCard(card: Card): card is WordCard {
-  return card.type === 'word';
-}
-
-export function isCategoryCard(card: Card): card is CategoryCard {
-  return card.type === 'category';
-}

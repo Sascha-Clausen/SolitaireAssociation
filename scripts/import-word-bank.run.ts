@@ -6,7 +6,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { validateWordBank } from '@/domain/generation/word-bank';
+import { validateWordBank, type Language } from '@/domain/generation/word-bank';
 import {
   mergeWordBank,
   parseLevelsText,
@@ -19,16 +19,18 @@ export type ImportResult =
   | { readonly status: 'unreadable' | 'invalid'; readonly text: string };
 
 test('import the levels file into the word bank', () => {
-  const { IMPORT_TXT, IMPORT_BANK, IMPORT_OUT } = process.env;
-  if (!IMPORT_TXT || !IMPORT_BANK || !IMPORT_OUT) {
+  const txtPath = process.env.IMPORT_TXT;
+  const bankPath = process.env.IMPORT_BANK;
+  const outPath = process.env.IMPORT_OUT;
+  if (!txtPath || !bankPath || !outPath) {
     throw new Error('Run this through `npm run import:word-bank`.');
   }
 
   const result = importLevelsFile(
-    readFileSync(IMPORT_TXT, 'utf8'),
-    JSON.parse(readFileSync(IMPORT_BANK, 'utf8')),
+    readFileSync(txtPath, 'utf8'),
+    JSON.parse(readFileSync(bankPath, 'utf8')),
   );
-  writeFileSync(IMPORT_OUT, JSON.stringify(result));
+  writeFileSync(outPath, JSON.stringify(result));
 });
 
 function importLevelsFile(text: string, rawBank: unknown): ImportResult {
@@ -56,11 +58,11 @@ function importLevelsFile(text: string, rawBank: unknown): ImportResult {
   if (!merged.ok) {
     return {
       status: 'invalid',
-      text: `${reportText(report)}\n\n${issueText('The merged bank would be invalid; nothing can be written:', merged.issues)}`,
+      text: `${reportText(report, wordBank.language)}\n\n${issueText('The merged bank would be invalid; nothing can be written:', merged.issues)}`,
     };
   }
 
-  return { status: 'merged', text: reportText(report), wordBank };
+  return { status: 'merged', text: reportText(report, wordBank.language), wordBank };
 }
 
 function issueText(
@@ -70,7 +72,7 @@ function issueText(
   return [title, ...issues.map(({ path, message }) => `  ${path}: ${message}`)].join('\n');
 }
 
-function reportText(report: WordBankImportReport): string {
+function reportText(report: WordBankImportReport, language: Language): string {
   const {
     newCategories,
     extendedCategories,
@@ -97,7 +99,7 @@ function reportText(report: WordBankImportReport): string {
       skippedWords.map(({ category, word, reason, owner }) =>
         reason === 'duplicate'
           ? `${category}: "${word}" is already in ${owner}`
-          : `${category}: "${word}" is not plain English (letters, one or two words)`,
+          : `${category}: "${word}" is not plain ${language === 'de' ? 'German' : 'English'} (letters, one or two words)`,
       ),
     ),
     section(

@@ -11,7 +11,7 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTIES).toEqual(['easy', 'medium', 'hard']);
   });
 
-  it('matches the knob table in docs/level-format.md section 11.2', () => {
+  it('matches the knob table in docs/level-format.md section 9.2', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
       columns: 4,
@@ -48,6 +48,15 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
+  it('gives every preset a first column of 2 face-down cards and no minimum solution length', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(DIFFICULTY_CONFIG[difficulty]).toMatchObject({
+        firstColumnFaceDown: 2,
+        minSolutionLength: 0,
+      });
+    }
+  });
+
   it('has no category count: categories are added until the draw pile is full', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty]).not.toHaveProperty('categories');
@@ -72,8 +81,23 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('has the Phase 12 generator version', () => {
-    expect(GENERATOR_VERSION).toBe(5);
+  it('has the generator version that came with locks on Medium and Hard', () => {
+    expect(GENERATOR_VERSION).toBe(6);
+  });
+
+  it('matches the lock rows of docs/level-format.md section 9.2', () => {
+    expect(DIFFICULTY_CONFIG.easy).toMatchObject({
+      locks: { min: 0, max: 0 },
+      keysPerLock: { min: 0, max: 0 },
+    });
+    expect(DIFFICULTY_CONFIG.medium).toMatchObject({
+      locks: { min: 1, max: 2 },
+      keysPerLock: { min: 1, max: 2 },
+    });
+    expect(DIFFICULTY_CONFIG.hard).toMatchObject({
+      locks: { min: 3, max: 4 },
+      keysPerLock: { min: 1, max: 3 },
+    });
   });
 
   it('has no per-column face-down limit, because the layout is fixed', () => {
@@ -94,6 +118,15 @@ describe('tableauLayout', () => {
     expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5]);
     expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6]);
     expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7]);
+  });
+
+  it('starts the first column at firstColumnFaceDown, 0 included', () => {
+    expect(tableauLayout({ ...DIFFICULTY_CONFIG.easy, firstColumnFaceDown: 0 })).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(tableauLayout({ ...DIFFICULTY_CONFIG.hard, firstColumnFaceDown: 4 })).toEqual([
+      4, 5, 6, 7, 8, 9,
+    ]);
   });
 });
 

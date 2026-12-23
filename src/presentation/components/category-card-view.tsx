@@ -1,6 +1,26 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radii, shadows } from '../theme';
+import type { SharedValue } from 'react-native-reanimated';
+import { useStrings } from '../i18n/strings-context';
+import {
+  CARD_LABEL_MIN_SCALE,
+  CATEGORY_LABEL_MAX_LINES,
+  fitCardLabel,
+  fitStripLabel,
+  stripLabelWidth,
+} from '../layout/card-label';
+import {
+  SELECTED_CARD_BORDER,
+  cardLabelPadding,
+  categoryCardFontSize,
+  categoryKickerFontSize,
+} from '../layout/card-layout';
+import type { LockMark, WordCount } from '../selectors/game-view-model';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
+import { useCardSplitScale } from './card-split-context';
+import { CardTopStrip } from './card-top-strip';
+import { WordCountBadge } from './word-count-badge';
+import { CardLabelText, TurnFade, type CardWordTurn } from './word-turn-views';
 
 export type CategoryCardViewProps = {
   readonly label: string;
@@ -11,17 +31,29 @@ export type CategoryCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
+  /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
+  readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
+  /** The icon a face-down card shows when it is a buried lock or a key. */
+  readonly lockMark?: LockMark | null;
+  /** The `current / total` pill, drawn only while the full face shows. */
+  readonly wordCount?: WordCount | null;
+  /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
+  readonly wordCountPopKey?: number | null;
+  /** A thin card edge behind the card, for saved words; drawn only while the full face shows. */
+  readonly stackMark?: boolean;
+  /** Set while the word of a waste card turns between its strip and its face. */
+  readonly wordTurn?: CardWordTurn;
 };
 
 /**
- * A yellow category card. The small "CATEGORY" kicker keeps category cards distinguishable
- * from word cards even at 7-column sizes. A face-down category card renders the shared card back,
- * so a buried category stays hidden until it flips face-up.
+ * A category card. A small "CATEGORY" kicker marks it on cards wide enough to write it
+ * readably; narrower cards rely on the theme's category color and the word count. A face-down category card
+ * renders the shared card back, so a buried category stays hidden until it flips face-up.
  */
 export function CategoryCardView({
   label,
@@ -32,11 +64,20 @@ export function CategoryCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
+  topStripHeight,
+  stripOpacity,
+  lockMark = null,
+  wordCount,
+  wordCountPopKey,
+  stackMark = false,
+  wordTurn,
 }: CategoryCardViewProps) {
+  const strings = useStrings();
+  const theme = useTheme();
+  const splitScale = useCardSplitScale();
+  const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
     return (
       <FaceDownCardView
@@ -45,83 +86,152 @@ export function CategoryCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
+        lockMark={lockMark}
       />
     );
   }
 
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
-  const fontSize = Math.max(9, Math.round(width / 4.8));
+  const radius = cardRadius(width, theme);
+  const baseFontSize = categoryCardFontSize(width);
+  const kickerFontSize = categoryKickerFontSize(width);
+  const fitted = fitCardLabel(
+    label,
+    width,
+    baseFontSize,
+    theme.cardLabelWidths.category,
+    CATEGORY_LABEL_MAX_LINES,
+    splitScale,
+  );
 
-  return (
+  const card = (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.categoryCard,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.categoryCardMuted,
-          borderWidth: selected ? 3 : 1,
+          borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
+          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
         style,
       ]}
     >
-      <View style={styles.content}>
-        {labelHidden ? null : (
+      {labelHidden || topStripHeight === undefined ? null : (
+        <CardTopStrip
+          label={label}
+          height={topStripHeight}
+          font={theme.fonts.bold}
+          fontSize={fitStripLabel(
+            label,
+            stripLabelWidth(width),
+            fitted.fontSize,
+            theme.cardLabelWidths.category,
+          )}
+          cardTestID={testID}
+          opacity={stripOpacity}
+        />
+      )}
+      <View
+        style={[
+          styles.content,
+          wordCount ? styles.contentAboveCount : null,
+          { paddingHorizontal: cardLabelPadding(width) },
+        ]}
+      >
+        {labelHidden || topStripHeight !== undefined ? null : (
           <>
-            <Text style={[styles.kicker, { fontSize: Math.max(6, Math.round(fontSize * 0.55)) }]}>
-              CATEGORY
-            </Text>
-            <Text
-              numberOfLines={2}
+            {kickerFontSize === null ? null : (
+              <TurnFade progress={wordTurn?.progress}>
+                <Text style={[styles.kicker, { fontSize: kickerFontSize }]}>
+                  {strings.board.categoryKicker}
+                </Text>
+              </TurnFade>
+            )}
+            <CardLabelText
+              turn={wordTurn}
+              numberOfLines={CATEGORY_LABEL_MAX_LINES}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
+              minimumFontScale={CARD_LABEL_MIN_SCALE}
+              style={[styles.label, { fontSize: fitted.fontSize }]}
             >
-              {label}
-            </Text>
+              {fitted.text}
+            </CardLabelText>
           </>
         )}
       </View>
+      {wordCount && !labelHidden && topStripHeight === undefined ? (
+        <TurnFade progress={wordTurn?.progress} style={StyleSheet.absoluteFill}>
+          <WordCountBadge
+            wordCount={wordCount}
+            cardWidth={width}
+            popKey={wordCountPopKey}
+            testID={testID ? `${testID}-word-count` : undefined}
+          />
+        </TurnFade>
+      ) : null}
     </Pressable>
+  );
+
+  if (!stackMark || labelHidden || topStripHeight !== undefined) {
+    return card;
+  }
+
+  return (
+    // `style` also goes on the wrapper, so a hidden (dragged) card hides its edge too.
+    <View style={[{ width, height }, style]}>
+      <TurnFade progress={wordTurn?.progress} style={StyleSheet.absoluteFill}>
+        <View
+          testID={testID ? `${testID}-stack-mark` : undefined}
+          pointerEvents="none"
+          style={[styles.stackMark, { width, height, borderRadius: radius }]}
+        />
+      </TurnFade>
+      {card}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.categoryCard,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    gap: 2,
-  },
-  kicker: {
-    color: colors.textMuted,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.categoryCard,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    stackMark: {
+      position: 'absolute',
+      top: 3,
+      left: 3,
+      backgroundColor: theme.colors.categoryCard,
+      borderWidth: 1,
+      borderColor: theme.colors.categoryCardBorder,
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+    },
+    contentAboveCount: {
+      paddingBottom: 12,
+    },
+    kicker: {
+      color: theme.colors.categoryKicker,
+      ...theme.fonts.bold,
+      letterSpacing: 1,
+    },
+    label: {
+      color: theme.colors.categoryText,
+      ...theme.fonts.bold,
+      textAlign: 'center',
+    },
+  });

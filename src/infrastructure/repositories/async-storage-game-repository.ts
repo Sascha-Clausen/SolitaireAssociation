@@ -1,33 +1,24 @@
 import type { SessionLogger } from '@/application/game-session-types';
 import type {
   GameRepository,
-  GameSaveV2,
+  GameSave,
   GenerationMetadata,
 } from '@/application/ports/game-repository';
-import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import {
+  GENERATED_MODES,
   generatedLevelId,
-  isGeneratedLevelId,
+  type GeneratedMode,
   MAX_SEED,
 } from '@/domain/generation/generated-level-id';
 import { isNonNegativeInteger, isPositiveInteger, isRecord } from '@/domain/models/validation';
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import type { KeyValueStorage } from '../storage/key-value-storage';
-import { asyncStorageAdapter } from '../storage/key-value-storage';
-import {
-  decodeSaveEnvelope,
-  encodeSaveEnvelope,
-  GAME_SAVE_VERSION,
-  STORAGE_KEYS,
-} from './save-envelope';
+import { createEnvelopeRepository } from './envelope-repository';
+import { GAME_SAVE_VERSION, READABLE_GAME_SAVE_VERSIONS, STORAGE_KEYS } from './save-envelope';
 
-/** `undefined` means the stored metadata is unusable; `null` is a shipped level's metadata. */
-function parseGeneration(value: unknown): GenerationMetadata | null | undefined {
-  if (value === null) {
-    return null;
-  }
-
+/** `undefined` means the stored metadata is unusable. */
+function parseGeneration(value: unknown): GenerationMetadata | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -36,26 +27,35 @@ function parseGeneration(value: unknown): GenerationMetadata | null | undefined 
   if (
     !isNonNegativeInteger(seed) ||
     seed > MAX_SEED ||
-    !DIFFICULTIES.includes(difficulty as Difficulty) ||
+    !GENERATED_MODES.includes(difficulty as GeneratedMode) ||
     !isPositiveInteger(generatorVersion)
   ) {
     return undefined;
   }
 
-  return { seed, difficulty: difficulty as Difficulty, generatorVersion };
+  return { seed, difficulty: difficulty as GeneratedMode, generatorVersion };
 }
 
-/** A generated level's ID is made from its metadata; a shipped level has none. */
-function matchesLevelId(levelId: string, generation: GenerationMetadata | null): boolean {
-  if (generation === null) {
-    return !isGeneratedLevelId(levelId);
-  }
-
+/** A generated level's ID is made from its metadata. */
+function matchesLevelId(levelId: string, generation: GenerationMetadata): boolean {
   return levelId === generatedLevelId(generation.difficulty, generation.seed);
 }
 
+/**
+ * Gives the state of an older save the fields it lacks: no saved words, and for version 2 also no
+ * locks. A current save is read as it is.
+ */
+function upgradeToCurrentVersion(data: unknown, version: number): unknown {
+  if (version >= GAME_SAVE_VERSION || !isRecord(data) || !isRecord(data.state)) {
+    return data;
+  }
+
+  const lockFields = version < 3 ? { locks: [], collectedKeyIds: [] } : {};
+  return { ...data, state: { ...data.state, ...lockFields, savedWordIds: {} } };
+}
+
 type SaveParse =
-  | { readonly ok: true; readonly save: GameSaveV2 }
+  | { readonly ok: true; readonly save: GameSave }
   | { readonly ok: false; readonly problem: unknown };
 
 function parseGameSave(data: unknown): SaveParse {
@@ -88,41 +88,45 @@ function parseGameSave(data: unknown): SaveParse {
 /**
  * Stores the single active game save in AsyncStorage behind a versioned envelope.
  *
- * Missing, malformed, and version-mismatched saves read as `null`, as does a save whose level
- * definition, generation metadata, or state fails validation. The application then treats the
- * player as having no save. Only the last case is logged: an old version is expected after an
- * update, but a current save that fails validation points to a bug.
+ * Missing, malformed, and unreadable-version saves read as `null` (versions 2 and 3 are upgraded,
+ * version 1 is not), as does a save whose level definition, generation metadata, or state fails
+ * validation. The application then treats the player as having no save. Only the last case is logged: an old version is expected after an
+ * update, and so is a shipped level's save with no generation metadata, but a current save that
+ * fails validation points to a bug.
  */
 export class AsyncStorageGameRepository implements GameRepository {
-  private readonly storage: KeyValueStorage;
-  private readonly logger: SessionLogger | undefined;
+  private readonly envelope;
 
-  constructor(storage: KeyValueStorage = asyncStorageAdapter, logger?: SessionLogger) {
-    this.storage = storage;
-    this.logger = logger;
+  constructor(storage?: KeyValueStorage, logger?: SessionLogger) {
+    this.envelope = createEnvelopeRepository<GameSave>({
+      storage,
+      key: STORAGE_KEYS.game,
+      version: GAME_SAVE_VERSION,
+      readableVersions: READABLE_GAME_SAVE_VERSIONS,
+      newestOnly: true,
+      decode: (stored, version) => {
+        const data = upgradeToCurrentVersion(stored, version);
+        // A shipped level's save from an older build has no generation metadata. It is expected
+        // after an update, like a version-1 save, so it is discarded without a warning.
+        if (isRecord(data) && data.generation === null) {
+          return null;
+        }
+
+        const parsed = parseGameSave(data);
+        if (!parsed.ok) {
+          logger?.warn('Discarded an invalid saved game.', parsed.problem);
+          return null;
+        }
+        return parsed.save;
+      },
+    });
   }
 
-  async load(): Promise<GameSaveV2 | null> {
-    const raw = await this.storage.getItem(STORAGE_KEYS.game);
-    const data = decodeSaveEnvelope(raw, GAME_SAVE_VERSION);
-    if (data === null) {
-      return null;
-    }
-
-    const parsed = parseGameSave(data);
-    if (!parsed.ok) {
-      this.logger?.warn('Discarded an invalid saved game.', parsed.problem);
-      return null;
-    }
-
-    return parsed.save;
+  load(): Promise<GameSave | null> {
+    return this.envelope.load();
   }
 
-  async save(save: GameSaveV2): Promise<void> {
-    await this.storage.setItem(STORAGE_KEYS.game, encodeSaveEnvelope(GAME_SAVE_VERSION, save));
-  }
-
-  async clear(): Promise<void> {
-    await this.storage.removeItem(STORAGE_KEYS.game);
+  save(save: GameSave): Promise<void> {
+    return this.envelope.save(save);
   }
 }

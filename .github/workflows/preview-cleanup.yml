@@ -1,0 +1,40 @@
+name: Preview cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+# Same group as the preview workflow, so closing a pull request cancels its running preview.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          token: ${{ secrets.EXPO_TOKEN }}
+          eas-version: 28.5.0
+      - name: Delete the preview branch of this pull request
+        env:
+          BRANCH: pr-${{ github.event.pull_request.number }}
+        run: |
+          if eas branch:delete "$BRANCH" --non-interactive 2> /tmp/branch-delete.err; then
+            echo "Deleted the EAS branch $BRANCH and its updates."
+          elif grep -q 'Could not find branch' /tmp/branch-delete.err; then
+            echo "No EAS branch $BRANCH to delete."
+          else
+            cat /tmp/branch-delete.err >&2
+            exit 1
+          fi

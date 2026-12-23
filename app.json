@@ -8,7 +8,8 @@
     "scheme": "solitaireassociation",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.r4v3rapps.solitaireassociation"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,10 +21,6 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.r4v3rapps.solitaireassociation"
     },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
-    },
     "plugins": [
       "expo-router",
       [
@@ -33,22 +30,34 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "1b9ac33d-b440-4fda-910d-9b749deb0da6"
       }
     },
-    "owner": "r4v3r-apps"
+    "owner": "r4v3r-apps",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1b9ac33d-b440-4fda-910d-9b749deb0da6"
+    }
   }
 }

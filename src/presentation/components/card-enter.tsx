@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated } from 'react-native';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 export type CardEnterProps = {
   readonly children: ReactNode;
@@ -10,16 +9,18 @@ export type CardEnterProps = {
 
 /**
  * A one-shot enter animation for a card. It fades in, lifts 8 pt, and settles from 96% scale.
- * When Reduce Motion is on, or `animate` is false, the final state is applied immediately.
+ * When `animate` is false, the final state is applied immediately.
  */
 export function CardEnter({ children, animate = true, testID }: CardEnterProps) {
-  const reduceMotion = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(animate ? 0 : 1));
   const hasAnimated = useRef(false);
-  const shouldAnimate = animate && !reduceMotion;
+  // Decided once at mount: a card that appeared without the entrance (it landed from a drag, or
+  // was already on screen) never plays it later when `animate` flips.
+  const [animateOnMount] = useState(animate);
+  const shouldAnimate = animateOnMount;
 
   useEffect(() => {
-    // Runs once per mount: a later Reduce Motion change never replays the entrance.
+    // Runs once per mount: a later `animate` change never replays the entrance.
     if (!shouldAnimate || hasAnimated.current) {
       progress.setValue(1);
       return;

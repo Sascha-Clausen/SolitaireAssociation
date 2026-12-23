@@ -1,0 +1,82 @@
+import type { AssociationCost } from '@/application/association-cost';
+import type { GameViewModel } from '../selectors/game-view-model';
+import { LevelCompletedOverlay } from './level-completed-overlay';
+import { MenuModal } from './menu-modal';
+import { OutOfMovesOverlay } from './out-of-moves-overlay';
+import { RulesModal } from './rules-modal';
+
+export type GameOverlaysProps = {
+  readonly viewModel: GameViewModel;
+  readonly menuVisible?: boolean;
+  readonly rulesVisible?: boolean;
+  /** The Wrong association option, for the rules text. */
+  readonly associationCost?: AssociationCost;
+  readonly onCloseMenu?: () => void;
+  readonly onRestart?: () => void;
+  /** New level from the game menu. Only given for a generated game. */
+  readonly onMenuNewLevel?: () => void;
+  readonly onShowRules?: () => void;
+  readonly onExit?: () => void;
+  readonly onCloseRules?: () => void;
+  readonly onReplay?: () => void;
+  readonly onHome?: () => void;
+  /** New level from the win overlay. Only given for a generated game. */
+  readonly onNewLevel?: () => void;
+  readonly newLevelError?: string | null;
+  /** Undo from the out-of-moves overlay; given only when undo is available there. */
+  readonly onOutOfMovesUndo?: () => void;
+  readonly onGrantMoves?: () => void;
+};
+
+/** The menu, rules and end-of-level overlays, mounted by `GameScreen` over the board. */
+export function GameOverlays({
+  viewModel,
+  menuVisible = false,
+  rulesVisible = false,
+  associationCost = 'charge',
+  onCloseMenu,
+  onRestart,
+  onMenuNewLevel,
+  onShowRules,
+  onExit,
+  onCloseRules,
+  onReplay,
+  onHome,
+  onNewLevel,
+  newLevelError,
+  onOutOfMovesUndo,
+  onGrantMoves,
+}: GameOverlaysProps) {
+  return (
+    <>
+      <MenuModal
+        visible={menuVisible}
+        onClose={onCloseMenu ?? (() => undefined)}
+        onRestart={onRestart}
+        onNewLevel={onMenuNewLevel}
+        onShowRules={onShowRules}
+        onExit={onExit}
+      />
+      <RulesModal
+        visible={rulesVisible}
+        associationCost={associationCost}
+        onClose={onCloseRules ?? (() => undefined)}
+      />
+      <LevelCompletedOverlay
+        visible={viewModel.isLevelCompleted}
+        levelName={viewModel.levelName}
+        onReplay={onReplay}
+        onHome={onHome}
+        onNewLevel={onNewLevel}
+        newLevelError={newLevelError}
+      />
+      <OutOfMovesOverlay
+        visible={viewModel.isOutOfMoves}
+        onUndo={onOutOfMovesUndo}
+        onGrantMoves={onGrantMoves}
+        onRestart={onRestart}
+        onHome={onHome}
+      />
+    </>
+  );
+}

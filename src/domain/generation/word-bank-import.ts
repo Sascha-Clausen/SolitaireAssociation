@@ -152,11 +152,11 @@ export function categoryIdFromName(name: string): string {
  * Merges the file's categories into a copy of the bank (`docs/generation.md` section 8). A file
  * category joins the category, in the bank or earlier in the file, with the same name ignoring case
  * or the same derived ID; otherwise it starts a new category. A word is added unless it is not
- * plain English, its category already holds it ignoring case, or another category holds it, in the
- * bank or earlier in the file. A new category left with fewer than `MIN_WORDS_PER_CATEGORY` words is
- * left out, and its words are not held, so a later category can take them. Each skipped duplicate
- * suggests its pair of categories as a `neverTogether` pair, once, unless a category left out is
- * involved. The input bank is not changed.
+ * plain text of the bank's language, its category already holds it ignoring case, or another
+ * category holds it, in the bank or earlier in the file. A new category left with fewer than
+ * `MIN_WORDS_PER_CATEGORY` words is left out, and its words are not held, so a later category can
+ * take them. Each skipped duplicate suggests its pair of categories as a `neverTogether` pair,
+ * once, unless a category left out is involved. The input bank is not changed.
  */
 export function mergeWordBank(
   wordBank: WordBank,
@@ -248,6 +248,7 @@ function mergePass(
   }
 
   const state: PassState = {
+    plainWord: PLAIN_WORD[wordBank.language],
     holders,
     skippedWords: [],
     suggestedPairs: new Map<string, readonly [string, string]>(),
@@ -271,6 +272,8 @@ function mergePass(
 
 /** What one pass accumulates as it reads the file's words. */
 type PassState = {
+  /** The word rule of the bank's language. */
+  readonly plainWord: RegExp;
   /** Every word a kept category holds, lower-cased, with the category that holds it. */
   readonly holders: Map<string, MergingCategory>;
   readonly skippedWords: SkippedWord[];
@@ -306,7 +309,7 @@ function findOrStartCategory(
  * a word wins, so a word is held only when no category holds it yet.
  */
 function mergeWord(state: PassState, target: MergingCategory, word: string): void {
-  if (!PLAIN_WORD.test(word)) {
+  if (!state.plainWord.test(word)) {
     state.skippedWords.push({ category: target.name, word, reason: 'invalid' });
     return;
   }

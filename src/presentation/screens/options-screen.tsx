@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { AppOptionKey } from '@/presentation/options/app-options';
+import { ConfirmModal } from '../components/confirm-modal';
+import { ResetButton } from '../components/reset-button';
+import { RoundIconButton } from '../components/round-icon-button';
+import { StepperRow } from '../components/stepper-row';
+import { CONTROL_ICONS } from '../icons/control-icons';
+import type { OptionsViewModel } from '../selectors/options-view-model';
+import { lastSoundError } from '../sound/sound-errors';
+import { spacing, typography } from '../theme';
+import { useThemedStyles, type Theme } from '../themes';
+import { useStrings } from '../i18n/strings-context';
+
+export type OptionsScreenProps = {
+  readonly viewModel: OptionsViewModel;
+  readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
+  readonly onReset: () => void;
+  readonly onBack: () => void;
+};
+
+/**
+ * The Advanced settings (`docs/game-rules.md` §12.4), styled like the Custom settings: one
+ * stepper row per option, grouped in sections, and Reset to defaults. The last line
+ * shows the latest sound failure, as it was when the screen opened.
+ */
+export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
+  const strings = useStrings().advancedSettings;
+  const styles = useThemedStyles(makeStyles);
+  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [soundError] = useState(lastSoundError);
+
+  const confirmReset = () => {
+    setConfirmVisible(false);
+    onReset();
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="options-back" />
+
+        <View style={styles.hero}>
+          <Text style={styles.title}>{strings.title}</Text>
+          <Text style={styles.subtitle}>{strings.subtitle}</Text>
+        </View>
+
+        {viewModel.sections.map((section) => (
+          <View key={section.id} style={styles.list}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            {section.rows.map((row) => (
+              <StepperRow
+                key={row.key}
+                label={row.label}
+                valueText={row.valueText}
+                canDecrement={row.canDecrement}
+                canIncrement={row.canIncrement}
+                disabled={false}
+                onStep={(direction) => onStep(row.key, direction)}
+                tapSound={!section.previewsSound}
+                testID={`option-${row.key}`}
+              />
+            ))}
+          </View>
+        ))}
+
+        <ResetButton
+          label={strings.reset}
+          onPress={() => setConfirmVisible(true)}
+          testID="options-reset"
+        />
+
+        <Text testID="options-sound-error" style={styles.subtitle}>
+          {strings.lastSoundError(soundError)}
+        </Text>
+      </ScrollView>
+
+      <ConfirmModal
+        visible={confirmVisible}
+        title={strings.resetTitle}
+        body={strings.resetBody}
+        confirmLabel={strings.resetConfirm}
+        cancelLabel={strings.resetCancel}
+        onConfirm={confirmReset}
+        onCancel={() => setConfirmVisible(false)}
+        testID="reset-options-modal"
+      />
+    </SafeAreaView>
+  );
+}
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: 'transparent',
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.xs,
+    },
+    title: {
+      color: theme.colors.textOnBackground,
+      fontSize: typography.title.fontSize,
+      ...theme.fonts.heavy,
+      ...theme.backgroundTextShadow,
+    },
+    subtitle: {
+      color: theme.colors.textOnBackgroundMuted,
+      fontSize: 15,
+      ...theme.backgroundTextShadow,
+    },
+    list: {
+      gap: spacing.sm,
+    },
+    sectionTitle: {
+      color: theme.colors.accentOnBackground,
+      fontSize: 13,
+      ...theme.fonts.heavy,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      ...theme.backgroundTextShadow,
+    },
+  });

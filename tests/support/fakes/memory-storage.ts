@@ -11,9 +11,13 @@ export class MemoryStorage implements KeyValueStorage {
 
   failGet: Error | null = null;
   failSet: Error | null = null;
-  failRemove: Error | null = null;
+
+  /** Calls of the app per key, failed ones included. */
+  readonly readCounts = new Map<string, number>();
+  readonly writeCounts = new Map<string, number>();
 
   async getItem(key: string): Promise<string | null> {
+    this.readCounts.set(key, (this.readCounts.get(key) ?? 0) + 1);
     if (this.failGet) {
       throw this.failGet;
     }
@@ -21,17 +25,11 @@ export class MemoryStorage implements KeyValueStorage {
   }
 
   async setItem(key: string, value: string): Promise<void> {
+    this.writeCounts.set(key, (this.writeCounts.get(key) ?? 0) + 1);
     if (this.failSet) {
       throw this.failSet;
     }
     this.values.set(key, value);
-  }
-
-  async removeItem(key: string): Promise<void> {
-    if (this.failRemove) {
-      throw this.failRemove;
-    }
-    this.values.delete(key);
   }
 
   read(key: string): string | undefined {
@@ -40,6 +38,10 @@ export class MemoryStorage implements KeyValueStorage {
 
   write(key: string, value: string): void {
     this.values.set(key, value);
+  }
+
+  remove(key: string): void {
+    this.values.delete(key);
   }
 
   clear(): void {

@@ -2,6 +2,7 @@
 
 import type { Card } from '../entities/card';
 import type { Category } from '../entities/category';
+import type { Lock } from '../entities/lock';
 import type { CardId } from '../value-objects/card-id';
 
 export type CardDefinition = Card;
@@ -21,4 +22,6 @@ export type LevelDefinition = {
   readonly cards: readonly CardDefinition[];
   readonly tableau: readonly (readonly CardId[])[];
   readonly drawPile: readonly CardId[];
+  /** Absent means no locks. A lock dealt as a column top stays face-up here; the initializer turns it face-down. */
+  readonly locks?: readonly Lock[];
 };

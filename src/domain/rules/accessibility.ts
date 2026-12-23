@@ -1,3 +1,4 @@
+import type { CardSource } from '../models/game-action';
 import type { GameState } from '../models/game-state';
 import type { CardId } from '../value-objects/card-id';
 import type { CardLocation } from '../value-objects/card-location';
@@ -6,13 +7,7 @@ import type { CardLocation } from '../value-objects/card-location';
  * The two board positions that can feed a single-card operation: activating a category card or
  * assigning a word card. Only the top of a tableau column and the top of the waste pile qualify.
  */
-export type AccessibleCardSource =
-  | {
-      readonly kind: 'tableau';
-      readonly columnIndex: number;
-      readonly cardIndex: number;
-    }
-  | { readonly kind: 'wastePile' };
+export type AccessibleCardSource = CardSource;
 
 /**
  * Finds the active location of a card. Removed cards have no active location.
@@ -51,16 +46,14 @@ export function findActiveCardLocation(state: GameState, cardId: CardId): CardLo
     }
   }
 
-  return null;
-}
-
-export function getTopTableauCardId(state: GameState, columnIndex: number): CardId | null {
-  const column = state.tableau[columnIndex];
-  if (!column || column.length === 0) {
-    return null;
+  for (const [ownerId, wordIds] of Object.entries(state.savedWordIds)) {
+    const wordIndex = wordIds.indexOf(cardId);
+    if (wordIndex !== -1) {
+      return { kind: 'saved', categoryCardId: ownerId as CardId, wordIndex };
+    }
   }
 
-  return column[column.length - 1];
+  return null;
 }
 
 export function getTopWasteCardId(state: GameState): CardId | null {
@@ -102,30 +95,4 @@ export function getAccessibleCardSource(
   }
 
   return null;
-}
-
-export function isAccessibleSingleCard(state: GameState, cardId: CardId): boolean {
-  return getAccessibleCardSource(state, cardId) !== null;
-}
-
-/**
- * Lists every card currently on the board, in a stable order. Removed cards are excluded.
- */
-export function collectActiveCardIds(state: GameState): CardId[] {
-  const cardIds: CardId[] = [];
-
-  for (const column of state.tableau) {
-    cardIds.push(...column);
-  }
-  cardIds.push(...state.drawPile);
-  cardIds.push(...state.wastePile);
-
-  for (const slot of state.foundation) {
-    if (slot.categoryCardId !== null) {
-      cardIds.push(slot.categoryCardId);
-    }
-    cardIds.push(...slot.assignedWordIds);
-  }
-
-  return cardIds;
 }

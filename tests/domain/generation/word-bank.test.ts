@@ -115,10 +115,11 @@ function buildCategoriesWithWord(
   );
 }
 
-/** A word bank that satisfies every rule in docs/level-format.md §12.3. */
+/** A word bank that satisfies every rule in docs/level-format.md §10.3. */
 function buildWordBank(overrides: Partial<WordBank> = {}): WordBank {
   return {
     version: 1,
+    language: 'en',
     categories: buildCategories(),
     neverTogether: [],
     ...overrides,
@@ -135,6 +136,25 @@ describe('validateWordBank', () => {
     const result = validateWordBank(buildWordBank());
 
     expect(result).toEqual({ ok: true, wordBank: buildWordBank() });
+  });
+
+  it('strips unknown extra properties from the bank and its categories', () => {
+    const bank = buildWordBank();
+    const raw = {
+      ...bank,
+      extraBankProp: 'should be stripped',
+      categories: bank.categories.map((category, index) =>
+        index === 0 ? { ...category, extraCategoryProp: 123 } : category,
+      ),
+    };
+
+    const result = validateWordBank(raw);
+
+    expect(result).toEqual({ ok: true, wordBank: bank });
+    if (result.ok) {
+      expect('extraBankProp' in result.wordBank).toBe(false);
+      expect('extraCategoryProp' in result.wordBank.categories[0]).toBe(false);
+    }
   });
 
   it('rejects a bank with no categories', () => {
@@ -355,6 +375,42 @@ describe('validateWordBank', () => {
 
     expect(result).toEqual({ ok: true, wordBank });
   });
+
+  it.each(['Käfer', 'Weiß', 'Öl', 'Über-Ei'])(
+    'accepts the German word %p only in a German bank',
+    (word) => {
+      const categories = buildCategoriesWithWord(1, 2, word);
+      const german = buildWordBank({ categories, language: 'de' });
+
+      expect(validateWordBank(german)).toEqual({ ok: true, wordBank: german });
+      expect(validateWordBank({ ...german, language: 'en' })).toEqual(
+        rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
+      );
+    },
+  );
+
+  it('rejects letters outside the German alphabet in a German bank', () => {
+    const categories = buildCategoriesWithWord(1, 2, 'Café');
+
+    expect(validateWordBank(buildWordBank({ categories, language: 'de' }))).toEqual(
+      rejectionWith('WORD_BANK_WORD_INVALID', 'categories[1].words[2]'),
+    );
+  });
+
+  it('keeps the language of the bank', () => {
+    const result = validateWordBank(buildWordBank({ language: 'de' }));
+
+    expect(result.ok && result.wordBank.language).toBe('de');
+  });
+
+  it.each([undefined, 'fr', 'english', 'german', 3, null])(
+    'rejects the language %p, naming only the language',
+    (language) => {
+      const result = validateWordBank({ ...buildWordBank(), language });
+
+      expect(result).toEqual(rejectionWith('WORD_BANK_LANGUAGE_INVALID', 'language'));
+    },
+  );
 
   it.each([
     42,

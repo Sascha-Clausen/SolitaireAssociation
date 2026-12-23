@@ -1,4 +1,4 @@
-import { isCardId, parseCardId, unsafeCardId } from '@/domain/value-objects/card-id';
+import { parseCardId, unsafeCardId } from '@/domain/value-objects/card-id';
 
 describe('CardId', () => {
   it('parses a non-empty identifier', () => {
@@ -39,11 +39,5 @@ describe('CardId', () => {
     if (!result.ok) {
       expect(result.issues[0].path).toBe('cards[0].id');
     }
-  });
-
-  it('narrows with isCardId', () => {
-    expect(isCardId('card-1')).toBe(true);
-    expect(isCardId('')).toBe(false);
-    expect(isCardId(42)).toBe(false);
   });
 });

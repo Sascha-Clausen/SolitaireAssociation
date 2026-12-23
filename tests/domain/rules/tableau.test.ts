@@ -99,4 +99,24 @@ describe('tableau destinations', () => {
       message: 'The destination top card is not in the card registry.',
     });
   });
+
+  it('rejects a face-up category card on top, even of its own category (a cap)', () => {
+    const { state } = createFixture({
+      ...SPEC,
+      id: 'level-destination-cap',
+      tableau: [[wordCardId('flowers', 'Tulip'), categoryCardId('flowers')], [], [], []],
+      drawPile: [
+        wordCardId('flowers', 'Rose'),
+        categoryCardId('pets'),
+        wordCardId('pets', 'Dog'),
+        wordCardId('pets', 'Cat'),
+      ],
+    });
+
+    expect(validateTableauDestination(state, 0, flowers, null)).toEqual({
+      ok: false,
+      code: 'DESTINATION_TOP_IS_CATEGORY',
+      message: 'Words join a category only in a foundation slot.',
+    });
+  });
 });

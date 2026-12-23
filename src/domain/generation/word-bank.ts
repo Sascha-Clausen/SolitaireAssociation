@@ -15,6 +15,8 @@ export type WordBankCategory = {
 
 export type WordBank = {
   readonly version: number;
+  /** The language the words are in; it picks the rule a word is checked with. */
+  readonly language: Language;
   readonly categories: readonly WordBankCategory[];
   readonly neverTogether: readonly (readonly [string, string])[];
 };
@@ -24,7 +26,7 @@ export type WordBankValidationResult =
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
 /**
- * The most categories the hardest difficulty can need (Phase 12): Hard's 83 cards (33 in the
+ * The most categories the hardest difficulty can need: Hard's 83 cards (33 in the
  * tableau, 50 in the draw pile) with every category at the fewest words, 3, so 4 cards each.
  */
 const MIN_CATEGORIES = 21;
@@ -37,8 +39,19 @@ export const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** ASCII letters, one or two words joined by a single space or hyphen. */
-export const PLAIN_WORD = /^[A-Za-z]+([ -][A-Za-z]+)?$/;
+/** The languages the app is available in, German first: it is the default (`docs/game-rules.md` §12.7). */
+export const LANGUAGES = ['de', 'en'] as const;
+
+export type Language = (typeof LANGUAGES)[number];
+
+export const isLanguage = (value: unknown): value is Language =>
+  (LANGUAGES as readonly unknown[]).includes(value);
+
+/** Letters, one or two words joined by a single space or hyphen: ASCII for English, plus umlauts and ß for German. */
+export const PLAIN_WORD: Readonly<Record<Language, RegExp>> = {
+  en: /^[A-Za-z]+([ -][A-Za-z]+)?$/,
+  de: /^[A-Za-zÄÖÜäöüß]+([ -][A-Za-zÄÖÜäöüß]+)?$/,
+};
 
 /**
  * A word's slug, as used in its card ID `word-<categoryId>-<slug>`: the text in lower case with
@@ -59,6 +72,7 @@ export function isNeverTogether(
   );
 }
 
+/** Checks a bank read from a file; the bank names its own language, and that picks the word rule. */
 export function validateWordBank(raw: unknown): WordBankValidationResult {
   if (!isRecord(raw)) {
     return rejected([
@@ -67,12 +81,12 @@ export function validateWordBank(raw: unknown): WordBankValidationResult {
   }
 
   // The rules below read typed fields, so they only run on a well-formed bank.
-  const shapeIssues = findShapeIssues(raw);
-  if (shapeIssues.length > 0) {
-    return rejected(shapeIssues);
+  const shape = parseWordBankShape(raw);
+  if (!shape.ok) {
+    return rejected(shape.issues);
   }
 
-  const wordBank = raw as unknown as WordBank;
+  const wordBank = shape.wordBank;
 
   // Reported alone: too small a bank can never offer a compatible set either.
   if (wordBank.categories.length < MIN_CATEGORIES) {
@@ -101,15 +115,36 @@ function rejected(issues: readonly ValidationIssue[]): WordBankValidationResult 
   return { ok: false, issues };
 }
 
-/** Every field of the untrusted bank has the type and format the schema asks for. */
-function findShapeIssues({
+/**
+ * Checks the shape of the untrusted bank and, when it is well formed, builds a fresh
+ * `WordBank` from the checked fields in a single pass, so unknown extra properties do not survive.
+ */
+function parseWordBankShape({
   version,
+  language,
   categories,
   neverTogether,
-}: Record<string, unknown>): ValidationIssue[] {
+}: Record<string, unknown>): WordBankValidationResult {
   const issues: ValidationIssue[] = [];
 
-  if (!isPositiveInteger(version)) {
+  // Without a known language there is no word rule, so the words are not checked at all.
+  let validLanguage: Language | undefined;
+  if (isLanguage(language)) {
+    validLanguage = language;
+  } else {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_LANGUAGE_INVALID',
+        'language',
+        `The language must be one of ${LANGUAGES.join(', ')}.`,
+      ),
+    );
+  }
+
+  let validVersion = 0;
+  if (isPositiveInteger(version)) {
+    validVersion = version;
+  } else {
     issues.push(
       validationIssue(
         'WORD_BANK_VERSION_INVALID',
@@ -119,16 +154,28 @@ function findShapeIssues({
     );
   }
 
+  const parsedCategories: WordBankCategory[] = [];
   if (Array.isArray(categories)) {
-    issues.push(...categories.flatMap(findCategoryShapeIssues));
+    categories.forEach((category, index) => {
+      const parsed = parseCategoryShape(category, index, issues, validLanguage);
+      if (parsed !== undefined) {
+        parsedCategories.push(parsed);
+      }
+    });
   } else {
     issues.push(
       validationIssue('WORD_BANK_CATEGORIES_INVALID', 'categories', 'Categories must be an array.'),
     );
   }
 
+  const parsedNeverTogether: (readonly [string, string])[] = [];
   if (Array.isArray(neverTogether)) {
-    issues.push(...neverTogether.flatMap(findNeverTogetherShapeIssues));
+    neverTogether.forEach((entry, index) => {
+      const parsed = parseNeverTogetherEntry(entry, index, issues);
+      if (parsed !== undefined) {
+        parsedNeverTogether.push(parsed);
+      }
+    });
   } else {
     issues.push(
       validationIssue(
@@ -139,20 +186,44 @@ function findShapeIssues({
     );
   }
 
-  return issues;
+  if (issues.length > 0 || validLanguage === undefined) {
+    return rejected(issues);
+  }
+
+  return {
+    ok: true,
+    wordBank: {
+      version: validVersion,
+      language: validLanguage,
+      categories: parsedCategories,
+      neverTogether: parsedNeverTogether,
+    },
+  };
 }
 
-function findCategoryShapeIssues(category: unknown, index: number): ValidationIssue[] {
+function parseCategoryShape(
+  category: unknown,
+  index: number,
+  issues: ValidationIssue[],
+  language: Language | undefined,
+): WordBankCategory | undefined {
   const path = `categories[${index}]`;
 
   if (!isRecord(category)) {
-    return [validationIssue('WORD_BANK_CATEGORY_INVALID', path, 'A category must be an object.')];
+    issues.push(
+      validationIssue('WORD_BANK_CATEGORY_INVALID', path, 'A category must be an object.'),
+    );
+    return undefined;
   }
 
   const { id, name, words } = category;
-  const issues: ValidationIssue[] = [];
+  let valid = true;
 
-  if (typeof id !== 'string' || !KEBAB_CASE.test(id)) {
+  let validId = '';
+  if (typeof id === 'string' && KEBAB_CASE.test(id)) {
+    validId = id;
+  } else {
+    valid = false;
     issues.push(
       validationIssue(
         'WORD_BANK_CATEGORY_ID_INVALID',
@@ -162,7 +233,11 @@ function findCategoryShapeIssues(category: unknown, index: number): ValidationIs
     );
   }
 
-  if (!isNonEmptyString(name)) {
+  let validName = '';
+  if (isNonEmptyString(name)) {
+    validName = name;
+  } else {
+    valid = false;
     issues.push(
       validationIssue(
         'WORD_BANK_CATEGORY_NAME_INVALID',
@@ -176,34 +251,47 @@ function findCategoryShapeIssues(category: unknown, index: number): ValidationIs
     issues.push(
       validationIssue('WORD_BANK_WORDS_INVALID', `${path}.words`, 'Words must be an array.'),
     );
-    return issues;
+    return undefined;
   }
 
+  const parsedWords: string[] = [];
   words.forEach((word, wordIndex) => {
-    if (typeof word !== 'string' || !PLAIN_WORD.test(word)) {
+    if (language === undefined) {
+      // The language issue is already reported.
+    } else if (typeof word === 'string' && PLAIN_WORD[language].test(word)) {
+      parsedWords.push(word);
+    } else {
+      valid = false;
       issues.push(
         validationIssue(
           'WORD_BANK_WORD_INVALID',
           `${path}.words[${wordIndex}]`,
-          'A word must be plain English, one or two words.',
+          `A word must be plain ${language === 'de' ? 'German' : 'English'}, one or two words.`,
         ),
       );
     }
   });
 
-  return issues;
+  return valid ? { id: validId, name: validName, words: parsedWords } : undefined;
 }
 
-function findNeverTogetherShapeIssues(entry: unknown, index: number): ValidationIssue[] {
-  return isPairOfStrings(entry)
-    ? []
-    : [
-        validationIssue(
-          'WORD_BANK_NEVER_TOGETHER_INVALID',
-          `neverTogether[${index}]`,
-          'An entry must be a pair of category IDs.',
-        ),
-      ];
+function parseNeverTogetherEntry(
+  entry: unknown,
+  index: number,
+  issues: ValidationIssue[],
+): readonly [string, string] | undefined {
+  if (!isPairOfStrings(entry)) {
+    issues.push(
+      validationIssue(
+        'WORD_BANK_NEVER_TOGETHER_INVALID',
+        `neverTogether[${index}]`,
+        'An entry must be a pair of category IDs.',
+      ),
+    );
+    return undefined;
+  }
+
+  return [entry[0], entry[1]];
 }
 
 function isPairOfStrings(value: unknown): value is [string, string] {

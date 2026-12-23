@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Text, View } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -27,7 +28,9 @@ const rects = new Map<ViewRef, Rect>();
 
 function Zone() {
   const ref = useDropZone(COL_0);
-  rects.set(ref, { x: 0, y: 0, width: 200, height: 300 });
+  useLayoutEffect(() => {
+    rects.set(ref, { x: 0, y: 0, width: 200, height: 300 });
+  }, [ref]);
   return <View ref={ref} collapsable={false} testID="zone" />;
 }
 

@@ -19,7 +19,7 @@ export type RawFoundationSlot = {
 export type RawGameState = {
   levelId: unknown;
   status: unknown;
-  categories: Array<{ id: unknown; name: unknown; requiredCount: unknown }>;
+  categories: { id: unknown; name: unknown; requiredCount: unknown }[];
   cards: Record<string, RawStateCard>;
   tableau: unknown[][];
   drawPile: unknown[];
@@ -28,6 +28,9 @@ export type RawGameState = {
   completedCategoryIds: unknown[];
   removedCardIds: unknown[];
   movesRemaining: unknown;
+  locks: unknown[];
+  collectedKeyIds: unknown[];
+  savedWordIds: Record<string, unknown[]>;
 };
 
 /**
@@ -57,6 +60,9 @@ export function createRawGameState(level: LevelDefinition = createValidLevel()):
     completedCategoryIds: [],
     removedCardIds: [],
     movesRemaining: level.moves,
+    locks: (level.locks ?? []).map((lock) => ({ ...lock, keyCardIds: [...lock.keyCardIds] })),
+    collectedKeyIds: [],
+    savedWordIds: {},
   };
 }
 

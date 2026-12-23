@@ -108,6 +108,9 @@ function board(layout: Layout): GameState {
     completedCategoryIds: completed.map((code) => unsafeCategoryId(CATEGORY_IDS[code])),
     removedCardIds: completed.flatMap((code) => categoryCodes(code).map(id)),
     movesRemaining: layout.movesRemaining ?? 10,
+    locks: [],
+    collectedKeyIds: [],
+    savedWordIds: {},
   };
 
   return { ...state, status: resolveGameStatus(state) };
@@ -333,129 +336,6 @@ describe('applyInverseStep', () => {
     it('rejects an empty slot', () => {
       expect(rejection(board({}), { type: 'UNACTIVATE', slotIndex: 0, target: toWaste })).toBe(
         'SLOT_EMPTY',
-      );
-    });
-  });
-
-  describe('UNMOVE_STACK', () => {
-    const unmove = (count: number, turnFaceDown = false): InverseStep => ({
-      type: 'UNMOVE_STACK',
-      fromColumnIndex: 0,
-      count,
-      toColumnIndex: 1,
-      turnFaceDown,
-    });
-
-    it('undoes MOVE_TABLEAU_STACK of a run that sat on a card of its category', () => {
-      const state = board({ tableau: [['f1', 'f2', 'f3'], ['_t1', 't2'], []] });
-      const { before, action, after } = roundTrip(state, unmove(2, true));
-
-      expect(action).toEqual({
-        type: 'MOVE_TABLEAU_STACK',
-        fromColumnIndex: 1,
-        cardId: id('f2'),
-        toColumnIndex: 0,
-      });
-      expect(before.tableau).toEqual([[id('f1')], [id('t1'), id('t2'), id('f2'), id('f3')], []]);
-      expect(after).toEqual(state);
-    });
-
-    it('can take a whole column that is one run', () => {
-      const state = board({ tableau: [['f1', 'f2'], ['t1'], []] });
-      const { before, after } = roundTrip(state, unmove(2));
-
-      expect(before.tableau[0]).toEqual([]);
-      expect(after).toEqual(state);
-    });
-
-    it('rejects a run left on a card of another category', () => {
-      const state = board({ tableau: [['t1', 'f1'], [], []] });
-
-      expect(rejection(state, unmove(1))).toBe('EXPOSED_TOP_INVALID');
-    });
-
-    it('rejects a run left on a face-down card', () => {
-      const state = board({ tableau: [['_f1', 'f2'], [], []] });
-
-      expect(rejection(state, unmove(1))).toBe('EXPOSED_TOP_INVALID');
-    });
-
-    it('rejects a run of mixed categories', () => {
-      const state = board({ tableau: [['t1', 'f1'], [], []] });
-
-      expect(rejection(state, unmove(2))).toBe('RUN_INVALID');
-    });
-
-    it('rejects a run with a face-down card', () => {
-      const state = board({ tableau: [['_f1', 'f2'], [], []] });
-
-      expect(rejection(state, unmove(2))).toBe('RUN_INVALID');
-    });
-
-    it('rejects an empty or too long run', () => {
-      const state = board({ tableau: [['f1'], [], []] });
-
-      expect(rejection(state, unmove(0))).toBe('RUN_INVALID');
-      expect(rejection(state, unmove(2))).toBe('RUN_INVALID');
-    });
-
-    it('rejects moving a run to its own column', () => {
-      const state = board({ tableau: [['f1'], [], []] });
-
-      expect(rejection(state, { ...unmove(1), toColumnIndex: 0 } as InverseStep)).toBe(
-        'SAME_COLUMN',
-      );
-    });
-
-    it('rejects missing columns', () => {
-      const state = board({ tableau: [['f1'], [], []] });
-
-      expect(rejection(state, { ...unmove(1), toColumnIndex: 4 } as InverseStep)).toBe(
-        'COLUMN_NOT_FOUND',
-      );
-      expect(rejection(state, { ...unmove(1), fromColumnIndex: 4 } as InverseStep)).toBe(
-        'COLUMN_NOT_FOUND',
-      );
-    });
-
-    it('cannot turn the destination top face-down above a face-up card', () => {
-      const state = board({ tableau: [['f1'], ['t1', 't2'], []] });
-
-      expect(rejection(state, unmove(1, true))).toBe('CANNOT_TURN_FACE_DOWN');
-    });
-  });
-
-  describe('UNMOVE_WASTE', () => {
-    const unmove: InverseStep = { type: 'UNMOVE_WASTE', fromColumnIndex: 0 };
-
-    it('undoes MOVE_WASTE_TO_TABLEAU onto a card of the same category', () => {
-      const state = board({ tableau: [['f1', 'f2'], [], []], waste: ['t1'] });
-      const { before, action, after } = roundTrip(state, unmove);
-
-      expect(action).toEqual({ type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: 0 });
-      expect(before.wastePile).toEqual([id('t1'), id('f2')]);
-      expect(after).toEqual(state);
-    });
-
-    it('can empty a column', () => {
-      const state = board({ tableau: [['f1'], [], []] });
-
-      expect(roundTrip(state, unmove).after).toEqual(state);
-    });
-
-    it('rejects a card left on a card of another category or a face-down card', () => {
-      expect(rejection(board({ tableau: [['t1', 'f1'], [], []] }), unmove)).toBe(
-        'EXPOSED_TOP_INVALID',
-      );
-      expect(rejection(board({ tableau: [['_f1', 'f2'], [], []] }), unmove)).toBe(
-        'EXPOSED_TOP_INVALID',
-      );
-    });
-
-    it('rejects an empty or missing column', () => {
-      expect(rejection(board({}), unmove)).toBe('COLUMN_EMPTY');
-      expect(rejection(board({}), { type: 'UNMOVE_WASTE', fromColumnIndex: 3 })).toBe(
-        'COLUMN_NOT_FOUND',
       );
     });
   });

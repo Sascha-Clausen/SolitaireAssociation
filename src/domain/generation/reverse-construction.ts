@@ -3,6 +3,7 @@ import type { Category } from '../entities/category';
 import type { GameAction } from '../models/game-action';
 import type { CardRegistry, GameState } from '../models/game-state';
 import { resolveGameStatus } from '../rules/completion';
+import { withFaceUp } from '../rules/face-up';
 import type { CardId } from '../value-objects/card-id';
 
 /**
@@ -26,16 +27,6 @@ export type InverseStep =
   | { readonly type: 'UNCOMPLETE'; readonly slotIndex: number; readonly target: CardTarget }
   | { readonly type: 'UNASSIGN'; readonly slotIndex: number; readonly target: CardTarget }
   | { readonly type: 'UNACTIVATE'; readonly slotIndex: number; readonly target: CardTarget }
-  /** Takes the top `count` cards of one column onto another. */
-  | {
-      readonly type: 'UNMOVE_STACK';
-      readonly fromColumnIndex: number;
-      readonly count: number;
-      readonly toColumnIndex: number;
-      readonly turnFaceDown: boolean;
-    }
-  /** Takes the top card of a column onto the waste. */
-  | { readonly type: 'UNMOVE_WASTE'; readonly fromColumnIndex: number }
   | { readonly type: 'UNDRAW' }
   | { readonly type: 'UNRECYCLE' };
 
@@ -48,10 +39,6 @@ export type InverseStepRejection =
   | 'SLOT_EMPTY'
   | 'COLUMN_NOT_FOUND'
   | 'CANNOT_TURN_FACE_DOWN'
-  | 'SAME_COLUMN'
-  | 'COLUMN_EMPTY'
-  | 'RUN_INVALID'
-  | 'EXPOSED_TOP_INVALID'
   | 'WASTE_EMPTY'
   | 'WASTE_NOT_EMPTY'
   | 'DRAW_PILE_EMPTY';
@@ -96,6 +83,9 @@ export function createSolvedState(input: SolvedStateInput): GameState {
       input.cards.filter((card) => card.categoryId === category.id).map((card) => card.id),
     ),
     movesRemaining: 0,
+    locks: [],
+    collectedKeyIds: [],
+    savedWordIds: {},
   });
 }
 
@@ -107,10 +97,6 @@ export function applyInverseStep(state: GameState, step: InverseStep): InverseSt
       return unassign(state, step.slotIndex, step.target);
     case 'UNACTIVATE':
       return unactivate(state, step.slotIndex, step.target);
-    case 'UNMOVE_STACK':
-      return unmoveStack(state, step);
-    case 'UNMOVE_WASTE':
-      return unmoveWaste(state, step.fromColumnIndex);
     case 'UNDRAW':
       return undraw(state);
     case 'UNRECYCLE':
@@ -134,7 +120,7 @@ function unassign(state: GameState, slotIndex: number, target: CardTarget): Inve
     assignedWordIds: slot.assignedWordIds.slice(0, -1),
   });
 
-  return place({ ...state, foundation }, [cardId], target, {
+  return place({ ...state, foundation }, cardId, target, {
     type: 'ASSIGN_WORD',
     cardId,
     slotIndex,
@@ -160,7 +146,7 @@ function unactivate(state: GameState, slotIndex: number, target: CardTarget): In
     assignedWordIds: [],
   });
 
-  return place({ ...state, foundation }, [cardId], target, {
+  return place({ ...state, foundation }, cardId, target, {
     type: 'ACTIVATE_CATEGORY',
     cardId,
     slotIndex,
@@ -197,79 +183,11 @@ function uncomplete(state: GameState, slotIndex: number, target: CardTarget): In
     removedCardIds: state.removedCardIds.filter((cardId) => !returning.includes(cardId)),
   };
 
-  return place(restored, [completingWord], target, {
+  return place(restored, completingWord, target, {
     type: 'ASSIGN_WORD',
     cardId: completingWord,
     slotIndex,
   });
-}
-
-function unmoveStack(
-  state: GameState,
-  step: Extract<InverseStep, { type: 'UNMOVE_STACK' }>,
-): InverseStepResult {
-  const { fromColumnIndex, count, toColumnIndex } = step;
-  const from = state.tableau[fromColumnIndex];
-  if (!from || !state.tableau[toColumnIndex]) {
-    return reject('COLUMN_NOT_FOUND');
-  }
-  if (fromColumnIndex === toColumnIndex) {
-    return reject('SAME_COLUMN');
-  }
-
-  const run = from.slice(from.length - count);
-  const categoryId = state.cards[from[from.length - 1]]?.categoryId;
-  const isRun =
-    count >= 1 &&
-    count <= from.length &&
-    run.every(
-      (cardId) => state.cards[cardId].faceUp && state.cards[cardId].categoryId === categoryId,
-    );
-  if (!isRun) {
-    return reject('RUN_INVALID');
-  }
-
-  const remaining = from.slice(0, from.length - count);
-  if (!canTakeFrom(state, remaining, run[0])) {
-    return reject('EXPOSED_TOP_INVALID');
-  }
-
-  const taken = { ...state, tableau: replaceAt(state.tableau, fromColumnIndex, remaining) };
-  return place(
-    taken,
-    run,
-    { kind: 'column', columnIndex: toColumnIndex, turnFaceDown: step.turnFaceDown },
-    {
-      type: 'MOVE_TABLEAU_STACK',
-      fromColumnIndex: toColumnIndex,
-      cardId: run[0],
-      toColumnIndex: fromColumnIndex,
-    },
-  );
-}
-
-function unmoveWaste(state: GameState, fromColumnIndex: number): InverseStepResult {
-  const from = state.tableau[fromColumnIndex];
-  if (!from) {
-    return reject('COLUMN_NOT_FOUND');
-  }
-
-  const cardId = from.at(-1);
-  if (cardId === undefined) {
-    return reject('COLUMN_EMPTY');
-  }
-
-  const remaining = from.slice(0, -1);
-  if (!canTakeFrom(state, remaining, cardId)) {
-    return reject('EXPOSED_TOP_INVALID');
-  }
-
-  return place(
-    { ...state, tableau: replaceAt(state.tableau, fromColumnIndex, remaining) },
-    [cardId],
-    { kind: 'waste' },
-    { type: 'MOVE_WASTE_TO_TABLEAU', toColumnIndex: fromColumnIndex },
-  );
 }
 
 function undraw(state: GameState): InverseStepResult {
@@ -308,28 +226,15 @@ function unrecycle(state: GameState): InverseStepResult {
   );
 }
 
-/**
- * The forward move puts `cardId` back on `remaining`, so `remaining` must be empty or topped by a
- * face-up card of the same category.
- */
-function canTakeFrom(state: GameState, remaining: readonly CardId[], cardId: CardId): boolean {
-  const top = remaining.at(-1);
-  if (top === undefined) {
-    return true;
-  }
-
-  return state.cards[top].faceUp && state.cards[top].categoryId === state.cards[cardId].categoryId;
-}
-
-/** Puts face-up cards on the target and finishes the step. */
+/** Puts a face-up card on the target and finishes the step. */
 function place(
   state: GameState,
-  cardIds: readonly CardId[],
+  cardId: CardId,
   target: CardTarget,
   action: GameAction,
 ): InverseStepResult {
   if (target.kind === 'waste') {
-    return done({ ...state, wastePile: [...state.wastePile, ...cardIds] }, action);
+    return done({ ...state, wastePile: [...state.wastePile, cardId] }, action);
   }
 
   const column = state.tableau[target.columnIndex];
@@ -349,7 +254,7 @@ function place(
     {
       ...state,
       cards,
-      tableau: replaceAt(state.tableau, target.columnIndex, [...column, ...cardIds]),
+      tableau: replaceAt(state.tableau, target.columnIndex, [...column, cardId]),
     },
     action,
   );
@@ -385,10 +290,6 @@ function reject(reason: InverseStepRejection): InverseStepResult {
 
 function withResolvedStatus(state: GameState): GameState {
   return { ...state, status: resolveGameStatus(state) };
-}
-
-function withFaceUp(cards: CardRegistry, cardId: CardId, faceUp: boolean): CardRegistry {
-  return { ...cards, [cardId]: { ...cards[cardId], faceUp } } as CardRegistry;
 }
 
 function replaceAt<T>(items: readonly T[], index: number, item: T): T[] {

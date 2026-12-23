@@ -1,6 +1,24 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radii, shadows } from '../theme';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
+import {
+  CARD_LABEL_MIN_SCALE,
+  fitCardLabel,
+  fitStripLabel,
+  stripLabelWidth,
+  WORD_LABEL_MAX_LINES,
+} from '../layout/card-label';
+import {
+  CARD_BORDER,
+  cardLabelPadding,
+  SELECTED_CARD_BORDER,
+  wordCardFontSize,
+} from '../layout/card-layout';
+import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
+import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
+import { useCardSplitScale } from './card-split-context';
+import { CardTopStrip } from './card-top-strip';
+import { CardLabelText, type CardWordTurn } from './word-turn-views';
 
 export type WordCardViewProps = {
   readonly label: string;
@@ -11,15 +29,21 @@ export type WordCardViewProps = {
   readonly disabled?: boolean;
   readonly onPress?: () => void;
   readonly testID?: string;
-  readonly accessibilityLabel?: string;
-  readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   /** Leaves the face blank, for a covered card whose word is drawn elsewhere. */
   readonly labelHidden?: boolean;
+  /** Writes the label on one line in a band this tall along the top, for a covered tableau card. */
+  readonly topStripHeight?: number;
+  /** Fades the word in the strip. */
+  readonly stripOpacity?: SharedValue<number>;
+  /** The icon a face-down card shows when it is a buried lock or a key. */
+  readonly lockMark?: LockMark | null;
+  /** Set while the word turns between its strip and its face; a strip is then drawn too. */
+  readonly wordTurn?: CardWordTurn;
 };
 
 /**
- * A cream word card. Face-down cards render the shared card back instead of the word.
+ * A word card. Face-down cards render the shared card back instead of the word.
  */
 export function WordCardView({
   label,
@@ -30,12 +54,17 @@ export function WordCardView({
   disabled = false,
   onPress,
   testID,
-  accessibilityLabel,
-  accessibilityHint,
   style,
   labelHidden = false,
+  topStripHeight,
+  stripOpacity,
+  lockMark = null,
+  wordTurn,
 }: WordCardViewProps) {
-  const radius = Math.max(radii.sm, Math.round(width * 0.12));
+  const theme = useTheme();
+  const splitScale = useCardSplitScale();
+  const styles = useThemedStyles(makeStyles);
+  const radius = cardRadius(width, theme);
 
   if (!faceUp) {
     return (
@@ -45,73 +74,90 @@ export function WordCardView({
         disabled={disabled}
         onPress={onPress}
         testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
         style={style}
+        lockMark={lockMark}
       />
     );
   }
 
-  const fontSize = Math.max(9, Math.round(width / 4.6));
+  const fitted = fitCardLabel(
+    label,
+    width,
+    wordCardFontSize(width),
+    theme.cardLabelWidths.word,
+    WORD_LABEL_MAX_LINES,
+    splitScale,
+  );
 
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityState={{ selected, disabled: disabled || !onPress }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={[
         styles.card,
-        shadows.card,
+        theme.shadows.card,
         {
           width,
           height,
           borderRadius: radius,
-          borderColor: selected ? colors.gold : colors.cardFaceMuted,
-          borderWidth: selected ? 3 : 1,
+          borderColor: selected ? theme.colors.selection : theme.colors.cardFaceBorder,
+          borderWidth: selected ? SELECTED_CARD_BORDER : CARD_BORDER,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
         style,
       ]}
     >
-      <View style={styles.content}>
-        {labelHidden ? null : (
-          <>
-            <Text
-              numberOfLines={3}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.label, { fontSize }]}
-            >
-              {label}
-            </Text>
-          </>
+      {labelHidden || topStripHeight === undefined ? null : (
+        <CardTopStrip
+          label={label}
+          height={topStripHeight}
+          font={theme.fonts.medium}
+          fontSize={fitStripLabel(
+            label,
+            stripLabelWidth(width),
+            fitted.fontSize,
+            theme.cardLabelWidths.word,
+          )}
+          cardTestID={testID}
+          turn={wordTurn}
+          opacity={stripOpacity}
+        />
+      )}
+      <View style={[styles.content, { paddingHorizontal: cardLabelPadding(width) }]}>
+        {labelHidden || (topStripHeight !== undefined && !wordTurn) ? null : (
+          <CardLabelText
+            turn={wordTurn}
+            numberOfLines={WORD_LABEL_MAX_LINES}
+            adjustsFontSizeToFit
+            minimumFontScale={CARD_LABEL_MIN_SCALE}
+            style={[styles.label, { fontSize: fitted.fontSize }]}
+          >
+            {fitted.text}
+          </CardLabelText>
         )}
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.cardFace,
-  },
-  selected: {
-    transform: [{ scale: 1.04 }],
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  label: {
-    color: colors.text,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.colors.cardFace,
+    },
+    selected: {
+      transform: [{ scale: 1.04 }],
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    label: {
+      color: theme.colors.cardText,
+      ...theme.fonts.medium,
+      textAlign: 'center',
+    },
+  });

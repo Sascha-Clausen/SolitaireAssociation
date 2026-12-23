@@ -3,7 +3,7 @@ import type { GameState } from '@/domain/models/game-state';
 import { WastePile } from '@/presentation/components/waste-pile';
 import type { WastePileViewModel } from '@/presentation/selectors/game-view-model';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import {
   cardId,
   categoryCardId,
@@ -25,7 +25,6 @@ const CAT = wordCardId('pets', 'Cat');
  * empty, and column 2 ends in Red (colors).
  */
 const PILES_SPEC: LevelSpec = {
-  id: 'level-piles',
   name: 'Piles Level',
   moves: 20,
   foundationSlots: 2,
@@ -50,12 +49,12 @@ async function renderPilesGame() {
   const level = createLevelFromSpec(PILES_SPEC);
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return rendered;
 }
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -66,11 +65,10 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
 }
 
 async function drawRose(result: GameResult) {
-  await settle(result, () => result.current.draw());
+  await settle(result, () => result.current.commands.draw());
   expect(currentState(result).wastePile).toEqual([ROSE]);
 }
 
@@ -79,9 +77,9 @@ describe('useGame waste moves', () => {
     const { result } = await renderPilesGame();
     await drawRose(result);
 
-    await settle(result, () => result.current.pressCard(cardId(ROSE)));
+    await settle(result, () => result.current.commands.pressCard(cardId(ROSE)));
 
-    expect(result.current.selectedCardId).toBe(ROSE);
+    expect(result.current.board.selectedCardId).toBe(ROSE);
   });
 
   it('waste to a matching column', async () => {
@@ -89,14 +87,14 @@ describe('useGame waste moves', () => {
     await drawRose(result);
     const before = currentState(result);
 
-    await settle(result, () => result.current.pressCard(cardId(ROSE)));
-    await settle(result, () => result.current.pressCard(cardId(TULIP)));
+    await settle(result, () => result.current.commands.pressCard(cardId(ROSE)));
+    await settle(result, () => result.current.commands.pressCard(cardId(TULIP)));
 
     const after = currentState(result);
     expect(after.wastePile).toHaveLength(before.wastePile.length - 1);
     expect(after.tableau[0]).toEqual([TULIP, ROSE]);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('waste to an empty column', async () => {
@@ -104,14 +102,14 @@ describe('useGame waste moves', () => {
     await drawRose(result);
     const before = currentState(result);
 
-    await settle(result, () => result.current.pressCard(cardId(ROSE)));
-    await settle(result, () => result.current.pressColumn(1));
+    await settle(result, () => result.current.commands.pressCard(cardId(ROSE)));
+    await settle(result, () => result.current.commands.pressColumn(1));
 
     const after = currentState(result);
     expect(after.wastePile).toEqual([]);
     expect(after.tableau[1]).toEqual([ROSE]);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('invalid destination costs zero moves', async () => {
@@ -119,15 +117,15 @@ describe('useGame waste moves', () => {
     await drawRose(result);
     const before = currentState(result);
 
-    await settle(result, () => result.current.pressCard(cardId(ROSE)));
-    await settle(result, () => result.current.pressColumn(2));
+    await settle(result, () => result.current.commands.pressCard(cardId(ROSE)));
+    await settle(result, () => result.current.commands.pressColumn(2));
 
     const after = currentState(result);
     expect(after.movesRemaining).toBe(before.movesRemaining);
     expect(after.wastePile).toEqual([ROSE]);
     expect(after.tableau).toEqual(before.tableau);
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 });
 

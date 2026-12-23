@@ -1,7 +1,10 @@
-import type { FoundationSlot } from '../entities/foundation-slot';
+import { createEmptyFoundationSlot, type FoundationSlot } from '../entities/foundation-slot';
 import type { CardSource, GameActionOutcome, ValidatedGameAction } from '../models/game-action';
-import type { CardRegistry, GameState } from '../models/game-state';
+import type { CardRegistry, GameState, SavedWordIds } from '../models/game-state';
+import { DEFAULT_MOVE_RULES, type MoveRules } from '../models/move-rules';
 import { resolveGameStatus } from '../rules/completion';
+import { withFaceUp } from '../rules/face-up';
+import { isLocked, settleLocks } from '../rules/locks';
 import { GAME_STATUS } from '../value-objects/game-status';
 import type { CardId } from '../value-objects/card-id';
 import type { CategoryId } from '../value-objects/category-id';
@@ -11,28 +14,32 @@ export type GameReducerResult = {
   readonly outcome: GameActionOutcome;
 };
 
-function setCardFaceUp(cards: CardRegistry, cardId: CardId, faceUp: boolean): CardRegistry {
-  const card = cards[cardId];
-  if (!card || card.faceUp === faceUp) {
-    return cards;
-  }
-
-  return { ...cards, [cardId]: { ...card, faceUp } } as CardRegistry;
-}
-
 /**
  * Flips a newly exposed tableau top card face-up. This is free and happens after cards leave a
- * column, before the game status is resolved.
+ * column, before the game status is resolved. A lock that still misses a key stays face-down.
  */
-function flipExposedTopCard(cards: CardRegistry, column: readonly CardId[]): CardRegistry {
+function flipExposedTopCard(
+  state: GameState,
+  cards: CardRegistry,
+  column: readonly CardId[],
+): CardRegistry {
   if (column.length === 0) {
     return cards;
   }
 
-  return setCardFaceUp(cards, column[column.length - 1], true);
+  const topId = column[column.length - 1];
+  return isLocked(state, topId) ? cards : withFaceUp(cards, topId, true);
 }
 
-function withResolvedStatus(state: GameState): GameState {
+function withoutSavedWords(savedWordIds: SavedWordIds, ownerId: CardId): SavedWordIds {
+  const rest = { ...savedWordIds };
+  delete rest[ownerId];
+  return rest;
+}
+
+/** Settles the free lock consequences (docs/game-rules.md §13), then resolves the status. */
+function withResolvedStatus(settling: GameState): GameState {
+  const state = settleLocks(settling);
   const status = resolveGameStatus(state);
   return status === state.status ? state : { ...state, status };
 }
@@ -88,7 +95,7 @@ function removeFromSource(state: GameState, source: CardSource): SourceRemoval {
   return {
     tableau,
     wastePile: state.wastePile,
-    cards: flipExposedTopCard(state.cards, remaining),
+    cards: flipExposedTopCard(state, state.cards, remaining),
   };
 }
 
@@ -110,7 +117,7 @@ function moveOntoFoundation(
 
   return {
     ...state,
-    cards: setCardFaceUp(removed.cards, cardId, true),
+    cards: withFaceUp(removed.cards, cardId, true),
     tableau: removed.tableau,
     wastePile: removed.wastePile,
     foundation,
@@ -160,10 +167,14 @@ function completeCategoryIfFull(
  * The reducer never re-validates: `validateGameAction` must be called first. It also never
  * mutates the input state, so it is safe to freeze states in tests.
  */
-export function gameReducer(state: GameState, action: ValidatedGameAction): GameReducerResult {
+export function gameReducer(
+  state: GameState,
+  action: ValidatedGameAction,
+  rules: MoveRules = DEFAULT_MOVE_RULES,
+): GameReducerResult {
   switch (action.type) {
     case 'DRAW_CARD': {
-      const cards = setCardFaceUp(state.cards, action.cardId, true);
+      const cards = withFaceUp(state.cards, action.cardId, true);
       const drawPile = state.drawPile.slice(0, -1);
       const wastePile = [...state.wastePile, action.cardId];
       const next = withResolvedStatus({
@@ -180,7 +191,7 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
     case 'RECYCLE_WASTE': {
       let cards = state.cards;
       for (const cardId of action.cardIds) {
-        cards = setCardFaceUp(cards, cardId, false);
+        cards = withFaceUp(cards, cardId, false);
       }
 
       const next = withResolvedStatus({
@@ -207,7 +218,7 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
         }
         return column;
       });
-      const cards = flipExposedTopCard(state.cards, remaining);
+      const cards = flipExposedTopCard(state, state.cards, remaining);
       const next = withResolvedStatus({
         ...state,
         cards,
@@ -241,19 +252,25 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
         action.slotIndex,
         () => ({
           categoryCardId: action.cardId,
-          assignedWordIds: [...(action.stackWordIds ?? [])],
+          assignedWordIds: [...(action.savedWordIds ?? []), ...(action.stackWordIds ?? [])],
         }),
       );
+      const activated = action.savedWordIds
+        ? { ...moved, savedWordIds: withoutSavedWords(moved.savedWordIds, action.cardId) }
+        : moved;
 
-      return completeCategoryIfFull(moved, action.slotIndex, action.categoryId);
+      return completeCategoryIfFull(activated, action.slotIndex, action.categoryId);
     }
 
     case 'ASSIGN_WORD': {
       if (!action.matchesCategory) {
-        const next = withResolvedStatus({
-          ...state,
-          movesRemaining: state.movesRemaining - 1,
-        });
+        const next =
+          rules.incorrectAssociationCost === 0
+            ? state
+            : withResolvedStatus({
+                ...state,
+                movesRemaining: state.movesRemaining - rules.incorrectAssociationCost,
+              });
 
         return {
           state: next,
@@ -278,6 +295,26 @@ export function gameReducer(state: GameState, action: ValidatedGameAction): Game
       );
 
       return completeCategoryIfFull(moved, action.slotIndex, action.slotCategoryId);
+    }
+
+    case 'SEND_BACK_CATEGORY': {
+      const foundation = state.foundation.map((slot, index) =>
+        index === action.slotIndex ? createEmptyFoundationSlot() : slot,
+      );
+      const savedWordIds =
+        action.wordIds.length > 0
+          ? { ...state.savedWordIds, [action.cardId]: [...action.wordIds] }
+          : state.savedWordIds;
+      const next = withResolvedStatus({
+        ...state,
+        cards: withFaceUp(state.cards, action.cardId, false),
+        foundation,
+        drawPile: [action.cardId, ...state.drawPile],
+        savedWordIds,
+        movesRemaining: state.movesRemaining - 1,
+      });
+
+      return { state: next, outcome: { kind: 'APPLIED' } };
     }
 
     case 'GRANT_MOVES': {

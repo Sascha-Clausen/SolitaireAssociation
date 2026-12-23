@@ -1,5 +1,4 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { loadLevelSelect } from '@/application/use-cases/load-level-select';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -7,24 +6,15 @@ import { initializeGameState } from '@/domain/services/game-initializer';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
-import { JsonLevelRepository } from '@/infrastructure/repositories/json-level-repository';
-import type { AppServices } from '@/infrastructure/services/composition-root';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
+import { createBloomFixture } from '@tests/support/fixtures/engine';
+import { solveFixtureLevel } from '@tests/support/fixtures/generation';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
-import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, type TestServices } from '@tests/support/ui/test-services';
 
 jest.setTimeout(30000);
 
 type User = ReturnType<typeof userEvent.setup>;
-
-async function loadShippedLevel(levelId: string): Promise<LevelDefinition> {
-  const level = await new JsonLevelRepository().load(levelId);
-  if (level === null) {
-    throw new Error(`Shipped level "${levelId}" is missing.`);
-  }
-  return level;
-}
 
 /** The card a source tap targets: the top waste card if it is there, otherwise its tableau card. */
 function sourceCardTestId(state: GameState, cardId: string): string {
@@ -78,7 +68,7 @@ function applyExpected(state: GameState, action: GameAction): GameState {
   return gameReducer(state, validation.action).state;
 }
 
-async function playLevelThroughTaps(level: LevelDefinition): Promise<AppServices> {
+async function playLevelThroughTaps(level: LevelDefinition): Promise<TestServices> {
   const user = userEvent.setup();
   const services = makeServices([level]);
   const Wrapper = makeWrapper(services);
@@ -91,7 +81,7 @@ async function playLevelThroughTaps(level: LevelDefinition): Promise<AppServices
   );
   await waitFor(() => expect(screen.getByTestId('draw-pile-button')).toBeOnTheScreen());
 
-  const { actions } = buildShippedLevelSolution(level);
+  const { actions } = solveFixtureLevel(level);
   let state = initializeGameState(level);
   for (const action of actions) {
     await replayAction(user, state, action);
@@ -109,17 +99,6 @@ async function playLevelThroughTaps(level: LevelDefinition): Promise<AppServices
 
 describe('full game through the UI', () => {
   it('scripted level completes through taps', async () => {
-    const level = await loadShippedLevel('level-001');
-    await playLevelThroughTaps(level);
-  });
-
-  it('progress survives', async () => {
-    const level = await loadShippedLevel('level-001');
-    const services = await playLevelThroughTaps(level);
-
-    await waitFor(async () => {
-      const data = await loadLevelSelect(services);
-      expect(data.completedLevelIds).toContain('level-001');
-    });
+    await playLevelThroughTaps(createBloomFixture().level);
   });
 });

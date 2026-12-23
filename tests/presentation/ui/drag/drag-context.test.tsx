@@ -3,7 +3,12 @@ import { createRef, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
-import { dragConfig } from '@/presentation/drag/drag-config';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
+import {
+  DEFAULT_DRAG_CONFIG,
+  dragConfigOf,
+  type DragConfig,
+} from '@/presentation/drag/drag-config';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
@@ -36,7 +41,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   const onDrop = jest.fn(async (_d: Destination | null) => options?.dropResult ?? 'moved');
   const onDragCancel = jest.fn();
   const measure = jest.fn(async (ref: ViewRef) => rects.get(ref) ?? null);
-  const providerProps: { blocked?: boolean; resetKey?: string } = {};
+  const providerProps: { blocked?: boolean; resetKey?: string; config?: DragConfig } = {};
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TestSafeArea>
       <DragProvider
@@ -62,9 +67,34 @@ const startInput = (sourceRef: ViewRef) => ({
   cardHeight: 70,
 });
 
-describe('dragConfig', () => {
-  it('holds the drag tunables in one place', () => {
-    expect(dragConfig).toEqual({ minDistance: 7, snapBackMs: 180, ghostScale: 1.05 });
+describe('drag config', () => {
+  it('takes the drag tunables from the options', () => {
+    expect(dragConfigOf({ ...DEFAULT_APP_OPTIONS, dragMinDistance: 12 })).toEqual({
+      minDistance: 12,
+      snapBackMs: 180,
+      ghostScale: 1.05,
+      throwSpeed: 900,
+      throwAngle: 30,
+      nearMiss: 1,
+      throwFlightMs: 260,
+      tiltDegrees: 10,
+      runSpacing: 0.25,
+      help: true,
+    });
+    expect(dragConfigOf(DEFAULT_APP_OPTIONS, false).help).toBe(false);
+    expect(DEFAULT_DRAG_CONFIG.minDistance).toBe(7);
+  });
+
+  it('is the default config unless the provider is given one', async () => {
+    const t = setup({});
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    expect(result.current.config).toEqual(DEFAULT_DRAG_CONFIG);
+
+    const config = { ...DEFAULT_DRAG_CONFIG, minDistance: 3, snapBackMs: 400, ghostScale: 1.2 };
+    const u = setup({});
+    u.providerProps.config = config;
+    const { result: configured } = await renderHook(() => useDrag(), { wrapper: u.wrapper });
+    expect(configured.current.config).toEqual(config);
   });
 });
 
@@ -505,5 +535,130 @@ describe('DragProvider AppState', () => {
     await unmount();
 
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+describe('useDrag outside a DragProvider', () => {
+  it('gives translation values that support get and set', async () => {
+    const { result } = await renderHook(() => useDrag());
+
+    expect(result.current.translationX.get()).toBe(0);
+    expect(() => result.current.translationY.set(5)).not.toThrow();
+  });
+});
+
+describe('DragProvider throw and near miss', () => {
+  // Source centre (125, 135). Column 0 sits to the left, column 1 to the right and is legal.
+  async function setupThrow(help = true) {
+    const t = setup();
+    t.providerProps.config = { ...DEFAULT_DRAG_CONFIG, help };
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone0 = createRef<ViewRef['current']>();
+    const zone1 = createRef<ViewRef['current']>();
+    t.rects.set(zone0, { x: 0, y: 300, width: 100, height: 300 });
+    t.rects.set(zone1, { x: 400, y: 100, width: 100, height: 300 });
+    await act(async () => {
+      result.current.registerZone({ destination: COL_0, ref: zone0, legalRef: { current: false } });
+      result.current.registerZone({ destination: COL_1, ref: zone1, legalRef: { current: true } });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    return { t, result };
+  }
+
+  it('sends a fast flick over empty felt to the legal column in its direction', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(COL_1);
+    expect(result.current.activeDrag).toMatchObject({
+      phase: 'flying',
+      flight: { x: 325, y: 115 },
+    });
+  });
+
+  it('snaps back when nothing legal lies in the flick direction', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: -2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(null);
+  });
+
+  it('forgives a slow drop just beside a legal column', async () => {
+    const { t, result } = await setupThrow();
+    await act(async () => {
+      await result.current.finishDrag({ x: 240, y: 0 }); // centre (365, 135): 35 pt left of the legal column
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(COL_1);
+  });
+
+  it('does nothing special with Drag help off', async () => {
+    const { t, result } = await setupThrow(false);
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith(null);
+  });
+
+  // Column 1 is one card tall (50 × 70) at (400, 100), either empty or holding a single card. The
+  // strip of a 50-point card is 20 points.
+  async function throwOntoOneCardColumn(empty: boolean, grabIndex: number) {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone = createRef<ViewRef['current']>();
+    t.rects.set(zone, { x: 400, y: 100, width: 50, height: 70 });
+    await act(async () => {
+      result.current.registerZone({
+        destination: COL_1,
+        ref: zone,
+        extendToClipBottom: true,
+        legalRef: { current: true },
+        emptyRef: { current: empty },
+      });
+    });
+    await act(async () => {
+      result.current.startDrag({ ...startInput(t.sourceRef), grabIndex });
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    return result.current.activeDrag;
+  }
+
+  it.each([
+    { where: 'on the placeholder of an empty column', empty: true, grabIndex: 0, y: 0 },
+    { where: 'one strip below the last card of a column', empty: false, grabIndex: 0, y: 20 },
+    { where: 'as a whole stack on an empty column', empty: true, grabIndex: 1, y: 20 },
+    { where: 'as a whole stack below the last card', empty: false, grabIndex: 1, y: 40 },
+  ])('lands a thrown card $where', async ({ empty, grabIndex, y }) => {
+    expect(await throwOntoOneCardColumn(empty, grabIndex)).toMatchObject({
+      phase: 'flying',
+      flight: { x: 300, y },
+    });
+  });
+
+  it('does not fly a thrown card onto a foundation slot; the slot animates itself', async () => {
+    const t = setup();
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const slot = createRef<ViewRef['current']>();
+    t.rects.set(slot, { x: 400, y: 100, width: 100, height: 100 });
+    await act(async () => {
+      result.current.registerZone({
+        destination: { kind: 'foundation', slotIndex: 0 },
+        ref: slot,
+        legalRef: { current: true },
+      });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 20, y: 0 }, { x: 2000, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledWith({ kind: 'foundation', slotIndex: 0 });
+    expect(result.current.activeDrag).toBeNull();
   });
 });

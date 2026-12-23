@@ -27,7 +27,7 @@ describe('validateLevelDefinition', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.level.id).toBe('level-test');
+      expect(result.level.id).toBe('gen-custom-1');
       expect(result.level.name).toBe('Test Level');
       expect(result.level.moves).toBe(20);
       expect(result.level.foundationSlots).toBe(2);
@@ -380,6 +380,13 @@ describe('validateLevelDefinition', () => {
       findRawCard(raw, TEST_CARD_IDS.tulip).faceUp = false;
 
       expectIssue(validateLevelDefinition(raw), 'TABLEAU_FACE_UP_BELOW_FACE_DOWN');
+    });
+
+    it('rejects a face-up category card that is not the top of its column', () => {
+      const raw = createRawLevel();
+      findRawCard(raw, TEST_CARD_IDS.categoryFlowers).faceUp = true;
+
+      expectIssue(validateLevelDefinition(raw), 'TABLEAU_CATEGORY_NOT_TOP');
     });
   });
 });

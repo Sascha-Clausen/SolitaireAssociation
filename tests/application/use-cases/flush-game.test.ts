@@ -1,6 +1,7 @@
 import { flushGame } from '@/application/use-cases/flush-game';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { createEngineFixture } from '@tests/support/fixtures/engine';
+import { savedGame } from '@tests/support/fixtures/generation';
 import {
   InMemoryGameRepository,
   RecordingLogger,
@@ -11,28 +12,25 @@ describe('flushGame', () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
 
     const result = await flushGame({ games }, save);
 
     expect(result.state).toBe(state);
-    expect(result.failures).toHaveLength(0);
     expect(games.saveCount).toBe(1);
     expect(games.saved).toEqual(save);
   });
 
-  it('reports a save failure', async () => {
+  it('still returns the state when the save fails', async () => {
     const { level } = createEngineFixture();
     const games = new InMemoryGameRepository();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
     games.failSave = new Error('disk full');
 
     const result = await flushGame({ games }, save);
 
-    expect(result.failures).toHaveLength(1);
-    expect(result.failures[0].operation).toBe('saveGame');
-    expect(result.failures[0].error).toBe(games.failSave);
+    expect(result.state).toBe(state);
   });
 
   it('logs a save failure', async () => {
@@ -40,7 +38,7 @@ describe('flushGame', () => {
     const games = new InMemoryGameRepository();
     const logger = new RecordingLogger();
     const state = initializeGameState(level);
-    const save = { level, generation: null, state };
+    const save = savedGame(level, state);
     games.failSave = new Error('disk full');
 
     await flushGame({ games, logger }, save);

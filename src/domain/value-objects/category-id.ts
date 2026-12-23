@@ -22,10 +22,6 @@ export function parseCategoryId(value: unknown, path = 'categoryId'): Result<Cat
   return ok(value as CategoryId);
 }
 
-export function isCategoryId(value: unknown): value is CategoryId {
-  return parseCategoryId(value).ok;
-}
-
 /**
  * Casts a trusted identifier to `CategoryId` without validation.
  *

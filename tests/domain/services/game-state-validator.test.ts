@@ -372,6 +372,13 @@ describe('validateGameState', () => {
 
       expectIssue(level, state, 'TABLEAU_FACE_UP_BELOW_FACE_DOWN');
     });
+
+    it('rejects a face-up category card that is not the top of its column', () => {
+      const { level, state } = setup();
+      findStateCard(state, TEST_CARD_IDS.categoryFlowers).faceUp = true;
+
+      expectIssue(level, state, 'TABLEAU_CATEGORY_NOT_TOP', 'tableau[0][0]');
+    });
   });
 
   describe('status', () => {
@@ -427,5 +434,113 @@ describe('validateGameState', () => {
 
       expectIssue(level, state, 'STATUS_INCONSISTENT', 'status');
     });
+  });
+});
+
+describe('saved words (docs/game-rules.md §8.6)', () => {
+  const OWNER = TEST_CARD_IDS.categoryPets;
+  const PATH = `savedWordIds.${OWNER}`;
+
+  function saveWord(state: RawGameState, wordId: string, ownerId: string = OWNER): void {
+    removeCardFromTableau(state, wordId);
+    removeCardFromPiles(state, wordId);
+    findStateCard(state, wordId).faceUp = true;
+    state.savedWordIds[ownerId] = [...(state.savedWordIds[ownerId] ?? []), wordId];
+  }
+
+  it('accepts a saved word of the category card that keeps it', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+
+    expect(validateGameState(state, level).ok).toBe(true);
+  });
+
+  it.each([
+    ['a missing field', undefined, 'savedWordIds'],
+    ['a list instead of an object', [], 'savedWordIds'],
+    ['an empty list', { [OWNER]: [] }, PATH],
+    ['a value that is not a list', { [OWNER]: 'word-pets-cat' }, PATH],
+  ])('rejects %s', (_name, savedWordIds, path) => {
+    const { level, state } = setup();
+    state.savedWordIds = savedWordIds as unknown as RawGameState['savedWordIds'];
+
+    expectIssue(level, state, 'STATE_SAVED_WORDS_INVALID', path);
+  });
+
+  it('rejects an owner key that is not a card ID', () => {
+    const { level, state } = setup();
+    state.savedWordIds[''] = [TEST_CARD_IDS.cat];
+
+    expectIssue(level, state, 'CARD_ID_INVALID');
+  });
+
+  it('rejects an owner that is not a category card', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat, TEST_CARD_IDS.tulip);
+
+    expectIssue(level, state, 'SAVED_WORDS_OWNER_INVALID', `savedWordIds.${TEST_CARD_IDS.tulip}`);
+  });
+
+  it('rejects an owner that sits in a foundation slot', () => {
+    const { level, state } = setup();
+    activateCategory(state, OWNER);
+    saveWord(state, TEST_CARD_IDS.cat);
+
+    expectIssue(level, state, 'SAVED_WORDS_OWNER_IN_SLOT', PATH);
+  });
+
+  it('rejects a saved word of another category', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.tulip);
+
+    expectIssue(level, state, 'SAVED_WORD_CATEGORY_MISMATCH', `${PATH}[0]`);
+  });
+
+  it('rejects a face-down saved word', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+    findStateCard(state, TEST_CARD_IDS.cat).faceUp = false;
+
+    expectIssue(level, state, 'SAVED_WORD_FACE_DOWN', `${PATH}[0]`);
+  });
+
+  it('rejects a category card saved as a word', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.categoryFlowers);
+
+    expectIssue(level, state, 'SAVED_WORD_INVALID', `${PATH}[0]`);
+  });
+
+  it('rejects as many saved words as the category requires', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+    saveWord(state, TEST_CARD_IDS.dog);
+
+    expectIssue(level, state, 'SAVED_WORDS_TOO_MANY', PATH);
+  });
+
+  it('rejects a saved word that is also in the draw pile', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+    state.drawPile.push(TEST_CARD_IDS.cat);
+    findStateCard(state, TEST_CARD_IDS.cat).faceUp = false;
+
+    expectIssue(level, state, 'CARD_LOCATION_DUPLICATE', `${PATH}[0]`);
+  });
+
+  it('rejects a saved word that is also removed', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+    state.removedCardIds.push(TEST_CARD_IDS.cat);
+
+    expectIssue(level, state, 'CARD_REMOVED_AND_ACTIVE', `cards.${TEST_CARD_IDS.cat}`);
+  });
+
+  it('rejects a saved word of a completed category', () => {
+    const { level, state } = setup();
+    saveWord(state, TEST_CARD_IDS.cat);
+    state.completedCategoryIds.push('pets');
+
+    expectIssue(level, state, 'COMPLETED_CATEGORY_HAS_ACTIVE_CARDS');
   });
 });

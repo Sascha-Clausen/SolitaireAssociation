@@ -15,6 +15,6 @@ export function grantAdditionalMoves(
   game: ActiveGame,
   state: GameState,
   amount: number,
-): Promise<GameSessionActionResult> {
+): GameSessionActionResult {
   return applyGameAction(dependencies, game, state, { type: 'GRANT_MOVES', amount });
 }

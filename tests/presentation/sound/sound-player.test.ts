@@ -1,0 +1,427 @@
+import type { AudioSource } from 'expo-audio';
+import type { SoundBank } from '@/presentation/options/presentation-options';
+import { SOUND_BANKS, type SoundChoices } from '@/presentation/sound/sound-banks';
+import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
+
+// The player cache is module state, so each test loads a fresh sound-player and expo-audio mock.
+function loadPlayer() {
+  let player!: typeof import('@/presentation/sound/sound-player');
+  let audio!: typeof import('expo-audio');
+  jest.isolateModules(() => {
+    player = require('@/presentation/sound/sound-player');
+    audio = require('expo-audio');
+  });
+  return { player, audio };
+}
+
+// Lets pending promise callbacks (seekTo, setAudioModeAsync) run.
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+// The failure tests report on purpose; keep their warnings out of the output.
+beforeEach(() => {
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('configureAudio', () => {
+  it('sets the audio mode once: plays in silent mode, mixed with other audio, no background play', () => {
+    const { player, audio } = loadPlayer();
+
+    player.configureAudio();
+
+    expect(audio.setAudioModeAsync).toHaveBeenCalledTimes(1);
+    expect(audio.setAudioModeAsync).toHaveBeenCalledWith({
+      playsInSilentMode: true,
+      interruptionMode: 'mixWithOthers',
+      shouldPlayInBackground: false,
+    });
+  });
+
+  it('swallows a rejected audio mode promise', async () => {
+    const { player, audio } = loadPlayer();
+    (audio.setAudioModeAsync as jest.Mock).mockRejectedValueOnce(new Error('no audio session'));
+
+    expect(() => player.configureAudio()).not.toThrow();
+    await flush();
+  });
+});
+
+describe('soundPlayer', () => {
+  it('creates no player until preload or the first play', () => {
+    const { player, audio } = loadPlayer();
+
+    expect(audio.createAudioPlayer).not.toHaveBeenCalled();
+
+    player.soundPlayer.preload();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_BANKS.classic.draw, {
+      downloadFirst: true,
+    });
+  });
+
+  it('creates a player on the first play when not preloaded', () => {
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('tap');
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one player between cues that use the same file', () => {
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('draw');
+    player.soundPlayer.play('tap');
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('rewinds the cue player and then plays it', async () => {
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('win');
+    await flush();
+
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    expect(created.seekTo).toHaveBeenCalledWith(0);
+    expect(created.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays the same player again on a repeated cue without creating a new one', async () => {
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('place');
+    player.soundPlayer.play('place');
+    await flush();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    expect(created.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not throw when creating the player fails', () => {
+    const { player, audio } = loadPlayer();
+    (audio.createAudioPlayer as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('native module missing');
+    });
+
+    expect(() => player.soundPlayer.play('tap')).not.toThrow();
+  });
+
+  it('does not throw when play fails', () => {
+    const { player, audio } = loadPlayer();
+    (audio.createAudioPlayer as jest.Mock).mockImplementationOnce(() => ({
+      play: jest.fn(() => {
+        throw new Error('playback failed');
+      }),
+      pause: jest.fn(),
+      seekTo: jest.fn(async () => undefined),
+      replace: jest.fn(),
+      addListener: jest.fn(),
+      remove: jest.fn(),
+    }));
+
+    expect(() => player.soundPlayer.play('tap')).not.toThrow();
+  });
+
+  it('does not throw when seekTo rejects', async () => {
+    const { player, audio } = loadPlayer();
+    (audio.createAudioPlayer as jest.Mock).mockImplementationOnce(() => ({
+      play: jest.fn(),
+      pause: jest.fn(),
+      seekTo: jest.fn(async () => {
+        throw new Error('seek failed');
+      }),
+      replace: jest.fn(),
+      addListener: jest.fn(),
+      remove: jest.fn(),
+    }));
+
+    expect(() => player.soundPlayer.play('tap')).not.toThrow();
+    await flush();
+  });
+});
+
+describe('soundPlayer after a playback error', () => {
+  // Plays `place` once, then reports a status the way the native player does.
+  async function playThenReport(error: string | null) {
+    const { player, audio } = loadPlayer();
+    player.soundPlayer.play('place');
+    await flush();
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    const [event, listener] = created.addListener.mock.calls[0];
+    expect(event).toBe('playbackStatusUpdate');
+    listener({ error });
+    return { player, created };
+  }
+
+  it('reloads the sound at its next play, because a failed player never recovers alone', async () => {
+    const { player, created } = await playThenReport('Source error');
+    expect(created.replace).not.toHaveBeenCalled();
+
+    player.soundPlayer.play('place');
+
+    expect(created.replace).toHaveBeenCalledTimes(1);
+    expect(created.replace).toHaveBeenCalledWith(SOUND_BANKS.classic.place);
+    expect(created.play).toHaveBeenCalledTimes(2);
+    expect(created.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      created.play.mock.invocationCallOrder[1],
+    );
+  });
+
+  it('reloads once per error', async () => {
+    const { player, created } = await playThenReport('Source error');
+
+    player.soundPlayer.play('place');
+    player.soundPlayer.play('place');
+
+    expect(created.replace).toHaveBeenCalledTimes(1);
+    expect(created.play).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not reload after a status without an error', async () => {
+    const { player, created } = await playThenReport(null);
+
+    player.soundPlayer.play('place');
+
+    expect(created.replace).not.toHaveBeenCalled();
+  });
+
+  it('logs the error in a development build', async () => {
+    await playThenReport('Source error');
+
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('place'), 'Source error');
+  });
+});
+
+describe('soundPlayer with a silenced cue', () => {
+  // A table where `draw` is silenced (null) and every other cue keeps the shared sample.
+  function mockSilencedDraw() {
+    const actual = jest.requireActual<typeof import('@/presentation/sound/sound-banks')>(
+      '@/presentation/sound/sound-banks',
+    );
+    const { classic } = actual.SOUND_BANKS;
+    jest.doMock('@/presentation/sound/sound-banks', () => ({
+      ...actual,
+      SOUND_BANKS: { ...actual.SOUND_BANKS, classic: { ...classic, draw: null } },
+    }));
+    return classic.tap;
+  }
+
+  afterEach(() => {
+    jest.dontMock('@/presentation/sound/sound-banks');
+  });
+
+  it('plays nothing and creates no player for a cue whose file is null', () => {
+    mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('draw');
+
+    expect(audio.createAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  it('still plays the other cues when one cue is silenced', async () => {
+    const sample = mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.play('draw');
+    player.soundPlayer.play('tap');
+    await flush();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
+    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
+    expect(created.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('preloads only the non-null sources', () => {
+    const sample = mockSilencedDraw();
+    const { player, audio } = loadPlayer();
+
+    player.soundPlayer.preload();
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
+  });
+});
+
+describe('soundPlayer following the sound menu', () => {
+  // Jest gives every `.m4a` import the same value, so these tables use one number per file. As in
+  // the real Classic bank, Restart and Deal share a file.
+  const fakeBank = (first: number) =>
+    Object.fromEntries(
+      SOUND_CUES.map((cue, index) => [cue, cue === 'select' ? null : first + index]),
+    ) as Record<SoundCue, number | null>;
+  const classic = fakeBank(100);
+  classic.deal = classic.restart;
+  const marimba = fakeBank(200);
+
+  const choose = (...marimbaCues: SoundCue[]) =>
+    Object.fromEntries(
+      SOUND_CUES.map((cue): [SoundCue, SoundBank] => [
+        cue,
+        marimbaCues.includes(cue) ? 'marimba' : 'classic',
+      ]),
+    ) as SoundChoices;
+
+  beforeEach(() => {
+    jest.doMock('@/presentation/sound/sound-banks', () => ({
+      ...jest.requireActual<typeof import('@/presentation/sound/sound-banks')>(
+        '@/presentation/sound/sound-banks',
+      ),
+      SOUND_BANKS: { classic, marimba },
+    }));
+  });
+  afterEach(() => {
+    jest.dontMock('@/presentation/sound/sound-banks');
+  });
+
+  function load() {
+    const { player, audio } = loadPlayer();
+    const create = audio.createAudioPlayer as jest.Mock;
+    const created = () => create.mock.calls.map(([source]) => source as AudioSource);
+    /** The latest player of a file. */
+    const playerOf = (source: AudioSource) =>
+      create.mock.results[created().lastIndexOf(source)].value;
+    /** The files whose player was released, one entry per release. */
+    const released = () =>
+      create.mock.results.flatMap(({ value }, index) =>
+        value.release.mock.calls.map(() => created()[index]),
+      );
+    /** Reports every player so far as loaded, the way the native player does. */
+    const finishLoading = () => {
+      for (const { value } of create.mock.results) {
+        const [, listener] = value.addListener.mock.calls[0];
+        listener({ isLoaded: true, error: null });
+      }
+    };
+    return { sounds: player.soundPlayer, create, created, playerOf, released, finishLoading };
+  }
+
+  it('plays every cue from its Classic file by default', () => {
+    const { sounds, created } = load();
+
+    for (const cue of SOUND_CUES) {
+      sounds.play(cue);
+    }
+
+    expect(new Set(created())).toEqual(
+      new Set(SOUND_CUES.flatMap((cue) => (classic[cue] === null ? [] : [classic[cue]]))),
+    );
+  });
+
+  it('plays the Marimba file of a switched cue only', () => {
+    const { sounds, playerOf } = load();
+    sounds.setBanks(choose('place'));
+
+    sounds.play('place');
+    sounds.play('draw');
+
+    expect(playerOf(marimba.place).play).toHaveBeenCalledTimes(1);
+    expect(playerOf(classic.draw).play).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates the players of newly used files at once, and nothing for the same choices', () => {
+    const { sounds, created } = load();
+    sounds.preload();
+    const before = created().length;
+
+    sounds.setBanks(choose('place', 'win'));
+    expect(created().slice(before)).toEqual([marimba.place, marimba.win]);
+
+    sounds.setBanks(choose('place', 'win'));
+    sounds.setBanks(choose('place', 'win'));
+    expect(created()).toHaveLength(before + 2);
+  });
+
+  it('releases the players no cue uses at the next play, once each, not before', () => {
+    const { sounds, playerOf, released, finishLoading } = load();
+    sounds.preload();
+    finishLoading();
+
+    sounds.setBanks(choose('place', 'win'));
+    expect(released()).toEqual([]);
+
+    sounds.play('draw');
+    sounds.play('draw');
+
+    expect(released().sort()).toEqual([classic.place, classic.win]);
+    expect(playerOf(marimba.place).release).not.toHaveBeenCalled();
+    expect(playerOf(classic.draw).release).not.toHaveBeenCalled();
+  });
+
+  it('keeps a shared Classic file while one of its cues still uses it', () => {
+    const { sounds, released, finishLoading } = load();
+    sounds.preload();
+    finishLoading();
+
+    sounds.setBanks(choose('restart'));
+    sounds.play('tap');
+    expect(released()).toEqual([]);
+
+    sounds.setBanks(choose('restart', 'deal'));
+    sounds.play('tap');
+    expect(released()).toEqual([classic.restart]);
+  });
+
+  it('releases no Classic player when switched there and back without a play', () => {
+    const { sounds, released, finishLoading } = load();
+    sounds.preload();
+
+    sounds.setBanks(choose('place'));
+    finishLoading();
+    sounds.setBanks(choose());
+    sounds.play('place');
+
+    expect(released()).toEqual([marimba.place]);
+  });
+
+  // `downloadFirst` hands the file to the player once it is there, which fails on a released player.
+  it('keeps an unused player until its file has loaded, then releases it at the next play', () => {
+    const { sounds, released, finishLoading } = load();
+    sounds.preload();
+
+    sounds.setBanks(choose('place'));
+    sounds.play('draw');
+    expect(released()).toEqual([]);
+
+    finishLoading();
+    expect(released()).toEqual([]);
+    sounds.play('draw');
+    expect(released()).toEqual([classic.place]);
+  });
+
+  it('loads a released file anew, without its old failure', async () => {
+    const { sounds, create, playerOf } = load();
+    sounds.play('place');
+    const [, listener] = playerOf(classic.place).addListener.mock.calls[0];
+    listener({ error: 'Source error' });
+    sounds.setBanks(choose('place'));
+    sounds.play('draw');
+    create.mockClear();
+
+    sounds.setBanks(choose());
+    sounds.play('place');
+
+    expect(create).toHaveBeenCalledWith(classic.place, { downloadFirst: true });
+    expect(playerOf(classic.place).replace).not.toHaveBeenCalled();
+  });
+
+  it('does not throw when releasing fails', () => {
+    const { sounds, playerOf, finishLoading } = load();
+    sounds.preload();
+    finishLoading();
+    playerOf(classic.place).release.mockImplementation(() => {
+      throw new Error('already released');
+    });
+
+    sounds.setBanks(choose('place'));
+
+    expect(() => sounds.play('draw')).not.toThrow();
+    expect(playerOf(classic.draw).play).toHaveBeenCalledTimes(1);
+  });
+});

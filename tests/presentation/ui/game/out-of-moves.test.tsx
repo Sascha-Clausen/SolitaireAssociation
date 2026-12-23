@@ -1,8 +1,9 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useGame } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import { strings } from '@/presentation/strings';
+import { en as strings } from '@/presentation/i18n/strings-en';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import {
   cardId,
@@ -22,7 +23,6 @@ const PETS = categoryCardId('pets');
 
 /** One move only: the first draw (Rose) runs the budget out. Cat is drawn after a grant. */
 const ONE_MOVE_SPEC: LevelSpec = {
-  id: 'level-one-move',
   name: 'One Move Level',
   moves: 1,
   foundationSlots: 2,
@@ -45,7 +45,7 @@ async function renderOneMoveGame() {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('One Move Level');
+  await screen.findByText('Custom');
   return user;
 }
 
@@ -55,7 +55,7 @@ async function runOutOfMoves(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function isSelected(testID: string): boolean {
-  return screen.getByTestId(testID).props.accessibilityState?.selected === true;
+  return (StyleSheet.flatten(screen.getByTestId(testID).props.style)?.borderWidth ?? 0) > 1;
 }
 
 describe('GameScreen out of moves', () => {
@@ -120,25 +120,25 @@ describe('useGame out of moves', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(services),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    const stuck = result.current.state;
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
+    const stuck = result.current.board.state;
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    expect(result.current.selectedCardId).toBeNull();
-    await act(async () => result.current.pressCard(cardId(ROSE)));
-    expect(result.current.selectedCardId).toBeNull();
-    await act(async () => result.current.pressColumn(1));
-    await act(async () => result.current.pressFoundationSlot(0));
-    expect(result.current.state).toBe(stuck);
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    expect(result.current.board.selectedCardId).toBeNull();
+    await act(async () => result.current.commands.pressCard(cardId(ROSE)));
+    expect(result.current.board.selectedCardId).toBeNull();
+    await act(async () => result.current.commands.pressColumn(1));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    expect(result.current.board.state).toBe(stuck);
 
-    await act(async () => result.current.grantMoves());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.PLAYING));
-    expect(result.current.state?.movesRemaining).toBe(5);
+    await act(async () => result.current.commands.grantMoves());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.PLAYING));
+    expect(result.current.board.state?.movesRemaining).toBe(5);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    expect(result.current.selectedCardId).toBe(FLOWERS);
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    expect(result.current.board.selectedCardId).toBe(FLOWERS);
   });
 });

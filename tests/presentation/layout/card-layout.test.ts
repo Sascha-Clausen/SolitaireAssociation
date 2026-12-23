@@ -3,10 +3,14 @@ import {
   calculateCardWidth,
   calculateFoundationSpacing,
   cardLayout,
+  categoryKickerFontSize,
+  stackCardOffset,
+  stackCardStep,
+  tableauStripHeight,
   wasteFanOffset,
-  wasteFanWidth,
   wasteStripFontSize,
   wasteStripWidth,
+  wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 import { WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 import { spacing } from '@/presentation/theme';
@@ -20,15 +24,19 @@ describe('card layout', () => {
     expect(five.width).toBeGreaterThan(six.width);
     expect(six.width).toBeGreaterThan(seven.width);
     expect(five.height).toBeGreaterThanOrEqual(five.width);
-    expect(seven.width).toBeGreaterThanOrEqual(44);
+  });
+
+  it('sizes the cards for the foundation slots when there are more of them than columns', () => {
+    expect(calculateCardSize(390, 3, 6)).toEqual(calculateCardSize(390, 6));
+    expect(calculateCardSize(390, 6, 3)).toEqual(calculateCardSize(390, 6));
   });
 
   it('never returns a card wider than the maximum', () => {
     expect(calculateCardWidth(2048, 1)).toBeLessThanOrEqual(104);
   });
 
-  it('clamps to the minimum width for very narrow screens', () => {
-    expect(calculateCardWidth(120, 7)).toBe(44);
+  it('keeps shrinking on a narrow screen instead of overflowing it', () => {
+    expect(calculateCardWidth(360, 8)).toBe(36);
   });
 
   it('treats a non-positive column count as one column', () => {
@@ -37,30 +45,32 @@ describe('card layout', () => {
 });
 
 describe('card layout screen matrix', () => {
-  // At 320 px a 7-column board scrolls sideways instead of shrinking cards below 44 pt.
-  it.each([320, 375, 390, 430, 440, 768])('keeps cards usable at %i px', (width) => {
-    for (const columns of [5, 6, 7]) {
-      const cardWidth = calculateCardWidth(width, columns);
-      const total =
-        cardWidth * columns + cardLayout.columnGap * (columns - 1) + cardLayout.boardPadding * 2;
+  it.each([320, 360, 375, 390, 430, 440, 768])(
+    'fits every column and foundation slot count inside %i px',
+    (width) => {
+      for (let columns = 3; columns <= 8; columns += 1) {
+        for (let slots = 1; slots <= 6; slots += 1) {
+          const { width: cardWidth } = calculateCardSize(width, columns, slots);
+          const tableau =
+            cardWidth * columns +
+            cardLayout.columnGap * (columns - 1) +
+            cardLayout.boardPadding * 2;
+          const { gap, edge } = calculateFoundationSpacing(width, slots, cardWidth);
+          const foundation = cardWidth * slots + gap * (slots - 1) + edge * 2;
 
-      expect(cardWidth).toBeGreaterThanOrEqual(cardLayout.minCardWidth);
-      expect(cardWidth).toBeLessThanOrEqual(cardLayout.maxCardWidth);
-
-      if (width >= 375) {
-        expect(total).toBeLessThanOrEqual(width);
+          expect(cardWidth).toBeLessThanOrEqual(cardLayout.maxCardWidth);
+          expect(tableau).toBeLessThanOrEqual(width);
+          expect(foundation).toBeLessThanOrEqual(width);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('waste fan', () => {
   it('pulls each newer card over the one before it, leaving its strip showing', () => {
     expect(wasteFanOffset(50)).toBe(28);
     expect(wasteFanOffset(78)).toBe(48);
-    expect(wasteFanWidth(50, 3)).toBe(94);
-    expect(wasteFanWidth(50, 1)).toBe(50);
-    expect(wasteFanWidth(50, 0)).toBe(0);
   });
 
   // The waste row has no scroll view, so the capped fan plus the draw pile must fit the row.
@@ -70,7 +80,8 @@ describe('waste fan', () => {
       for (const columns of [5, 6, 7]) {
         const cardWidth = calculateCardWidth(width, columns);
         const row =
-          wasteFanWidth(cardWidth, WASTE_VISIBLE_CARDS) +
+          cardWidth +
+          (WASTE_VISIBLE_CARDS - 1) * wasteStripWidth(cardWidth) +
           spacing.md +
           cardWidth +
           cardLayout.boardPadding * 2;
@@ -158,4 +169,45 @@ describe('waste strip', () => {
       }
     },
   );
+});
+
+describe('tableau strip', () => {
+  it('sizes the word card font from the card width, at least 9 points', () => {
+    expect(wordCardFontSize(60)).toBe(13);
+    expect(wordCardFontSize(87)).toBe(19);
+    expect(wordCardFontSize(30)).toBe(9);
+  });
+
+  it('fits one line of the word font plus a 3-point border in the tableau strip', () => {
+    expect(tableauStripHeight(60)).toBe(16 + 6);
+    expect(tableauStripHeight(87)).toBe(24 + 6);
+    expect(tableauStripHeight(44)).toBe(Math.round(1.25 * wordCardFontSize(44)) + 6);
+  });
+
+  it('pulls every tableau card up by all but the strip, whatever the covered card shows', () => {
+    expect(stackCardOffset(60, 84)).toBe(84 - 22);
+    expect(stackCardOffset(87, 122)).toBe(122 - 30);
+  });
+
+  it('steps a tableau card by the strip height, the distance between neighbouring tops', () => {
+    for (const width of [44, 60, 87]) {
+      expect(stackCardStep(width)).toBe(tableauStripHeight(width));
+    }
+  });
+
+  it('makes the step and the overlap add up to the card height', () => {
+    for (const [width, height] of [
+      [44, 62],
+      [60, 84],
+      [87, 122],
+    ]) {
+      expect(stackCardOffset(width, height) + stackCardStep(width)).toBe(height);
+    }
+  });
+});
+
+describe('category kicker', () => {
+  it('has a font from 65 points of card width, and none on narrower cards', () => {
+    expect([56, 64, 65, 87].map(categoryKickerFontSize)).toEqual([null, null, 8, 10]);
+  });
 });

@@ -1,9 +1,9 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Animated, Text } from 'react-native';
 import { CardEnter } from '@/presentation/components/card-enter';
+import { FeedbackBanner } from '@/presentation/components/feedback-banner';
 import { TableauColumnView } from '@/presentation/components/tableau-column-view';
 import { WastePile } from '@/presentation/components/waste-pile';
-import { useReducedMotion } from '@/presentation/hooks/use-reduced-motion';
 import type {
   TableauColumnViewModel,
   WastePileViewModel,
@@ -48,35 +48,68 @@ describe('CardEnter', () => {
 
     expect(timing).not.toHaveBeenCalled();
   });
+
+  it('does not start an animation when animate later turns true', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(
+      <CardEnter animate={false}>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    await rerender(
+      <CardEnter animate>
+        <Text>Card</Text>
+      </CardEnter>,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
+  });
 });
 
-describe('useReducedMotion', () => {
-  it('reads the OS reduce-motion setting', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    jest
-      .spyOn(AccessibilityInfo, 'addEventListener')
-      .mockReturnValue({ remove: jest.fn() } as never);
+describe('FeedbackBanner', () => {
+  it('fades in with one timing animation when it mounts with a message', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
 
-    const { result } = await renderHook(() => useReducedMotion());
+    await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
 
-    await waitFor(() => expect(result.current).toBe(true));
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1 }));
   });
 
-  it('reacts to reduce-motion changes', async () => {
-    let listener: ((enabled: boolean) => void) | undefined;
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
-      _event: string,
-      handler: (enabled: boolean) => void,
-    ) => {
-      listener = handler;
-      return { remove: jest.fn() };
-    }) as never);
+  it('renders nothing and starts no animation when feedback is null', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
 
-    const { result } = await renderHook(() => useReducedMotion());
-    await act(async () => listener?.(true));
+    await render(<FeedbackBanner feedback={null} />);
 
-    expect(result.current).toBe(true);
+    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
+    expect(timing).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old message on screen while it fades out, then removes the banner', async () => {
+    let finish: ((result: { finished: boolean }) => void) | undefined;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (callback?: (result: { finished: boolean }) => void) => {
+            finish = callback;
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as never,
+    );
+    const { rerender } = await render(<FeedbackBanner feedback={{ message: 'Not a match' }} />);
+    // Drop the fade-in call.
+    timing.mockClear();
+
+    await rerender(<FeedbackBanner feedback={null} />);
+
+    expect(screen.getByText('Not a match')).toBeOnTheScreen();
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
+
+    await act(async () => finish?.({ finished: true }));
+
+    expect(screen.queryByTestId('feedback-banner')).not.toBeOnTheScreen();
   });
 });
 
@@ -107,6 +140,8 @@ describe('board card animations', () => {
       isEmpty: false,
       topCardId: cardId('word-b'),
       validDestination: false,
+      pulseKey: null,
+      pulseCardIds: [],
     };
     const timing = jest.spyOn(Animated, 'timing');
 
@@ -147,5 +182,39 @@ describe('board card animations', () => {
     await render(<WastePile wastePile={wastePile} cardWidth={60} cardHeight={84} />);
 
     expect(timing).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not replay the entrance for the card uncovered when the top waste card is taken', async () => {
+    const card = (id: string, label: string, isTop: boolean) => ({
+      id: cardId(id),
+      kind: 'word' as const,
+      label,
+      faceUp: true,
+      selected: false,
+      // As in the view model, only the top waste card is draggable.
+      draggable: isTop,
+      dragStackCardIds: isTop ? [cardId(id)] : [],
+      isTop,
+    });
+    const pile = (cards: WastePileViewModel['cards']): WastePileViewModel => ({
+      cards,
+      isEmpty: false,
+      topCardId: cards[cards.length - 1].id,
+    });
+    const timing = jest.spyOn(Animated, 'timing');
+    const { rerender } = await render(
+      <WastePile
+        wastePile={pile([card('word-a', 'Rose', false), card('word-b', 'Tulip', true)])}
+        cardWidth={60}
+        cardHeight={84}
+      />,
+    );
+    timing.mockClear();
+
+    await rerender(
+      <WastePile wastePile={pile([card('word-a', 'Rose', true)])} cardWidth={60} cardHeight={84} />,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
   });
 });

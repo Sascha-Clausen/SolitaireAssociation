@@ -1,10 +1,20 @@
 export const STORAGE_KEYS = {
   game: '@solitaire-associations/game',
-  progress: '@solitaire-associations/progress',
+  customSettings: '@solitaire-associations/custom-settings',
+  options: '@solitaire-associations/options',
+  playerSettings: '@solitaire-associations/player-settings',
 } as const;
 
-export const GAME_SAVE_VERSION = 2;
-export const PROGRESS_SAVE_VERSION = 1;
+/** The version a game save is written in. */
+export const GAME_SAVE_VERSION = 4;
+/**
+ * The versions a game save is read in. Version 2 has no locks, and versions 2 and 3 have no saved
+ * words; both are upgraded on load.
+ */
+export const READABLE_GAME_SAVE_VERSIONS: readonly number[] = [2, 3, GAME_SAVE_VERSION];
+export const CUSTOM_SETTINGS_VERSION = 1;
+export const OPTIONS_VERSION = 1;
+export const PLAYER_SETTINGS_VERSION = 1;
 
 type Envelope = {
   readonly version: number;
@@ -20,13 +30,19 @@ export function encodeSaveEnvelope(version: number, data: unknown): string {
   return JSON.stringify(envelope);
 }
 
+/** A decoded envelope: the version it was written in and its data. */
+export type DecodedEnvelope = { readonly version: number; readonly data: unknown };
+
 /**
- * Reads a versioned envelope.
+ * Reads a versioned envelope, accepting any of `acceptedVersions`.
  *
- * Missing data, malformed JSON, a non-object document, and a version mismatch all return `null`
- * so callers can fall back to a fresh game without crashing.
+ * Missing data, malformed JSON, a non-object document, and a version that is not accepted all
+ * return `null` so callers can fall back to a fresh game without crashing.
  */
-export function decodeSaveEnvelope(raw: string | null, expectedVersion: number): unknown | null {
+export function readSaveEnvelope(
+  raw: string | null,
+  acceptedVersions: readonly number[],
+): DecodedEnvelope | null {
   if (raw === null) {
     return null;
   }
@@ -43,9 +59,13 @@ export function decodeSaveEnvelope(raw: string | null, expectedVersion: number):
   }
 
   const envelope = parsed as { readonly version?: unknown; readonly data?: unknown };
-  if (envelope.version !== expectedVersion || !('data' in envelope)) {
+  if (
+    typeof envelope.version !== 'number' ||
+    !acceptedVersions.includes(envelope.version) ||
+    !('data' in envelope)
+  ) {
     return null;
   }
 
-  return envelope.data ?? null;
+  return { version: envelope.version, data: envelope.data ?? null };
 }

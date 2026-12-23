@@ -1,4 +1,5 @@
 import type { Card } from '@/domain/entities/card';
+import type { LockColor } from '@/domain/entities/lock';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
@@ -6,11 +7,18 @@ import { initializeGameState } from '@/domain/services/game-initializer';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import { unsafeCardId, type CardId } from '@/domain/value-objects/card-id';
 import { unsafeCategoryId, type CategoryId } from '@/domain/value-objects/category-id';
+import { FIXTURE_LEVEL_ID } from '@tests/support/fixtures/levels';
 
 export type CategorySpec = {
   readonly id: string;
   readonly name: string;
   readonly words: readonly string[];
+};
+
+export type LockSpec = {
+  readonly card: string;
+  readonly color: LockColor;
+  readonly keys: readonly string[];
 };
 
 export type LevelSpec = {
@@ -23,6 +31,8 @@ export type LevelSpec = {
   readonly drawPile: readonly string[];
   /** Explicit face-state overrides. Unlisted tableau tops default to face-up. */
   readonly faceUp?: Readonly<Record<string, boolean>>;
+  /** Locks by card ID. A lock dealt as a column top stays face-up in the level. */
+  readonly locks?: readonly LockSpec[];
 };
 
 export function slugify(value: string): string {
@@ -104,7 +114,7 @@ export function createLevelFromSpec(spec: LevelSpec): LevelDefinition {
   });
 
   const result = validateLevelDefinition({
-    id: spec.id ?? 'level-engine',
+    id: spec.id ?? FIXTURE_LEVEL_ID,
     name: spec.name ?? 'Engine Test Level',
     moves: spec.moves ?? 40,
     foundationSlots: spec.foundationSlots ?? 2,
@@ -112,6 +122,15 @@ export function createLevelFromSpec(spec: LevelSpec): LevelDefinition {
     cards,
     tableau,
     drawPile,
+    ...(spec.locks
+      ? {
+          locks: spec.locks.map((lock) => ({
+            cardId: lock.card,
+            color: lock.color,
+            keyCardIds: lock.keys,
+          })),
+        }
+      : {}),
   });
 
   if (!result.ok) {
@@ -131,7 +150,6 @@ export function createFixture(spec: LevelSpec): { level: LevelDefinition; state:
  * card in the draw pile. It can be completed by script.
  */
 export const ENGINE_SPEC: LevelSpec = {
-  id: 'level-engine',
   name: 'Engine Level',
   moves: 40,
   foundationSlots: 2,
@@ -179,11 +197,45 @@ export function engineSolution(): GameAction[] {
 }
 
 /**
+ * Three categories with four words each, five tableau columns (two empty), three foundation
+ * slots and six cards in the draw pile: the size of a small hand-made level, for tests that
+ * render the whole board. Each category card starts on top of a column with two of its words.
+ */
+export const BLOOM_SPEC: LevelSpec = {
+  name: 'First Bloom',
+  moves: 80,
+  foundationSlots: 3,
+  categories: [
+    { id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose', 'Daisy', 'Lily'] },
+    { id: 'pets', name: 'Pets', words: ['Dog', 'Cat', 'Rabbit', 'Parrot'] },
+    { id: 'colors', name: 'Colors', words: ['Red', 'Blue', 'Yellow', 'Green'] },
+  ],
+  tableau: [
+    [wordCardId('flowers', 'Tulip'), wordCardId('flowers', 'Rose'), categoryCardId('flowers')],
+    [wordCardId('pets', 'Dog'), wordCardId('pets', 'Cat'), categoryCardId('pets')],
+    [wordCardId('colors', 'Red'), wordCardId('colors', 'Blue'), categoryCardId('colors')],
+    [],
+    [],
+  ],
+  drawPile: [
+    wordCardId('colors', 'Yellow'),
+    wordCardId('colors', 'Green'),
+    wordCardId('pets', 'Parrot'),
+    wordCardId('pets', 'Rabbit'),
+    wordCardId('flowers', 'Lily'),
+    wordCardId('flowers', 'Daisy'),
+  ],
+};
+
+export function createBloomFixture(): { level: LevelDefinition; state: GameState } {
+  return createFixture(BLOOM_SPEC);
+}
+
+/**
  * One category with four words. Three words start in the draw pile in the order A, B, C
  * (bottom to next drawable), which makes the recycle order easy to assert.
  */
 export const RECYCLE_SPEC: LevelSpec = {
-  id: 'level-recycle',
   name: 'Recycle Level',
   moves: 20,
   foundationSlots: 1,

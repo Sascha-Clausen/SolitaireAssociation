@@ -3,10 +3,15 @@ import { StyleSheet } from 'react-native';
 import { CardBack } from '@/presentation/components/card-back';
 import { CardView } from '@/presentation/components/card-view';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
+import { LockedCardView } from '@/presentation/components/locked-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
+import { fitCardLabel, stripLabelWidth, textWidth } from '@/presentation/layout/card-label';
+import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
-import { colors } from '@/presentation/theme';
+import { DEFAULT_THEME } from '@/presentation/themes';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
+
+const { colors } = DEFAULT_THEME;
 
 /**
  * React Native's Fabric attribute diff turns an explicit `undefined` style value into `null`
@@ -29,22 +34,59 @@ describe('card views', () => {
     });
   });
 
-  it('renders a word card and applies the gold selection style', async () => {
+  it('renders a word card and applies the selection style', async () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="word-card" />);
 
     expect(screen.getByText('Tulip')).toBeTruthy();
     expect(screen.getByTestId('word-card')).toHaveStyle({
-      borderColor: colors.gold,
+      borderColor: colors.selection,
       borderWidth: 3,
       backgroundColor: colors.cardFace,
     });
   });
 
+  it.each([
+    ['category', 'category-fruit-word-count'],
+    ['lock', 'lock-key-count'],
+  ])(
+    'keeps the %s count pill on one line inside a 36-point card at the Largest font size',
+    async (kind, pillID) => {
+      const count = { current: 2, total: 5 };
+      await render(
+        kind === 'category' ? (
+          <CategoryCardView
+            label="Fruit"
+            width={36}
+            height={50}
+            selected
+            wordCount={count}
+            testID="category-fruit"
+          />
+        ) : (
+          <LockedCardView
+            width={36}
+            height={50}
+            lockMark={{ role: 'lock', color: 'red' }}
+            keyCount={count}
+            testID="lock"
+          />
+        ),
+      );
+
+      const text = StyleSheet.flatten(screen.getByText('2 / 5').props.style);
+      const pill = StyleSheet.flatten(screen.getByTestId(pillID).props.style);
+      // Digits and the slash are at most 0.6 em wide in the card fonts, a space 0.26 em.
+      const textWide = (3 * 0.6 + 2 * 0.26) * text.fontSize * 1.3;
+      expect(screen.getByText('2 / 5')).toHaveProp('numberOfLines', 1);
+      expect(textWide + pill.paddingHorizontal * 2).toBeLessThanOrEqual(36 - 2 * 3);
+    },
+  );
+
   it('uses the muted border when a word card is not selected', async () => {
     await render(<WordCardView label="Rose" width={60} height={84} testID="word-card" />);
 
     expect(screen.getByTestId('word-card')).toHaveStyle({
-      borderColor: colors.cardFaceMuted,
+      borderColor: colors.cardFaceBorder,
       borderWidth: 1,
     });
   });
@@ -69,9 +111,9 @@ describe('card views', () => {
     expect(screen.getByTestId('word-card')).toBeTruthy();
   });
 
-  it('renders a yellow category card with its name', async () => {
+  it('renders a category card with its name', async () => {
     await render(
-      <CategoryCardView label="Flowers" width={60} height={84} testID="category-card" />,
+      <CategoryCardView label="Flowers" width={70} height={98} testID="category-card" />,
     );
 
     expect(screen.getByText('Flowers')).toBeTruthy();
@@ -79,6 +121,36 @@ describe('card views', () => {
     expect(screen.getByTestId('category-card')).toHaveStyle({
       backgroundColor: colors.categoryCard,
     });
+  });
+
+  it('leaves the CATEGORY kicker off a narrow category card', async () => {
+    await render(<CategoryCardView label="Flowers" width={56} height={78} />);
+
+    expect(screen.getByText('Flowers')).toBeTruthy();
+    expect(screen.queryByText('CATEGORY')).toBeNull();
+  });
+
+  it('hides the stack mark with its card while the card is dragged', async () => {
+    const card: CardViewModel = {
+      id: unsafeCardId('category-flowers'),
+      kind: 'category',
+      label: 'Flowers',
+      faceUp: true,
+      selected: false,
+      draggable: true,
+      dragStackCardIds: [],
+      wordCount: { current: 1, total: 2 },
+      stackMark: true,
+    };
+    const { rerender } = await render(<CardView card={card} width={60} height={84} />);
+    expect(screen.getByTestId('card-category-flowers-stack-mark')).toBeVisible();
+
+    await rerender(<CardView card={card} width={60} height={84} hidden />);
+
+    const mark = screen.getByTestId('card-category-flowers-stack-mark', {
+      includeHiddenElements: true,
+    });
+    expect(mark).not.toBeVisible();
   });
 
   it('clears the selection transform of a category card without leaving undefined styles', async () => {
@@ -140,9 +212,192 @@ describe('card views', () => {
 
     expect(screen.queryByText('Flowers')).toBeNull();
     expect(screen.queryByText('CATEGORY')).toBeNull();
-    expect(screen.getByLabelText('Face-down card')).toBeOnTheScreen();
     expect(screen.getByTestId('card-category-flowers')).not.toHaveStyle({
       backgroundColor: colors.categoryCard,
+    });
+  });
+
+  describe('word count', () => {
+    const category = (wordCount: CardViewModel['wordCount']): CardViewModel => ({
+      id: unsafeCardId('category-fruit'),
+      kind: 'category',
+      label: 'Fruit',
+      faceUp: true,
+      selected: false,
+      draggable: false,
+      dragStackCardIds: [],
+      wordCount,
+    });
+
+    it('shows current / total in the theme pill on a face-up category card', async () => {
+      await render(<CardView card={category({ current: 2, total: 5 })} width={60} height={84} />);
+
+      expect(screen.getByText('2 / 5')).toBeTruthy();
+      expect(screen.getByTestId('card-category-fruit-word-count')).toHaveStyle({
+        backgroundColor: colors.wordCountPill,
+      });
+    });
+
+    it('shows no count on a covered card that writes its label in its top strip', async () => {
+      await render(
+        <CardView
+          card={category({ current: 0, total: 5 })}
+          width={60}
+          height={84}
+          topStripHeight={14}
+        />,
+      );
+
+      expect(screen.queryByText('0 / 5')).toBeNull();
+    });
+
+    it('shows no count when the face is left blank', async () => {
+      await render(
+        <CardView card={category({ current: 0, total: 5 })} width={60} height={84} labelHidden />,
+      );
+
+      expect(screen.queryByText('0 / 5')).toBeNull();
+    });
+
+    it('shows no count without a word count', async () => {
+      await render(<CardView card={category(null)} width={60} height={84} />);
+
+      expect(screen.queryByTestId('card-category-fruit-word-count')).toBeNull();
+    });
+  });
+
+  describe('top strip label', () => {
+    // Seestern shrinks on the face, Wal does not.
+    it.each(['Seestern', 'Wal'])('draws %s as in the centre of a word card', async (label) => {
+      const view = await render(<WordCardView label={label} width={72} height={101} />);
+      const face = StyleSheet.flatten(screen.getByText(label).props.style);
+      await view.rerender(
+        <WordCardView label={label} width={72} height={101} topStripHeight={26} />,
+      );
+      const strip = StyleSheet.flatten(screen.getByText(label).props.style);
+
+      expect(strip.fontSize).toBe(face.fontSize);
+      expect(strip).toMatchObject(DEFAULT_THEME.fonts.medium);
+    });
+
+    it.each(['Insekten', 'Tools'])(
+      'draws %s as in the centre of a category card',
+      async (label) => {
+        const view = await render(<CategoryCardView label={label} width={72} height={101} />);
+        const face = StyleSheet.flatten(screen.getByText(label).props.style);
+        await view.rerender(
+          <CategoryCardView label={label} width={72} height={101} topStripHeight={26} />,
+        );
+        const strip = StyleSheet.flatten(screen.getByText(label).props.style);
+
+        expect(strip.fontSize).toBe(face.fontSize);
+        expect(strip).toMatchObject(DEFAULT_THEME.fonts.bold);
+      },
+    );
+
+    it('draws a long word smaller in the strip of a word card, so that it shows whole', async () => {
+      const { word: widths } = DEFAULT_THEME.cardLabelWidths;
+      await render(<WordCardView label="Schneebesen" width={51} height={71} topStripHeight={20} />);
+      const { fontSize } = StyleSheet.flatten(screen.getByText('Schneebesen').props.style);
+
+      expect(textWidth('Schneebesen', fontSize as number, widths)).toBeCloseTo(stripLabelWidth(51));
+    });
+
+    it('draws a long name smaller in the strip of a category card, so that it shows whole', async () => {
+      const { category: widths } = DEFAULT_THEME.cardLabelWidths;
+      await render(
+        <CategoryCardView label="Instruments" width={51} height={71} topStripHeight={20} />,
+      );
+      const { fontSize } = StyleSheet.flatten(screen.getByText('Instruments').props.style);
+
+      expect(textWidth('Instruments', fontSize as number, widths)).toBeCloseTo(stripLabelWidth(51));
+    });
+
+    it('keeps the size of a long word when its card is selected', async () => {
+      const card = (selected: boolean) => (
+        <WordCardView
+          label="Schneebesen"
+          width={51}
+          height={71}
+          topStripHeight={20}
+          selected={selected}
+        />
+      );
+      const view = await render(card(false));
+      const before = StyleSheet.flatten(screen.getByText('Schneebesen').props.style).fontSize;
+      await view.rerender(card(true));
+
+      expect(screen.getByText('Schneebesen')).toHaveStyle({ fontSize: before });
+    });
+  });
+
+  describe('centred label', () => {
+    it('splits a word card label at its split point at the fitted size', async () => {
+      const fitted = fitCardLabel(
+        'Screwdriver',
+        51,
+        wordCardFontSize(51),
+        DEFAULT_THEME.cardLabelWidths.word,
+      );
+
+      await render(<WordCardView label="Screwdriver" width={51} height={71} testID="word-card" />);
+
+      expect(screen.queryByText('Screw-\ndriver')).not.toBeNull();
+      expect(screen.getByText('Screw-\ndriver')).toHaveStyle({ fontSize: fitted.fontSize });
+    });
+
+    it('splits a category name at its split point at the fitted size', async () => {
+      const fitted = fitCardLabel(
+        'Instruments',
+        51,
+        categoryCardFontSize(51),
+        DEFAULT_THEME.cardLabelWidths.category,
+      );
+
+      await render(
+        <CategoryCardView label="Instruments" width={51} height={71} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Instru-\nments')).not.toBeNull();
+      expect(screen.getByText('Instru-\nments')).toHaveStyle({ fontSize: fitted.fontSize });
+    });
+
+    it('breaks a hyphenated word card label after its hyphen when it does not fit', async () => {
+      await render(<WordCardView label="Flip-Flops" width={51} height={71} testID="word-card" />);
+
+      expect(screen.queryByText('Flip-\nFlops')).not.toBeNull();
+    });
+
+    it('breaks a two-word category name between its words when it does not fit', async () => {
+      await render(
+        <CategoryCardView label="Wild Animals" width={51} height={71} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Wild\nAnimals')).not.toBeNull();
+    });
+
+    it('keeps a two-word category name on one line when it fits', async () => {
+      await render(
+        <CategoryCardView label="Wild Animals" width={200} height={280} testID="category-card" />,
+      );
+
+      expect(screen.queryByText('Wild Animals')).not.toBeNull();
+    });
+
+    it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
+      const fitted = fitCardLabel(
+        'Mathematics',
+        70,
+        categoryCardFontSize(70),
+        DEFAULT_THEME.cardLabelWidths.category,
+      );
+
+      await render(
+        <CategoryCardView label="Mathematics" width={70} height={98} testID="category-card" />,
+      );
+
+      expect(screen.getByText('Mathematics')).toHaveStyle({ fontSize: fitted.fontSize });
+      expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 8 });
     });
   });
 });

@@ -1,58 +1,65 @@
+import { CustomGenerationTimedOutError, GenerationCancelledError } from '@/application/errors';
+import { generateLevel } from '@/domain/generation/generate-level';
+import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
+import type { WordBank } from '@/domain/generation/word-bank';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { systemGenerationClock } from '@/infrastructure/clock/system-generation-clock';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import { buildShippedLevelSolution } from '@tests/support/fixtures/shipped-level-solutions';
-import { RecordingLogger } from '@tests/support/fakes/in-memory-repositories';
+import {
+  FakeGenerationClock,
+  InMemoryWordBankRepository,
+  RecordingLogger,
+} from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
+import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 
 describe('composition root', () => {
-  it('loads a shipped level, saves every action, and restores the game', async () => {
+  it('plays a generated game to the end, saves every action, and restores the game', async () => {
     const storage = new MemoryStorage();
-    const services = createAppServices({ storage });
+    const services = createAppServices({ storage, seedSource: () => 7 });
+    const { levelId } = await services.createGeneratedGame('easy');
     const session = services.createSession();
 
-    const loaded = await session.load('level-001');
+    const loaded = await session.load(levelId);
     expect(loaded.restored).toBe(false);
-    expect(loaded.level.id).toBe('level-001');
+    expect(loaded.level.id).toBe(levelId);
 
-    const { actions } = buildShippedLevelSolution(loaded.level);
+    const generated = generateLevel(7, 'easy', await services.wordBank.load());
+    if (!generated.ok) throw new Error(generated.reason);
     let finalResult: Awaited<ReturnType<typeof session.dispatch>> | undefined;
-    for (const action of actions) {
+    for (const action of generated.solution) {
       finalResult = await session.dispatch(action);
     }
 
     expect(finalResult?.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
     expect(storage.read(STORAGE_KEYS.game)).toBeDefined();
-    await expect(services.progress.load()).resolves.toEqual({
-      completedLevelIds: ['level-001'],
-    });
 
-    const secondSession = services.createSession();
-    const restored = await secondSession.load('level-001');
+    const restored = await services.createSession().load(levelId);
 
     expect(restored.restored).toBe(true);
     expect(restored.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
   });
 
-  it('starts fresh when the game save is corrupt without losing progress', async () => {
+  it('rebuilds a generated level from its ID when the game save is corrupt', async () => {
     const storage = new MemoryStorage();
-    const services = createAppServices({ storage });
-    const session = services.createSession();
-    const loaded = await session.load('level-001');
-    const { actions } = buildShippedLevelSolution(loaded.level);
-    for (const action of actions) {
-      await session.dispatch(action);
-    }
-
+    const services = createAppServices({ storage, seedSource: () => 7 });
+    const { levelId } = await services.createGeneratedGame('easy');
+    await services.loadActiveSave();
     storage.write(STORAGE_KEYS.game, '{corrupt');
 
-    const freshSession = services.createSession();
-    const result = await freshSession.load('level-001');
+    const result = await createAppServices({ storage }).createSession().load(levelId);
 
     expect(result.restored).toBe(false);
+    expect(result.level.id).toBe(levelId);
     expect(result.state.status).toBe(GAME_STATUS.PLAYING);
-    await expect(services.progress.load()).resolves.toEqual({
-      completedLevelIds: ['level-001'],
+  });
+
+  it('reports any other level ID as not found', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    await expect(services.createSession().load('level-001')).rejects.toMatchObject({
+      name: 'LevelNotFoundError',
     });
   });
 
@@ -85,13 +92,31 @@ describe('composition root', () => {
     expect(services.seedSource).toBe(seedSource);
   });
 
-  it('creates a generated game that a new session restores', async () => {
+  it('passes a cancellation signal on to both generating requests', async () => {
     const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+    await services.createGeneratedGame('easy');
+    const before = await services.loadActiveSave();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(services.createGeneratedGame('hard', controller.signal)).rejects.toBeInstanceOf(
+      GenerationCancelledError,
+    );
+    await expect(
+      services.createCustomGame(DEFAULT_CUSTOM_SETTINGS, controller.signal),
+    ).rejects.toBeInstanceOf(GenerationCancelledError);
+    expect(await services.loadActiveSave()).toEqual(before);
+  });
+
+  it('creates a generated game that a new session restores', async () => {
+    const storage = new MemoryStorage();
+    const services = createAppServices({ storage, seedSource: () => 7 });
 
     const result = await services.createGeneratedGame('easy');
 
-    expect(result).toEqual({ levelId: 'gen-easy-7', failures: [] });
-    const loaded = await services.createSession().load('gen-easy-7');
+    expect(result).toEqual({ levelId: 'gen-easy-7' });
+    await services.loadActiveSave();
+    const loaded = await createAppServices({ storage }).createSession().load('gen-easy-7');
     expect(loaded.restored).toBe(true);
   });
 
@@ -103,11 +128,9 @@ describe('composition root', () => {
     storage.failSet = error;
 
     const result = await services.createGeneratedGame('easy');
+    await new Promise((resolve) => setImmediate(resolve));
 
-    expect(result).toEqual({
-      levelId: 'gen-easy-7',
-      failures: [{ operation: 'saveGame', error }],
-    });
+    expect(result).toEqual({ levelId: 'gen-easy-7' });
     expect(logger.warnings).toEqual([{ message: 'Failed to saveGame.', error }]);
   });
 
@@ -116,14 +139,14 @@ describe('composition root', () => {
     const logger = new RecordingLogger();
     const services = createAppServices({ storage, logger });
     const session = services.createSession();
-    await session.load('level-001');
+    const { level } = await session.load('gen-easy-7');
 
     const error = new Error('write failed');
     storage.failSet = error;
     const result = await session.dispatch({ type: 'DRAW_CARD' });
+    await new Promise((resolve) => setImmediate(resolve));
 
-    expect(result.state.movesRemaining).toBe(79);
-    expect(result.failures).toEqual([{ operation: 'saveGame', error }]);
+    expect(result.state.movesRemaining).toBe(level.moves - 1);
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]?.error).toBe(error);
   });
@@ -141,7 +164,7 @@ describe('composition root', () => {
     });
     storage.write(STORAGE_KEYS.game, JSON.stringify({ version: 2, data: { level: null } }));
 
-    const result = await services.createSession().load('level-001');
+    const result = await services.createSession().load('gen-easy-7');
 
     expect(result.restored).toBe(false);
     expect(warnings).toEqual(['Discarded an invalid saved game.']);
@@ -154,15 +177,102 @@ describe('composition root', () => {
     try {
       const services = createAppServices({ storage });
       const session = services.createSession();
-      await session.load('level-001');
+      await session.load('gen-easy-7');
       storage.failSet = new Error('write failed');
 
       await session.dispatch({ type: 'DRAW_CARD' });
+      await new Promise((resolve) => setImmediate(resolve));
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith('Failed to saveGame.', expect.any(Error));
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it('creates a Custom game that a new session restores', async () => {
+    const storage = new MemoryStorage();
+    const services = createAppServices({ storage, seedSource: () => 7 });
+
+    const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
+
+    expect(result).toEqual({ levelId: 'gen-custom-7' });
+    await services.loadActiveSave();
+    const loaded = await createAppServices({ storage }).createSession().load('gen-custom-7');
+    expect(loaded.restored).toBe(true);
+  });
+
+  it('saves the Custom settings and loads them again after a restart', async () => {
+    const storage = new MemoryStorage();
+    const settings: CustomSettings = { ...DEFAULT_CUSTOM_SETTINGS, drawChance: 60, slack: 40 };
+    const services = createAppServices({ storage, seedSource: () => 1 });
+
+    await expect(services.createCustomGame(settings)).resolves.toEqual({ levelId: 'gen-custom-1' });
+
+    const restarted = createAppServices({ storage });
+    await expect(restarted.loadCustomSettings()).resolves.toEqual(settings);
+  });
+
+  it('loads the starting Custom settings when none are saved', async () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    await expect(services.loadCustomSettings()).resolves.toEqual(DEFAULT_CUSTOM_SETTINGS);
+  });
+
+  it('uses the system generation clock for the Custom search', () => {
+    const services = createAppServices({ storage: new MemoryStorage() });
+
+    expect(services.clock).toBe(systemGenerationClock);
+  });
+
+  it('logs a failed Custom settings save and still makes the level', async () => {
+    const storage = new MemoryStorage();
+    const logger = new RecordingLogger();
+    const services = createAppServices({ storage, seedSource: () => 7, logger });
+    const error = new Error('write failed');
+    storage.failSet = error;
+
+    const result = await services.createCustomGame(DEFAULT_CUSTOM_SETTINGS);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(result).toEqual({ levelId: 'gen-custom-7' });
+    expect(logger.warnings).toEqual([
+      { message: 'Failed to saveCustomSettings.', error },
+      { message: 'Failed to saveGame.', error },
+    ]);
+  });
+
+  it('loads the active save, or null when none is saved', async () => {
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+    await expect(services.loadActiveSave()).resolves.toBeNull();
+
+    await services.createGeneratedGame('easy');
+    const saved = await services.loadActiveSave();
+    expect(saved?.level.id).toBe('gen-easy-7');
+  });
+
+  it('gives an injected clock to the Custom search', async () => {
+    const clock = new FakeGenerationClock(5000);
+    const services = createAppServices({ storage: new MemoryStorage(), clock });
+
+    await expect(
+      services.createCustomGame({ ...DEFAULT_CUSTOM_SETTINGS, minSolutionLength: 400 }),
+    ).rejects.toBeInstanceOf(CustomGenerationTimedOutError);
+    expect(clock.yields).toBeGreaterThan(0);
+  });
+
+  it('loads the injected word bank that the Word bank setting names', async () => {
+    const german: WordBank = { ...TEST_WORD_BANK, language: 'de' };
+    const services = createAppServices({
+      storage: new MemoryStorage(),
+      wordBanks: {
+        german: new InMemoryWordBankRepository(german),
+        english: new InMemoryWordBankRepository(TEST_WORD_BANK),
+      },
+    });
+
+    expect(await services.wordBank.load()).toBe(german);
+    await services.playerSettings.set({ ...services.playerSettings.get(), wordBank: 'english' });
+    expect(await services.wordBank.load()).toBe(TEST_WORD_BANK);
   });
 });

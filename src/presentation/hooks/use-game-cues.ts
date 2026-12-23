@@ -1,0 +1,270 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GameSessionActionResult } from '@/application/game-session-types';
+import type { GameState } from '@/domain/models/game-state';
+import type { CardId } from '@/domain/value-objects/card-id';
+import { findLockOfKey } from '@/domain/rules/locks';
+import type { CategoryCelebrationViewModel } from '../components/category-celebration';
+import type { FeedbackViewModel } from '../components/feedback-banner';
+import type { KeyFlight } from '../components/key-flight-layer';
+import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
+import { haptics } from '../haptics';
+import { readAppOptions } from '../options/app-options';
+import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
+import { pickCue } from '../sound/sound-cues';
+import { useStrings } from '../i18n/strings-context';
+import { useServices } from '../services-context';
+import { useResetOnChange } from './use-reset-on-change';
+import { useSound } from './use-sound';
+
+const FEEDBACK_MS = 2500;
+const CELEBRATION_MS = 1200;
+/** The longest a completed category stays on screen if its animation never reports back. */
+const COMPLETION_HOLD_MAX_MS = 1500;
+/** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
+const COLUMN_PULSE_MS = 600;
+/** The longest a key flight stays if its animation never reports back. */
+const KEY_FLIGHT_HOLD_MAX_MS = 1500;
+
+export type GameCues = {
+  readonly feedback: FeedbackViewModel | null;
+  /** Set briefly when a category completes; cleared after 1.2 s. */
+  readonly celebration: CategoryCelebrationViewModel | null;
+  /** Set when a word joins a category that stays open; any later result clears it. */
+  readonly pulse: SlotPulse | null;
+  /**
+   * The category that just completed, still shown in its slot while its completion animation
+   * plays (`docs/game-rules.md` §8.3). Never set on a level win; the next
+   * operation, a reload or a 1.5 s cap ends it.
+   */
+  readonly completing: SlotCompletion | null;
+  /** The completion animation with this id has ended; a stale id is ignored. */
+  readonly onCompletionDone: (id: number) => void;
+  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
+  readonly columnPulse: ColumnPulse | null;
+  /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
+  readonly keyFlights: readonly KeyFlight[];
+  /** A key flight ended or could not start. */
+  readonly onKeyFlightDone: (id: number) => void;
+  /** Counts restarts; a new session leaves it, so it never goes back to an earlier value. */
+  readonly dealKey: number;
+};
+
+/** The cues, and what the game controller uses to drive them. */
+export type GameCuesHandle = GameCues & {
+  /** An operation starts: drops the hint and ends a held completion. */
+  readonly begin: () => void;
+  readonly showFeedback: (message: string) => void;
+  readonly clearCelebration: () => void;
+  /** Shows, plays and vibrates what one operation's result calls for. */
+  readonly applyResult: (
+    result: GameSessionActionResult,
+    before: GameState,
+    intent: OperationIntent,
+  ) => void;
+};
+
+/** The cards a placement added on top of a tableau column, bottom to top. */
+function landedCardIds(before: GameState, after: GameState, columnIndex: number) {
+  const column = after.tableau[columnIndex] ?? [];
+  const added = column.length - (before.tableau[columnIndex]?.length ?? 0);
+  return added > 0 ? column.slice(-added) : [];
+}
+
+/** True when the card lies in a tableau column under another card. */
+function isBuried(state: GameState, cardId: CardId): boolean {
+  return state.tableau.some((column) => {
+    const index = column.indexOf(cardId);
+    return index >= 0 && index < column.length - 1;
+  });
+}
+
+/** The keys an operation collected, each with the lock it opens. */
+function collectedKeyFlights(
+  before: GameState,
+  after: GameState,
+  nextId: () => number,
+): readonly KeyFlight[] {
+  const flights: KeyFlight[] = [];
+  for (const keyCardId of after.collectedKeyIds) {
+    if (before.collectedKeyIds.includes(keyCardId)) {
+      continue;
+    }
+    const lock = findLockOfKey(after, keyCardId);
+    if (lock !== undefined) {
+      flights.push({
+        id: nextId(),
+        keyCardId,
+        lockCardId: lock.cardId,
+        color: lock.color,
+        lockBuried: isBuried(after, lock.cardId),
+      });
+    }
+  }
+  return flights;
+}
+
+/**
+ * The transient cues of a game: the hint pill, the category celebration, the foundation pulse and
+ * the held completed category, with the sound and haptic that go with a result.
+ */
+export function useGameCues(sessionKey: string): GameCuesHandle {
+  const services = useServices();
+  const strings = useStrings();
+  const playSound = useSound();
+  const [feedback, setFeedback] = useState<FeedbackViewModel | null>(null);
+  const [celebration, setCelebration] = useState<CategoryCelebrationViewModel | null>(null);
+  const celebrationIdRef = useRef(0);
+  const [pulse, setPulse] = useState<SlotPulse | null>(null);
+  const pulseIdRef = useRef(0);
+  const [completing, setCompleting] = useState<SlotCompletion | null>(null);
+  const completingIdRef = useRef(0);
+  const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
+  const [keyFlights, setKeyFlights] = useState<readonly KeyFlight[]>([]);
+  const keyFlightIdRef = useRef(0);
+  const [dealKey, setDealKey] = useState(0);
+
+  // A new session starts without cues.
+  useResetOnChange(sessionKey, () => {
+    setFeedback(null);
+    setCelebration(null);
+    setPulse(null);
+    setCompleting(null);
+    setColumnPulse(null);
+    setKeyFlights([]);
+  });
+
+  useEffect(() => {
+    if (feedback === null) {
+      return;
+    }
+    const timer = setTimeout(() => setFeedback(null), FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (celebration === null) {
+      return;
+    }
+    const timer = setTimeout(() => setCelebration(null), CELEBRATION_MS);
+    return () => clearTimeout(timer);
+  }, [celebration]);
+
+  useEffect(() => {
+    if (completing === null) {
+      return;
+    }
+    const timer = setTimeout(() => setCompleting(null), COMPLETION_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [completing]);
+
+  useEffect(() => {
+    if (columnPulse === null) {
+      return;
+    }
+    const timer = setTimeout(() => setColumnPulse(null), COLUMN_PULSE_MS);
+    return () => clearTimeout(timer);
+  }, [columnPulse]);
+
+  useEffect(() => {
+    if (keyFlights.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setKeyFlights([]), KEY_FLIGHT_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [keyFlights]);
+
+  const applyResult = useCallback(
+    (result: GameSessionActionResult, before: GameState, intent: OperationIntent) => {
+      // Here, so React renders it together with the restarted state.
+      if (intent.newDeal) {
+        setDealKey((key) => key + 1);
+      }
+      const outcome = result.outcome;
+      const cue = pickCue(
+        soundCuesOf(result, before, intent.successSound, services.options.get().associationCost),
+      );
+      if (cue !== null) {
+        playSound(cue);
+      }
+
+      if (outcome?.kind === 'CATEGORY_COMPLETED') {
+        celebrationIdRef.current += 1;
+        const categoryName =
+          result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
+          strings.game.categoryCard;
+        setCelebration({ id: celebrationIdRef.current, categoryName });
+        if (intent.completionSlot !== null && !outcome.levelCompleted) {
+          completingIdRef.current += 1;
+          setCompleting({
+            id: completingIdRef.current,
+            slotIndex: intent.completionSlot,
+            categoryId: outcome.categoryId,
+          });
+        }
+      }
+      setFeedback(toFeedback(result, strings));
+
+      if (intent.pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
+        pulseIdRef.current += 1;
+        setPulse({ id: pulseIdRef.current, slotIndex: intent.pulseSlot });
+      } else {
+        setPulse(null);
+      }
+
+      const landed =
+        intent.pulseColumn !== null && result.rejection === null && outcome?.kind === 'APPLIED'
+          ? landedCardIds(before, result.state, intent.pulseColumn)
+          : [];
+      if (intent.pulseColumn !== null && landed.length > 0) {
+        pulseIdRef.current += 1;
+        setColumnPulse({
+          id: pulseIdRef.current,
+          columnIndex: intent.pulseColumn,
+          cardIds: landed,
+        });
+      } else {
+        setColumnPulse(null);
+      }
+
+      // Only a forward move collects keys; an undo or a restart takes them back and shows nothing.
+      setKeyFlights(
+        result.rejection === null
+          ? collectedKeyFlights(before, result.state, () => (keyFlightIdRef.current += 1))
+          : [],
+      );
+
+      for (const haptic of hapticsOf(result, intent.appliedCue)) {
+        haptics[haptic](readAppOptions(services.options.get()).hapticStrength);
+      }
+    },
+    [services, playSound, strings],
+  );
+
+  const onKeyFlightDone = useCallback((id: number) => {
+    setKeyFlights((current) => current.filter((flight) => flight.id !== id));
+  }, []);
+  const onCompletionDone = useCallback((id: number) => {
+    setCompleting((current) => (current?.id === id ? null : current));
+  }, []);
+  const begin = useCallback(() => {
+    setFeedback(null);
+    setCompleting(null);
+  }, []);
+  const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
+  const clearCelebration = useCallback(() => setCelebration(null), []);
+  return {
+    feedback,
+    celebration,
+    pulse,
+    completing,
+    onCompletionDone,
+    begin,
+    columnPulse,
+    keyFlights,
+    onKeyFlightDone,
+    dealKey,
+    showFeedback,
+    clearCelebration,
+    applyResult,
+  };
+}

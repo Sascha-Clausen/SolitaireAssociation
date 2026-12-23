@@ -1,39 +1,58 @@
-import { createGameSession, type GameSession } from '@/application/game-session';
+import type { AppServices } from '@/application/app-services';
+import { createGameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
+import { createNewGameHolder } from '@/application/new-game-holder';
+import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
-import type { LevelRepository } from '@/application/ports/level-repository';
-import type { ProgressRepository } from '@/application/ports/progress-repository';
+import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
-import {
-  createGeneratedGame,
-  type CreateGeneratedGameResult,
-} from '@/application/use-cases/create-generated-game';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
+import type { StoredOptions } from '@/application/options/stored-options';
+import { createOptionsStore } from '@/application/options/options-store';
+import type { WordBankId } from '@/application/player-settings/word-banks';
+import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
+import { createCustomGame } from '@/application/use-cases/create-custom-game';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
+import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
+import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
+import { readSave } from '@/application/persistence';
+import type { SelectionSettings } from '@/application/use-cases/select-level';
+import { systemGenerationClock } from '../clock/system-generation-clock';
+import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
-import { AsyncStorageProgressRepository } from '../repositories/async-storage-progress-repository';
-import { JsonLevelRepository } from '../repositories/json-level-repository';
+import { AsyncStoragePlayerSettingsRepository } from '../repositories/async-storage-player-settings-repository';
+import { AsyncStorageOptionsRepository } from '../repositories/async-storage-options-repository';
 import { JsonWordBankRepository } from '../repositories/json-word-bank-repository';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 import { asyncStorageAdapter } from '../storage/key-value-storage';
+import englishWordBank from '../data/word-bank.json';
+import germanWordBank from '../data/word-bank-de.json';
 
-export type AppServices = {
-  readonly levels: LevelRepository;
+/**
+ * The services plus the raw repositories they are built from. Only the composition shell and
+ * infrastructure tests see this type; presentation takes `AppServices`.
+ */
+export type CompositionRoot = AppServices & {
   readonly games: GameRepository;
-  readonly progress: ProgressRepository;
+  readonly customSettings: CustomSettingsRepository;
   readonly wordBank: WordBankRepository;
   readonly seedSource: SeedSource;
-  readonly createSession: () => GameSession;
-  readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
+  readonly clock: GenerationClock;
 };
 
 export type CreateAppServicesOptions = {
   readonly storage?: KeyValueStorage;
   readonly logger?: SessionLogger;
   readonly seedSource?: SeedSource;
+  /** Starting options over the defaults, for tests. */
+  readonly options?: Partial<StoredOptions>;
+  /** The clock of the level search; the system clock when omitted. */
+  readonly clock?: GenerationClock;
+  /** Replaces the bundled word banks, for tests. */
+  readonly wordBanks?: Readonly<Record<WordBankId, WordBankRepository>>;
 };
 
-const consoleLogger: SessionLogger = {
+export const consoleLogger: SessionLogger = {
   warn: (message, error) => {
     console.warn(message, error);
   },
@@ -45,23 +64,111 @@ const randomSeed: SeedSource = () => Math.floor(Math.random() * 2 ** 32);
  * The composition root. It is the only place that wires concrete repositories to the
  * application service, so the rest of the app depends on ports and use cases.
  */
-export function createAppServices(options: CreateAppServicesOptions = {}): AppServices {
+export function createAppServices(options: CreateAppServicesOptions = {}): CompositionRoot {
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
-  const levels = new JsonLevelRepository();
   const games = new AsyncStorageGameRepository(storage, logger);
-  const progress = new AsyncStorageProgressRepository(storage);
-  const wordBank = new JsonWordBankRepository();
+  // Shared by the create use cases and every session, so a new game opens from memory.
+  const newGames = createNewGameHolder();
+  // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
+  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = options.wordBanks ?? {
+    german: new JsonWordBankRepository(germanWordBank),
+    english: new JsonWordBankRepository(englishWordBank),
+  };
   const seedSource = options.seedSource ?? randomSeed;
+  const customSettings = new AsyncStorageCustomSettingsRepository(storage);
+  const clock = options.clock ?? systemGenerationClock;
+  const appOptions = createOptionsStore({
+    repository: new AsyncStorageOptionsRepository(storage),
+    logger,
+    initial: options.options,
+  });
+  // Start reading the saved options now, so drag and undo see them before the first request.
+  void appOptions.load();
+  const playerSettings = createPlayerSettingsStore({
+    repository: new AsyncStoragePlayerSettingsRepository(storage),
+    logger,
+  });
+  // Read now too, so the first screen already follows them.
+  void playerSettings.load();
+
+  /** The bank the Word bank player setting names, read at each load (`docs/game-rules.md` §12.7). */
+  const wordBank: WordBankRepository = {
+    load: async () => {
+      // The saved setting is read first, so a cold start never loads the wrong bank.
+      await playerSettings.load();
+      return wordBanks[playerSettings.get().wordBank].load();
+    },
+  };
+
+  /** Waits for the saved options once, then snapshots them for one generation request. */
+  const requestOptions = async () => {
+    await appOptions.load();
+    const current = appOptions.get();
+    const selection: SelectionSettings = {
+      candidates: current.candidateLimit,
+      branches: current.branchLimit,
+      unsolvedRank: current.unsolvedRank,
+    };
+    return { selection, current };
+  };
 
   return {
-    levels,
     games,
-    progress,
+    customSettings,
     wordBank,
     seedSource,
-    createSession: () => createGameSession({ levels, games, progress, wordBank, logger }),
-    createGeneratedGame: (difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource, logger }, difficulty),
+    clock,
+    options: appOptions,
+    playerSettings,
+    createSession: () =>
+      createGameSession({
+        games,
+        wordBank,
+        logger,
+        newGames,
+        getAssociationCost: () => appOptions.get().associationCost,
+        getUndoMode: () => appOptions.get().undoMode,
+        getUndoDepth: () => appOptions.get().undoDepth,
+      }),
+    loadActiveSave: () => readSave({ games, logger }),
+    createGeneratedGame: async (difficulty, signal) => {
+      const { selection, current } = await requestOptions();
+      return createGeneratedGame(
+        {
+          games,
+          wordBank,
+          seedSource,
+          clock,
+          logger,
+          newGames,
+          selection,
+          timeLimitMs: current.quickPlayTimeLimitMs,
+          seedsPerRequest: current.seedsPerRequest,
+        },
+        difficulty,
+        signal,
+      );
+    },
+    loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
+    saveCustomSettings: (settings) => saveCustomSettings({ customSettings, logger }, settings),
+    createCustomGame: async (settings, signal) => {
+      const { selection, current } = await requestOptions();
+      return createCustomGame(
+        {
+          customSettings,
+          games,
+          wordBank,
+          seedSource,
+          clock,
+          logger,
+          newGames,
+          selection,
+          timeLimitMs: current.customTimeLimitMs,
+        },
+        settings,
+        signal,
+      );
+    },
   };
 }

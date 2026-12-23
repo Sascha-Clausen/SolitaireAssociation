@@ -1,39 +1,43 @@
-import type { GameSaveV2 } from '@/application/ports/game-repository';
-import {
-  DIFFICULTIES,
-  DIFFICULTY_CONFIG,
-  type Difficulty,
-} from '@/domain/generation/difficulty-config';
+import type { GameSave } from '@/application/ports/game-repository';
+import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { levelDisplayName } from '../i18n/level-name';
+import type { Strings } from '../i18n/types';
 
 export type DifficultyPickerViewModel = {
   readonly continueItem: { readonly levelId: string; readonly name: string } | null;
   readonly options: readonly {
     readonly difficulty: Difficulty;
     readonly name: string;
-    /** Tableau columns: the one count a difficulty fixes, since categories vary per level. */
-    readonly columnCount: number;
   }[];
 };
 
 /**
- * Only a generated game that is still in progress can be continued: a save of a dormant shipped
- * level, or a completed game, offers nothing.
+ * Only a game that is still in progress can be continued: a completed game offers nothing. Its
+ * name is the difficulty in the player's language, whatever name the save holds.
  */
-export function selectDifficultyPickerViewModel(
-  saved: GameSaveV2 | null,
-): DifficultyPickerViewModel {
+export function selectContinueItem(
+  saved: GameSave | null,
+  strings: Strings,
+): DifficultyPickerViewModel['continueItem'] {
   const inProgress =
     saved !== null &&
-    saved.generation !== null &&
     (saved.state.status === GAME_STATUS.PLAYING || saved.state.status === GAME_STATUS.OUT_OF_MOVES);
 
+  return inProgress
+    ? { levelId: saved.level.id, name: levelDisplayName(saved.level.id, saved.level.name, strings) }
+    : null;
+}
+
+export function selectDifficultyPickerViewModel(
+  saved: GameSave | null,
+  strings: Strings,
+): DifficultyPickerViewModel {
   return {
-    continueItem: inProgress ? { levelId: saved.level.id, name: saved.level.name } : null,
+    continueItem: selectContinueItem(saved, strings),
     options: DIFFICULTIES.map((difficulty) => ({
       difficulty,
-      name: DIFFICULTY_CONFIG[difficulty].name,
-      columnCount: DIFFICULTY_CONFIG[difficulty].columns,
+      name: strings.difficulty[difficulty],
     })),
   };
 }

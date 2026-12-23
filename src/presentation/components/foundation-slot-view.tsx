@@ -1,10 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
-import { colors, radii, spacing } from '../theme';
+import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
+import { cardRadius, useTheme } from '../themes';
 import { CategoryCardView } from './category-card-view';
-import { strings } from '../strings';
+import { EmptyCardPlace } from './empty-card-place';
+import { FadingCards } from './fading-cards';
+import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
+import { SlotTargetRing } from './slot-target-ring';
 
 export type FoundationSlotViewProps = {
   readonly slot: FoundationSlotViewModel;
@@ -14,6 +18,12 @@ export type FoundationSlotViewProps = {
   readonly testID?: string;
   /** The scroll view that clips this slot; drops outside it do not count. */
   readonly clipRef?: ViewRef;
+  /** The Word joins category style (`docs/game-rules.md` §8.2). */
+  readonly joinAnimation?: JoinAnimation;
+  /** The Category completes style (`docs/game-rules.md` §8.3). */
+  readonly completeAnimation?: CompleteAnimation;
+  /** The completion animation with this key has ended (`docs/game-rules.md` §8.3). */
+  readonly onCompletionDone?: (key: number) => void;
 };
 
 /**
@@ -28,88 +38,88 @@ export function FoundationSlotView({
   onPress,
   testID,
   clipRef,
+  joinAnimation = 'dip',
+  completeAnimation = 'dip',
+  onCompletionDone,
 }: FoundationSlotViewProps) {
-  const dropRef = useDropZone({ kind: 'foundation', slotIndex: slot.slotIndex }, { clipRef });
+  const theme = useTheme();
+  const dropRef = useDropZone(
+    { kind: 'foundation', slotIndex: slot.slotIndex },
+    {
+      clipRef,
+      legal: slot.validDestination,
+    },
+  );
   const cardSize = { width: cardWidth, height: cardHeight };
-  const hint = slot.validDestination
-    ? strings.game.destinationHint
-    : slot.isEmpty
-      ? strings.game.activateCategoryHint
-      : undefined;
+  const emptyPlace = (
+    <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
+  );
 
   if (slot.isEmpty) {
-    // The Pressable always renders so the slot keeps one stable, labelled node.
+    const completing = slot.completing ?? null;
+    const CompleteAnimationView = COMPLETE_ANIMATIONS[completeAnimation];
+    // The Pressable always renders so the slot keeps one stable, node. A completing
+    // category is only a look: the slot keeps the empty slot's press.
     return (
       <Pressable
         ref={dropRef}
         testID={testID ?? `foundation-slot-${slot.slotIndex}`}
-        accessibilityRole="button"
-        accessibilityLabel={`Empty foundation slot ${slot.slotIndex + 1}`}
-        accessibilityHint={hint}
-        accessibilityState={{ disabled: !onPress }}
         disabled={!onPress}
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
         style={cardSize}
       >
-        <View accessible={false} style={styles.empty}>
-          <Text style={styles.emptyPlus}>+</Text>
-        </View>
+        {completing === null ? (
+          emptyPlace
+        ) : (
+          <FadingCards region="other" placeholder={emptyPlace}>
+            <CompleteAnimationView
+              key={completing.key}
+              playKey={completing.key}
+              radius={cardRadius(cardWidth, theme)}
+              playOnMount
+              onDone={() => onCompletionDone?.(completing.key)}
+            >
+              <CategoryCardView
+                label={completing.categoryName}
+                width={cardWidth}
+                height={cardHeight}
+                disabled
+                wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+              />
+            </CompleteAnimationView>
+          </FadingCards>
+        )}
       </Pressable>
     );
   }
 
+  const JoinAnimationView = JOIN_ANIMATIONS[joinAnimation];
   return (
     <Pressable
       ref={dropRef}
       testID={testID ?? `foundation-slot-${slot.slotIndex}`}
-      accessibilityRole="button"
-      accessibilityLabel={`${slot.categoryName ?? ''} ${slot.progressLabel}`}
-      accessibilityHint={hint}
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <CategoryCardView
-        label={slot.categoryName ?? ''}
-        width={cardWidth}
-        height={cardHeight}
-        disabled
-      />
-      <View pointerEvents="none" style={styles.progressBadge}>
-        <Text style={styles.progressText}>{slot.progressLabel}</Text>
-      </View>
+      <FadingCards region="other" placeholder={emptyPlace}>
+        <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
+          <CategoryCardView
+            testID={`foundation-category-${slot.slotIndex}`}
+            label={slot.categoryName ?? ''}
+            width={cardWidth}
+            height={cardHeight}
+            disabled
+            wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
+            wordCountPopKey={slot.pulseKey}
+          />
+        </JoinAnimationView>
+      </FadingCards>
+      {slot.sendBackTarget ? (
+        <SlotTargetRing
+          radius={cardRadius(cardWidth, theme)}
+          testID={`foundation-slot-${slot.slotIndex}-target`}
+        />
+      ) : null}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(0, 0, 0, 0.10)',
-  },
-  emptyPlus: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 20,
-    fontWeight: '700',
-    lineHeight: 22,
-  },
-  progressBadge: {
-    position: 'absolute',
-    bottom: spacing.xs,
-    alignSelf: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.gold,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-  },
-  progressText: {
-    color: colors.text,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-});

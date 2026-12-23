@@ -22,10 +22,6 @@ export function parseCardId(value: unknown, path = 'cardId'): Result<CardId> {
   return ok(value as CardId);
 }
 
-export function isCardId(value: unknown): value is CardId {
-  return parseCardId(value).ok;
-}
-
 /**
  * Casts a trusted identifier to `CardId` without validation.
  *
