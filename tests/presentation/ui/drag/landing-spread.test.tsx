@@ -78,7 +78,7 @@ function Harness() {
     drag = api;
     sourceRef = ref;
     setBoard = set;
-  });
+  }, [api]);
   return (
     <>
       <View ref={ref} testID="source" collapsable={false} />

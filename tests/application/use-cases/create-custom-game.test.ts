@@ -1,8 +1,8 @@
-import { CustomGenerationTimedOutError, NewGameCancelledError } from '@/application/errors';
+import { CustomGenerationTimedOutError } from '@/application/errors';
 import { createGameSession } from '@/application/game-session';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { SeedSource } from '@/application/ports/seed-source';
-import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
+import { createCustomGame } from '@/application/use-cases/create-custom-game';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
 import {
   customConfig,
@@ -12,7 +12,11 @@ import {
 import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
 import { ATTEMPTS_PER_SEED, generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import {
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
+  CUSTOM_TIME_LIMIT_MS,
+} from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -92,7 +96,7 @@ function firstSeedReusing(avoid: readonly string[]): number {
 }
 
 type SetUpOptions = {
-  readonly saved?: GameSaveV2 | null;
+  readonly saved?: GameSave | null;
   readonly wordBank?: WordBank;
   readonly seedSource: SeedSource;
   readonly clock?: FakeGenerationClock;
@@ -435,61 +439,5 @@ describe('createCustomGame', () => {
       expect(games.saveCount).toBe(1);
       expect(now.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
-  });
-});
-
-describe('createCustomGame, cancelled', () => {
-  function setup() {
-    const games = new InMemoryGameRepository();
-    const seedSource = jest.fn(() => 1);
-    let cancelled = false;
-    const control = { isCancelled: () => cancelled, onSaving: jest.fn() };
-    const dependencies = {
-      customSettings: new InMemoryCustomSettingsRepository(),
-      games,
-      wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
-      seedSource,
-      clock: new FakeGenerationClock(),
-      selection: { candidates: 3, branches: 1 },
-    };
-    return {
-      games,
-      seedSource,
-      control,
-      dependencies,
-      cancel: () => {
-        cancelled = true;
-      },
-    };
-  }
-
-  it('stops at the next yield and saves no game', async () => {
-    const { games, seedSource, control, dependencies, cancel } = setup();
-    dependencies.clock.yield = async () => cancel();
-
-    await expect(createCustomGame(dependencies, DEFAULT_CUSTOM_SETTINGS, control)).rejects.toThrow(
-      NewGameCancelledError,
-    );
-
-    expect(seedSource).toHaveBeenCalledTimes(1);
-    expect(games.saveCount).toBe(0);
-  });
-
-  it('saves nothing when cancelled after the last seed, and reports the save otherwise', async () => {
-    const late = setup();
-    late.dependencies.selection = { candidates: 1, branches: 1 };
-    late.dependencies.seedSource.mockImplementation(() => {
-      late.cancel();
-      return 1;
-    });
-    await expect(
-      createCustomGame(late.dependencies, DEFAULT_CUSTOM_SETTINGS, late.control),
-    ).rejects.toThrow(NewGameCancelledError);
-    expect(late.games.saveCount).toBe(0);
-
-    const saved = setup();
-    await createCustomGame(saved.dependencies, DEFAULT_CUSTOM_SETTINGS, saved.control);
-    expect(saved.control.onSaving).toHaveBeenCalledTimes(1);
-    expect(saved.games.saveCount).toBe(1);
   });
 });

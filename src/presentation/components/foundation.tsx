@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { calculateFoundationSpacing, cardLayout } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
-import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import { FoundationSlotView } from './foundation-slot-view';
 

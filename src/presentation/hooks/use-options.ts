@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import {
   DEFAULT_APP_OPTIONS,
+  readAppOptions,
   stepAppOption,
   type AppOptionKey,
-} from '@/application/options/app-options';
+} from '@/presentation/options/app-options';
 import { haptics } from '../haptics';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '@/presentation/services-context';
@@ -34,7 +35,7 @@ export function useOptions(): UseOptionsResult {
 
   const step = useCallback(
     (key: AppOptionKey, direction: 1 | -1) => {
-      const before = store.get();
+      const before = readAppOptions(store.get());
       const after = stepAppOption(before, key, direction);
       void store.set(after);
       if (after.hapticStrength !== before.hapticStrength) {

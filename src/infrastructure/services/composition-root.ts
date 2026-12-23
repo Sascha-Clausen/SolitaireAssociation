@@ -1,32 +1,22 @@
 import type { AppServices } from '@/application/app-services';
-import { createGameSession, type GameSession } from '@/application/game-session';
+import { createGameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
+import { createNewGameHolder } from '@/application/new-game-holder';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
 import type { SeedSource } from '@/application/ports/seed-source';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
-import type { AppOptions } from '@/application/options/app-options';
-import { createOptionsStore, type OptionsStore } from '@/application/options/options-store';
+import type { StoredOptions } from '@/application/options/stored-options';
+import { createOptionsStore } from '@/application/options/options-store';
 import type { WordBankId } from '@/application/player-settings/word-banks';
-import {
-  createPlayerSettingsStore,
-  type PlayerSettingsStore,
-} from '@/application/player-settings/player-settings-store';
-import {
-  createCustomGame,
-  type CreateCustomGameResult,
-} from '@/application/use-cases/create-custom-game';
-import {
-  createGeneratedGame,
-  type CreateGeneratedGameResult,
-} from '@/application/use-cases/create-generated-game';
+import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
+import { createCustomGame } from '@/application/use-cases/create-custom-game';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
 import { loadCustomSettings } from '@/application/use-cases/load-custom-settings';
 import { saveCustomSettings } from '@/application/use-cases/save-custom-settings';
-import { readSave, reportPersistenceFailure } from '@/application/persistence';
+import { readSave } from '@/application/persistence';
 import type { SelectionSettings } from '@/application/use-cases/select-level';
-import type { CustomSettings } from '@/domain/generation/custom-settings';
-import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { systemGenerationClock } from '../clock/system-generation-clock';
 import { AsyncStorageCustomSettingsRepository } from '../repositories/async-storage-custom-settings-repository';
 import { AsyncStorageGameRepository } from '../repositories/async-storage-game-repository';
@@ -55,10 +45,14 @@ export type CreateAppServicesOptions = {
   readonly logger?: SessionLogger;
   readonly seedSource?: SeedSource;
   /** Starting options over the defaults, for tests. */
-  readonly options?: Partial<AppOptions>;
+  readonly options?: Partial<StoredOptions>;
+  /** The clock of the level search; the system clock when omitted. */
+  readonly clock?: GenerationClock;
+  /** Replaces the bundled word banks, for tests. */
+  readonly wordBanks?: Readonly<Record<WordBankId, WordBankRepository>>;
 };
 
-const consoleLogger: SessionLogger = {
+export const consoleLogger: SessionLogger = {
   warn: (message, error) => {
     console.warn(message, error);
   },
@@ -74,14 +68,16 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
   const games = new AsyncStorageGameRepository(storage, logger);
+  // Shared by the create use cases and every session, so a new game opens from memory.
+  const newGames = createNewGameHolder();
   // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
-  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = {
+  const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = options.wordBanks ?? {
     german: new JsonWordBankRepository(germanWordBank),
     english: new JsonWordBankRepository(englishWordBank),
   };
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);
-  const clock = systemGenerationClock;
+  const clock = options.clock ?? systemGenerationClock;
   const appOptions = createOptionsStore({
     repository: new AsyncStorageOptionsRepository(storage),
     logger,
@@ -130,19 +126,13 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         games,
         wordBank,
         logger,
+        newGames,
         getAssociationCost: () => appOptions.get().associationCost,
         getUndoMode: () => appOptions.get().undoMode,
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
     loadActiveSave: () => readSave({ games, logger }),
-    cancelGame: async () => {
-      try {
-        await games.clear();
-      } catch (error) {
-        reportPersistenceFailure(logger, 'clearGame', error);
-      }
-    },
-    createGeneratedGame: async (difficulty, control) => {
+    createGeneratedGame: async (difficulty, signal) => {
       const { selection, current } = await requestOptions();
       return createGeneratedGame(
         {
@@ -151,17 +141,18 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           seedSource,
           clock,
           logger,
+          newGames,
           selection,
           timeLimitMs: current.quickPlayTimeLimitMs,
           seedsPerRequest: current.seedsPerRequest,
         },
         difficulty,
-        control,
+        signal,
       );
     },
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
     saveCustomSettings: (settings) => saveCustomSettings({ customSettings, logger }, settings),
-    createCustomGame: async (settings, control) => {
+    createCustomGame: async (settings, signal) => {
       const { selection, current } = await requestOptions();
       return createCustomGame(
         {
@@ -171,11 +162,12 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           seedSource,
           clock,
           logger,
+          newGames,
           selection,
           timeLimitMs: current.customTimeLimitMs,
         },
         settings,
-        control,
+        signal,
       );
     },
   };

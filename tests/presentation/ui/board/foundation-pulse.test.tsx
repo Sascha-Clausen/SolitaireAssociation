@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, within } from '@testing-library/react-native';
 import { Animated, Text } from 'react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from '@/presentation/components/foundation-motion';
 import { FoundationSlotView } from '@/presentation/components/foundation-slot-view';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -221,7 +221,7 @@ describe('GameScreen completing category', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await act(async () => {});
 
     await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
@@ -278,7 +278,7 @@ describe('GameScreen Word joins category option', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId(`tableau-card-${cardId(categoryCardId('flowers'))}`));
     await user.press(screen.getByTestId('foundation-slot-0'));
 
@@ -300,7 +300,6 @@ function dipRuns(timing: jest.SpyInstance) {
 
 describe('GameScreen tableau pulse', () => {
   const level = createLevelFromSpec({
-    id: 'level-waste-move',
     name: 'Waste Move',
     moves: 20,
     foundationSlots: 1,
@@ -324,7 +323,7 @@ describe('GameScreen tableau pulse', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText(level.name);
+    await screen.findByText('Custom');
     await act(async () => {});
     return view;
   }

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { CompleteAnimation, JoinAnimation } from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import { DipPulse, GlowPulse } from './pulse';
 import type { SlotAnimationProps } from './slot-animation';
 

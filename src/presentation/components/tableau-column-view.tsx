@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { usePulse } from './foundation-motion/slot-animation';
 import { DraggableCard } from '../drag/draggable-card';

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
@@ -7,38 +7,16 @@ import { getMovableTableauStack } from '@/domain/rules/stack';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { haptics } from '../haptics';
-import { useServices } from '../services-context';
+import { useStrings } from '../i18n/strings-context';
 import { destinationAction, type Destination } from '../models/destination';
 import { locateSelection, type Selection } from '../models/selection';
+import { readAppOptions } from '../options/app-options';
+import { useServices } from '../services-context';
+import type { BoardPick, BoardPickHandle } from './use-board-pick';
 import type { GameSessionHandle } from './use-game-session';
-import type { SendBackPick } from './use-send-back-pick';
+import { useSound } from './use-sound';
 
 export type DropResult = 'moved' | 'incorrect' | 'rejected' | 'cancelled';
-
-export type SelectionState = {
-  readonly selection: Selection | null;
-  readonly selectionRef: { readonly current: Selection | null };
-  readonly setSelection: (next: Selection | null) => void;
-  /** Clears React selection state during a session-key render reset without mutating refs. */
-  readonly resetSelectionState: () => void;
-  /** Clears the synchronous selection ref when a new session takes over. */
-  readonly clearSelectionRef: () => void;
-};
-
-/** The selected card. The ref lets a handler read it at once, before React re-renders. */
-export function useSelectionState(): SelectionState {
-  const [selection, setSelectionState] = useState<Selection | null>(null);
-  const selectionRef = useRef<Selection | null>(null);
-  const setSelection = useCallback((next: Selection | null) => {
-    selectionRef.current = next;
-    setSelectionState(next);
-  }, []);
-  const resetSelectionState = useCallback(() => setSelectionState(null), []);
-  const clearSelectionRef = useCallback(() => {
-    selectionRef.current = null;
-  }, []);
-  return { selection, selectionRef, setSelection, resetSelectionState, clearSelectionRef };
-}
 
 export type GameInteraction = {
   readonly pressCard: (cardId: CardId) => void;
@@ -49,6 +27,10 @@ export type GameInteraction = {
   readonly dropCard: (destination: Destination | null) => Promise<DropResult>;
   readonly cancelDrag: () => void;
 };
+
+function selectionOf(pick: BoardPick | null): Selection | null {
+  return pick?.kind === 'card' ? pick.selection : null;
+}
 
 function columnOfCard(state: GameState, cardId: CardId): number | null {
   const index = state.tableau.findIndex((column) => column.includes(cardId));
@@ -79,27 +61,27 @@ function dropResultOf(result: GameSessionActionResult | null): DropResult {
  * whether the action it builds is legal.
  */
 export function useGameInteraction(
-  { sessionRef, isBusy, runAction }: GameSessionHandle,
-  { selectionRef, setSelection }: SelectionState,
-  playSound: (cue: 'select' | 'thud') => void,
+  { getSession, runAction }: GameSessionHandle,
+  { getPick, selectCard, clearPick, endSendBack }: BoardPickHandle,
   showFeedback: (message: string) => void,
-  lockNeedsKeys: (missing: number) => string,
-  { pickingRef, cancelPick }: SendBackPick,
 ): GameInteraction {
+  const playSound = useSound();
+  const { lockNeedsKeys } = useStrings().feedback;
   const { options } = useServices();
+  const hapticStrength = useCallback(() => readAppOptions(options.get()).hapticStrength, [options]);
 
   const pressCard = useCallback(
     (cardId: CardId) => {
-      const session = sessionRef.current;
+      const session = getSession();
       // While Send back is picking, a tap anywhere but a slot only ends the pick.
-      if (!session || isBusy() || cancelPick()) {
+      if (session === null || endSendBack()) {
         return;
       }
 
       const state = session.getState();
       // Out of moves or completed: the board is behind an overlay and nothing can be selected.
       if (state.status !== GAME_STATUS.PLAYING) {
-        setSelection(null);
+        clearPick();
         return;
       }
 
@@ -113,19 +95,19 @@ export function useGameInteraction(
         return;
       }
 
-      const current = selectionRef.current;
+      const current = selectionOf(getPick());
       if (current === null) {
         const located = locateSelection(state, cardId);
         if (located !== null) {
-          setSelection(located);
-          haptics.select(options.get().hapticStrength);
+          selectCard(located);
+          haptics.select(hapticStrength());
           playSound('select');
         }
         return;
       }
 
       if (current.cardId === cardId) {
-        setSelection(null);
+        clearPick();
         return;
       }
 
@@ -134,7 +116,7 @@ export function useGameInteraction(
         return;
       }
       if (current.kind === 'tableau' && targetColumn === current.columnIndex) {
-        setSelection({ kind: 'tableau', cardId, columnIndex: targetColumn });
+        selectCard({ kind: 'tableau', cardId, columnIndex: targetColumn });
         return;
       }
 
@@ -143,36 +125,36 @@ export function useGameInteraction(
         columnIndex: targetColumn,
       });
       if (action !== null) {
-        void runAction(action);
+        runAction(action);
       }
     },
     [
-      sessionRef,
-      isBusy,
-      selectionRef,
-      setSelection,
+      getSession,
+      getPick,
+      selectCard,
+      clearPick,
+      endSendBack,
       playSound,
       runAction,
       showFeedback,
       lockNeedsKeys,
-      cancelPick,
-      options,
+      hapticStrength,
     ],
   );
 
   const pressColumn = useCallback(
     (columnIndex: number) => {
-      const session = sessionRef.current;
-      if (!session || isBusy() || cancelPick()) {
+      const session = getSession();
+      if (session === null || endSendBack()) {
         return;
       }
-      const current = selectionRef.current;
+      const current = selectionOf(getPick());
       if (current === null) {
         return;
       }
 
       if (current.kind === 'tableau' && current.columnIndex === columnIndex) {
-        setSelection(null);
+        clearPick();
         return;
       }
 
@@ -181,28 +163,27 @@ export function useGameInteraction(
         columnIndex,
       });
       if (action !== null) {
-        void runAction(action);
+        runAction(action);
       }
     },
-    [sessionRef, isBusy, selectionRef, setSelection, runAction, cancelPick],
+    [getSession, getPick, clearPick, endSendBack, runAction],
   );
 
   const pressFoundationSlot = useCallback(
     (slotIndex: number) => {
-      const session = sessionRef.current;
-      if (!session || isBusy()) {
+      const session = getSession();
+      if (session === null) {
         return;
       }
 
-      if (pickingRef.current) {
-        cancelPick();
+      if (endSendBack()) {
         if (session.getState().foundation[slotIndex]?.categoryCardId) {
-          void runAction({ type: 'SEND_BACK_CATEGORY', slotIndex });
+          runAction({ type: 'SEND_BACK_CATEGORY', slotIndex });
         }
         return;
       }
 
-      const current = selectionRef.current;
+      const current = selectionOf(getPick());
       if (current === null) {
         return;
       }
@@ -212,20 +193,20 @@ export function useGameInteraction(
         slotIndex,
       });
       if (action === null) {
-        setSelection(null);
+        clearPick();
         return;
       }
 
-      void runAction(action);
+      runAction(action);
     },
-    [sessionRef, isBusy, selectionRef, setSelection, runAction, pickingRef, cancelPick],
+    [getSession, getPick, clearPick, endSendBack, runAction],
   );
 
   const beginDrag = useCallback(
     (cardId: CardId): readonly CardId[] | null => {
-      const session = sessionRef.current;
+      const session = getSession();
       // Send back is tap only: a drag ends the pick and lifts nothing.
-      if (!session || isBusy() || cancelPick()) {
+      if (session === null || endSendBack()) {
         return null;
       }
 
@@ -240,41 +221,46 @@ export function useGameInteraction(
       if (located === null || stack === null) {
         return null;
       }
-      setSelection(located);
-      haptics.select(options.get().hapticStrength);
+      selectCard(located);
+      haptics.select(hapticStrength());
       playSound('select');
       return stack;
     },
-    [sessionRef, isBusy, setSelection, playSound, cancelPick, options],
+    [getSession, selectCard, endSendBack, playSound, hapticStrength],
   );
 
   const dropCard = useCallback(
     async (destination: Destination | null): Promise<DropResult> => {
-      const session = sessionRef.current;
-      const current = selectionRef.current;
+      const session = getSession();
+      const current = selectionOf(getPick());
       const action: GameAction | null =
-        session && current !== null && destination !== null
+        session !== null && current !== null && destination !== null
           ? destinationAction(session.getState(), current, destination)
           : null;
       if (action === null) {
-        if (session && current !== null && !isBusy()) {
-          haptics.warning(options.get().hapticStrength);
+        if (session !== null && current !== null) {
+          haptics.warning(hapticStrength());
           playSound('thud');
         }
-        setSelection(null);
+        clearPick();
         return 'cancelled';
       }
 
-      const result = await runAction(action);
+      const result = runAction(action);
       if (result === null) {
-        setSelection(null);
+        clearPick();
       }
       return dropResultOf(result);
     },
-    [sessionRef, isBusy, selectionRef, setSelection, playSound, runAction, options],
+    [getSession, getPick, clearPick, playSound, runAction, hapticStrength],
   );
 
-  const cancelDrag = useCallback(() => setSelection(null), [setSelection]);
-
-  return { pressCard, pressColumn, pressFoundationSlot, beginDrag, dropCard, cancelDrag };
+  return {
+    pressCard,
+    pressColumn,
+    pressFoundationSlot,
+    beginDrag,
+    dropCard,
+    cancelDrag: clearPick,
+  };
 }

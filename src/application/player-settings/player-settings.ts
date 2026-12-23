@@ -46,7 +46,7 @@ const isThemeId = (value: unknown): value is string =>
 
 /**
  * Reads stored player settings field by field: a missing or invalid field takes its default, and
- * a field the app no longer has (the old `boardStyle`, ADR-0034) is dropped.
+ * a field the app no longer has (the old `boardStyle`, ADR-0045) is dropped.
  */
 export function readPlayerSettings(data: unknown): PlayerSettings {
   const record =

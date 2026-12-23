@@ -94,8 +94,8 @@ describe('GameScreen locked cards', () => {
 
 /** Activates the Flowers card, which turns Rose face-up and so collects it. */
 async function collectRose(result: { readonly current: UseGameResult }) {
-  await act(async () => result.current.pressCard(cardId(FLOWERS)));
-  await act(async () => result.current.pressFoundationSlot(0));
+  await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+  await act(async () => result.current.commands.pressFoundationSlot(0));
 }
 
 describe('useGame key flights', () => {
@@ -104,13 +104,13 @@ describe('useGame key flights', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(makeServices([level])),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
-    expect(result.current.keyFlights).toEqual([]);
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
+    expect(result.current.cues.keyFlights).toEqual([]);
 
     await collectRose(result);
 
-    await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
-    const [flight] = result.current.keyFlights;
+    await waitFor(() => expect(result.current.cues.keyFlights).toHaveLength(1));
+    const [flight] = result.current.cues.keyFlights;
     expect(flight).toMatchObject({
       keyCardId: ROSE,
       lockCardId: COLORS,
@@ -118,8 +118,8 @@ describe('useGame key flights', () => {
       lockBuried: false,
     });
 
-    await act(async () => result.current.onKeyFlightDone(flight?.id ?? -1));
-    expect(result.current.keyFlights).toEqual([]);
+    await act(async () => result.current.cues.onKeyFlightDone(flight?.id ?? -1));
+    expect(result.current.cues.keyFlights).toEqual([]);
   });
 
   it('flies to the strip of a lock that is still buried', async () => {
@@ -127,13 +127,13 @@ describe('useGame key flights', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(makeServices([level])),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    await act(async () => result.current.pressCard(cardId(COLORS)));
-    await act(async () => result.current.pressFoundationSlot(0));
+    await act(async () => result.current.commands.pressCard(cardId(COLORS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
 
-    await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
-    expect(result.current.keyFlights[0]).toMatchObject({
+    await waitFor(() => expect(result.current.cues.keyFlights).toHaveLength(1));
+    expect(result.current.cues.keyFlights[0]).toMatchObject({
       keyCardId: CAT,
       lockCardId: PETS,
       lockBuried: true,
@@ -145,12 +145,12 @@ describe('useGame key flights', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(makeServices([level])),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
     await collectRose(result);
-    await waitFor(() => expect(result.current.keyFlights).toHaveLength(1));
+    await waitFor(() => expect(result.current.cues.keyFlights).toHaveLength(1));
 
-    await act(async () => result.current.undo());
+    await act(async () => result.current.commands.undo());
 
-    expect(result.current.keyFlights).toEqual([]);
+    expect(result.current.cues.keyFlights).toEqual([]);
   });
 });

@@ -67,7 +67,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 - The last element is the top card and the only accessible waste card.
 - Waste cards are face-up.
 - Every drawn card remains in the waste pile until it is moved or recycled. The UI shows at most the newest three, overlapped, and hides the rest with no counter; only the top card is interactive.
-- On the classic board a covered waste card shows its word down its visible strip, and an uncovered one shows it across its face. Whenever a draw, a move, a drag, a snap-back or an undo changes this, the word turns smoothly from one to the other, and from where it is if the change comes during a turn. A card that newly appears on the pile does not turn. The turn never blocks input.
+- A covered waste card shows its word down its visible strip, and an uncovered one shows it across its face. Whenever a draw, a move, a drag, a snap-back or an undo changes this, the word turns smoothly from one to the other, and from where it is if the change comes during a turn. A card that newly appears on the pile does not turn. The turn never blocks input.
 
 ### 3.4 Foundation
 
@@ -176,7 +176,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
-- **Dragged run:** on the classic board, a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected, and the 3D board ignores the setting.
+- **Dragged run:** a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
 - **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
@@ -217,11 +217,11 @@ A tableau move is valid only when all of the following are true:
 - If the source column is not empty and its new top card is face-down, flip that card face-up (section 5.5).
 - Deduct one move.
 
-On the classic board, after a drag drops two or more cards onto a column without a flight, the lowest card is in its place at once and the others spread out from it in 150 ms, without blocking input.
+After a drag drops two or more cards onto a column without a flight, the lowest card is in its place at once and the others spread out from it in 150 ms, without blocking input.
 
-On the classic board the cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none. The 3D board has none; its cards land with a squash and a dust puff.
+The cards that landed (also from the waste pile) play the Word joins category animation (section 8.2) in a smaller version: a stack dips as one piece to 92% instead of 75%, and the gold ring is thinner and fainter. A rejected move, a drop on the source column, an undo, a restart, a draw, a recycle or a grant plays none.
 
-On the classic board a covered face-up card shows its whole word in its top strip, and an uncovered one shows it in the centre. When cards land on a word card, its word slides from the centre to the strip, out from under the placed card, and an undo slides it back; if the change comes during a slide, it continues from where it is. For a redirected card (section 5.6) the slide starts with the flight. Hovering, a rejected move, the cards inside a moved stack, a flipped card and a restarted or loaded game slide nothing. The slide never blocks input.
+A covered face-up card shows its whole word in its top strip, and an uncovered one shows it in the centre. When cards land on a word card, its word slides from the centre to the strip, out from under the placed card, and an undo slides it back; if the change comes during a slide, it continues from where it is. For a redirected card (section 5.6) the slide starts with the flight. Hovering, a rejected move, the cards inside a moved stack, a flipped card and a restarted or loaded game slide nothing. The slide never blocks input.
 
 ### 6.3 Category cards in the tableau
 
@@ -397,7 +397,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level (the win overlay appears at once), the card leaves at once. The 3D board does not hold the card; its completion effect is the confetti and camera shake (section 12.6), and the **Category completes** option applies only to the classic board.
+The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level (the win overlay appears at once), the card leaves at once.
 
 If every category is complete, the level is complete.
 
@@ -577,13 +577,13 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - While the player is stuck (section 8.6) with an occupied slot, the hint "Stuck? Send a category back. Its words are kept." stays on. With no occupied slot it is "No useful moves left.", because there is nothing to send back. A brief hint can cover it; it returns afterwards.
-- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color, on the classic board only; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old cards are gone behind the shuffle (section 12.9) and the old game accepts no action and saves nothing, so it cannot overwrite the new save. **Menu** is disabled.
 - A failed New level brings the old game back: after the menu, the confirmation dialog opens again with the error and **Try again**; after a win, the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
-- **Back** while a level is searched for cancels it: a new game returns to the screen that started it, New level returns to the old board. The hardware key and gesture do the same. Once the level is being saved, Back does nothing until the level shows.
+- **Back** while a level is searched for cancels it: a new game returns to the screen that started it, New level returns to the old board. The hardware key and gesture do the same.
 - The draw pile is the only draw and recycle control: tapping it draws, and once it is empty, tapping it recycles the waste pile (section 7.3). There is no separate recycle button. With both piles empty it is disabled.
 
 ### 12.3 Custom game
@@ -603,7 +603,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 ### 12.4 Advanced settings
 
 - Reached only from the **Advanced settings** row, the last one on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
-- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Board**, **Haptics** and **Sound**. Ranges, steps and defaults:
+- **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Drag**, **Motion**, **Haptics** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
@@ -627,11 +627,10 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Drag | Dragged run spacing | 25% | 10 – 100% | 5% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
-| Board | Board | Classic | Classic / 3D | — |
 | Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
 | Sound | one row per sound | Classic | Classic / Marimba | — |
 
-The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2). The Board row picks the look of the game board (section 12.6); a change applies at once, also to a game in progress.
+The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
@@ -659,19 +658,9 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
 - A rejection because the game is over plays nothing. **Deal** plays when the deal of a new level starts (section 12.9): from the start screen, Custom or New level. Restart and Play again keep the Restart sound.
 
-### 12.6 3D board (shelved)
+### 12.6 3D board (removed)
 
-- The 3D board gets no new features: it stays in the code, compiles and passes its tests, and new gameplay and layout work goes to the classic board only (ADR-0034). Players can pick it (ADR-0040); the classic board is the default.
-- The game board has two looks: the **classic** board and the **3D board**, a cartoon toy-box arena. Both show the same view model and build the same actions (section 5.6), so rules, costs, sounds, haptics, banners and saves are identical. The header, the Undo bar, banners, menus and overlays stay 2D on top.
-- **Board** (the advanced setting of section 12.4): **Classic** (default) shows the classic board, **3D** the 3D board. A change applies at once, also to a game in progress. If the 3D board cannot start on the phone, the classic board shows in its place.
-- **Layout:** every pile sits where the classic board puts it, with the same card size and strips, on a table that the camera views from straight above. The camera frames the whole board and moves only for effects.
-- **Empty places:** the draw pile shows a face-down deck while it has cards, and an outlined marker once it is empty; each empty foundation slot shows the same marker. A face-down card shows only its back and edge, the same for a word and a category card. Locks and keys show as plain face-down cards.
-- **Tap:** on a card it presses that card, on a column outside its cards the column, on a foundation slot the slot, and on the draw pile it draws or recycles. Anywhere else it does nothing. Effects are drawn, never hit: a tap during the camera shake lands where the card rests.
-- **Drag:** a card the classic board lets you lift (section 5.6) rises with its stack and follows the finger, tilting with its speed. The drop target is the table point under the grabbed card's centre; release, throws and near misses work as in section 5.6, and a redirected card flies on with the board's usual flight.
-- **Moves:** a card whose place changes flies there in an arc with a spin and lands with a squash and a dust puff. A card turned face up flips in place. Cards of a moved stack leave one after another. A card drawn from the draw pile flies from there; a card that comes back into view on the waste when the top card leaves it does not. A word that joins a category flies to its slot, then leaves the board.
-- **Category complete:** the category's cards burst into confetti and the camera shakes, while play goes on.
-- **Words:** as on the classic board: centred on a top card, on one line in the strip of a covered tableau card, along the strip of a covered waste card. A word too wide for its space shrinks to fit; unlike the classic board's centred word (`docs/ui.md` §7), it never splits.
-- In a development build (`__DEV__`) it shows a frame-rate counter in its corner.
+The game has one board. The 3D board was removed (ADR-0045); a **Board** choice saved by an older version is ignored.
 
 ### 12.7 Settings and themes
 
@@ -684,7 +673,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a violet header pill and round buttons with softly glowing cyan edges, a lavender moves badge that turns into a near-black sign with a glowing pink edge at 5 moves or fewer, icy lavender word cards, saturated orchid category cards with a soft pink edge and count pill, violet diamond card backs with cyan lines and a faint pink inner glow, cyan dashed empty places, cyan main buttons and a magenta ring on a selected word card and a white one on a selected category card, in Nunito.
-- At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme. The 3D board keeps its own toy-box look in every theme.
+- At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme.
 
 ### 12.8 Screen transitions
 
@@ -694,12 +683,18 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 
 ### 12.9 Dealing
 
-- A new game, **New level**, **Restart level** and **Play again** deal the level on the classic board. **Continue** shows the board at once. The 3D board has no deal.
-- While a level is searched for, the board is empty, the header shows no categories or moves, and a small deck is shuffled in the middle above "Dealing a new level…". It lasts as long as the search. The deal then moves the deck to the draw pile first. The 3D board shows a spinner with Back.
+- A new game, **New level**, **Restart level** and **Play again** deal the level. **Continue** shows the board at once.
+- While a level is searched for, the board is empty, the header shows no categories or moves, and a small deck is shuffled in the middle above "Dealing a new level…". It lasts as long as the search. The deal then moves the deck to the draw pile first.
 - The deal starts once the screen has slid in. Cards fly from the draw pile face-down, row by row across the columns; then the top card of each column flips. A locked lock stays locked. It takes about 1.2 s at every difficulty.
 - A tap on the board, the piles or the bar finishes the deal at once and does not also play a card. **Menu** finishes it and opens; **Back** leaves.
 - Before the deal of a New level, Restart or Play again, the old cards fade out in about 0.15 s. Nothing can be played from that tap until the deal ends, and the win and out-of-moves overlays are gone.
 - There is no setting; the deal always plays (ADR-0025).
+
+### 12.10 Recovery screen
+
+- A screen that cannot be drawn is replaced by a short message and **Back to start**, in the player's theme and language; if the start screen itself failed, the button draws it again.
+- If the whole app around the screens failed, the message uses the default theme and German. If only the theme's background art failed, the app carries on over the plain screen color.
+- A failure deletes no save and no setting; a new game from the start screen replaces a save that keeps failing.
 
 ---
 
@@ -714,7 +709,7 @@ A level can have up to four **locks** (`docs/level-format.md` §4.4). Easy has n
 - **Unlocking.** When the last key is collected, a lock that is a column top flips face-up at once. A buried lock becomes an ordinary face-down card and flips, like any card, when it is exposed. Opening a lock costs no move.
 - **After a move.** Collecting and unlocking happen after the action's flip and before the status is resolved, so a key flipped by a move counts in the same action.
 - **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
-- **On the board.** The classic board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a dark slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
+- **On the board.** The board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a dark slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
 - **Hint.** A tap on a locked top lock, or a move that the engine rejects as `CARD_LOCKED` or `DESTINATION_LOCKED`, shows "Needs N more keys." (N is the number of keys not collected). A tap costs no move and keeps the selection.
 - **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens flips to its face with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
 - **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).

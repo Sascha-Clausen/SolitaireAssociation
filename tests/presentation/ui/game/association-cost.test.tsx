@@ -1,5 +1,5 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import {
   categoryCardId,
@@ -17,7 +17,6 @@ const TULIP = wordCardId('flowers', 'Tulip');
 const DOG = wordCardId('pets', 'Dog');
 
 const SPEC: LevelSpec = {
-  id: 'level-association-cost',
   name: 'Association Cost',
   moves: 10,
   foundationSlots: 2,
@@ -42,7 +41,7 @@ async function renderFreeGame() {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('Association Cost');
+  await screen.findByText('Custom');
   return user;
 }
 

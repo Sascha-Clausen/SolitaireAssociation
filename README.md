@@ -28,10 +28,10 @@ npm run test:generation # 500-seed generator sweep per difficulty
 npm run test:coverage  # Jest with per-layer thresholds
 node scripts/coverage-by-layer.mjs # per-layer summary after a coverage run
 npm run typecheck      # tsc --noEmit
-npm run lint           # expo lint
+npm run lint           # src, tests and scripts; fails on any warning
 npm run format         # Prettier
 npx expo-doctor        # dependency and config check
-npx expo export --platform all  # bundle check (Android and iOS)
+npx expo export --platform android --platform ios  # bundle check
 ```
 
 ## Project structure
@@ -41,8 +41,8 @@ src/app/             Expo Router routes only
 src/presentation/    screens, components, hooks, selectors, theme, strings
 src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
-src/infrastructure/  word bank and level JSON, AsyncStorage repositories, composition root
-tests/               domain, application, presentation, gameplay, support
+src/infrastructure/  word banks, AsyncStorage repositories, composition root
+tests/               one folder per src/ layer, plus gameplay, architecture, sweeps, support
 docs/                rules, level format, generator, UI map, architecture, decision records
 ```
 
@@ -50,7 +50,7 @@ docs/                rules, level format, generator, UI map, architecture, decis
 
 Dependencies point inward. The domain is pure TypeScript game logic; the application layer
 orchestrates it through `GameSession` and repository ports; infrastructure supplies the word
-bank, the level files and AsyncStorage; presentation renders view models.
+banks and AsyncStorage; presentation renders view models.
 
 ```text
 Presentation ──> Application ──> Domain

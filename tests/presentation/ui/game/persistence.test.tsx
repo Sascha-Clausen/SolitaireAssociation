@@ -1,14 +1,12 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { GameSession } from '@/application/game-session';
-import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ServicesProvider } from '@/presentation/services-context';
 import { useGame, type UseGameResult } from '@/presentation/hooks/use-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
 import { BLUE, COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -19,7 +17,7 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { makeServices, makeWrapper, withClassicBoard } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withTestPlayerSettings } from '@tests/support/ui/test-services';
 
 const TULIP = wordCardId('flowers', 'Tulip');
 const ROSE = wordCardId('flowers', 'Rose');
@@ -27,7 +25,6 @@ const DOG = wordCardId('pets', 'Dog');
 const CAT = wordCardId('pets', 'Cat');
 
 const PERSISTENCE_SPEC: LevelSpec = {
-  id: 'level-persistence',
   name: 'Persistence Level',
   moves: 20,
   foundationSlots: 2,
@@ -43,7 +40,7 @@ type GameResult = { readonly current: UseGameResult };
 type AppStateHandler = (state: AppStateStatus) => void;
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -54,38 +51,37 @@ async function settle(result: GameResult, run: () => void) {
   await act(async () => {
     run();
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
 }
 
 async function renderPersistenceGame(wrapSession?: (session: GameSession) => GameSession) {
   const level = createLevelFromSpec(PERSISTENCE_SPEC);
   const services = makeServices([level], null, wrapSession);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
-  return { ...rendered, games: services.games as InMemoryGameRepository };
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
+  return { ...rendered, games: services.stored.game };
 }
 
 describe('useGame autosave', () => {
   it('applied action saves', async () => {
     const { result, games } = await renderPersistenceGame();
-    const before = games.saveCount;
+    const before = games.writeCount;
 
-    await settle(result, () => result.current.draw());
+    await settle(result, () => result.current.commands.draw());
 
     expect(currentState(result).wastePile).toEqual([ROSE]);
-    expect(games.saveCount).toBe(before + 1);
+    expect(games.writeCount).toBe(before + 1);
   });
 
   it('rejected action does not save', async () => {
     const { result, games } = await renderPersistenceGame();
-    const before = games.saveCount;
+    const before = games.writeCount;
     const movesBefore = currentState(result).movesRemaining;
 
     // Recycling while the draw pile still has cards is rejected by the engine.
-    await settle(result, () => result.current.recycle());
+    await settle(result, () => result.current.commands.recycle());
 
     expect(currentState(result).movesRemaining).toBe(movesBefore);
-    expect(games.saveCount).toBe(before);
+    expect(games.writeCount).toBe(before);
   });
 });
 
@@ -169,71 +165,6 @@ describe('useGame AppState flush', () => {
     expect(flush).not.toHaveBeenCalled();
   });
 
-  it('does not flush while a dispatch is in flight', async () => {
-    const flush = jest.fn();
-    let releaseDispatch: () => void = () => undefined;
-    const wrap = (session: GameSession): GameSession => ({
-      ...withFlushSpy(flush)(session),
-      dispatch: async (action) => {
-        await new Promise<void>((resolve) => {
-          releaseDispatch = resolve;
-        });
-        return session.dispatch(action);
-      },
-    });
-    const { result } = await renderPersistenceGame(wrap);
-
-    await act(async () => {
-      result.current.draw();
-    });
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      latestHandler()('background');
-    });
-    expect(flush).not.toHaveBeenCalled();
-
-    await act(async () => {
-      releaseDispatch();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
-  it('does not dispatch while a flush is in flight', async () => {
-    let releaseFlush: () => void = () => undefined;
-    const dispatch = jest.fn();
-    const wrap = (session: GameSession): GameSession => ({
-      ...session,
-      dispatch: (action) => {
-        dispatch(action);
-        return session.dispatch(action);
-      },
-      flush: async (): Promise<GameSessionActionResult> => {
-        await new Promise<void>((resolve) => {
-          releaseFlush = resolve;
-        });
-        return session.flush();
-      },
-    });
-    const { result } = await renderPersistenceGame(wrap);
-
-    await act(async () => {
-      latestHandler()('background');
-    });
-    expect(result.current.busy).toBe(true);
-
-    await act(async () => {
-      result.current.draw();
-    });
-    expect(dispatch).not.toHaveBeenCalled();
-
-    await act(async () => {
-      releaseFlush();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-    expect(currentState(result).wastePile).toEqual([]);
-  });
-
   it('a failed flush does not break the game', async () => {
     const wrap = (session: GameSession): GameSession => ({
       ...session,
@@ -244,10 +175,9 @@ describe('useGame AppState flush', () => {
     await act(async () => {
       latestHandler()('background');
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
 
-    expect(result.current.phase).toBe('ready');
-    await settle(result, () => result.current.draw());
+    expect(result.current.board.phase).toBe('ready');
+    await settle(result, () => result.current.commands.draw());
     expect(currentState(result).wastePile).toEqual([ROSE]);
   });
 });
@@ -257,7 +187,7 @@ describe('GameScreen resume', () => {
     const user = userEvent.setup();
     const storage = new MemoryStorage();
     const { id } = await seedBloomGame(storage);
-    const services = withClassicBoard(
+    const services = withTestPlayerSettings(
       createAppServices({
         storage,
         logger: { warn: () => undefined },
@@ -301,26 +231,24 @@ describe('useGame Send back autosave', () => {
     const services = makeServices([level]);
     const wrapper = makeWrapper(services);
     const first = await renderHook(() => useGame(level.id), { wrapper });
-    await waitFor(() => expect(first.result.current.phase).toBe('ready'));
-    await settle(first.result, () => first.result.current.pressCard(cardId(COLORS)));
-    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+    await waitFor(() => expect(first.result.current.board.phase).toBe('ready'));
+    await settle(first.result, () => first.result.current.commands.pressCard(cardId(COLORS)));
+    await settle(first.result, () => first.result.current.commands.pressFoundationSlot(0));
 
-    await settle(first.result, () => first.result.current.toggleSendBack());
-    await settle(first.result, () => first.result.current.pressFoundationSlot(0));
+    await settle(first.result, () => first.result.current.commands.toggleSendBack());
+    await settle(first.result, () => first.result.current.commands.pressFoundationSlot(0));
 
-    const games = services.games as InMemoryGameRepository;
-    await waitFor(async () =>
-      expect((await games.load())?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }),
-    );
+    const games = services.stored.game;
+    await waitFor(() => expect(games.saved?.state.savedWordIds).toEqual({ [COLORS]: [BLUE] }));
     await first.unmount();
 
     const second = await renderHook(() => useGame(level.id), { wrapper });
-    await waitFor(() => expect(second.result.current.phase).toBe('ready'));
+    await waitFor(() => expect(second.result.current.board.phase).toBe('ready'));
     for (let draw = 0; draw < 4; draw += 1) {
-      await settle(second.result, () => second.result.current.draw());
+      await settle(second.result, () => second.result.current.commands.draw());
     }
 
-    expect(second.result.current.viewModel?.wastePile.cards.at(-1)).toMatchObject({
+    expect(second.result.current.board.viewModel?.wastePile.cards.at(-1)).toMatchObject({
       id: COLORS,
       wordCount: { current: 1, total: 2 },
       stackMark: true,

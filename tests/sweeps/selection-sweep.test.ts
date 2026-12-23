@@ -1,9 +1,12 @@
-import { SEEDS_PER_REQUEST } from '@/application/use-cases/create-generated-game';
 import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
 import { replaySolution } from '@/domain/generation/replay-solution';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+import {
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
+  SEEDS_PER_REQUEST,
+} from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';

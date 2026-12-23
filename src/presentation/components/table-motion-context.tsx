@@ -9,7 +9,7 @@ export type TableContextValue = {
 
 const AT_REST: TableContextValue = { phase: 'rest', fromCentre: false };
 
-/** The table phase of the classic board. At rest outside a provider. */
+/** The table phase. At rest outside a provider. */
 export const TableMotionContext = createContext<TableContextValue>(AT_REST);
 
 export function useTableMotionPhase(): TableContextValue {

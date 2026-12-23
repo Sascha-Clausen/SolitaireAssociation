@@ -22,13 +22,13 @@ export type UndoGameActionResult = {
  * incorrect associations and grants made since the snapshot stay as they are. An unavailable undo
  * returns the current state and saves nothing. A failed save is logged and keeps the undo.
  */
-export async function undoGameAction(
+export function undoGameAction(
   dependencies: UndoGameActionDependencies,
   mode: UndoMode,
   { level, generation }: ActiveGame,
   current: GameState,
   history: UndoHistory,
-): Promise<UndoGameActionResult> {
+): UndoGameActionResult {
   const popped = popUndo(history);
   if (popped === null || !canUndo(mode, current, history.length)) {
     return { result: { state: current, outcome: null, rejection: null }, history };
@@ -40,7 +40,7 @@ export async function undoGameAction(
   };
   const state: GameState = { ...board, status: resolveGameStatus(board) };
 
-  await saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
+  void saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
 
   return {
     result: { state, outcome: null, rejection: null },

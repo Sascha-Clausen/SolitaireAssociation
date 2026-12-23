@@ -4,7 +4,7 @@ import { useNewGame, type NewGameHandoff } from '@/presentation/new-game/new-gam
 export const newGame: { current: NewGameHandoff | null } = { current: null };
 
 export function NewGameProbe() {
-  // eslint-disable-next-line react-compiler/react-compiler
+  // eslint-disable-next-line react-hooks/immutability
   newGame.current = useNewGame();
   return null;
 }

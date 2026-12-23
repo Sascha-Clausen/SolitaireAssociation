@@ -3,7 +3,7 @@ import { createRef, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import {
   DEFAULT_DRAG_CONFIG,
   dragConfigOf,

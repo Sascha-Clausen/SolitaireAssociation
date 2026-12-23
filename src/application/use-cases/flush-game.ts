@@ -1,6 +1,6 @@
 import type { GameSessionActionResult, SessionLogger } from '../game-session-types';
 import { saveGame } from '../persistence';
-import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
+import type { GameRepository, GameSave } from '../ports/game-repository';
 
 export type FlushGameDependencies = {
   readonly games: GameRepository;
@@ -8,11 +8,12 @@ export type FlushGameDependencies = {
 };
 
 /**
- * Saves the active game immediately. Used by the AppState background flush.
+ * Saves the active game once more and waits until it is written. Used by the AppState background
+ * flush.
  */
 export async function flushGame(
   dependencies: FlushGameDependencies,
-  save: GameSaveV2,
+  save: GameSave,
 ): Promise<GameSessionActionResult> {
   await saveGame(dependencies.games, save, dependencies.logger);
 

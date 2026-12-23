@@ -16,7 +16,7 @@ export const SELECTED_CARD_BORDER = 3;
 /** The border of a card face at rest, in points. */
 export const CARD_BORDER = 1;
 
-export type CardSize = {
+type CardSize = {
   readonly width: number;
   readonly height: number;
 };
@@ -135,11 +135,6 @@ export function wasteStripWidth(cardWidth: number): number {
 /** How far each newer waste card is pulled over the card before it: all but the strip. */
 export function wasteFanOffset(cardWidth: number): number {
   return cardWidth - wasteStripWidth(cardWidth);
-}
-
-/** The width of a waste fan of `cardCount` overlapping cards. */
-export function wasteFanWidth(cardWidth: number, cardCount: number): number {
-  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * wasteStripWidth(cardWidth);
 }
 
 /** The font size of the rotated word in a waste strip of `stripWidth` points. */

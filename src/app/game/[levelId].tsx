@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
 import { useThemedStyles, type Theme } from '@/presentation/themes';
+import { goBack } from '@/presentation/navigation/go-back';
 import { useScreenEntered } from '@/presentation/hooks/use-screen-entered';
 import { useStrings } from '@/presentation/i18n/strings-context';
 import { NEW_GAME_ID } from '@/presentation/navigation/new-game-route';
@@ -21,21 +22,13 @@ export default function GameRoute() {
   const [request] = useState(nextRequest);
   const isNewGame = levelId === NEW_GAME_ID;
 
-  const exitToHome = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace('/');
-  };
-
   /** A new game that does not start returns to where it was asked for. */
   const leaveNewGame = () => {
     if (request?.mode === 'custom') {
       router.replace('/custom');
       return;
     }
-    exitToHome();
+    goBack();
   };
 
   const failNewGame = (cause: unknown) => {
@@ -64,7 +57,7 @@ export default function GameRoute() {
       levelId={isNewGame ? null : levelId}
       request={isNewGame ? request : null}
       entered={entered}
-      onExit={exitToHome}
+      onExit={goBack}
       onStartCancelled={leaveNewGame}
       onStartFailed={failNewGame}
     />

@@ -11,10 +11,6 @@ import { CustomGenerationTimedOutError } from '@/application/errors';
 import CustomRoute from '@/app/custom';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import type { AppServices } from '@/application/app-services';
-import type {
-  InMemoryCustomSettingsRepository,
-  InMemoryGameRepository,
-} from '@tests/support/fakes/in-memory-repositories';
 import { freshSave } from '@tests/support/fixtures/generation';
 import { newGame, NewGameProbe } from '@tests/support/ui/new-game-probe';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
@@ -52,7 +48,7 @@ beforeEach(() => {
 
 function setup(saved: CustomSettings | null = null) {
   const services = makeServices([], null);
-  (services.customSettings as InMemoryCustomSettingsRepository).saved = saved;
+  services.stored.customSettings.saved = saved;
   return { services };
 }
 
@@ -142,7 +138,7 @@ describe('Custom settings Generate', () => {
 
   it('saves the values and replaces this screen with the game screen', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const createCustomGame = jest.spyOn(services, 'createCustomGame');
     const user = await renderReadyCustom(services);
 
@@ -306,7 +302,7 @@ describe('Custom settings screen in German', () => {
 
   it('asks in German before replacing a game in progress', async () => {
     const { services } = setup(null);
-    (services.games as InMemoryGameRepository).saved = freshSave(7, 'hard');
+    services.stored.game.saved = freshSave(7, 'hard');
     const user = await renderReadyCustom(withUiLanguage(services, 'de'));
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -320,7 +316,7 @@ describe('Custom settings screen in German', () => {
 describe('Custom settings replace dialog', () => {
   it('asks before replacing a game in progress, and starts only when confirmed', async () => {
     const { services } = setup(null);
-    const games = services.games as InMemoryGameRepository;
+    const games = services.stored.game;
     const inProgress = freshSave(7, 'hard');
     games.saved = inProgress;
     const user = await renderReadyCustom(services);
@@ -334,7 +330,8 @@ describe('Custom settings replace dialog', () => {
     await user.press(screen.getByTestId('confirm-modal-cancel'));
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
-    expect(games.saved).toBe(inProgress);
+    expect(games.saved).toEqual(inProgress);
+    expect(games.writeCount).toBe(0);
     expect(mockReplace).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('custom-generate'));
@@ -384,18 +381,18 @@ describe('Custom settings steppers', () => {
 
   it('saves nothing when the screen is only opened and left', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-back'));
     await screen.unmount();
 
-    expect(customSettings.saveCount).toBe(0);
+    expect(customSettings.writeCount).toBe(0);
   });
 
   it('counts two taps that arrive before the screen renders again', async () => {
     const { services } = setup(null);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     await renderReadyCustom(services);
     const increment = screen.getByTestId('custom-drawPileMin-increment');
 
@@ -445,7 +442,7 @@ describe('Custom settings reset', () => {
 
   it('restores and saves all twelve starting values after Confirm', async () => {
     const { services } = setup(changed);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-reset'));
@@ -461,14 +458,14 @@ describe('Custom settings reset', () => {
 
   it('changes and saves nothing on Cancel', async () => {
     const { services } = setup(changed);
-    const customSettings = services.customSettings as InMemoryCustomSettingsRepository;
+    const customSettings = services.stored.customSettings;
     const user = await renderReadyCustom(services);
 
     await user.press(screen.getByTestId('custom-reset'));
     await user.press(screen.getByTestId('confirm-modal-cancel'));
 
     expect(screen.queryByTestId('reset-custom-modal')).toBeNull();
-    expect(customSettings.saveCount).toBe(0);
+    expect(customSettings.writeCount).toBe(0);
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('6 columns');
   });
 

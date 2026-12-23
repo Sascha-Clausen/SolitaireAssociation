@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
-import type { ExpoWebGLRenderingContext } from 'expo-gl';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import type { GameAction } from '@/domain/models/game-action';
@@ -8,7 +7,6 @@ import type { GameState } from '@/domain/models/game-state';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
 import { useDrag, type DragContextValue } from '@/presentation/drag/drag-context';
-import { createGLRenderer } from '@/presentation/board3d/gl-renderer';
 import { GameView } from '@/presentation/components/game-view';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 import { en } from '@/presentation/i18n/strings-en';
@@ -19,25 +17,6 @@ import { DEFAULT_THEME } from '@/presentation/themes';
 import { createBloomFixture } from '@tests/support/fixtures/engine';
 
 const { colors } = DEFAULT_THEME;
-
-// The 3D board's GL renderer needs a real WebGL context; this file only needs its setup to fail.
-jest.mock('@/presentation/board3d/gl-renderer', () => ({
-  createGLRenderer: jest.fn(),
-}));
-jest.mock('expo-gl', () => {
-  const { View } = jest.requireActual('react-native');
-  const React = jest.requireActual('react');
-  // expo-gl's GLView is native; the tests render it as a View that keeps its props.
-  return { GLView: (props: object) => React.createElement(View, { ...props, testID: 'gl-view' }) };
-});
-
-function glContext() {
-  return {
-    drawingBufferWidth: 390,
-    drawingBufferHeight: 600,
-    endFrameEXP: jest.fn(),
-  } as unknown as ExpoWebGLRenderingContext;
-}
 
 async function loadLevel() {
   return createBloomFixture();
@@ -71,19 +50,9 @@ describe('GameView', () => {
 
     await render(<GameView viewModel={viewModel} />);
 
-    expect(screen.getByText(level.name)).toBeTruthy();
+    expect(screen.getByText('Custom')).toBeTruthy();
     expect(screen.getAllByTestId(/^tableau-column-/)).toHaveLength(viewModel.tableauColumns.length);
     expect(screen.getAllByTestId(/^foundation-slot-/)).toHaveLength(3);
-  });
-
-  it('renders no board while the board style is not known yet', async () => {
-    const { level, state } = await loadLevel();
-    const viewModel = selectGameViewModel(state, level);
-
-    await render(<GameView viewModel={viewModel} boardStyle={null} />);
-
-    expect(screen.queryByTestId('board3d')).toBeNull();
-    expect(screen.queryByTestId('board-scroll')).toBeNull();
   });
 
   it('applies the selection style to the selected card', async () => {
@@ -106,7 +75,10 @@ describe('GameView', () => {
     const viewModel = selectGameViewModel(state, level);
 
     await render(
-      <GameView viewModel={viewModel} feedback={{ message: 'Rose does not belong to Pets.' }} />,
+      <GameView
+        viewModel={viewModel}
+        cues={{ hint: { message: 'Rose does not belong to Pets.' } }}
+      />,
     );
 
     const banner = screen.getByTestId('feedback-banner');
@@ -127,7 +99,7 @@ describe('GameView', () => {
     const viewModel = selectGameViewModel(state, level);
     const message = 'Rose does not belong to Pets.';
 
-    await render(<GameView viewModel={viewModel} feedback={{ message }} />);
+    await render(<GameView viewModel={viewModel} cues={{ hint: { message } }} />);
 
     const banner = screen.getByTestId('feedback-banner');
     const pill = within(banner).getByTestId('feedback-pill');
@@ -154,8 +126,7 @@ describe('GameView', () => {
       <GameView
         viewModel={viewModel}
         onMenuPress={onMenuPress}
-        onDraw={onDraw}
-        onCardPress={onCardPress}
+        commands={{ draw: onDraw, pressCard: onCardPress }}
       />,
     );
 
@@ -242,7 +213,7 @@ describe('GameView', () => {
       }
       const viewModel = selectGameViewModel(drawn, level);
 
-      await render(<GameView viewModel={viewModel} onCardPress={jest.fn()} />);
+      await render(<GameView viewModel={viewModel} commands={{ pressCard: jest.fn() }} />);
 
       const newestThree = drawn.wastePile.slice(-3);
       const [oldestShown, middle, top] = newestThree;
@@ -262,38 +233,6 @@ describe('GameView', () => {
       expect(screen.getByTestId(`waste-card-${middle}`)).toBeDisabled();
       expect(screen.getByTestId(`waste-card-${oldestShown}`)).toBeDisabled();
     });
-  });
-
-  it('shows the classic board when the 3D board cannot start', async () => {
-    const { level, state } = await loadLevel();
-    const viewModel = selectGameViewModel(state, level);
-    jest.mocked(createGLRenderer).mockImplementationOnce(() => {
-      throw new Error('GL context lost');
-    });
-
-    await render(
-      <TestSafeArea>
-        <GameView viewModel={viewModel} boardStyle="3d" />
-      </TestSafeArea>,
-    );
-    await act(async () => {
-      fireEvent(screen.getByTestId('board3d'), 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
-      });
-    });
-    const glView = screen.getByTestId('gl-view');
-    let thrown: unknown = null;
-    await act(async () => {
-      try {
-        glView.props.onContextCreate(glContext());
-      } catch (error) {
-        thrown = error;
-      }
-    });
-    expect(thrown).toBeNull();
-
-    expect(screen.getByTestId('board-scroll')).toBeTruthy();
-    expect(screen.queryByTestId('board3d')).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_CORE_OPTIONS } from '@/application/options/stored-options';
 import { withLanguage } from '@/application/player-settings/player-settings';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import {
@@ -24,7 +24,7 @@ async function storageWithOptions(candidateLimit: number) {
   const storage = new MemoryStorage();
   await storage.setItem(
     STORAGE_KEYS.options,
-    encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_APP_OPTIONS, candidateLimit }),
+    encodeSaveEnvelope(OPTIONS_VERSION, { ...DEFAULT_CORE_OPTIONS, candidateLimit }),
   );
   return storage;
 }
@@ -36,7 +36,7 @@ describe('options wiring', () => {
       options: { undoMode: 'refund' },
     });
 
-    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, undoMode: 'refund' });
+    expect(services.options.get()).toEqual({ ...DEFAULT_CORE_OPTIONS, undoMode: 'refund' });
   });
 
   it('reads the candidate limit when a quick play request starts', async () => {
@@ -93,6 +93,8 @@ describe('options wiring', () => {
 
     const services = createAppServices({ storage });
 
+    await new Promise((resolve) => setImmediate(resolve));
+
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.options);
     await services.options.load();
     expect(services.options.get().candidateLimit).toBe(4);
@@ -123,17 +125,38 @@ describe('options in a build without __DEV__', () => {
     expect(second.options.get().dragMinDistance).toBe(15);
   });
 
-  it('reads an entry that an earlier preview saved', async () => {
+  it('carries the fields it does not know through a load and a save', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       '@solitaire-associations/options',
-      JSON.stringify({ version: 1, data: { ...DEFAULT_APP_OPTIONS, boardStyle: '3d' } }),
+      JSON.stringify({
+        version: 1,
+        data: {
+          ...DEFAULT_CORE_OPTIONS,
+          dragMinDistance: 15,
+          soundPlace: 'marimba',
+          boardStyle: '3d',
+        },
+      }),
     );
     const services = createAppServices({ storage });
 
     await services.options.load();
 
-    expect(services.options.get().boardStyle).toBe('3d');
+    const kept = {
+      ...DEFAULT_CORE_OPTIONS,
+      dragMinDistance: 15,
+      soundPlace: 'marimba',
+      boardStyle: '3d',
+    };
+    expect(services.options.get()).toEqual(kept);
+
+    await services.options.set({ ...services.options.get(), undoDepth: 9 });
+
+    expect(JSON.parse((await storage.getItem(STORAGE_KEYS.options)) ?? '')).toEqual({
+      version: OPTIONS_VERSION,
+      data: { ...kept, undoDepth: 9 },
+    });
   });
 
   it('loads the saved English bank', async () => {
@@ -204,28 +227,6 @@ describe('options in a build without __DEV__', () => {
       const words = level.cards.filter((card) => card.type === 'word');
       expect(words.length).toBeGreaterThan(0);
       expect(words.every((card) => english.has(card.text))).toBe(true);
-    });
-
-    it('cancelGame logs a failing clear instead of throwing', async () => {
-      const storage = new MemoryStorage();
-      jest.spyOn(storage, 'removeItem').mockRejectedValue(new Error('disk'));
-      const logger = { warn: jest.fn() };
-      const services = createAppServices({ storage, logger });
-
-      await expect(services.cancelGame()).resolves.toBeUndefined();
-
-      expect(logger.warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('cancelGame clears the saved game', async () => {
-      const storage = new MemoryStorage();
-      const services = createAppServices({ storage, seedSource: countingSeeds() });
-      await services.createGeneratedGame('easy');
-      expect(await services.loadActiveSave()).not.toBeNull();
-
-      await services.cancelGame();
-
-      expect(await services.loadActiveSave()).toBeNull();
     });
   });
 });

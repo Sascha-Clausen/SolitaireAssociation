@@ -1,14 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
-import type {
-  BoardStyle,
-  CompleteAnimation,
-  JoinAnimation,
-} from '@/application/options/app-options';
+import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
-import { Board3DView } from '../board3d/board-3d-view';
-import { DEFAULT_DRAG_CONFIG, type DragConfig } from '../drag/drag-config';
+import type { DragConfig } from '../drag/drag-config';
 import {
   DragProvider,
   useDrag,
@@ -18,24 +13,24 @@ import {
 } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
-import type { DropResult } from '../hooks/use-game';
+import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { TablePhase } from '../models/table-motion';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
-import { CategoryCelebration, type CategoryCelebrationViewModel } from './category-celebration';
+import { CategoryCelebration } from './category-celebration';
 import { DrawPile } from './draw-pile';
-import { FeedbackBanner, type FeedbackViewModel } from './feedback-banner';
+import { FeedbackBanner } from './feedback-banner';
 import { CardRectsProvider } from './card-rects';
 import { DealLayer } from './deal-layer';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
 import { GameHeader } from './game-header';
-import { KeyFlightLayer, type KeyFlight } from './key-flight-layer';
-import { Tableau } from './tableau';
+import { KeyFlightLayer } from './key-flight-layer';
 import { ShuffleLayer } from './shuffle-layer';
+import { Tableau } from './tableau';
 import { TableMotionContext } from './table-motion-context';
 import { WastePile } from './waste-pile';
 
@@ -50,7 +45,20 @@ export type GameViewDrag = {
   readonly config?: DragConfig;
 };
 
-/** Dealing a level (`docs/game-rules.md` §12.9). The classic board only. */
+/** Taps on the board. A missing one makes its part of the board do nothing. */
+export type GameViewCommands = Partial<
+  Pick<GameCommands, 'draw' | 'recycle' | 'pressCard' | 'pressColumn' | 'pressFoundationSlot'>
+>;
+
+/** The transient cues the board draws. Pulses and the held category come with the view model. */
+export type GameViewCues = Partial<
+  Pick<
+    GameCuesView,
+    'hint' | 'celebration' | 'onCompletionDone' | 'keyFlights' | 'onKeyFlightDone' | 'dealKey'
+  >
+>;
+
+/** Dealing a level (`docs/game-rules.md` §12.9). */
 export type GameViewMotion = {
   readonly phase: TablePhase;
   /** True for a deal that follows a shuffle. */
@@ -63,36 +71,16 @@ const AT_REST: GameViewMotion = { phase: 'rest', onDealt: () => undefined };
 
 export type GameViewProps = {
   readonly viewModel: GameViewModel;
-  /**
-   * The classic board (default) or the 3D board (`docs/game-rules.md` §12.6). `null` shows no board
-   * while the style is not known yet.
-   */
-  readonly boardStyle?: BoardStyle | null;
-  readonly feedback?: FeedbackViewModel | null;
-  readonly celebration?: CategoryCelebrationViewModel | null;
+  readonly commands?: GameViewCommands;
+  readonly cues?: GameViewCues;
   /** Buttons in the bar under the board, built by the screen. Blocked during a drag. */
   readonly actions?: readonly GameActionBarItem[];
   /** The Word joins category style for the foundation slots (`docs/game-rules.md` §8.2). */
   readonly joinAnimation?: JoinAnimation;
   /** The Category completes style for the foundation slots (`docs/game-rules.md` §8.3). */
   readonly completeAnimation?: CompleteAnimation;
-  /** A completing category's animation has ended (`docs/game-rules.md` §8.3). */
-  readonly onCompletionDone?: (id: number) => void;
-  /** The keys just collected, each flying to its lock (classic board; `docs/game-rules.md` §13). */
-  readonly keyFlights?: readonly KeyFlight[];
-  /** A key flight has ended or could not start. */
-  readonly onKeyFlightDone?: (id: number) => void;
-  /** Counts restarts; a new value shows every tableau word at rest (classic board). */
-  readonly dealKey?: number;
-  /** Shows the 3D board's frame-rate counter (development builds). */
-  readonly showFps?: boolean;
   readonly onMenuPress?: () => void;
   readonly onExit?: () => void;
-  readonly onDraw?: () => void;
-  readonly onRecycle?: () => void;
-  readonly onCardPress?: (cardId: CardId) => void;
-  readonly onColumnPress?: (columnIndex: number) => void;
-  readonly onFoundationSlotPress?: (slotIndex: number) => void;
   readonly drag?: GameViewDrag;
   /** True while a menu, dialog or end overlay covers the board; nothing lifts then. */
   readonly dragBlocked?: boolean;
@@ -101,39 +89,25 @@ export type GameViewProps = {
   readonly pending?: boolean;
 };
 
-/**
- * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
- * and no domain state, and no menus or overlays (the screen owns those). Dragging is only active
- * when `drag` is provided.
- */
-export function GameView({ boardStyle = 'classic', ...props }: GameViewProps) {
-  const styles = useThemedStyles(makeStyles);
-  if (boardStyle === null) {
-    return <View style={styles.root} />;
-  }
-  return boardStyle === '3d' ? <Board3DWithFallback {...props} /> : <ClassicBoard {...props} />;
-}
-
 type ChromeProps = Pick<
   GameViewProps,
-  'viewModel' | 'feedback' | 'celebration' | 'actions' | 'onMenuPress' | 'onExit' | 'pending'
+  'viewModel' | 'cues' | 'actions' | 'onMenuPress' | 'onExit' | 'pending'
 > & {
   readonly dragging: boolean;
-  /** The classic board's draw and waste piles, between the header and the board area. */
+  /** The draw and waste piles, between the header and the board area. */
   readonly pileRow?: ReactNode;
   /** Takes every touch under the header, over the piles, the board and the action bar. */
   readonly shield?: ReactNode;
   /** Drawn above everything else (the carried cards). */
   readonly overlay?: ReactNode;
-  /** The board surface: classic scroll view or 3D canvas. */
+  /** The board surface. */
   readonly children: ReactNode;
 };
 
-/** The header, board area with floating hints, and action bar, shared by both boards. */
+/** The header, board area with floating hints, and action bar. */
 function GameChrome({
   viewModel,
-  feedback = null,
-  celebration = null,
+  cues = {},
   actions = [],
   onMenuPress,
   onExit,
@@ -145,6 +119,7 @@ function GameChrome({
   children,
 }: ChromeProps) {
   const styles = useThemedStyles(makeStyles);
+  const { hint = null, celebration = null } = cues;
   return (
     <View style={styles.root}>
       <GameHeader
@@ -160,7 +135,7 @@ function GameChrome({
         {pileRow}
         <View testID="board-area" style={styles.boardArea}>
           {children}
-          <FeedbackBanner feedback={feedback} />
+          <FeedbackBanner feedback={hint} />
           <CategoryCelebration key={celebration?.id ?? 'none'} celebration={celebration} />
         </View>
         <GameActionBar items={actions} blocked={dragging} />
@@ -172,55 +147,13 @@ function GameChrome({
 }
 
 /**
- * The 3D board, or the classic board in its place when the 3D board cannot start. Leaving the 3D
- * style unmounts this, so switching back to 3D tries the 3D board again.
+ * The pure game board. It renders a view model and forwards taps and drags; it holds no rules
+ * and no domain state, and no menus or overlays (the screen owns those). Dragging is only active
+ * when `drag` is provided.
  */
-function Board3DWithFallback(props: Omit<GameViewProps, 'boardStyle'>) {
-  const [unavailable, setUnavailable] = useState(false);
-  if (unavailable) {
-    return <ClassicBoard {...props} />;
-  }
-  return <Board3D {...props} onUnavailable={() => setUnavailable(true)} />;
-}
-
-function Board3D({
-  drag,
-  dragBlocked = false,
-  showFps,
-  onUnavailable,
-  motion: _motion,
-  ...props
-}: Omit<GameViewProps, 'boardStyle'> & { readonly onUnavailable: () => void }) {
-  const [dragging, setDragging] = useState(false);
-  return (
-    <GameChrome {...props} dragging={dragging}>
-      <Board3DView
-        viewModel={props.viewModel}
-        celebration={props.celebration}
-        dragMinDistance={(drag?.config ?? DEFAULT_DRAG_CONFIG).minDistance}
-        dragConfig={drag?.config ?? DEFAULT_DRAG_CONFIG}
-        dragBlocked={dragBlocked}
-        dragResetKey={drag?.resetKey}
-        showFps={showFps}
-        onDraggingChange={setDragging}
-        onCardPress={props.onCardPress}
-        onColumnPress={props.onColumnPress}
-        onFoundationSlotPress={props.onFoundationSlotPress}
-        onDraw={props.onDraw}
-        onRecycle={props.onRecycle}
-        onCardDragStart={drag?.onStart}
-        onCardDrop={drag?.onDrop}
-        onCardDragCancel={drag?.onCancel}
-        onUnavailable={onUnavailable}
-      />
-    </GameChrome>
-  );
-}
-
-/** The classic board, inside a `DragProvider` when dragging is on. */
-function ClassicBoard({ drag, dragBlocked = false, ...props }: Omit<GameViewProps, 'boardStyle'>) {
+export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps) {
   if (!drag) {
-    return <ClassicSurface {...props} withDragLayer={false} />;
+    return <BoardSurface {...props} withDragLayer={false} />;
   }
   return (
     <DragProvider
@@ -232,38 +165,35 @@ function ClassicBoard({ drag, dragBlocked = false, ...props }: Omit<GameViewProp
       resetKey={drag.resetKey}
       config={drag.config}
     >
-      <ClassicSurface {...props} withDragLayer />
+      <BoardSurface {...props} withDragLayer />
     </DragProvider>
   );
 }
 
-type ClassicSurfaceProps = Omit<
-  GameViewProps,
-  'boardStyle' | 'drag' | 'dragBlocked' | 'showFps'
-> & {
+type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked'> & {
   readonly withDragLayer: boolean;
 };
 
 /** All sizing is derived from the current window and the level's column count. */
-function ClassicSurface({
+function BoardSurface({
   withDragLayer,
   joinAnimation = 'dip',
   completeAnimation = 'dip',
-  onCompletionDone,
-  keyFlights = [],
-  onKeyFlightDone,
-  dealKey,
+  commands = {},
   motion = AT_REST,
   ...props
-}: ClassicSurfaceProps) {
+}: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
-  const { viewModel, onCardPress } = props;
+  const { viewModel } = props;
+  const { onCompletionDone, keyFlights = [], onKeyFlightDone, dealKey } = props.cues ?? {};
+  const onCardPress = commands.pressCard;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
   const tableauScrollRef: ScrollRef = useRef(null);
   const { width: windowWidth } = useWindowDimensions();
   const columnCount = Math.max(1, viewModel.tableauColumns.length);
   const cardSize = calculateCardSize(windowWidth, columnCount);
+
   const pileRef = useRef<ViewNode>(null);
   // Shared, so the deal takes over the deck where the shuffle left it.
   const shuffleRound = useSharedValue(0);
@@ -296,8 +226,8 @@ function ClassicSurface({
           canRecycle={viewModel.drawPile.canRecycle}
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
-          onDraw={props.onDraw}
-          onRecycle={props.onRecycle}
+          onDraw={commands.draw}
+          onRecycle={commands.recycle}
         />
       </View>
     </View>
@@ -364,7 +294,7 @@ function ClassicSurface({
               screenWidth={windowWidth}
               cardWidth={cardSize.width}
               cardHeight={cardSize.height}
-              onSlotPress={props.onFoundationSlotPress}
+              onSlotPress={commands.pressFoundationSlot}
               scrollRef={foundationScrollRef}
               joinAnimation={joinAnimation}
               completeAnimation={completeAnimation}
@@ -375,7 +305,7 @@ function ClassicSurface({
               cardWidth={cardSize.width}
               cardHeight={cardSize.height}
               onCardPress={onCardPress}
-              onColumnPress={props.onColumnPress}
+              onColumnPress={commands.pressColumn}
               scrollRef={tableauScrollRef}
               joinAnimation={joinAnimation}
               dealKey={dealKey}

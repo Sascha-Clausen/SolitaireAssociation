@@ -18,7 +18,6 @@ const CAT = wordCardId('pets', 'Cat');
 const PETS = categoryCardId('pets');
 
 const UNDO_SPEC: LevelSpec = {
-  id: 'level-undo',
   name: 'Undo Level',
   moves: 10,
   foundationSlots: 2,
@@ -41,7 +40,7 @@ async function renderGame() {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('Undo Level');
+  await screen.findByText('Custom');
   return user;
 }
 

@@ -56,15 +56,6 @@ export function findActiveCardLocation(state: GameState, cardId: CardId): CardLo
   return null;
 }
 
-export function getTopTableauCardId(state: GameState, columnIndex: number): CardId | null {
-  const column = state.tableau[columnIndex];
-  if (!column || column.length === 0) {
-    return null;
-  }
-
-  return column[column.length - 1];
-}
-
 export function getTopWasteCardId(state: GameState): CardId | null {
   if (state.wastePile.length === 0) {
     return null;
@@ -104,34 +95,4 @@ export function getAccessibleCardSource(
   }
 
   return null;
-}
-
-export function isAccessibleSingleCard(state: GameState, cardId: CardId): boolean {
-  return getAccessibleCardSource(state, cardId) !== null;
-}
-
-/**
- * Lists every card currently on the board, in a stable order. Removed cards are excluded.
- */
-export function collectActiveCardIds(state: GameState): CardId[] {
-  const cardIds: CardId[] = [];
-
-  for (const column of state.tableau) {
-    cardIds.push(...column);
-  }
-  cardIds.push(...state.drawPile);
-  cardIds.push(...state.wastePile);
-
-  for (const slot of state.foundation) {
-    if (slot.categoryCardId !== null) {
-      cardIds.push(slot.categoryCardId);
-    }
-    cardIds.push(...slot.assignedWordIds);
-  }
-
-  for (const wordIds of Object.values(state.savedWordIds)) {
-    cardIds.push(...wordIds);
-  }
-
-  return cardIds;
 }

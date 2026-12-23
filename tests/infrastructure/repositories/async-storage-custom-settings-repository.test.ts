@@ -125,9 +125,6 @@ describe('AsyncStorageCustomSettingsRepository', () => {
       setItem: async (key) => {
         touched.push(key);
       },
-      removeItem: async (key) => {
-        touched.push(key);
-      },
     });
 
     await spying.save(SAVED);
@@ -143,7 +140,6 @@ describe('AsyncStorageCustomSettingsRepository', () => {
         throw error;
       },
       setItem: async () => undefined,
-      removeItem: async () => undefined,
     };
 
     await expect(new AsyncStorageCustomSettingsRepository(failing).load()).rejects.toBe(error);
@@ -156,7 +152,6 @@ describe('AsyncStorageCustomSettingsRepository', () => {
       setItem: async () => {
         throw error;
       },
-      removeItem: async () => undefined,
     };
 
     await expect(new AsyncStorageCustomSettingsRepository(failing).save(SAVED)).rejects.toBe(error);
@@ -179,7 +174,6 @@ describe('AsyncStorageCustomSettingsRepository', () => {
               fail: () => reject(new Error('disk full')),
             });
           }),
-        removeItem: async () => undefined,
       };
       return { storage, writes };
     }

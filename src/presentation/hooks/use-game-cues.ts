@@ -8,10 +8,12 @@ import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { KeyFlight } from '../components/key-flight-layer';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
+import { readAppOptions } from '../options/app-options';
 import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
+import { useResetOnChange } from './use-reset-on-change';
 import { useSound } from './use-sound';
 
 const FEEDBACK_MS = 2500;
@@ -37,21 +39,22 @@ export type GameCues = {
   readonly completing: SlotCompletion | null;
   /** The completion animation with this id has ended; a stale id is ignored. */
   readonly onCompletionDone: (id: number) => void;
-  /** An operation starts: drops the hint and ends a held completion. */
-  readonly begin: () => void;
   /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
   readonly keyFlights: readonly KeyFlight[];
   /** A key flight ended or could not start. */
   readonly onKeyFlightDone: (id: number) => void;
-  /** Counts restarts; `reset` leaves it, so it never goes back to an earlier value. */
+  /** Counts restarts; a new session leaves it, so it never goes back to an earlier value. */
   readonly dealKey: number;
-  readonly clearFeedback: () => void;
+};
+
+/** The cues, and what the game controller uses to drive them. */
+export type GameCuesHandle = GameCues & {
+  /** An operation starts: drops the hint and ends a held completion. */
+  readonly begin: () => void;
   readonly showFeedback: (message: string) => void;
   readonly clearCelebration: () => void;
-  /** Drops every cue; a new session starts clean. */
-  readonly reset: () => void;
   /** Shows, plays and vibrates what one operation's result calls for. */
   readonly applyResult: (
     result: GameSessionActionResult,
@@ -104,7 +107,7 @@ function collectedKeyFlights(
  * The transient cues of a game: the hint pill, the category celebration, the foundation pulse and
  * the held completed category, with the sound and haptic that go with a result.
  */
-export function useGameCues(): GameCues {
+export function useGameCues(sessionKey: string): GameCuesHandle {
   const services = useServices();
   const strings = useStrings();
   const playSound = useSound();
@@ -119,6 +122,16 @@ export function useGameCues(): GameCues {
   const [keyFlights, setKeyFlights] = useState<readonly KeyFlight[]>([]);
   const keyFlightIdRef = useRef(0);
   const [dealKey, setDealKey] = useState(0);
+
+  // A new session starts without cues.
+  useResetOnChange(sessionKey, () => {
+    setFeedback(null);
+    setCelebration(null);
+    setPulse(null);
+    setCompleting(null);
+    setColumnPulse(null);
+    setKeyFlights([]);
+  });
 
   useEffect(() => {
     if (feedback === null) {
@@ -221,7 +234,7 @@ export function useGameCues(): GameCues {
       );
 
       for (const haptic of hapticsOf(result, intent.appliedCue)) {
-        haptics[haptic](services.options.get().hapticStrength);
+        haptics[haptic](readAppOptions(services.options.get()).hapticStrength);
       }
     },
     [services, playSound, strings],
@@ -237,18 +250,8 @@ export function useGameCues(): GameCues {
     setFeedback(null);
     setCompleting(null);
   }, []);
-  const clearFeedback = useCallback(() => setFeedback(null), []);
   const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
   const clearCelebration = useCallback(() => setCelebration(null), []);
-  const reset = useCallback(() => {
-    setFeedback(null);
-    setCelebration(null);
-    setPulse(null);
-    setCompleting(null);
-    setColumnPulse(null);
-    setKeyFlights([]);
-  }, []);
-
   return {
     feedback,
     celebration,
@@ -260,10 +263,8 @@ export function useGameCues(): GameCues {
     keyFlights,
     onKeyFlightDone,
     dealKey,
-    clearFeedback,
     showFeedback,
     clearCelebration,
-    reset,
     applyResult,
   };
 }

@@ -1,6 +1,8 @@
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
-import { withLanguage } from '@/application/player-settings/player-settings';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
+import {
+  DEFAULT_PLAYER_SETTINGS,
+  withLanguage,
+} from '@/application/player-settings/player-settings';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
 import type { Strings } from '@/presentation/i18n/types';
@@ -11,7 +13,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in seven sections, in screen order', () => {
+  it('groups the options in six sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -42,7 +44,6 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Motion', ['joinAnimation', 'completeAnimation']],
-      ['Board', ['boardStyle']],
       ['Haptics', ['hapticStrength']],
       [
         'Sound',
@@ -93,7 +94,6 @@ describe('selectOptionsViewModel', () => {
       ['Dragged run spacing', '25%'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
-      ['Board', 'Classic'],
       ['Vibration strength', 'Light'],
       ['Tap', 'Classic'],
       ['Draw', 'Classic'],
@@ -122,7 +122,6 @@ describe('selectOptionsViewModel', () => {
         undoMode: 'refund',
         joinAnimation: 'glow',
         completeAnimation: 'glow',
-        boardStyle: '3d',
         soundSendBack: 'marimba',
         candidateLimit: 1,
         branchLimit: 1,
@@ -139,7 +138,6 @@ describe('selectOptionsViewModel', () => {
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
       completeAnimation: 'Gold glow',
-      boardStyle: '3D',
       soundSendBack: 'Marimba',
       soundTap: 'Classic',
       candidateLimit: '1 level',
@@ -169,7 +167,6 @@ describe('selectOptionsViewModel', () => {
       dragGhostScale: [true, false],
       undoMode: [false, true],
       associationCost: [false, true],
-      boardStyle: [false, true],
       branchLimit: [true, true],
       soundTap: [false, true],
       soundWin: [true, false],
@@ -204,7 +201,6 @@ describe('selectOptionsViewModel in German', () => {
       'Spielregeln',
       'Ziehen',
       'Bewegung',
-      'Spielbrett',
       'Haptik',
       'Ton',
     ]);
@@ -234,7 +230,6 @@ describe('selectOptionsViewModel in German', () => {
       ['Abstand im gezogenen Stapel', '25 %'],
       ['Wort kommt zur Kategorie', 'Eintauchen'],
       ['Kategorie abgeschlossen', 'Eintauchen'],
-      ['Spielbrett', 'Klassisch'],
       ['Vibrationsstärke', 'Leicht'],
       ['Tippen', 'Klassisch'],
       ['Ziehen', 'Klassisch'],

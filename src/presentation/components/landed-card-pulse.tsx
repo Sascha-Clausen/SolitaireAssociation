@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import type { JoinAnimation } from '@/application/options/app-options';
+import type { JoinAnimation } from '@/presentation/options/presentation-options';
 import { useThemedStyles, type Theme } from '../themes';
 
 export type LandedCardPulseProps = {

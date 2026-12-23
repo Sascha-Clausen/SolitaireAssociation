@@ -1,16 +1,16 @@
-import { LevelGenerationFailedError, NewGameCancelledError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { LevelGenerationFailedError } from '@/application/errors';
+import type { GameSave } from '@/application/ports/game-repository';
+import { createGeneratedGame } from '@/application/use-cases/create-generated-game';
+import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
+import { generateLevel, measureLevel } from '@/domain/generation/generate-level';
+import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
 import {
-  createGeneratedGame,
+  BRANCH_LIMIT,
+  CANDIDATE_LIMIT,
   QUICK_PLAY_TIME_LIMIT_MS,
   SEEDS_PER_REQUEST,
-} from '@/application/use-cases/create-generated-game';
-import { GENERATOR_VERSION } from '@/domain/generation/difficulty-config';
-import { measureLevel } from '@/domain/generation/generate-level';
-import { selectMostInterestingLevel } from '@/domain/generation/level-selection';
-import { BRANCH_LIMIT, CANDIDATE_LIMIT } from '@/domain/generation/selection-config';
+} from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
-import { generateLevel } from '@/domain/generation/generate-level';
 import { validateWordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { initializeGameState } from '@/domain/services/game-initializer';
@@ -83,7 +83,7 @@ describe('createGeneratedGame', () => {
 
   const generated = freshSave(7, 'easy');
 
-  it.each<{ previousGame: string; previous: GameSaveV2 }>([
+  it.each<{ previousGame: string; previous: GameSave }>([
     { previousGame: 'a generated game in progress', previous: generated },
     {
       previousGame: 'a completed generated game',
@@ -366,72 +366,5 @@ describe('createGeneratedGame', () => {
       expect(error).toBeInstanceOf(LevelGenerationFailedError);
       expect(seedSource).toHaveBeenCalledTimes(10);
     });
-  });
-});
-
-describe('createGeneratedGame, cancelled', () => {
-  function setup(candidates: number) {
-    const games = new InMemoryGameRepository(freshSave(3, 'easy'));
-    const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
-    const seedSource = jest.fn(() => 7);
-    const clock = new FakeGenerationClock();
-    let cancelled = false;
-    const control = { isCancelled: () => cancelled, onSaving: jest.fn() };
-    const dependencies = {
-      games,
-      wordBank,
-      seedSource,
-      clock,
-      selection: { candidates, branches: 1 },
-    };
-    return {
-      games,
-      seedSource,
-      clock,
-      control,
-      dependencies,
-      cancel: () => {
-        cancelled = true;
-      },
-    };
-  }
-
-  it('stops at the next yield, draws no further seed and saves nothing', async () => {
-    const { games, seedSource, clock, control, dependencies, cancel } = setup(3);
-    const before = games.saved;
-    clock.yield = async () => cancel();
-
-    await expect(createGeneratedGame(dependencies, 'easy', control)).rejects.toThrow(
-      NewGameCancelledError,
-    );
-
-    expect(seedSource).toHaveBeenCalledTimes(1);
-    expect(games.saved).toBe(before);
-    expect(control.onSaving).not.toHaveBeenCalled();
-  });
-
-  it('saves nothing when cancelled after the last seed', async () => {
-    const { games, control, dependencies, cancel } = setup(1);
-    const before = games.saved;
-    dependencies.seedSource.mockImplementation(() => {
-      cancel();
-      return 7;
-    });
-
-    await expect(createGeneratedGame(dependencies, 'easy', control)).rejects.toThrow(
-      NewGameCancelledError,
-    );
-
-    expect(games.saved).toBe(before);
-  });
-
-  it('calls onSaving once, before the save', async () => {
-    const { games, control, dependencies } = setup(1);
-    control.onSaving.mockImplementation(() => expect(games.saveCount).toBe(0));
-
-    await createGeneratedGame(dependencies, 'easy', control);
-
-    expect(control.onSaving).toHaveBeenCalledTimes(1);
-    expect(games.saveCount).toBe(1);
   });
 });

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { GameSession } from '@/application/game-session';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { useGame } from '@/presentation/hooks/use-game';
@@ -15,7 +15,7 @@ import {
   wordCardId,
   type LevelSpec,
 } from '@tests/support/fixtures/engine';
-import { createDispatchSpy, makeServices, makeWrapper } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { COLORS, STUCK_SPEC } from '@tests/support/fixtures/stuck';
 
 jest.mock('@/presentation/sound/sound-player', () => ({
@@ -69,7 +69,7 @@ async function renderGame(
     wrapSession,
   }: {
     readonly free?: boolean;
-    readonly saved?: GameSaveV2 | null;
+    readonly saved?: GameSave | null;
     readonly wrapSession?: (session: GameSession) => GameSession;
   } = {},
 ) {
@@ -78,7 +78,7 @@ async function renderGame(
     await services.options.set({ ...DEFAULT_APP_OPTIONS, associationCost: 'free' });
   }
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return { ...hook, services };
 }
 
@@ -91,7 +91,7 @@ describe('useGame sound', () => {
   it('plays select on the first selection of a card', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
 
     expectOnly('select');
   });
@@ -99,11 +99,11 @@ describe('useGame sound', () => {
   it('plays nothing on deselect', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
     play.mockClear();
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
 
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
     expect(play).not.toHaveBeenCalled();
   });
 
@@ -112,7 +112,7 @@ describe('useGame sound', () => {
 
     let stack: readonly string[] | null = null;
     await act(async () => {
-      stack = result.current.beginDrag(cardId(FLOWERS));
+      stack = result.current.commands.beginDrag(cardId(FLOWERS));
     });
 
     expect(stack).not.toBeNull();
@@ -122,11 +122,12 @@ describe('useGame sound', () => {
   it('plays place for a category activation', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
     play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
+    );
 
     expectOnly('place');
   });
@@ -134,16 +135,17 @@ describe('useGame sound', () => {
   it('plays place for a word assignment', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(TULIP)));
-    play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() =>
-      expect(result.current.state?.foundation[0].assignedWordIds).toHaveLength(1),
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressCard(cardId(TULIP)));
+    play.mockClear();
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
+    );
 
     expectOnly('place');
   });
@@ -151,9 +153,8 @@ describe('useGame sound', () => {
   it('plays draw for a draw', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
 
     expectOnly('draw');
   });
@@ -161,13 +162,11 @@ describe('useGame sound', () => {
   it('plays recycle for a recycle', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
     play.mockClear();
-    await act(async () => result.current.recycle());
-    await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.recycle());
+    await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(1));
 
     expectOnly('recycle');
   });
@@ -175,12 +174,10 @@ describe('useGame sound', () => {
   it('plays thud for a rejected move', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
     play.mockClear();
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
 
     expectOnly('thud');
   });
@@ -188,10 +185,10 @@ describe('useGame sound', () => {
   it('plays thud when a dragged card is dropped on no target', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    await act(async () => result.current.commands.beginDrag(cardId(FLOWERS)));
     play.mockClear();
     await act(async () => {
-      await result.current.dropCard(null);
+      await result.current.commands.dropCard(null);
     });
 
     expectOnly('thud');
@@ -200,83 +197,55 @@ describe('useGame sound', () => {
   it('plays thud when a dragged card is dropped on its own source column', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    await act(async () => result.current.commands.beginDrag(cardId(FLOWERS)));
     play.mockClear();
     await act(async () => {
-      await result.current.dropCard({ kind: 'tableau', columnIndex: 0 });
+      await result.current.commands.dropCard({ kind: 'tableau', columnIndex: 0 });
     });
 
     expectOnly('thud');
   });
 
-  it('plays nothing when a drop is refused because another action is in flight', async () => {
-    const spy = createDispatchSpy();
-    const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level, {
-      wrapSession: spy.wrapSession,
-    });
-
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
-    spy.gate.hold = true;
-    await act(async () => {
-      result.current.draw();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(true));
-    play.mockClear();
-
-    await act(async () => {
-      await result.current.dropCard(null);
-    });
-    expect(play).not.toHaveBeenCalled();
-
-    await act(async () => {
-      spy.releaseAll();
-    });
-    await waitFor(() => expect(result.current.busy).toBe(false));
-  });
-
   it('plays nothing when a drag is cancelled by the system', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    await act(async () => result.current.commands.beginDrag(cardId(FLOWERS)));
     play.mockClear();
-    await act(async () => result.current.cancelDrag());
+    await act(async () => result.current.commands.cancelDrag());
 
     expect(play).not.toHaveBeenCalled();
   });
 
   it('plays error for a charged incorrect association', async () => {
-    const { result } = await renderGame(
-      createLevelFromSpec({ ...ASSOCIATION_SPEC, id: 'sound-charged' }),
-    );
+    const { result } = await renderGame(createLevelFromSpec(ASSOCIATION_SPEC));
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(DOG)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
+    );
+    await act(async () => result.current.commands.pressCard(cardId(DOG)));
     play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.feedback).not.toBeNull());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.cues.feedback).not.toBeNull());
 
     expectOnly('error');
   });
 
   it('plays thud for a free incorrect association', async () => {
-    const { result } = await renderGame(
-      createLevelFromSpec({ ...ASSOCIATION_SPEC, id: 'sound-free' }),
-      {
-        free: true,
-      },
-    );
+    const { result } = await renderGame(createLevelFromSpec(ASSOCIATION_SPEC), {
+      free: true,
+    });
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(DOG)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
+    );
+    await act(async () => result.current.commands.pressCard(cardId(DOG)));
     play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.feedback).not.toBeNull());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.cues.feedback).not.toBeNull());
 
     expectOnly('thud');
   });
@@ -284,44 +253,50 @@ describe('useGame sound', () => {
   it('plays category only when a category completes and the level goes on', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(TULIP)));
-    await act(async () => result.current.pressFoundationSlot(0));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
     await waitFor(() =>
-      expect(result.current.state?.foundation[0].assignedWordIds).toHaveLength(1),
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Rose'))));
+    await act(async () => result.current.commands.pressCard(cardId(TULIP)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
+    );
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await act(async () => result.current.commands.pressCard(cardId(wordCardId('flowers', 'Rose'))));
     play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.completedCategoryIds).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.board.state?.completedCategoryIds).toHaveLength(1));
 
     expectOnly('category');
   });
 
   it('plays win only when the last category completes', async () => {
-    const { result } = await renderGame(createLevelFromSpec({ ...WIN_SPEC, id: 'sound-win' }));
+    const { result } = await renderGame(createLevelFromSpec(WIN_SPEC));
 
-    await act(async () => result.current.pressCard(cardId(FLOWERS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.foundation[0].categoryCardId).not.toBeNull());
-    await act(async () => result.current.pressCard(cardId(TULIP)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.completedCategoryIds).toHaveLength(1));
-    await act(async () => result.current.pressCard(cardId(PETS)));
-    await act(async () => result.current.pressFoundationSlot(1));
-    await waitFor(() => expect(result.current.state?.foundation[1].categoryCardId).not.toBeNull());
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await act(async () => result.current.pressCard(cardId(DOG)));
+    await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
+    );
+    await act(async () => result.current.commands.pressCard(cardId(TULIP)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.board.state?.completedCategoryIds).toHaveLength(1));
+    await act(async () => result.current.commands.pressCard(cardId(PETS)));
+    await act(async () => result.current.commands.pressFoundationSlot(1));
+    await waitFor(() =>
+      expect(result.current.board.state?.foundation[1].categoryCardId).not.toBeNull(),
+    );
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await act(async () => result.current.commands.pressCard(cardId(DOG)));
     play.mockClear();
-    await act(async () => result.current.pressFoundationSlot(1));
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.LEVEL_COMPLETED));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(1));
+    await waitFor(() =>
+      expect(result.current.board.state?.status).toBe(GAME_STATUS.LEVEL_COMPLETED),
+    );
 
     expectOnly('win');
   });
@@ -329,9 +304,8 @@ describe('useGame sound', () => {
   it('plays lose only when the status becomes out of moves', async () => {
     const { result } = await renderGame(createFixture(ONE_MOVE_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
 
     expectOnly('lose');
   });
@@ -339,12 +313,10 @@ describe('useGame sound', () => {
   it('plays nothing for a status rejection', async () => {
     const { result } = await renderGame(createFixture(ONE_MOVE_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
     play.mockClear();
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
 
     expect(play).not.toHaveBeenCalled();
   });
@@ -352,13 +324,12 @@ describe('useGame sound', () => {
   it('plays undo for a successful undo', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.canUndo).toBe(true));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
+    await waitFor(() => expect(result.current.board.canUndo).toBe(true));
     play.mockClear();
-    await act(async () => result.current.undo());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(0));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.undo());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(0));
 
     expectOnly('undo');
   });
@@ -366,15 +337,13 @@ describe('useGame sound', () => {
   it('plays restart for a restart', async () => {
     const { result } = await renderGame(createFixture(ONE_DRAW_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
     play.mockClear();
     await act(async () => {
-      await result.current.restart();
+      await result.current.commands.restart();
     });
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(0));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(0));
 
     expectOnly('restart');
   });
@@ -382,13 +351,11 @@ describe('useGame sound', () => {
   it('plays grant for granted moves', async () => {
     const { result } = await renderGame(createFixture(ONE_MOVE_SPEC).level);
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.OUT_OF_MOVES));
     play.mockClear();
-    await act(async () => result.current.grantMoves());
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.PLAYING));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.grantMoves());
+    await waitFor(() => expect(result.current.board.state?.status).toBe(GAME_STATUS.PLAYING));
 
     expectOnly('grant');
   });
@@ -403,9 +370,8 @@ describe('useGame sound', () => {
       themeId: null,
     });
 
-    await act(async () => result.current.draw());
-    await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.draw());
+    await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
 
     expect(play).not.toHaveBeenCalled();
   });
@@ -420,9 +386,9 @@ describe('useGame sound', () => {
       themeId: null,
     });
 
-    await act(async () => result.current.beginDrag(cardId(FLOWERS)));
+    await act(async () => result.current.commands.beginDrag(cardId(FLOWERS)));
     await act(async () => {
-      await result.current.dropCard(null);
+      await result.current.commands.dropCard(null);
     });
 
     expect(play).not.toHaveBeenCalled();
@@ -432,16 +398,14 @@ describe('useGame sound', () => {
 describe('useGame Send back sound', () => {
   it('plays its own sound for a Send back', async () => {
     const { result } = await renderGame(createLevelFromSpec(STUCK_SPEC));
-    await act(async () => result.current.pressCard(cardId(COLORS)));
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.viewModel?.canSendBack).toBe(true));
-    await waitFor(() => expect(result.current.busy).toBe(false));
-    await act(async () => result.current.toggleSendBack());
+    await act(async () => result.current.commands.pressCard(cardId(COLORS)));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.board.viewModel?.canSendBack).toBe(true));
+    await act(async () => result.current.commands.toggleSendBack());
     play.mockClear();
 
-    await act(async () => result.current.pressFoundationSlot(0));
-    await waitFor(() => expect(result.current.state?.drawPile).toHaveLength(4));
-    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    await waitFor(() => expect(result.current.board.state?.drawPile).toHaveLength(4));
 
     expectOnly('sendBack');
   });

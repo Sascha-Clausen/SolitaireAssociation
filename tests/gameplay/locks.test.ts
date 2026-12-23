@@ -1,4 +1,3 @@
-import type { GameAction } from '@/domain/models/game-action';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateGameAction } from '@/domain/services/move-validator';
@@ -6,17 +5,12 @@ import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { deepFreeze } from '@tests/support/fixtures/deep-freeze';
 import { cardId } from '@tests/support/fixtures/engine';
 import {
-  BLUE,
   CAT,
   CHAIN_SOLUTION,
   CHAIN_SPEC,
   COLORS,
-  DOG,
-  FLOWERS,
   PETS,
-  RED,
   ROSE,
-  TULIP,
   createLockFixture,
 } from '@tests/support/fixtures/locks';
 

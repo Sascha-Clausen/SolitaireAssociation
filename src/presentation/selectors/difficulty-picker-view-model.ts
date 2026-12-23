@@ -1,4 +1,4 @@
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { DIFFICULTIES, type Difficulty } from '@/domain/generation/difficulty-config';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { levelDisplayName } from '../i18n/level-name';
@@ -17,7 +17,7 @@ export type DifficultyPickerViewModel = {
  * name is the difficulty in the player's language, whatever name the save holds.
  */
 export function selectContinueItem(
-  saved: GameSaveV2 | null,
+  saved: GameSave | null,
   strings: Strings,
 ): DifficultyPickerViewModel['continueItem'] {
   const inProgress =
@@ -30,7 +30,7 @@ export function selectContinueItem(
 }
 
 export function selectDifficultyPickerViewModel(
-  saved: GameSaveV2 | null,
+  saved: GameSave | null,
   strings: Strings,
 ): DifficultyPickerViewModel {
   return {

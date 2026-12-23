@@ -43,101 +43,105 @@ describe('useGame selection', () => {
       <ServicesProvider services={services}>{children}</ServicesProvider>
     );
     const { result, rerender } = await renderHook(() => useGame(level.id), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
-    const cardId = findFaceUpTableauCard(result.current.state as GameState);
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
+    const cardId = findFaceUpTableauCard(result.current.board.state as GameState);
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
-    expect(result.current.selectedCardId).toBe(cardId);
+    expect(result.current.board.selectedCardId).toBe(cardId);
 
     services = makeServices([level]);
     await rerender(undefined);
 
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('selects a face-up tableau card', async () => {
     const { result } = await renderGame();
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    const state = result.current.state;
+    const state = result.current.board.state;
     if (state === null) {
       throw new Error('Expected a loaded game state.');
     }
     const cardId = findFaceUpTableauCard(state);
 
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
 
-    expect(result.current.selectedCardId).toBe(cardId);
-    const cards = result.current.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
+    expect(result.current.board.selectedCardId).toBe(cardId);
+    const cards =
+      result.current.board.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
     expect(cards.find((card) => card.id === cardId)?.selected).toBe(true);
   });
 
   it('tapping the selected card deselects it', async () => {
     const { result } = await renderGame();
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    const state = result.current.state;
+    const state = result.current.board.state;
     if (state === null) {
       throw new Error('Expected a loaded game state.');
     }
     const cardId = findFaceUpTableauCard(state);
 
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
 
-    expect(result.current.selectedCardId).toBeNull();
-    const cards = result.current.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
+    expect(result.current.board.selectedCardId).toBeNull();
+    const cards =
+      result.current.board.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
     expect(cards.some((card) => card.selected)).toBe(false);
   });
 
   it('face-down cards cannot be selected', async () => {
     const { result } = await renderGame();
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    const state = result.current.state;
+    const state = result.current.board.state;
     if (state === null) {
       throw new Error('Expected a loaded game state.');
     }
     const cardId = findFaceDownTableauCard(state);
 
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
 
-    expect(result.current.selectedCardId).toBeNull();
-    const cards = result.current.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
+    expect(result.current.board.selectedCardId).toBeNull();
+    const cards =
+      result.current.board.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
     expect(cards.some((card) => card.selected)).toBe(false);
   });
 
   it('reload clears selection', async () => {
     const { result } = await renderGame();
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    const state = result.current.state;
+    const state = result.current.board.state;
     if (state === null) {
       throw new Error('Expected a loaded game state.');
     }
     const cardId = findFaceUpTableauCard(state);
 
     await act(async () => {
-      result.current.pressCard(cardId);
+      result.current.commands.pressCard(cardId);
     });
-    expect(result.current.selectedCardId).toBe(cardId);
+    expect(result.current.board.selectedCardId).toBe(cardId);
 
     await act(async () => {
-      result.current.reload();
+      result.current.commands.reload();
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    expect(result.current.selectedCardId).toBeNull();
-    const cards = result.current.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
+    expect(result.current.board.selectedCardId).toBeNull();
+    const cards =
+      result.current.board.viewModel?.tableauColumns.flatMap((column) => column.cards) ?? [];
     expect(cards.some((card) => card.selected)).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import {
   DEFAULT_CUSTOM_SETTINGS,
   type CustomSettings,
 } from '@/domain/generation/custom-settings';
-import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
+import { DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
 import { generateLevel, type AttemptReport } from '@/domain/generation/generate-level';
 import { placeLocks, recordWitnessTimeline } from '@/domain/generation/place-locks';
 import { createRandom } from '@/domain/generation/random';

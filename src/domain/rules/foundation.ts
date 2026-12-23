@@ -23,13 +23,3 @@ export function getActiveCategoryId(state: GameState, slotIndex: number): Catego
 
   return card.categoryId;
 }
-
-export function findFreeFoundationSlot(state: GameState): number | null {
-  for (let slotIndex = 0; slotIndex < state.foundation.length; slotIndex += 1) {
-    if (isFoundationSlotEmpty(state.foundation[slotIndex])) {
-      return slotIndex;
-    }
-  }
-
-  return null;
-}

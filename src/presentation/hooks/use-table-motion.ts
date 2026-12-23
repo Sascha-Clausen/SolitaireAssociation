@@ -15,8 +15,8 @@ export type UseTableMotionResult = {
   readonly kind: DealKind;
   /** True for a deal that follows a shuffle. */
   readonly fromCentre: boolean;
-  /** Fades the old cards, then calls `onFaded`. Ignored unless the table is at rest. */
-  readonly fade: (kind: DealKind, onFaded: () => void) => void;
+  /** Fades the old cards, then calls `onFaded`. Ignored, and false, unless the table is at rest. */
+  readonly fade: (kind: DealKind, onFaded: () => void) => boolean;
   /** Shuffles the deck while the next level is searched for. Only from a covered table. */
   readonly shuffle: () => void;
   /** The next board exists now; the deal may start. */
@@ -29,12 +29,9 @@ export type UseTableMotionResult = {
 
 /** Drives the table phases of dealing (`docs/game-rules.md` §12.9). */
 export function useTableMotion({
-  animated,
   initial,
   ready,
 }: {
-  /** False for the 3D board. */
-  readonly animated: boolean;
   /** Read once, at mount. */
   readonly initial: TableMotionState;
   /** The game is loaded and the screen has finished sliding in. */
@@ -54,19 +51,16 @@ export function useTableMotion({
   const fade = useCallback(
     (kind: DealKind, onFaded: () => void) => {
       if (stateRef.current.phase !== 'rest') {
-        return;
+        return false;
       }
-      send({ type: 'FADE', kind, animated });
-      if (!animated) {
-        onFaded();
-        return;
-      }
+      send({ type: 'FADE', kind });
       fadeTimer.current = setTimeout(() => {
         send({ type: 'FADED' });
         onFaded();
       }, FADE_MS);
+      return true;
     },
-    [animated, send],
+    [send],
   );
   const shuffle = useCallback(() => send({ type: 'SHUFFLE' }), [send]);
   const release = useCallback(() => send({ type: 'RELEASE' }), [send]);
@@ -86,12 +80,12 @@ export function useTableMotion({
     if (!ready || !waiting || current.holding) {
       return;
     }
-    // The only place that plays Deal, for both boards.
+    // The only place that plays Deal.
     if (current.kind === 'new') {
       playSound('deal');
     }
-    send({ type: 'READY', animated });
-  }, [phase, holding, ready, animated, playSound, send]);
+    send({ type: 'READY' });
+  }, [phase, holding, ready, playSound, send]);
 
   useEffect(() => {
     if (phase !== 'dealing') {

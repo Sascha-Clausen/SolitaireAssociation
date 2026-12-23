@@ -21,13 +21,12 @@ export const TABLE_AT_REST: TableMotionState = {
   fromCentre: false,
 };
 
-/** `animated` is false for the 3D board, which has no fade and no deal. */
 export type TableMotionEvent =
-  | { readonly type: 'FADE'; readonly kind: DealKind; readonly animated: boolean }
+  | { readonly type: 'FADE'; readonly kind: DealKind }
   | { readonly type: 'FADED' }
   | { readonly type: 'SHUFFLE' }
   | { readonly type: 'RELEASE' }
-  | { readonly type: 'READY'; readonly animated: boolean }
+  | { readonly type: 'READY' }
   | { readonly type: 'DEALT' }
   | { readonly type: 'RESET' };
 
@@ -40,7 +39,7 @@ export function tableMotionReducer(
     case 'FADE':
       return state.phase === 'rest'
         ? {
-            phase: event.animated ? 'fading' : 'covered',
+            phase: 'fading',
             kind: event.kind,
             holding: true,
             fromCentre: false,
@@ -56,7 +55,7 @@ export function tableMotionReducer(
       return (state.phase === 'covered' || state.phase === 'shuffling') && !state.holding
         ? {
             ...state,
-            phase: event.animated ? 'dealing' : 'rest',
+            phase: 'dealing',
             fromCentre: state.phase === 'shuffling',
           }
         : state;

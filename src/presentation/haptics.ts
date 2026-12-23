@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import type { HapticStrength } from '@/application/options/app-options';
+import type { HapticStrength } from '@/presentation/options/presentation-options';
 
 type Haptic = (strength: HapticStrength) => void;
 

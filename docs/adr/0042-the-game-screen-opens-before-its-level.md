@@ -1,6 +1,6 @@
 # ADR-0042: The game screen opens before its level exists
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0048 (a search is cancelled through an `AbortSignal`, and nothing waits for the save)
 - **Decided:** 2026-12-22, by Erik
 - **Origin:** SOL-4
 - **Bounded context:** Presentation

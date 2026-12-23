@@ -8,17 +8,14 @@ export type RestartLevelDependencies = {
   readonly logger?: SessionLogger;
 };
 
-/**
- * Rebuilds the level from its immutable definition and saves the fresh state. Completed-level
- * progress is untouched because it lives in a separate repository.
- */
-export async function restartLevel(
+/** Rebuilds the level from its immutable definition and saves the fresh state. */
+export function restartLevel(
   dependencies: RestartLevelDependencies,
   { level, generation }: ActiveGame,
-): Promise<GameSessionActionResult> {
+): GameSessionActionResult {
   const state = initializeGameState(level);
 
-  await saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
+  void saveGame(dependencies.games, { level, generation, state }, dependencies.logger);
 
   return { state, outcome: null, rejection: null };
 }

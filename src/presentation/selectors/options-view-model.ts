@@ -1,12 +1,11 @@
 import {
-  CHOICE_OPTIONS,
-  isChoiceOption,
-  NUMERIC_OPTION_RANGES,
-  SOUND_OPTION_KEYS,
+  APP_OPTIONS,
+  isChoiceKey,
   type AppOptionKey,
   type AppOptions,
   type NumericOptionKey,
-} from '@/application/options/app-options';
+} from '../options/app-options';
+import { SOUND_OPTION_KEYS } from '../options/presentation-options';
 import { type PlayerSettings } from '@/application/player-settings/player-settings';
 import { banksFor, type WordBankId } from '@/application/player-settings/word-banks';
 import { LANGUAGES, type Language } from '@/domain/generation/word-bank';
@@ -70,7 +69,6 @@ export const OPTION_SECTIONS: readonly {
     ],
   },
   { id: 'motion', keys: ['joinAnimation', 'completeAnimation'] },
-  { id: 'board', keys: ['boardStyle'] },
   { id: 'haptics', keys: ['hapticStrength'] },
   { id: 'sound', keys: SOUND_OPTION_KEYS },
 ];
@@ -97,8 +95,8 @@ const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value
 function rowOf(options: AppOptions, key: AppOptionKey, strings: Strings): OptionRow {
   const text = strings.advancedSettings;
   const label = text.labels[key];
-  if (isChoiceOption(key)) {
-    const choices: readonly string[] = CHOICE_OPTIONS[key];
+  if (isChoiceKey(key)) {
+    const choices: readonly string[] = APP_OPTIONS[key].choices;
     const index = choices.indexOf(options[key]);
     const choiceText: Readonly<Record<string, string>> = text.choices[key];
     return {
@@ -109,7 +107,7 @@ function rowOf(options: AppOptions, key: AppOptionKey, strings: Strings): Option
       canIncrement: index < choices.length - 1,
     };
   }
-  const { min, max } = NUMERIC_OPTION_RANGES[key];
+  const { min, max } = APP_OPTIONS[key];
   const current = options[key];
   return {
     key,

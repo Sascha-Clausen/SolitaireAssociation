@@ -1,5 +1,5 @@
 import type { AudioSource } from 'expo-audio';
-import type { SoundBank } from '@/application/options/app-options';
+import type { SoundBank } from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, type SoundChoices } from '@/presentation/sound/sound-banks';
 import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 

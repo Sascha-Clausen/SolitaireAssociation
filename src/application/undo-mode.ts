@@ -3,9 +3,11 @@ import { GAME_STATUS } from '../domain/value-objects/game-status';
 
 /**
  * The undo budget rule (`docs/game-rules.md` §10.6): `charge` keeps the undone move spent,
- * `refund` gives it back. The session reads the mode from the options (`AppOptions.undoMode`).
+ * `refund` gives it back. The session reads the mode from the options (`undoMode`).
  */
 export type UndoMode = 'charge' | 'refund';
+
+export const DEFAULT_UNDO_MODE: UndoMode = 'charge';
 
 export function canUndo(mode: UndoMode, state: GameState, historyLength: number): boolean {
   if (historyLength === 0) {

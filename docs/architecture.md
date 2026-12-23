@@ -17,7 +17,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - Quick play is the only flow: every level is generated (ADR-0026).
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §8.
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform all`.
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android --platform ios`. CI runs them all and only reports outdated Expo patches (ADR-0044).
 - Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
 ### Known limitations
@@ -28,7 +28,7 @@ The user tracks these limitations in Jira project SOL; an agent files no ticket 
 
 ## 4. Architecture
 
-The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds` and `movesRemaining`.
+The layers, their dependency direction and the key model decisions are in [AGENTS.md](../AGENTS.md) ("Architecture") and ADR-0002. `GameState` holds `levelId`, `status`, `categories`, `cards`, the four locations, `completedCategoryIds`, `removedCardIds`, `movesRemaining`, `locks`, `collectedKeyIds` and `savedWordIds`.
 
 ### 4.1 Drag stack notes
 
@@ -50,7 +50,6 @@ The rules of the interaction are in `docs/game-rules.md` §5.6.
 | Choosing among candidate levels makes a new game slow on the phone | Progress-only solver, yields between seeds, the Custom time limit, `npm run measure:selection`, and the knobs in `selection-config.ts` (`docs/generation.md` §4, ADR-0006). |
 | A generator or word-bank change breaks a game in progress | The save stores the full definition (ADR-0005). |
 | Expo Go SDK mismatch or Node 26 | Update Expo Go; run `npx expo-doctor`; use Node 22 LTS if Metro fails. |
-| The 3D board fits every column into the view without scrolling, so tall Hard columns shrink card text | The 3D board is shelved behind the Board advanced setting (ADR-0034); the default is the classic board, which scrolls. |
 | A pull request preview does not open in Expo Go | The `sdkVersion` runtime policy, Expo Go signed in to `r4v3r-apps`, and the `EXPO_TOKEN` secret set (ADR-0020). |
 
 ## 6. Definition of Done
@@ -59,7 +58,7 @@ A feature is complete only when:
 
 - Its behavior is stated in the rule docs before implementation, and a decision worth keeping has an ADR.
 - Tests are written first and the affected layer suite passes during development.
-- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean.
+- `npm test`, `npm run typecheck` and `npm run lint` pass at the end; `npx expo-doctor` is clean apart from outdated Expo patches (ADR-0044).
 - Coverage stays above the per-layer thresholds.
 - SOLID and the dependency direction are respected; domain and UI stay separated.
 - Existing tests still pass.

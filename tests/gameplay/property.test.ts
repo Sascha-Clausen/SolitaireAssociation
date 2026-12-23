@@ -2,12 +2,12 @@ import fc from 'fast-check';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
-import { collectActiveCardIds } from '@/domain/rules/accessibility';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { collectActiveCardIds } from '@tests/support/active-cards';
 import { deepClone, deepFreeze } from '@tests/support/fixtures/deep-freeze';
 import {
   categoryCardId,
@@ -166,9 +166,8 @@ describe('game engine properties', () => {
             break;
           }
 
-          const valid: Array<
-            Extract<ReturnType<typeof validateGameAction>, { ok: true }>['action']
-          > = [];
+          const valid: Extract<ReturnType<typeof validateGameAction>, { ok: true }>['action'][] =
+            [];
           for (const action of candidates) {
             const validation = validateGameAction(state, action);
             if (validation.ok) {

@@ -1,4 +1,4 @@
-import type { GameRepository, GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameRepository, GameSave } from '@/application/ports/game-repository';
 import type { WordBankRepository } from '@/application/ports/word-bank-repository';
 import type { SessionLogger } from '@/application/game-session-types';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
@@ -9,19 +9,17 @@ import type { CustomSettings } from '@/domain/generation/custom-settings';
 import type { WordBank } from '@/domain/generation/word-bank';
 
 export class InMemoryGameRepository implements GameRepository {
-  saved: GameSaveV2 | null = null;
+  saved: GameSave | null = null;
   loadCount = 0;
   saveCount = 0;
-  clearCount = 0;
   failLoad: Error | null = null;
   failSave: Error | null = null;
-  failClear: Error | null = null;
 
-  constructor(saved: GameSaveV2 | null = null) {
+  constructor(saved: GameSave | null = null) {
     this.saved = saved;
   }
 
-  async load(): Promise<GameSaveV2 | null> {
+  async load(): Promise<GameSave | null> {
     this.loadCount += 1;
     if (this.failLoad) {
       throw this.failLoad;
@@ -29,20 +27,12 @@ export class InMemoryGameRepository implements GameRepository {
     return this.saved;
   }
 
-  async save(save: GameSaveV2): Promise<void> {
+  async save(save: GameSave): Promise<void> {
     this.saveCount += 1;
     if (this.failSave) {
       throw this.failSave;
     }
     this.saved = save;
-  }
-
-  async clear(): Promise<void> {
-    this.clearCount += 1;
-    if (this.failClear) {
-      throw this.failClear;
-    }
-    this.saved = null;
   }
 }
 

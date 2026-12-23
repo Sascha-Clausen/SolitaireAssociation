@@ -12,9 +12,9 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 
 - `generateLevel(seed, mode, wordBank, options?)` is pure. `mode` is a difficulty or `custom`; `custom` needs `options.config`, from `customConfig` (section 2.1). It returns `{ ok: true, level, solution }` or `{ ok: false, reason }` (plus the knobs that missed their band for `KNOBS_OUT_OF_BAND`).
 - The seed is an unsigned 32-bit integer. The application layer draws it from `Math.random` through the injected `SeedSource`; the domain never calls `Math.random`.
-- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank player setting names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. `GENERATOR_VERSION` is 5. The optional `avoid` set is an input too: the app passes the previous level's categories.
+- The same `(seed, mode, word bank, GENERATOR_VERSION)` (the word bank is the one the Word bank player setting names when the level is built, `docs/level-format.md` §10), plus the config for `custom`, always produces the same level and solution. The optional `avoid` set is an input too: the app passes the previous level's categories.
 - The ID is `gen-<mode>-<seed>`. With an unchanged generator and word bank and no `avoid`, a difficulty's ID alone rebuilds the level; with `avoid` it may not, and a custom ID never does: its settings are not in it (`docs/level-format.md` §9.4).
-- A generated level exists only in memory and in the save envelope. It is never written to `src/infrastructure/data/levels/`.
+- A generated level exists only in memory and in the save envelope. It is never written to a file.
 
 ## 2. Config
 
@@ -72,8 +72,6 @@ Start from the solved end state (every category complete, every card removed, al
 | Un-complete + un-assign | The `ASSIGN_WORD` that completed a category | A slot is free. The category card and its words go into the slot, and one word leaves it immediately, so no intermediate state is over-full. |
 | Un-assign | `ASSIGN_WORD` | The slot holds fewer words than `requiredCount`. |
 | Un-activate | `ACTIVATE_CATEGORY` | The slot holds the category card and no words. |
-| Un-move stack | `MOVE_TABLEAU_STACK` | A face-up single-category run moves from one column top to another. A category card may only be its top card. The source must stay empty or keep a face-up same-category word on top. |
-| Un-move waste | `MOVE_WASTE_TO_TABLEAU` | A column top moves to the waste top, under the same source condition. |
 | Un-draw | `DRAW_CARD` | The waste top goes face-down onto the draw pile. |
 | Un-recycle | `RECYCLE_WASTE` | The waste is empty and the draw pile is not; `wastePile = [...drawPile].reverse()`, face-up. |
 
@@ -84,9 +82,7 @@ Rules for every placement on a column:
 - **Empty columns.** Empty columns are filled before tableau placements run out, so no column starts empty.
 - **Mixing.** Each card lands on a column whose top is the same or another category, whichever brings the measured mixing closer to its target, among columns with room. It falls back to an empty column, then to any column with room.
 - **Recycles.** Waste placements are split into `recycles + 1` non-empty groups. Between groups the whole waste is un-drawn and un-recycled, so every pass of the draw pile holds a card the solution uses.
-- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the un-move steps cannot apply. The witness solution is exactly the lower bound.
-
-The generator does not use the inverse steps `UNMOVE_STACK` and `UNMOVE_WASTE`: its placements bury the old top, so the un-move steps cannot apply (see Extra moves above). They stay in `reverse-construction.ts` with their tests.
+- **Extra moves.** Every placement buries the old top, so no column ever has two face-up cards and the solution never moves a card between columns or from the waste to a column. The witness solution is exactly the lower bound.
 
 The forward solution flips each face-down card when the card above it leaves, at no cost (`docs/game-rules.md` §5.5). Players may use tableau moves the witness does not need.
 
@@ -127,20 +123,22 @@ Steps 1 and 2 pass by construction; they guard against a generator bug.
 
 1. Read the save to get the previous level's categories. A failed read means none.
 2. Draw seeds, generate each with the previous categories as `avoid`, and solve each level made (section 4.1), until the candidate limit is reached, `SEEDS_PER_REQUEST` seeds are drawn, or the quick play time limit (`QUICK_PLAY_TIME_LIMIT_MS`, 3000 ms) has passed. The solver checks the time between branches, as for Custom. Between seeds the search yields to the UI through the `GenerationClock` port, so the spinner keeps turning.
-3. Pick the most interesting level (section 4.2) and save it as a fresh game with its own seed and return `{ levelId }`. A save failure is logged through the session logger, not returned, and is not fatal. If no seed produced a level by then, throw `LevelGenerationFailedError` and leave the save as it was.
+3. Pick the most interesting level (section 4.2) as a fresh game with its own seed. Hold it in memory for the session that opens it, start its save in the background and return `{ levelId }`. A save failure is logged through the session logger, not returned, and is not fatal. If no seed produced a level by then, throw `LevelGenerationFailedError` and leave the save as it was.
 
 `createCustomGame(settings)`:
 
 1. Save the settings in their own storage entry, before generating, so a timed-out set stays on screen. A failed save is listed, not fatal.
 2. Read the save for the previous categories and load the word bank, as above.
 3. Draw seeds and generate each with `customConfig(settings)` and the previous categories as `avoid`, and solve each level made, until the candidate limit is reached or the Custom time limit (`CUSTOM_TIME_LIMIT_MS`, 5000 ms) has passed. The solver checks the time between branches, so a level found late gets fewer branches. Time comes from the `GenerationClock` port: the app reads `performance.now`, which never goes back, and yields with a zero-delay `setTimeout`. After each seed the search yields to the UI, so a spinner keeps turning. Tests fake the clock.
-4. If at least one level was made, save the most interesting as a fresh game with mode `custom` and return `{ levelId }`. A failed read or write of the save or of the settings is logged, never returned. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count, the most-missed check and the time limit used. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
+4. If at least one level was made, take the most interesting as a fresh game with mode `custom`. Hold it in memory for the session that opens it, start its save in the background and return `{ levelId }`. A failed read or write of the save or of the settings is logged, never returned. If none was made in time, throw `CustomGenerationTimedOutError` and leave the game save as it was. The error holds the attempt count, the most-missed check and the time limit used. Each construction attempt counts once against every knob it missed; a seed with `NO_COMPATIBLE_CATEGORIES` counts once against `categories`. A tie goes to the check that comes first in the order `categories`, then the knob order of section 3.3.
+
+Both use cases take an optional `AbortSignal`. They check it before each seed and once more before saving; an aborted request throws `GenerationCancelledError` and writes no game save (the Custom settings of step 1 stay saved). A save that has already started is not undone.
 
 `loadCustomSettings()` returns the saved settings, or the starting values when the entry is missing or invalid. A failed read also gives the starting values, and the failure is logged. `saveCustomSettings(settings)` saves on every change on the Custom screen, and a failed write is logged. Writes run in order and a read waits for them, so quick taps never leave an older value saved.
 
-`GameSession.load` for a `gen-` ID restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID without a matching save, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
+`GameSession.load` for a `gen-` ID opens a game that was just created from memory, once, even when its save failed. After that it restores a matching save; otherwise it rebuilds the level from the ID with one seed and no `avoid`, and starts fresh. A malformed ID, or a custom ID that is neither held nor saved, throws `LevelNotFoundError`. The game screen shows "The game could not be loaded" for both failures (`docs/game-rules.md` §12.2).
 
-The save envelope is version 3 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
+The save envelope is version 4 and stores the full definition, so a game in progress survives a generator or word-bank change (`docs/level-format.md` §8).
 
 ### 4.1 Solver
 
@@ -158,7 +156,7 @@ The save envelope is version 3 and stores the full definition, so a game in prog
 - A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
 - Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
 - `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
-- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10) and `UNSOLVED_RANK`. They, the two time limits and `SEEDS_PER_REQUEST` are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10), `UNSOLVED_RANK`, the two time limits and `SEEDS_PER_REQUEST`. They are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
 
 The decision behind selection is `docs/adr/0006-solver-based-candidate-selection.md`.
 

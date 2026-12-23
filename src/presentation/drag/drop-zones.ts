@@ -22,7 +22,7 @@ export type DropZone = {
   readonly land?: Point;
 };
 
-export const contains = (rect: Rect, point: Point): boolean =>
+const contains = (rect: Rect, point: Point): boolean =>
   point.x >= rect.x &&
   point.x < rect.x + rect.width &&
   point.y >= rect.y &&

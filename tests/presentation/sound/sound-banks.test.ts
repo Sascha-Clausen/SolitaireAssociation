@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  DEFAULT_APP_OPTIONS,
+  DEFAULT_PRESENTATION_OPTIONS,
   SOUND_OPTION_KEYS,
   type SoundBank,
-} from '@/application/options/app-options';
+} from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, soundBanksOf } from '@/presentation/sound/sound-banks';
 import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
@@ -46,7 +46,7 @@ describe('SOUND_BANKS', () => {
 
 describe('soundBanksOf', () => {
   it('gives every cue the Classic bank by default', () => {
-    const banks = soundBanksOf(DEFAULT_APP_OPTIONS);
+    const banks = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 
     for (const cue of SOUND_CUES) {
       expect([cue, banks[cue]]).toEqual([cue, 'classic']);
@@ -55,7 +55,7 @@ describe('soundBanksOf', () => {
 
   it('takes each cue from its own option', () => {
     const switched = SOUND_OPTION_KEYS.map((key) => {
-      const banks = soundBanksOf({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
+      const banks = soundBanksOf({ ...DEFAULT_PRESENTATION_OPTIONS, [key]: 'marimba' });
       return [key, SOUND_CUES.filter((cue) => banks[cue] === 'marimba')];
     });
 

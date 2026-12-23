@@ -1,6 +1,6 @@
 # ADR-0017: The 3D board is a second look of the board, drawn with Three.js on expo-gl in Expo Go
 
-- **Status:** Amended by ADR-0034 (the 3D board is shelved behind Developer options)
+- **Status:** Superseded by ADR-0045
 - **Decided:** 2026-12-11, by Erik (the 3D action board interview)
 - **Origin:** the 3D board spike PR
 - **Bounded context:** Presentation, Platform

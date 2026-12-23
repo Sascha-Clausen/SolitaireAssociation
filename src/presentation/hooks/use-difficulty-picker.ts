@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
 import { errorText } from '../i18n/error-text';
@@ -30,7 +30,7 @@ export function useDifficultyPicker(onOpenNewGame: () => void): UseDifficultyPic
   const services = useServices();
   const strings = useStrings();
   const { failure, open } = useNewGame();
-  const [saved, setSaved] = useState<GameSaveV2 | null>(null);
+  const [saved, setSaved] = useState<GameSave | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
   // Stops a second press before the game screen covers this one.

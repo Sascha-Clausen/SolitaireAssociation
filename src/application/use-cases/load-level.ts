@@ -2,6 +2,7 @@ import { generateLevel } from '../../domain/generation/generate-level';
 import { parseGeneratedLevelId } from '../../domain/generation/generated-level-id';
 import { LevelGenerationFailedError, LevelNotFoundError } from '../errors';
 import type { GameSessionLoadResult, SessionLogger } from '../game-session-types';
+import type { NewGameHolder } from '../new-game-holder';
 import { readSave } from '../persistence';
 import type { GameRepository } from '../ports/game-repository';
 import type { WordBankRepository } from '../ports/word-bank-repository';
@@ -11,6 +12,8 @@ export type LoadLevelDependencies = {
   readonly games: GameRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
+  /** The games just created. The app always passes one. */
+  readonly newGames?: NewGameHolder;
 };
 
 /**
@@ -41,16 +44,22 @@ async function rebuildGeneratedLevel(
 }
 
 /**
- * Loads a generated level: restored from the definition in its save, or else rebuilt from its ID
- * and started fresh. A storage read failure counts as a missing save and is logged.
+ * Loads a generated level. A game just created comes from memory first, once. Otherwise it is
+ * restored from the definition in its save, or else rebuilt from its ID and started fresh. A
+ * storage read failure counts as a missing save and is logged.
  *
- * Throws `LevelNotFoundError` for a malformed ID, or a custom ID with no save, and
+ * Throws `LevelNotFoundError` for a malformed ID, or a custom ID neither held nor saved, and
  * `LevelGenerationFailedError` when a rebuild makes no level.
  */
 export async function loadLevel(
   dependencies: LoadLevelDependencies,
   levelId: string,
 ): Promise<GameSessionLoadResult> {
+  const created = dependencies.newGames?.take(levelId) ?? null;
+  if (created !== null) {
+    return { ...created, restored: false };
+  }
+
   const saved = await readSave(dependencies);
   if (saved?.level.id === levelId) {
     const { level, generation, state } = saved;

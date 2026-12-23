@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import OptionsRoute from '@/app/options';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
+import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import type { AppServices } from '@/application/app-services';
 import { haptics } from '@/presentation/haptics';
 import { reportSoundError } from '@/presentation/sound/sound-errors';
 import { soundPlayer } from '@/presentation/sound/sound-player';
+import { savedGame } from '@tests/support/fixtures/generation';
+import { createValidLevel } from '@tests/support/fixtures/levels';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -58,7 +60,7 @@ describe('Options screen', () => {
     expect(screen.getByText('Gameplay')).toBeVisible();
     expect(screen.getByText('Drag')).toBeVisible();
     expect(screen.getByText('Motion')).toBeVisible();
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
+    expect(screen.queryByText('Board')).toBeNull();
     expect(screen.getByTestId('option-joinAnimation-value')).toHaveTextContent('Dip and pop');
     expect(screen.getByTestId('option-quickPlayTimeLimitMs-value')).toHaveTextContent('3.0 s');
     expect(screen.getByTestId('option-branchLimit-value')).toHaveTextContent('4 branches');
@@ -117,23 +119,6 @@ describe('Options screen', () => {
     expect(services.options.get().associationCost).toBe('free');
   });
 
-  it('steps the Board between Classic and 3D, and Reset returns it to Classic', async () => {
-    const { user, services } = await renderOptions();
-    expect(screen.getByTestId('option-boardStyle-decrement')).toBeDisabled();
-
-    await user.press(screen.getByTestId('option-boardStyle-increment'));
-
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('3D');
-    expect(screen.getByTestId('option-boardStyle-increment')).toBeDisabled();
-    expect(services.options.get().boardStyle).toBe('3d');
-
-    await user.press(screen.getByTestId('options-reset'));
-    await user.press(screen.getByTestId('confirm-modal-confirm'));
-
-    expect(services.options.get().boardStyle).toBe('classic');
-    expect(screen.getByTestId('option-boardStyle-value')).toHaveTextContent('Classic');
-  });
-
   describe('the vibration strength row', () => {
     afterEach(() => {
       jest.restoreAllMocks();
@@ -182,7 +167,7 @@ describe('Options screen', () => {
     it('gives no preview on another row', async () => {
       const { user } = await renderOptions();
 
-      await user.press(screen.getByTestId('option-boardStyle-increment'));
+      await user.press(screen.getByTestId('option-joinAnimation-increment'));
 
       allHaptics.forEach((haptic) => expect(haptic).not.toHaveBeenCalled());
     });
@@ -252,7 +237,7 @@ describe('Options screen', () => {
       const played = recordSounds();
       const { user } = await renderOptions();
 
-      await user.press(screen.getByTestId('option-boardStyle-increment'));
+      await user.press(screen.getByTestId('option-undoMode-increment'));
 
       expect(played).toEqual(['tap']);
     });
@@ -310,8 +295,8 @@ describe('Options screen: player settings', () => {
   });
 
   it('resets the advanced settings and leaves every player setting and the game alone', async () => {
-    const services = makeServices([]);
-    const cancelGame = jest.spyOn(services, 'cancelGame');
+    const level = createValidLevel();
+    const services = makeServices([level]);
     await services.playerSettings.set({
       ...DEFAULT_PLAYER_SETTINGS,
       soundEnabled: false,
@@ -331,7 +316,8 @@ describe('Options screen: player settings', () => {
       dragHelpEnabled: false,
       wordBank: 'german',
     });
-    expect(cancelGame).not.toHaveBeenCalled();
+    expect(services.stored.game.saved).toEqual(savedGame(level));
+    expect(services.stored.game.writeCount).toBe(0);
   });
 });
 

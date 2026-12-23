@@ -19,29 +19,31 @@ afterEach(() => {
 async function renderGame(level: LevelDefinition) {
   const services = makeServices([level]);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return hook;
 }
 
 /** Activates Flowers in slot 0, assigns Tulip from the tableau, then Rose from the waste. */
 async function completeFlowers(result: { readonly current: UseGameResult }) {
-  await act(async () => result.current.pressCard(cardId(categoryCardId('flowers'))));
-  await act(async () => result.current.pressFoundationSlot(0));
+  await act(async () => result.current.commands.pressCard(cardId(categoryCardId('flowers'))));
+  await act(async () => result.current.commands.pressFoundationSlot(0));
   await waitFor(() =>
-    expect(result.current.state?.foundation[0].categoryCardId).toBe(
+    expect(result.current.board.state?.foundation[0].categoryCardId).toBe(
       cardId(categoryCardId('flowers')),
     ),
   );
 
-  await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Tulip'))));
-  await act(async () => result.current.pressFoundationSlot(0));
-  await waitFor(() => expect(result.current.state?.foundation[0].assignedWordIds).toHaveLength(1));
+  await act(async () => result.current.commands.pressCard(cardId(wordCardId('flowers', 'Tulip'))));
+  await act(async () => result.current.commands.pressFoundationSlot(0));
+  await waitFor(() =>
+    expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
+  );
 
-  await act(async () => result.current.draw());
-  await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+  await act(async () => result.current.commands.draw());
+  await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
 
-  await act(async () => result.current.pressCard(cardId(wordCardId('flowers', 'Rose'))));
-  await act(async () => result.current.pressFoundationSlot(0));
+  await act(async () => result.current.commands.pressCard(cardId(wordCardId('flowers', 'Rose'))));
+  await act(async () => result.current.commands.pressFoundationSlot(0));
 }
 
 describe('CategoryCelebration', () => {
@@ -65,7 +67,7 @@ describe('useGame celebration', () => {
 
     await completeFlowers(result);
 
-    await waitFor(() => expect(result.current.celebration?.categoryName).toBe('Flowers'));
+    await waitFor(() => expect(result.current.cues.celebration?.categoryName).toBe('Flowers'));
   });
 
   it('auto-clears the celebration after 1.2 seconds', async () => {
@@ -73,24 +75,24 @@ describe('useGame celebration', () => {
     const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
 
     await completeFlowers(result);
-    await waitFor(() => expect(result.current.celebration).not.toBeNull());
+    await waitFor(() => expect(result.current.cues.celebration).not.toBeNull());
 
     const call = setTimeoutSpy.mock.calls.filter(([, delay]) => delay === 1200).at(-1);
     expect(call).toBeDefined();
     await act(async () => (call?.[0] as () => void)());
 
-    expect(result.current.celebration).toBeNull();
+    expect(result.current.cues.celebration).toBeNull();
   });
 
   it('clears the celebration on reload', async () => {
     const { result } = await renderGame(createEngineFixture().level);
     await completeFlowers(result);
-    await waitFor(() => expect(result.current.celebration).not.toBeNull());
+    await waitFor(() => expect(result.current.cues.celebration).not.toBeNull());
 
-    await act(async () => result.current.reload());
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await act(async () => result.current.commands.reload());
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    expect(result.current.celebration).toBeNull();
+    expect(result.current.cues.celebration).toBeNull();
   });
 
   it('celebrates a category that completes the level', async () => {
@@ -103,7 +105,9 @@ describe('useGame celebration', () => {
 
     await completeFlowers(result);
 
-    await waitFor(() => expect(result.current.state?.status).toBe(GAME_STATUS.LEVEL_COMPLETED));
-    expect(result.current.celebration?.categoryName).toBe('Flowers');
+    await waitFor(() =>
+      expect(result.current.board.state?.status).toBe(GAME_STATUS.LEVEL_COMPLETED),
+    );
+    expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
   });
 });

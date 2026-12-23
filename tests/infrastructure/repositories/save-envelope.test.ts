@@ -1,5 +1,4 @@
 import {
-  decodeSaveEnvelope,
   encodeSaveEnvelope,
   GAME_SAVE_VERSION,
   readSaveEnvelope,
@@ -17,7 +16,10 @@ describe('save envelope', () => {
       version: GAME_SAVE_VERSION,
       data: payload,
     });
-    expect(decodeSaveEnvelope(encoded, GAME_SAVE_VERSION)).toEqual(payload);
+    expect(readSaveEnvelope(encoded, [GAME_SAVE_VERSION])).toEqual({
+      version: GAME_SAVE_VERSION,
+      data: payload,
+    });
   });
 
   it('uses a separate key for each document', () => {
@@ -26,30 +28,30 @@ describe('save envelope', () => {
   });
 
   it('returns null for missing data', () => {
-    expect(decodeSaveEnvelope(null, GAME_SAVE_VERSION)).toBeNull();
+    expect(readSaveEnvelope(null, [GAME_SAVE_VERSION])).toBeNull();
   });
 
   it('returns null for malformed JSON', () => {
-    expect(decodeSaveEnvelope('{not-json', GAME_SAVE_VERSION)).toBeNull();
+    expect(readSaveEnvelope('{not-json', [GAME_SAVE_VERSION])).toBeNull();
   });
 
   it.each(['42', '"text"', 'null', '[]', 'true'])(
     'returns null for a non-envelope document %p',
     (raw) => {
-      expect(decodeSaveEnvelope(raw, GAME_SAVE_VERSION)).toBeNull();
+      expect(readSaveEnvelope(raw, [GAME_SAVE_VERSION])).toBeNull();
     },
   );
 
   it('returns null when the version does not match', () => {
     const encoded = encodeSaveEnvelope(GAME_SAVE_VERSION + 1, { levelId: 'level-001' });
 
-    expect(decodeSaveEnvelope(encoded, GAME_SAVE_VERSION)).toBeNull();
+    expect(readSaveEnvelope(encoded, [GAME_SAVE_VERSION])).toBeNull();
   });
 
   it('returns null when the envelope has no data field', () => {
     const encoded = JSON.stringify({ version: GAME_SAVE_VERSION });
 
-    expect(decodeSaveEnvelope(encoded, GAME_SAVE_VERSION)).toBeNull();
+    expect(readSaveEnvelope(encoded, [GAME_SAVE_VERSION])).toBeNull();
   });
 });
 

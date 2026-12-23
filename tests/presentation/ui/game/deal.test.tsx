@@ -1,6 +1,5 @@
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { DEFAULT_APP_OPTIONS } from '@/application/options/app-options';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GameScreen, type GameScreenProps } from '@/presentation/screens/game-screen';
 import { soundPlayer } from '@/presentation/sound/sound-player';
@@ -32,7 +31,7 @@ const DOG = wordCardId('pets', 'Dog');
 const CAT = wordCardId('pets', 'Cat');
 
 const SPEC: LevelSpec = {
-  id: 'level-deal',
+  id: 'gen-custom-1',
   name: 'Deal Level',
   moves: 10,
   foundationSlots: 2,
@@ -70,7 +69,7 @@ async function renderScreen(
 async function renderGame(
   props: Partial<GameScreenProps> = {},
   level: LevelDefinition = createLevelFromSpec(SPEC),
-  saved: GameSaveV2 | null = null,
+  saved: GameSave | null = null,
 ) {
   const services = makeServices([level], saved);
   return {
@@ -213,16 +212,5 @@ describe('GameScreen deal', () => {
     await user.press(screen.getByTestId('game-back-button'));
 
     expect(onExit).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows no layer or shield on the 3D board', async () => {
-    const services = makeServices([]);
-    await services.options.set({ ...DEFAULT_APP_OPTIONS, boardStyle: '3d' });
-    await renderScreen({ levelId: null, request: { mode: 'easy' } }, services, 'game-menu-button');
-    await act(async () => undefined);
-
-    expect(screen.queryByTestId('deal-layer')).toBeNull();
-    expect(screen.queryByTestId('table-shield')).toBeNull();
-    expect(cuesOf('deal')).toHaveLength(1);
   });
 });

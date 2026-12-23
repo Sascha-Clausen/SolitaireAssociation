@@ -1,12 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
-import type { SearchControl } from '@/application/use-cases/search-control';
 import { DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { SEARCH_DELAY_MS, useNewGameSearch } from '@/presentation/hooks/use-new-game-search';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 
 type Search = {
-  readonly control: SearchControl;
+  readonly signal: AbortSignal;
   readonly resolve: (levelId: string) => void;
   readonly reject: (cause: Error) => void;
 };
@@ -14,16 +13,16 @@ type Search = {
 async function setup() {
   const services = makeServices([]);
   const searches: Search[] = [];
-  const search = (control: SearchControl) =>
+  const search = (signal: AbortSignal) =>
     new Promise<CreateGeneratedGameResult>((resolve, reject) => {
-      searches.push({ control, resolve: (levelId) => resolve({ levelId }), reject });
+      searches.push({ signal, resolve: (levelId) => resolve({ levelId }), reject });
     });
   const generate = jest
     .spyOn(services, 'createGeneratedGame')
-    .mockImplementation((_mode, control) => search(control!));
+    .mockImplementation((_mode, signal) => search(signal!));
   const custom = jest
     .spyOn(services, 'createCustomGame')
-    .mockImplementation((_settings, control) => search(control!));
+    .mockImplementation((_settings, signal) => search(signal!));
   const hook = await renderHook(() => useNewGameSearch(), { wrapper: makeWrapper(services) });
   const handlers = { onFound: jest.fn(), onFailed: jest.fn() };
   const start = () => act(async () => hook.result.current.start({ mode: 'easy' }, handlers));
@@ -81,7 +80,7 @@ describe('useNewGameSearch', () => {
     const { hook, generate, start } = await setup();
     await start();
 
-    expect(hook.result.current.cancel()).toBe(true);
+    hook.result.current.cancel();
     await pass(SEARCH_DELAY_MS);
 
     expect(generate).not.toHaveBeenCalled();
@@ -92,25 +91,12 @@ describe('useNewGameSearch', () => {
     await start();
     await pass(SEARCH_DELAY_MS);
 
-    expect(hook.result.current.cancel()).toBe(true);
-    expect(searches[0].control.isCancelled()).toBe(true);
+    hook.result.current.cancel();
+    expect(searches[0].signal.aborted).toBe(true);
     await act(async () => searches[0].reject(new Error('cancelled')));
 
     expect(handlers.onFailed).not.toHaveBeenCalled();
     expect(handlers.onFound).not.toHaveBeenCalled();
-  });
-
-  it('cannot cancel while the level is being saved', async () => {
-    const { hook, searches, handlers, start } = await setup();
-    await start();
-    await pass(SEARCH_DELAY_MS);
-    searches[0].control.onSaving();
-
-    expect(hook.result.current.cancel()).toBe(false);
-    await act(async () => searches[0].resolve('gen-easy-1'));
-
-    expect(handlers.onFound).toHaveBeenCalledWith('gen-easy-1');
-    expect(hook.result.current.cancel()).toBe(true);
   });
 
   it('cancels on unmount', async () => {
@@ -121,7 +107,7 @@ describe('useNewGameSearch', () => {
     await hook.unmount();
     await act(async () => searches[0].resolve('gen-easy-1'));
 
-    expect(searches[0].control.isCancelled()).toBe(true);
+    expect(searches[0].signal.aborted).toBe(true);
     expect(handlers.onFound).not.toHaveBeenCalled();
   });
 

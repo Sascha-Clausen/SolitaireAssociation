@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react';
-import type { AppOptions } from '@/application/options/app-options';
+import { useMemo, useSyncExternalStore } from 'react';
+import { readAppOptions, type AppOptions } from '@/presentation/options/app-options';
 import { useServices } from '@/presentation/services-context';
 
 /** The live advanced settings; the component re-renders when one changes. */
 export function useAppOptions(): AppOptions {
   const { options } = useServices();
-  return useSyncExternalStore(options.subscribe, options.get, options.get);
+  const stored = useSyncExternalStore(options.subscribe, options.get, options.get);
+  return useMemo(() => readAppOptions(stored), [stored]);
 }

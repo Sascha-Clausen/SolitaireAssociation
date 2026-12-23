@@ -1,6 +1,11 @@
 import { DIFFICULTY_CONFIG, type Difficulty } from '../domain/generation/difficulty-config';
 import type { GenerationFailureReason, Knob } from '../domain/generation/generate-level';
 
+/** The thrown value as an `Error`, because JavaScript can throw anything. */
+export function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}
+
 export class LevelGenerationFailedError extends Error {
   readonly difficulty: Difficulty;
   readonly reason: GenerationFailureReason;
@@ -55,10 +60,10 @@ export class CustomGenerationTimedOutError extends Error {
   }
 }
 
-/** The player left while a level was being searched for. Nothing was saved. */
-export class NewGameCancelledError extends Error {
+/** The caller cancelled the level search, so no game was saved. */
+export class GenerationCancelledError extends Error {
   constructor() {
-    super('The new game was cancelled.');
-    this.name = 'NewGameCancelledError';
+    super('Level generation was cancelled.');
+    this.name = 'GenerationCancelledError';
   }
 }

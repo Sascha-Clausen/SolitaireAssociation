@@ -15,13 +15,12 @@ export type NewGameSearchHandlers = {
 
 export type NewGameSearch = {
   readonly start: (request: NewGameRequest, handlers: NewGameSearchHandlers) => void;
-  /** Stops the search. False only when the level is already being saved. */
-  readonly cancel: () => boolean;
+  /** Stops the search, if one is running: no game is saved, opened or reported as failed. */
+  readonly cancel: () => void;
 };
 
 type Run = {
-  cancelled: boolean;
-  saving: boolean;
+  readonly controller: AbortController;
   timer: ReturnType<typeof setTimeout> | undefined;
 };
 
@@ -30,75 +29,49 @@ export function useNewGameSearch(): NewGameSearch {
   const services = useServices();
   const runRef = useRef<Run | null>(null);
 
-  const stop = useCallback((run: Run) => {
-    run.cancelled = true;
-    clearTimeout(run.timer);
+  const cancel = useCallback(() => {
+    runRef.current?.controller.abort();
+    clearTimeout(runRef.current?.timer);
+    runRef.current = null;
   }, []);
 
   const start = useCallback(
     (request: NewGameRequest, handlers: NewGameSearchHandlers) => {
-      if (runRef.current !== null) {
-        stop(runRef.current);
-      }
-      const run: Run = { cancelled: false, saving: false, timer: undefined };
+      cancel();
+      const run: Run = { controller: new AbortController(), timer: undefined };
       runRef.current = run;
-      const control = {
-        isCancelled: () => run.cancelled,
-        onSaving: () => {
-          run.saving = true;
-        },
-      };
-      // A run that has answered can no longer be cancelled.
-      const done = () => {
-        if (runRef.current === run) {
-          runRef.current = null;
+      const { signal } = run.controller;
+      // False for a cancelled run, whose answer is dropped.
+      const finish = () => {
+        if (runRef.current !== run) {
+          return false;
         }
+        runRef.current = null;
+        return true;
       };
       run.timer = setTimeout(() => {
         const search =
           request.mode === 'custom'
-            ? services.createCustomGame(request.settings, control)
-            : services.createGeneratedGame(request.mode, control);
+            ? services.createCustomGame(request.settings, signal)
+            : services.createGeneratedGame(request.mode, signal);
         search.then(
           ({ levelId }) => {
-            done();
-            if (!run.cancelled) {
+            if (finish()) {
               handlers.onFound(levelId);
             }
           },
           (cause: unknown) => {
-            done();
-            if (!run.cancelled) {
+            if (finish()) {
               handlers.onFailed(cause);
             }
           },
         );
       }, SEARCH_DELAY_MS);
     },
-    [services, stop],
+    [services, cancel],
   );
 
-  const cancel = useCallback(() => {
-    const run = runRef.current;
-    if (run === null) {
-      return true;
-    }
-    if (run.saving) {
-      return false;
-    }
-    stop(run);
-    runRef.current = null;
-    return true;
-  }, [stop]);
-
-  useEffect(
-    () => () => {
-      if (runRef.current !== null) {
-        stop(runRef.current);
-      }
-    },
-    [stop],
-  );
+  useEffect(() => cancel, [cancel]);
 
   return useMemo(() => ({ start, cancel }), [start, cancel]);
 }

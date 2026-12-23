@@ -293,7 +293,3 @@ export function validateGameState(
 
   return { ok: true, state: shape.state };
 }
-
-export function isGameState(input: unknown, level: LevelDefinition): input is GameState {
-  return validateGameState(input, level).ok;
-}

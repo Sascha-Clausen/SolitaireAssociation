@@ -24,23 +24,23 @@ afterEach(() => {
 async function renderGame(level: LevelDefinition = createEngineFixture().level) {
   const services = makeServices([level]);
   const hook = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(hook.result.current.board.phase).toBe('ready'));
   return { ...hook, services };
 }
 
 async function tapMove(result: Result, card: ReturnType<typeof cardId>, slotIndex: number) {
-  const before = result.current.state;
-  await act(async () => result.current.pressCard(card));
-  await act(async () => result.current.pressFoundationSlot(slotIndex));
-  await waitFor(() => expect(result.current.state).not.toBe(before));
+  const before = result.current.board.state;
+  await act(async () => result.current.commands.pressCard(card));
+  await act(async () => result.current.commands.pressFoundationSlot(slotIndex));
+  await waitFor(() => expect(result.current.board.state).not.toBe(before));
 }
 
 /** Activates Flowers in slot 0 and adds Tulip; Rose from the waste pile then completes it. */
 async function readyToComplete(result: Result) {
   await tapMove(result, FLOWERS, 0);
   await tapMove(result, TULIP, 0);
-  await act(async () => result.current.draw());
-  await waitFor(() => expect(result.current.state?.wastePile).toHaveLength(1));
+  await act(async () => result.current.commands.draw());
+  await waitFor(() => expect(result.current.board.state?.wastePile).toHaveLength(1));
 }
 
 function flowersId(level: LevelDefinition) {
@@ -48,7 +48,7 @@ function flowersId(level: LevelDefinition) {
 }
 
 function completingSlot(result: Result) {
-  return result.current.viewModel?.foundationSlots[0].completing ?? null;
+  return result.current.board.viewModel?.foundationSlots[0].completing ?? null;
 }
 
 describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
@@ -59,25 +59,25 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     await tapMove(result, ROSE, 0);
 
-    expect(result.current.state?.foundation[0].categoryCardId).toBeNull();
-    expect(result.current.completing).toEqual({
+    expect(result.current.board.state?.foundation[0].categoryCardId).toBeNull();
+    expect(result.current.cues.completing).toEqual({
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
     });
     expect(completingSlot(result)).toEqual({
-      key: result.current.completing?.id,
+      key: result.current.cues.completing?.id,
       categoryName: 'Flowers',
       requiredCount: 2,
     });
-    expect(result.current.celebration?.categoryName).toBe('Flowers');
+    expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
 
-    const id = result.current.completing?.id ?? -1;
-    await act(async () => result.current.onCompletionDone(id - 1));
-    expect(result.current.completing).not.toBeNull();
+    const id = result.current.cues.completing?.id ?? -1;
+    await act(async () => result.current.cues.onCompletionDone(id - 1));
+    expect(result.current.cues.completing).not.toBeNull();
 
-    await act(async () => result.current.onCompletionDone(id));
-    expect(result.current.completing).toBeNull();
+    await act(async () => result.current.cues.onCompletionDone(id));
+    expect(result.current.cues.completing).toBeNull();
     expect(completingSlot(result)).toBeNull();
   });
 
@@ -86,13 +86,13 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     await readyToComplete(result);
 
     await act(async () => {
-      result.current.beginDrag(ROSE);
+      result.current.commands.beginDrag(ROSE);
     });
     await act(async () => {
-      await result.current.dropCard({ kind: 'foundation', slotIndex: 0 });
+      await result.current.commands.dropCard({ kind: 'foundation', slotIndex: 0 });
     });
 
-    expect(result.current.completing?.slotIndex).toBe(0);
+    expect(result.current.cues.completing?.slotIndex).toBe(0);
   });
 
   it('holds once when a word stack completes the category', async () => {
@@ -114,8 +114,8 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     await tapMove(result, TULIP, 0);
 
-    expect(result.current.state?.foundation[0].categoryCardId).toBeNull();
-    expect(result.current.completing).toEqual({
+    expect(result.current.board.state?.foundation[0].categoryCardId).toBeNull();
+    expect(result.current.cues.completing).toEqual({
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
@@ -139,13 +139,13 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     await tapMove(result, FLOWERS, 0);
 
-    expect(result.current.state?.completedCategoryIds).toEqual([flowersId(level)]);
-    expect(result.current.completing).toEqual({
+    expect(result.current.board.state?.completedCategoryIds).toEqual([flowersId(level)]);
+    expect(result.current.cues.completing).toEqual({
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
     });
-    expect(result.current.pulse).toBeNull();
+    expect(result.current.cues.pulse).toBeNull();
   });
 
   it('does not hold when the word also completes the level', async () => {
@@ -159,35 +159,35 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     await tapMove(result, ROSE, 0);
 
-    expect(result.current.viewModel?.isLevelCompleted).toBe(true);
-    expect(result.current.celebration?.categoryName).toBe('Flowers');
-    expect(result.current.completing).toBeNull();
+    expect(result.current.board.viewModel?.isLevelCompleted).toBe(true);
+    expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
+    expect(result.current.cues.completing).toBeNull();
   });
 
   it('ends the hold on the next action, so a new category in the slot shows at once', async () => {
     const { result } = await renderGame();
     await readyToComplete(result);
     await tapMove(result, ROSE, 0);
-    expect(result.current.completing).not.toBeNull();
+    expect(result.current.cues.completing).not.toBeNull();
 
     await tapMove(result, PETS, 0);
 
-    expect(result.current.completing).toBeNull();
-    expect(result.current.viewModel?.foundationSlots[0].categoryName).toBe('Pets');
+    expect(result.current.cues.completing).toBeNull();
+    expect(result.current.board.viewModel?.foundationSlots[0].categoryName).toBe('Pets');
   });
 
   it.each(['undo', 'restart', 'reload'] as const)('ends the hold on %s', async (action) => {
     const { result } = await renderGame();
     await readyToComplete(result);
     await tapMove(result, ROSE, 0);
-    expect(result.current.completing).not.toBeNull();
+    expect(result.current.cues.completing).not.toBeNull();
 
     await act(async () => {
-      await result.current[action]();
+      await result.current.commands[action]();
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
 
-    expect(result.current.completing).toBeNull();
+    expect(result.current.cues.completing).toBeNull();
   });
 
   it('ends the hold after 1.5 seconds at the latest', async () => {
@@ -196,17 +196,17 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     jest.useFakeTimers();
     try {
       await tapMove(result, ROSE, 0);
-      expect(result.current.completing).not.toBeNull();
+      expect(result.current.cues.completing).not.toBeNull();
 
       await act(async () => {
         jest.advanceTimersByTime(1499);
       });
-      expect(result.current.completing).not.toBeNull();
+      expect(result.current.cues.completing).not.toBeNull();
 
       await act(async () => {
         jest.advanceTimersByTime(1);
       });
-      expect(result.current.completing).toBeNull();
+      expect(result.current.cues.completing).toBeNull();
     } finally {
       jest.useRealTimers();
     }

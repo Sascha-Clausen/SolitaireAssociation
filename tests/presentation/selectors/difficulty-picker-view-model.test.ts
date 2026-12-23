@@ -1,11 +1,11 @@
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
 import { selectDifficultyPickerViewModel } from '@/presentation/selectors/difficulty-picker-view-model';
 import { freshSave } from '@tests/support/fixtures/generation';
 
-function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
+function withStatus(save: GameSave, status: GameStatus): GameSave {
   return { ...save, state: { ...save.state, status } };
 }
 

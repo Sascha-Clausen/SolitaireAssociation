@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_APP_OPTIONS, type AppOptions } from '@/application/options/app-options';
+import { DEFAULT_CORE_OPTIONS, type StoredOptions } from '@/application/options/stored-options';
 import { AsyncStorageOptionsRepository } from '@/infrastructure/repositories/async-storage-options-repository';
 import { OPTIONS_VERSION, STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 
-const SAVED: AppOptions = {
-  ...DEFAULT_APP_OPTIONS,
+const SAVED: StoredOptions = {
+  ...DEFAULT_CORE_OPTIONS,
   customTimeLimitMs: 9000,
   undoMode: 'refund',
   dragGhostScale: 1.2,
@@ -47,12 +47,12 @@ describe('AsyncStorageOptionsRepository', () => {
     await expect(repository.load()).resolves.toBeNull();
   });
 
-  it('reads field by field: an invalid field takes its default, the others are kept', async () => {
+  it('reads field by field: an invalid field takes its default, the others, unknown ones too, are kept', async () => {
     await AsyncStorage.setItem(
       STORAGE_KEYS.options,
       JSON.stringify({ version: OPTIONS_VERSION, data: { ...SAVED, branchLimit: -4, newer: 1 } }),
     );
 
-    await expect(repository.load()).resolves.toEqual(SAVED);
+    await expect(repository.load()).resolves.toEqual({ ...SAVED, newer: 1 });
   });
 });

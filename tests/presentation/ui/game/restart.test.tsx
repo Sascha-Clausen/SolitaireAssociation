@@ -1,5 +1,5 @@
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -24,7 +24,6 @@ const PETS = categoryCardId('pets');
 
 function specWithMoves(moves: number): LevelSpec {
   return {
-    id: `level-restart-${moves}`,
     name: 'Restart Level',
     moves,
     foundationSlots: 2,
@@ -37,7 +36,7 @@ function specWithMoves(moves: number): LevelSpec {
   };
 }
 
-async function renderGame(level: LevelDefinition, saved: GameSaveV2 | null = null) {
+async function renderGame(level: LevelDefinition, saved: GameSave | null = null) {
   const user = userEvent.setup();
   const Wrapper = makeWrapper(makeServices([level], saved));
   await render(
@@ -52,7 +51,7 @@ async function renderGame(level: LevelDefinition, saved: GameSaveV2 | null = nul
 
 async function renderNormalGame() {
   const user = await renderGame(createLevelFromSpec(specWithMoves(10)));
-  await screen.findByText('Restart Level');
+  await screen.findByText('Custom');
   return user;
 }
 
@@ -113,7 +112,7 @@ describe('GameScreen restart confirmation', () => {
         drawPile: [FLOWERS, PETS, CAT, DOG],
       }),
     );
-    await screen.findByText('Restart Level');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId(`tableau-card-${ROSE}`));
     await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
     const texts = () => within(screen.getByTestId(`tableau-card-${TULIP}`)).getAllByText('Tulip');
@@ -132,7 +131,7 @@ describe('GameScreen restart confirmation', () => {
 
   it('out-of-moves restart also confirms', async () => {
     const user = await renderGame(createLevelFromSpec(specWithMoves(1)));
-    await screen.findByText('Restart Level');
+    await screen.findByText('Custom');
     await user.press(screen.getByTestId('draw-pile-button'));
     await waitFor(() => expect(screen.getByTestId('out-of-moves-overlay')).toBeVisible());
 

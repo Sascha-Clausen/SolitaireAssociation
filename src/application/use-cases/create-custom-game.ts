@@ -1,12 +1,8 @@
 import { customConfig, type CustomSettings } from '../../domain/generation/custom-settings';
-import {
-  CustomGenerationTimedOutError,
-  NewGameCancelledError,
-  type CustomCheck,
-  type MostMissedCheck,
-} from '../errors';
+import { CUSTOM_TIME_LIMIT_MS } from '../../domain/generation/selection-config';
+import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
 import type { SessionLogger } from '../game-session-types';
-import { saveGame } from '../persistence';
+import type { NewGameHolder } from '../new-game-holder';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
 import type { GameRepository } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
@@ -14,9 +10,9 @@ import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { freshGeneratedGame } from './create-generated-game';
 import { saveCustomSettings } from './save-custom-settings';
-import { loadAvoidCategories, searchCandidates } from './search-candidates';
-import type { SearchControl } from './search-control';
+import { loadAvoidCategories, searchCandidates, throwIfCancelled } from './search-candidates';
 import { bestCandidate, type SelectionSettings } from './select-level';
+import { startNewGame } from './start-new-game';
 
 export type CreateCustomGameDependencies = {
   readonly customSettings: CustomSettingsRepository;
@@ -25,6 +21,8 @@ export type CreateCustomGameDependencies = {
   readonly seedSource: SeedSource;
   readonly clock: GenerationClock;
   readonly logger?: SessionLogger;
+  /** Hands the new game to the session that opens it. The app always passes one. */
+  readonly newGames?: NewGameHolder;
   readonly selection?: SelectionSettings;
   /** How long the search may run; defaults to `CUSTOM_TIME_LIMIT_MS`. */
   readonly timeLimitMs?: number;
@@ -33,9 +31,6 @@ export type CreateCustomGameDependencies = {
 export type CreateCustomGameResult = {
   readonly levelId: string;
 };
-
-/** The default for how long the Custom search may run: it keeps the best level found by then. */
-export const CUSTOM_TIME_LIMIT_MS = 5000;
 
 /** The order that breaks a tie between the most-missed checks. */
 const CHECK_ORDER: readonly CustomCheck[] = [
@@ -77,16 +72,17 @@ function createAttemptTally() {
 }
 
 /**
- * Saves the settings, then makes Custom levels from them and saves the most interesting as the
- * active game, with the previous game's categories left out where the bank allows. A failed write
- * is logged, not fatal. A search that makes no level in time throws
- * `CustomGenerationTimedOutError` and leaves the game save alone, as does one cancelled through
- * `control`.
+ * Saves the settings, then makes Custom levels from them and starts the most interesting as the
+ * active game, with the previous game's categories left out where the bank allows. The game is held
+ * for the session that opens it, and its save is started, not waited for. A failed write is logged,
+ * not fatal. A search that makes no level in time throws
+ * `CustomGenerationTimedOutError` and leaves the game save alone. A request aborted through
+ * `signal` before the save throws `GenerationCancelledError` and also leaves the game save alone.
  */
 export async function createCustomGame(
   dependencies: CreateCustomGameDependencies,
   settings: CustomSettings,
-  control?: SearchControl,
+  signal?: AbortSignal,
 ): Promise<CreateCustomGameResult> {
   await saveCustomSettings(dependencies, settings);
   const avoid = await loadAvoidCategories(dependencies);
@@ -100,28 +96,19 @@ export async function createCustomGame(
     config: customConfig(settings),
     selection: dependencies.selection,
     timeLimitMs,
+    signal,
     onAttempt: (report) => tally.record(report.missed),
     onFailure: (reason) => {
       if (reason === 'NO_COMPATIBLE_CATEGORIES') {
         tally.record(['categories']);
       }
     },
-    control,
   });
   if (candidates.length === 0) {
     throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimitMs);
   }
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
-  // No `await` between this check and the save.
-  if (control?.isCancelled()) {
-    throw new NewGameCancelledError();
-  }
-  control?.onSaving();
-  await saveGame(
-    dependencies.games,
-    freshGeneratedGame(level, seed, 'custom'),
-    dependencies.logger,
-  );
-  return { levelId: level.id };
+  throwIfCancelled(signal);
+  return startNewGame(dependencies, freshGeneratedGame(level, seed, 'custom'));
 }

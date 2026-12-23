@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import {
   DEFAULT_CUSTOM_SETTINGS,
   type CustomSettingKey,
@@ -40,7 +40,7 @@ export function useCustomSettings(onOpenNewGame: () => void): UseCustomSettingsR
   const [settings, setSettings] = useState<CustomSettings>(DEFAULT_CUSTOM_SETTINGS);
   // The newest values: two taps in one frame both count.
   const settingsRef = useRef(settings);
-  const [saved, setSaved] = useState<GameSaveV2 | null>(null);
+  const [saved, setSaved] = useState<GameSave | null>(null);
   const [loading, setLoading] = useState(true);
   const { failure, open, clearFailure } = useNewGame();
   // Stops a second press before the game screen replaces this one.

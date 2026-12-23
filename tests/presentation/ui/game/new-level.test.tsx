@@ -1,18 +1,23 @@
-import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import type { AppServices } from '@/application/app-services';
-import type { SearchControl } from '@/application/use-cases/search-control';
 import { customConfig, DEFAULT_CUSTOM_SETTINGS } from '@/domain/generation/custom-settings';
 import { GENERATOR_VERSION, type Difficulty } from '@/domain/generation/difficulty-config';
 import { generateLevel } from '@/domain/generation/generate-level';
-import { replaySolution } from '@/domain/generation/replay-solution';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { GameScreen } from '@/presentation/screens/game-screen';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
-import { freshSave } from '@tests/support/fixtures/generation';
+import { completedSave, freshSave } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { skipDeal } from '@tests/support/ui/skip-deal';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
@@ -72,22 +77,8 @@ function deferred<T>() {
 
 const generationError = () => new LevelGenerationFailedError('easy', 'NO_COMPATIBLE_CATEGORIES');
 
-/** A generated game finished with the generator's own solution. */
-function completedSave(seed: number, difficulty: Difficulty): GameSaveV2 {
-  const generated = generateLevel(seed, difficulty, TEST_WORD_BANK);
-  if (!generated.ok) {
-    throw new Error(`Seed ${seed} (${difficulty}) failed: ${generated.reason}`);
-  }
-  const replayed = replaySolution(generated.level, generated.solution);
-  if (!replayed.ok) {
-    throw new Error(`Seed ${seed} (${difficulty}) did not replay: ${replayed.reason}`);
-  }
-
-  return { ...freshSave(seed, difficulty), state: replayed.state };
-}
-
 /** A Custom game as `createCustomGame` saves it: the first seed that makes a level from the starting settings. */
-function customSave(): GameSaveV2 {
+function customSave(): GameSave {
   const config = customConfig(DEFAULT_CUSTOM_SETTINGS);
   for (let seed = 1; seed <= 100; seed += 1) {
     const generated = generateLevel(seed, 'custom', TEST_WORD_BANK, { config });
@@ -104,14 +95,14 @@ function customSave(): GameSaveV2 {
 }
 
 /** Services whose `createGeneratedGame` is a mock around the real one. New seeds are always 1. */
-function setup(saved: GameSaveV2 | null) {
+function setup(saved: GameSave | null) {
   const services = makeServices([], saved);
   const create = services.createGeneratedGame;
   const generate = jest.fn(create);
 
   return {
     services: { ...services, createGeneratedGame: generate },
-    games: services.games as InMemoryGameRepository,
+    games: services.stored.game,
     generate,
     create,
   };
@@ -154,12 +145,10 @@ async function openMenuNewLevel(user: User) {
 /** Holds the next search until the test lets it run; then the real use case runs. */
 function holdSearch(context: ReturnType<typeof setup>) {
   const gate = deferred<void>();
-  context.generate.mockImplementationOnce(
-    async (difficulty: Difficulty, control?: SearchControl) => {
-      await gate.promise;
-      return context.create(difficulty, control);
-    },
-  );
+  context.generate.mockImplementationOnce(async (difficulty: Difficulty, signal?: AbortSignal) => {
+    await gate.promise;
+    return context.create(difficulty, signal);
+  });
   return gate;
 }
 
@@ -204,12 +193,34 @@ describe('New level from the win overlay', () => {
     const overlay = await screen.findByTestId('level-completed-overlay');
     expect(within(overlay).getByText(FAILURE)).toBeVisible();
     expect(screen.queryByTestId('shuffle-layer')).toBeNull();
-    expect(context.games.saved).toBe(saved);
+    expect(context.games.saved).toEqual(saved);
 
     await press(user, 'completion-new-level-button');
     await dealt(user);
 
     expect(context.games.saved?.level.id).toBe('gen-easy-1');
+  });
+
+  // The overlay still takes taps while it fades out.
+  it('ignores New level right after Play again, and the restarted game stays playable', async () => {
+    const saved = completedSave(7, 'easy');
+    const context = setup(saved);
+    const { user } = await renderScreen(context.services, saved.level.id);
+    const playAgain = screen.getByTestId('completion-replay-button');
+    const newLevel = screen.getByTestId('completion-new-level-button');
+
+    await act(async () => {
+      await fireEvent.press(playAgain);
+      await fireEvent.press(newLevel);
+    });
+    await dealt(user);
+    await user.press(screen.getByTestId('draw-pile-button'));
+
+    await waitFor(() =>
+      expect(context.games.saved?.state.movesRemaining).toBe(saved.level.moves - 1),
+    );
+    expect(context.games.saved?.level.id).toBe(saved.level.id);
+    expect(context.generate).not.toHaveBeenCalled();
   });
 });
 
@@ -223,7 +234,7 @@ describe('New level from the game menu', () => {
     expectLabel('confirm-modal-confirm', 'New level');
     await press(user, 'confirm-modal-cancel');
     expect(context.generate).not.toHaveBeenCalled();
-    expect(context.games.saved).toBe(saved);
+    expect(context.games.saved).toEqual(saved);
 
     await openMenuNewLevel(user);
     await press(user, 'confirm-modal-confirm');
@@ -277,19 +288,19 @@ describe('New level from the game menu', () => {
     const { user } = await renderScreen(context.services, saved.level.id);
     // Before New level, a background event does flush the game.
     await enterBackground();
-    await waitFor(() => expect(context.games.saveCount).toBe(1));
+    await waitFor(() => expect(context.games.writeCount).toBe(1));
 
     await openMenuNewLevel(user);
     await press(user, 'confirm-modal-confirm');
     await enterBackground();
     await shuffling();
     await user.press(screen.getByTestId('draw-pile-button', { includeHiddenElements: true }));
-    expect(context.games.saveCount).toBe(1);
+    expect(context.games.writeCount).toBe(1);
 
     await act(async () => gate.resolve());
     await dealt(user);
     expect(context.games.saved?.level.id).toBe('gen-hard-1');
-    expect(context.games.saveCount).toBe(2);
+    expect(context.games.writeCount).toBe(2);
   });
 });
 
@@ -318,7 +329,7 @@ describe('Back during a New level search', () => {
     expect(screen.queryByTestId('table-shield')).toBeNull();
     expect(screen.getByText(String(saved.level.moves - 1))).toBeTruthy();
     await act(async () => gate.resolve());
-    expect(context.games.saved).toBe(inProgress);
+    expect(context.games.saved).toEqual(inProgress);
     expect(onExit).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('draw-pile-button'));
@@ -344,29 +355,6 @@ describe('Back during a New level search', () => {
     await expectOldBoard(searched);
   });
 
-  it('does nothing once the level is being saved', async () => {
-    const saved = freshSave(7, 'easy');
-    const context = setup(saved);
-    const gate = deferred<void>();
-    context.generate.mockImplementationOnce(async (difficulty, control) => {
-      control?.onSaving();
-      await gate.promise;
-      return context.create(difficulty);
-    });
-    const { user, onExit } = await renderScreen(context.services, saved.level.id);
-    await openMenuNewLevel(user);
-    await press(user, 'confirm-modal-confirm');
-    await waitFor(() => expect(context.generate).toHaveBeenCalled());
-
-    await press(user, 'game-back-button');
-    await pressHardwareBack();
-
-    expect(screen.getByTestId('shuffle-layer')).toBeTruthy();
-    expect(onExit).not.toHaveBeenCalled();
-    await act(async () => gate.resolve());
-    await dealt(user);
-  });
-
   it('listens to the Android back button only while searching', async () => {
     const saved = freshSave(7, 'easy');
     const context = setup(saved);
@@ -388,7 +376,7 @@ describe('New level and the screen', () => {
     await unmount();
     await act(async () => gate.resolve());
 
-    expect(context.games.saved).toBe(saved);
+    expect(context.games.saved).toEqual(saved);
   });
 
   it('restarts a generated game on the same level', async () => {
@@ -410,7 +398,7 @@ describe('New level and the screen', () => {
 
   it('offers no New level when a generated game is out of moves', async () => {
     const fresh = freshSave(7, 'easy');
-    const saved: GameSaveV2 = {
+    const saved: GameSave = {
       ...fresh,
       state: { ...fresh.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
     };

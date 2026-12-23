@@ -2,16 +2,15 @@ import { act, render, screen, userEvent, waitFor, within } from '@testing-librar
 import type { Metrics } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { LevelGenerationFailedError } from '@/application/errors';
-import type { GameSaveV2 } from '@/application/ports/game-repository';
+import type { GameSave } from '@/application/ports/game-repository';
 import HomeRoute from '@/app/index';
 import { DIFFICULTIES } from '@/domain/generation/difficulty-config';
-import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
+import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { STORAGE_KEYS } from '@/infrastructure/repositories/save-envelope';
 import type { AppServices } from '@/application/app-services';
 import { createAppServices } from '@/infrastructure/services/composition-root';
-import type { InMemoryGameRepository } from '@tests/support/fakes/in-memory-repositories';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
-import { freshSave } from '@tests/support/fixtures/generation';
+import { completedSave, freshSave } from '@tests/support/fixtures/generation';
 import { newGame, NewGameProbe } from '@tests/support/ui/new-game-probe';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -45,18 +44,22 @@ const gameRoute = (levelId: string) => ({ pathname: '/game/[levelId]', params: {
 /** A new game opens its screen at once; the level is searched for there. */
 const NEW_GAME = { pathname: '/game/[levelId]', params: { levelId: 'new' } };
 
-function setup(saved: GameSaveV2 | null = null) {
+function setup(saved: GameSave | null = null) {
   const services = makeServices([], saved);
   const generate = jest.fn(services.createGeneratedGame);
   return {
     services: { ...services, createGeneratedGame: generate },
-    games: services.games as InMemoryGameRepository,
+    games: services.stored.game,
     generate,
   };
 }
 
-function withStatus(save: GameSaveV2, status: GameStatus): GameSaveV2 {
-  return { ...save, state: { ...save.state, status } };
+/** A save the app keeps: an out-of-moves game also has no moves left. */
+function outOfMoves(save: GameSave): GameSave {
+  return {
+    ...save,
+    state: { ...save.state, movesRemaining: 0, status: GAME_STATUS.OUT_OF_MOVES },
+  };
 }
 
 function deferred<T>() {
@@ -188,7 +191,8 @@ describe('Difficulty picker', () => {
     { status: GAME_STATUS.PLAYING, difficulty: 'hard' as const, label: 'Continue (Hard)' },
     { status: GAME_STATUS.OUT_OF_MOVES, difficulty: 'easy' as const, label: 'Continue (Easy)' },
   ])('continues a $status game without generating', async ({ status, difficulty, label }) => {
-    const saved = withStatus(freshSave(7, difficulty), status);
+    const fresh = freshSave(7, difficulty);
+    const saved = status === GAME_STATUS.OUT_OF_MOVES ? outOfMoves(fresh) : fresh;
     const { services, generate } = setup(saved);
     const user = await renderReadyPicker(services);
 
@@ -202,9 +206,7 @@ describe('Difficulty picker', () => {
   });
 
   it('offers no Continue and no confirmation after a completed game', async () => {
-    const { services, generate } = setup(
-      withStatus(freshSave(7, 'easy'), GAME_STATUS.LEVEL_COMPLETED),
-    );
+    const { services } = setup(completedSave(7, 'easy'));
     const user = await renderReadyPicker(services);
     expect(screen.queryByTestId('continue-button')).toBeNull();
 
@@ -229,7 +231,8 @@ describe('Difficulty picker', () => {
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     expect(generate).not.toHaveBeenCalled();
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
+    expect(games.writeCount).toBe(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId('difficulty-easy'));
@@ -237,7 +240,7 @@ describe('Difficulty picker', () => {
 
     expect(mockPush.mock.calls).toEqual([[NEW_GAME]]);
     expect(newGame.current!.request).toEqual({ mode: 'easy' });
-    expect(games.saved).toBe(saved);
+    expect(games.saved).toEqual(saved);
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
@@ -298,8 +301,8 @@ describe('Difficulty picker', () => {
 
   it('waits for the saved game and reads it again on refocus', async () => {
     const { services, games } = setup();
-    const firstRead = deferred<GameSaveV2 | null>();
-    const load = jest.spyOn(games, 'load').mockReturnValue(firstRead.promise);
+    const firstRead = deferred<GameSave | null>();
+    const load = jest.spyOn(services.games, 'load').mockReturnValue(firstRead.promise);
     const user = await renderPicker(services);
 
     expectDifficultiesDisabled();

@@ -35,7 +35,6 @@ const CATEGORIES: LevelSpec['categories'] = [
  * Rose, under the Flowers card. Tulip is in the draw pile.
  */
 export const TOP_LOCK_SPEC: LevelSpec = {
-  id: 'level-top-lock',
   moves: 40,
   foundationSlots: 2,
   categories: CATEGORIES,
@@ -54,7 +53,6 @@ export const TOP_LOCK_SPEC: LevelSpec = {
  * card in another column.
  */
 export const BURIED_LOCK_SPEC: LevelSpec = {
-  id: 'level-buried-lock',
   moves: 40,
   foundationSlots: 2,
   categories: CATEGORIES,
@@ -73,7 +71,6 @@ export const BURIED_LOCK_SPEC: LevelSpec = {
  * lock A (the Pets card), lies under B. Tulip is in the draw pile.
  */
 export const CHAIN_SPEC: LevelSpec = {
-  id: 'level-chain',
   moves: 40,
   foundationSlots: 2,
   categories: CATEGORIES,

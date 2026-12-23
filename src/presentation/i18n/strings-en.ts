@@ -9,6 +9,11 @@ const SOUND_BANK_NAMES = { classic: 'Classic', marimba: 'Marimba' } as const;
  */
 export const en = {
   appName: 'Solitaire Associations',
+  recovery: {
+    title: 'Something went wrong',
+    body: 'This screen could not be shown. Your saved game is kept.',
+    backToStart: 'Back to start',
+  },
   picker: {
     continue: (name: string) => `Continue (${name})`,
     errorTitle: 'The level could not be loaded',
@@ -145,7 +150,6 @@ export const en = {
       gameplay: 'Gameplay',
       drag: 'Drag',
       motion: 'Motion',
-      board: 'Board',
       haptics: 'Haptics',
       sound: 'Sound',
     },
@@ -170,7 +174,6 @@ export const en = {
       dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
-      boardStyle: 'Board',
       hapticStrength: 'Vibration strength',
       soundTap: 'Tap',
       soundDraw: 'Draw',
@@ -194,7 +197,6 @@ export const en = {
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
       completeAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },
-      boardStyle: { classic: 'Classic', '3d': '3D' },
       hapticStrength: { off: 'Off', light: 'Light', medium: 'Medium', strong: 'Strong' },
       soundTap: SOUND_BANK_NAMES,
       soundDraw: SOUND_BANK_NAMES,

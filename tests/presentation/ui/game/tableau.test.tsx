@@ -303,7 +303,6 @@ const RED = wordCardId('colors', 'Red');
  * face-up Lily, column 2 is empty, and column 3 holds a lone Red.
  */
 const TABLEAU_SPEC: LevelSpec = {
-  id: 'level-tableau',
   name: 'Tableau Level',
   moves: 20,
   foundationSlots: 2,
@@ -328,12 +327,12 @@ async function renderTableauGame() {
   const level = createLevelFromSpec(TABLEAU_SPEC);
   const services = makeServices([level]);
   const rendered = await renderHook(() => useGame(level.id), { wrapper: makeWrapper(services) });
-  await waitFor(() => expect(rendered.result.current.phase).toBe('ready'));
+  await waitFor(() => expect(rendered.result.current.board.phase).toBe('ready'));
   return rendered;
 }
 
 function currentState(result: GameResult): GameState {
-  const state = result.current.state;
+  const state = result.current.board.state;
   if (state === null) {
     throw new Error('Expected a loaded game state.');
   }
@@ -342,9 +341,8 @@ function currentState(result: GameResult): GameState {
 
 async function press(result: GameResult, id: string) {
   await act(async () => {
-    result.current.pressCard(cardId(id));
+    result.current.commands.pressCard(cardId(id));
   });
-  await waitFor(() => expect(result.current.busy).toBe(false));
 }
 
 describe('useGame tableau moves', () => {
@@ -359,7 +357,7 @@ describe('useGame tableau moves', () => {
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
     expect(after.tableau[1]).toEqual([CAT, LILY, TULIP, ROSE]);
     expect(after.tableau[0]).toEqual([DOG]);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('same column re-selects', async () => {
@@ -369,7 +367,7 @@ describe('useGame tableau moves', () => {
     await press(result, TULIP);
     await press(result, ROSE);
 
-    expect(result.current.selectedCardId).toBe(ROSE);
+    expect(result.current.board.selectedCardId).toBe(ROSE);
     expect(currentState(result).movesRemaining).toBe(before.movesRemaining);
     expect(currentState(result).tableau).toEqual(before.tableau);
   });
@@ -380,14 +378,13 @@ describe('useGame tableau moves', () => {
 
     await press(result, TULIP);
     await act(async () => {
-      result.current.pressColumn(2);
+      result.current.commands.pressColumn(2);
     });
-    await waitFor(() => expect(result.current.busy).toBe(false));
 
     const after = currentState(result);
     expect(after.movesRemaining).toBe(before.movesRemaining - 1);
     expect(after.tableau[2]).toEqual([TULIP, ROSE]);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('invalid destination costs zero moves', async () => {
@@ -400,14 +397,13 @@ describe('useGame tableau moves', () => {
     const after = currentState(result);
     expect(after.movesRemaining).toBe(before.movesRemaining);
     expect(after.tableau).toEqual(before.tableau);
-    expect(result.current.feedback?.message).toBe(strings.feedback.invalidMove);
-    expect(result.current.selectedCardId).toBeNull();
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.invalidMove);
+    expect(result.current.board.selectedCardId).toBeNull();
   });
 
   it('a word stack dropped on its own category card is rejected with the cap message', async () => {
     const level = createLevelFromSpec({
       ...TABLEAU_SPEC,
-      id: 'level-tableau-cap',
       tableau: [[DOG, TULIP, ROSE], [CAT, categoryCardId('flowers')], [], [RED]],
       drawPile: [
         LILY,
@@ -420,7 +416,7 @@ describe('useGame tableau moves', () => {
     const { result } = await renderHook(() => useGame(level.id), {
       wrapper: makeWrapper(services),
     });
-    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await waitFor(() => expect(result.current.board.phase).toBe('ready'));
     const before = currentState(result);
 
     await press(result, TULIP);
@@ -429,7 +425,7 @@ describe('useGame tableau moves', () => {
     const after = currentState(result);
     expect(after.movesRemaining).toBe(before.movesRemaining);
     expect(after.tableau).toEqual(before.tableau);
-    expect(result.current.feedback?.message).toBe(strings.feedback.categoryCapped);
+    expect(result.current.cues.feedback?.message).toBe(strings.feedback.categoryCapped);
     expect(strings.feedback.categoryCapped).toBe(
       'Words join a category only in a foundation slot.',
     );
@@ -448,7 +444,7 @@ describe('GameScreen tableau taps', () => {
         </Wrapper>
       </TestSafeArea>,
     );
-    await screen.findByText('Tableau Level');
+    await screen.findByText('Custom');
 
     await user.press(screen.getByTestId(`tableau-card-${TULIP}`));
     await user.press(screen.getByTestId('tableau-column-2'));

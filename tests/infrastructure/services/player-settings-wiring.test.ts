@@ -31,7 +31,7 @@ describe('player settings wiring', () => {
     });
   });
 
-  it('ignores a saved boardStyle, so an update from an older build lands on Classic (ADR-0034)', async () => {
+  it('ignores a boardStyle that an older build saved, and keeps the other settings', async () => {
     const storage = new MemoryStorage();
     await storage.setItem(
       STORAGE_KEYS.playerSettings,
@@ -40,11 +40,9 @@ describe('player settings wiring', () => {
     const services = createAppServices({ storage });
 
     await services.playerSettings.load();
-    await services.options.load();
 
     expect(services.playerSettings.get()).not.toHaveProperty('boardStyle');
     expect(services.playerSettings.get().soundEnabled).toBe(false);
-    expect(services.options.get().boardStyle).toBe('classic');
   });
 
   it('writes a changed setting', async () => {
@@ -110,6 +108,8 @@ describe('player settings wiring', () => {
     const getItem = jest.spyOn(storage, 'getItem');
 
     const services = createAppServices({ storage });
+
+    await new Promise((resolve) => setImmediate(resolve));
 
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEYS.playerSettings);
     await services.playerSettings.load();

@@ -13,7 +13,6 @@ import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 const ROSE = wordCardId('flowers', 'Rose');
 
 const ONE_MOVE_SPEC: LevelSpec = {
-  id: 'level-one-move-undo',
   name: 'One Move Undo Level',
   moves: 1,
   foundationSlots: 2,
@@ -40,7 +39,7 @@ async function runOutOfMoves(undoMode: UndoMode) {
       </Wrapper>
     </TestSafeArea>,
   );
-  await screen.findByText('One Move Undo Level');
+  await screen.findByText('Custom');
   await user.press(screen.getByTestId('draw-pile-button'));
   await waitFor(() => expect(screen.getByTestId('out-of-moves-overlay')).toBeVisible());
   return { user, services };

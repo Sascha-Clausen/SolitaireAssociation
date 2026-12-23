@@ -19,13 +19,12 @@ const COVERED: TableMotionState = {
 };
 
 async function renderMotion({
-  animated = true,
   initial = TABLE_AT_REST,
   ready = true,
-}: { animated?: boolean; initial?: TableMotionState; ready?: boolean } = {}) {
+}: { initial?: TableMotionState; ready?: boolean } = {}) {
   const Wrapper = makeWrapper(makeServices([]));
   return renderHook(
-    (props: { ready: boolean }) => useTableMotion({ animated, initial, ready: props.ready }),
+    (props: { ready: boolean }) => useTableMotion({ initial, ready: props.ready }),
     { wrapper: Wrapper, initialProps: { ready } },
   );
 }
@@ -63,8 +62,8 @@ describe('useTableMotion', () => {
     const { result } = await renderMotion();
 
     await act(async () => {
-      result.current.fade('restart', first);
-      result.current.fade('restart', second);
+      expect(result.current.fade('restart', first)).toBe(true);
+      expect(result.current.fade('restart', second)).toBe(false);
     });
     await pass(FADE_MS);
 
@@ -132,19 +131,6 @@ describe('useTableMotion', () => {
 
     expect(result.current.phase).toBe('dealing');
     expect(result.current.fromCentre).toBe(true);
-    expect(play.mock.calls).toEqual([['deal']]);
-  });
-
-  it('keeps the sound and skips the motion without animation', async () => {
-    const onFaded = jest.fn();
-    const { result } = await renderMotion({ animated: false });
-
-    await act(async () => result.current.fade('new', onFaded));
-    expect(onFaded).toHaveBeenCalledTimes(1);
-    expect(result.current.phase).toBe('covered');
-    await act(async () => result.current.release());
-
-    expect(result.current.phase).toBe('rest');
     expect(play.mock.calls).toEqual([['deal']]);
   });
 });

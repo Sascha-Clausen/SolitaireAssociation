@@ -1,13 +1,14 @@
 import type { GameAction } from '../domain/models/game-action';
 import type { GameState } from '../domain/models/game-state';
 import type { LevelDefinition } from '../domain/models/level-definition';
-import { moveRulesFor, type AssociationCost } from './association-cost';
+import { DEFAULT_ASSOCIATION_COST, moveRulesFor, type AssociationCost } from './association-cost';
 import { GameSessionNotLoadedError } from './errors';
 import type {
   GameSessionActionResult,
   GameSessionLoadResult,
   SessionLogger,
 } from './game-session-types';
+import type { NewGameHolder } from './new-game-holder';
 import type { ActiveGame, GameRepository } from './ports/game-repository';
 import type { WordBankRepository } from './ports/word-bank-repository';
 import { applyGameAction } from './use-cases/apply-game-action';
@@ -17,12 +18,14 @@ import { loadLevel } from './use-cases/load-level';
 import { restartLevel } from './use-cases/restart-level';
 import { undoGameAction } from './use-cases/undo-game-action';
 import { isUndoable, MAX_UNDO_DEPTH, pushUndo, type UndoHistory } from './undo-history';
-import { canUndo, type UndoMode } from './undo-mode';
+import { canUndo, DEFAULT_UNDO_MODE, type UndoMode } from './undo-mode';
 
 export type GameSessionDependencies = {
   readonly games: GameRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
+  /** The games just created, which load from memory. The app always passes one. */
+  readonly newGames?: NewGameHolder;
   /** The Wrong association option (`docs/game-rules.md` §9), read at each action. Defaults to `charge`. */
   readonly getAssociationCost?: () => AssociationCost;
   /** The undo budget rule (`docs/game-rules.md` §10.6), read at each undo. Defaults to `charge`. */
@@ -37,6 +40,9 @@ export type GameSessionDependencies = {
  * Presentation code reads state through `getState` and sends intents through `dispatch`,
  * `restart`, `grantAdditionalMoves` or `undo`. It never calls the domain reducer or repositories.
  *
+ * An action changes the state before it returns; its save runs in the background. `flush` waits
+ * for the writes.
+ *
  * The session keeps an in-memory undo history: a snapshot before each applied card movement.
  * Incorrect associations and grants add none; `load` and `restart` clear it.
  */
@@ -44,11 +50,11 @@ export type GameSession = {
   load(levelId: string): Promise<GameSessionLoadResult>;
   getLevel(): LevelDefinition;
   getState(): GameState;
-  dispatch(action: GameAction): Promise<GameSessionActionResult>;
-  restart(): Promise<GameSessionActionResult>;
-  grantAdditionalMoves(amount: number): Promise<GameSessionActionResult>;
+  dispatch(action: GameAction): GameSessionActionResult;
+  restart(): GameSessionActionResult;
+  grantAdditionalMoves(amount: number): GameSessionActionResult;
   canUndo(): boolean;
-  undo(): Promise<GameSessionActionResult>;
+  undo(): GameSessionActionResult;
   flush(): Promise<GameSessionActionResult>;
 };
 
@@ -56,8 +62,9 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
   let game: ActiveGame | null = null;
   let state: GameState | null = null;
   let history: UndoHistory = [];
-  const associationCost = (): AssociationCost => dependencies.getAssociationCost?.() ?? 'charge';
-  const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? 'charge';
+  const associationCost = (): AssociationCost =>
+    dependencies.getAssociationCost?.() ?? DEFAULT_ASSOCIATION_COST;
+  const undoMode = (): UndoMode => dependencies.getUndoMode?.() ?? DEFAULT_UNDO_MODE;
   const undoDepth = (): number => dependencies.getUndoDepth?.() ?? MAX_UNDO_DEPTH;
 
   const requireGame = (): ActiveGame => {
@@ -84,9 +91,9 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
-  const dispatch = async (action: GameAction): Promise<GameSessionActionResult> => {
+  const dispatch = (action: GameAction): GameSessionActionResult => {
     const previous = requireState();
-    const result = await applyGameAction(
+    const result = applyGameAction(
       dependencies,
       requireGame(),
       previous,
@@ -100,27 +107,21 @@ export function createGameSession(dependencies: GameSessionDependencies): GameSe
     return result;
   };
 
-  const restart = async (): Promise<GameSessionActionResult> => {
-    const result = await restartLevel(dependencies, requireGame());
+  const restart = (): GameSessionActionResult => {
+    const result = restartLevel(dependencies, requireGame());
     state = result.state;
     history = [];
     return result;
   };
 
-  const grantMoves = async (amount: number): Promise<GameSessionActionResult> => {
-    const result = await grantAdditionalMoves(dependencies, requireGame(), requireState(), amount);
+  const grantMoves = (amount: number): GameSessionActionResult => {
+    const result = grantAdditionalMoves(dependencies, requireGame(), requireState(), amount);
     state = result.state;
     return result;
   };
 
-  const undo = async (): Promise<GameSessionActionResult> => {
-    const undone = await undoGameAction(
-      dependencies,
-      undoMode(),
-      requireGame(),
-      requireState(),
-      history,
-    );
+  const undo = (): GameSessionActionResult => {
+    const undone = undoGameAction(dependencies, undoMode(), requireGame(), requireState(), history);
     state = undone.result.state;
     history = undone.history;
     return undone.result;
