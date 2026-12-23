@@ -23,7 +23,7 @@ describe('appTitleSizes', () => {
   });
 
   it('adds up the height of the title', () => {
-    expect(appTitleHeight(360)).toBeCloseTo(168.2);
+    expect(appTitleHeight(360)).toBeCloseTo(132.2);
   });
 
   it('stops growing on a very wide window', () => {

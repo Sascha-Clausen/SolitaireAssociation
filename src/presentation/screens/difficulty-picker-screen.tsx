@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { AppTitle } from '../components/app-title';
 import { ConfirmModal } from '../components/confirm-modal';
+import { Greeting } from '../components/greeting';
 import { SoundPressable } from '../components/sound-pressable';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { SymbolIcon } from '../icons/symbol-icon';
@@ -153,6 +154,8 @@ export function DifficultyPickerScreen({
           />
           <Text style={styles.settingsName}>{strings.picker.settingsName}</Text>
         </SoundPressable>
+
+        <Greeting />
       </ScrollView>
 
       <ConfirmModal

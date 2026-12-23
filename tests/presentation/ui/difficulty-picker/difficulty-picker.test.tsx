@@ -378,7 +378,9 @@ describe('Difficulty picker', () => {
       await screen.findByTestId('continue-button');
 
       const ids = screen
-        .getAllByTestId(/^(continue-button|difficulty-.*|custom-button|picker-settings-button)$/)
+        .getAllByTestId(
+          /^(continue-button|difficulty-.*|custom-button|picker-settings-button|greeting)$/,
+        )
         .map((button) => button.props.testID);
       expect(ids).toEqual([
         'continue-button',
@@ -387,6 +389,7 @@ describe('Difficulty picker', () => {
         'difficulty-hard',
         'custom-button',
         'picker-settings-button',
+        'greeting',
       ]);
     });
 

@@ -7,12 +7,12 @@
 
 ## Context
 
-The app is a gift, and the line under its name is a personal dedication. A translation would change what it says, and a line in the theme's text font would read as a subtitle.
+The app is a gift, and a line on its start screen is a personal dedication. A translation would change what it says, and a line in the theme's text font would read as a subtitle.
 
 ## Decision
 
-- The start screen shows "Hab dich lieb 🫶 — Sascha" under the title, whatever the Language setting is.
-- Every theme draws it in Dancing Script. It takes the theme's title color and halo.
+- The start screen shows "Hab dich lieb 🫶 — Sascha" under the Settings button, whatever the Language setting is.
+- Every theme draws it in Dancing Script. It takes the color and halo of the theme's text on the background.
 
 ## Consequences
 
