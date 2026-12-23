@@ -91,3 +91,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0040](0040-advanced-settings-are-for-every-player.md) | Accepted | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
 | [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
 | [0042](0042-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
+| [0043](0043-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |

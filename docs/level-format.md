@@ -296,7 +296,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 - Generated levels are never written to a file. They exist in memory and in the save envelope only.
 - The same seed, mode, word bank and generator version always give the same level. The domain never calls `Math.random`; the seed comes from the application layer.
 - To vary the categories, a new request passes the saved level's categories as `avoid`. The generator leaves them out unless the rest of the bank cannot reach the card target; then it ignores `avoid` for that level.
-- So the ID alone does not always rebuild the same level: the result also depends on the previous level. The save stores the full definition, so this only matters without a matching save, and then the game starts fresh anyway. A custom level has no fresh start: without its save it cannot be loaded.
+- So the ID alone does not always rebuild the same level: the result also depends on the previous level. The first opening of a new game comes from memory and does not depend on the save (`docs/generation.md` §4). The save stores the full definition, so this only matters for a later opening without a matching save, and then the game starts fresh anyway. A custom level has no fresh start: on a later opening without its save it cannot be loaded.
 - A generated level never combines two categories marked `neverTogether` in the word bank.
 
 ---

@@ -8,6 +8,7 @@ import type {
   GameSessionLoadResult,
   SessionLogger,
 } from './game-session-types';
+import type { NewGameHolder } from './new-game-holder';
 import type { ActiveGame, GameRepository } from './ports/game-repository';
 import type { WordBankRepository } from './ports/word-bank-repository';
 import { applyGameAction } from './use-cases/apply-game-action';
@@ -23,6 +24,8 @@ export type GameSessionDependencies = {
   readonly games: GameRepository;
   readonly wordBank: WordBankRepository;
   readonly logger?: SessionLogger;
+  /** The games just created, which load from memory. The app always passes one. */
+  readonly newGames?: NewGameHolder;
   /** The Wrong association option (`docs/game-rules.md` §9), read at each action. Defaults to `charge`. */
   readonly getAssociationCost?: () => AssociationCost;
   /** The undo budget rule (`docs/game-rules.md` §10.6), read at each undo. Defaults to `charge`. */

@@ -99,7 +99,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Locks and collected keys live in `GameState` (`locks`, `collectedKeyIds`), so the reducer, validator and selectors work from the state alone; a lock is a face-down card, and the initializer, not the level definition, turns a lock face-down (`docs/adr/0036-locked-cards-and-key-cards.md`).
 - Saved words live in `GameState.savedWordIds`, keyed by category card; stuck is computed (`isStuck`), never stored (`docs/adr/0037-stuck-players-send-a-category-back.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
-- A level loads only by its generated ID (`gen-<mode>-<seed>`): from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
+- A level loads only by its generated ID (`gen-<mode>-<seed>`): from memory when the game was just created, else from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 - Two-step engine: `MoveValidator` returns a validated action or a rejection; `gameReducer` applies it immutably.
 - Incorrect word associations are a **valid attempt**: they cost one move (none when the **Wrong association** option is `free`; the reducer takes it as `MoveRules`), leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.

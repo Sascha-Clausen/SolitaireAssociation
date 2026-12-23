@@ -126,4 +126,25 @@ describe.each([
     expect(games.saveCount).toBe(0);
     expect(games.saved).toBe(saved);
   });
+
+  it('holds no game for a cancelled request', async () => {
+    const { dependencies } = setup(freshSave(7, 'hard'));
+    const controller = new AbortController();
+    const hold = jest.fn();
+    const seedSource = jest.fn(() => {
+      controller.abort();
+      return 1;
+    });
+
+    const request = create(
+      {
+        ...dependencies({ seedSource, selection: { candidates: 1 } }),
+        newGames: { hold, take: () => null },
+      },
+      controller.signal,
+    );
+
+    await expect(request).rejects.toBeInstanceOf(GenerationCancelledError);
+    expect(hold).not.toHaveBeenCalled();
+  });
 });

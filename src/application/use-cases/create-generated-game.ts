@@ -5,13 +5,14 @@ import type { LevelDefinition } from '../../domain/models/level-definition';
 import { initializeGameState } from '../../domain/services/game-initializer';
 import { LevelGenerationFailedError } from '../errors';
 import type { SessionLogger } from '../game-session-types';
-import { saveGame } from '../persistence';
+import type { NewGameHolder } from '../new-game-holder';
 import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { loadAvoidCategories, searchCandidates, throwIfCancelled } from './search-candidates';
 import { bestCandidate, type SelectionSettings } from './select-level';
+import { startNewGame } from './start-new-game';
 
 export type CreateGeneratedGameDependencies = {
   readonly games: GameRepository;
@@ -19,6 +20,8 @@ export type CreateGeneratedGameDependencies = {
   readonly seedSource: SeedSource;
   readonly clock: GenerationClock;
   readonly logger?: SessionLogger;
+  /** Hands the new game to the session that opens it. The app always passes one. */
+  readonly newGames?: NewGameHolder;
   readonly selection?: SelectionSettings;
   /** How long a request may search; defaults to `QUICK_PLAY_TIME_LIMIT_MS`. */
   readonly timeLimitMs?: number;
@@ -50,9 +53,10 @@ export function freshGeneratedGame(
 }
 
 /**
- * Generates candidate levels from new seeds and saves the most interesting as a fresh game. The saved level's categories are
- * left out where the bank allows (`docs/level-format.md` §9.4). A request aborted through
- * `signal` before the save throws `GenerationCancelledError` and leaves the game save alone.
+ * Generates candidate levels from new seeds and starts the most interesting as a fresh game: it is
+ * held for the session that opens it, and its save is started, not waited for. The saved level's
+ * categories are left out where the bank allows (`docs/level-format.md` §9.4). A request aborted
+ * through `signal` before the save throws `GenerationCancelledError` and leaves the game save alone.
  */
 export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,
@@ -80,11 +84,5 @@ export async function createGeneratedGame(
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
   throwIfCancelled(signal);
-  await saveGame(
-    dependencies.games,
-    freshGeneratedGame(level, seed, difficulty),
-    dependencies.logger,
-  );
-
-  return { levelId: level.id };
+  return startNewGame(dependencies, freshGeneratedGame(level, seed, difficulty));
 }

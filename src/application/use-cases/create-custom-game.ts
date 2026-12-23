@@ -1,7 +1,7 @@
 import { customConfig, type CustomSettings } from '../../domain/generation/custom-settings';
 import { CustomGenerationTimedOutError, type CustomCheck, type MostMissedCheck } from '../errors';
 import type { SessionLogger } from '../game-session-types';
-import { saveGame } from '../persistence';
+import type { NewGameHolder } from '../new-game-holder';
 import type { CustomSettingsRepository } from '../ports/custom-settings-repository';
 import type { GameRepository } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
@@ -11,6 +11,7 @@ import { freshGeneratedGame } from './create-generated-game';
 import { saveCustomSettings } from './save-custom-settings';
 import { loadAvoidCategories, searchCandidates, throwIfCancelled } from './search-candidates';
 import { bestCandidate, type SelectionSettings } from './select-level';
+import { startNewGame } from './start-new-game';
 
 export type CreateCustomGameDependencies = {
   readonly customSettings: CustomSettingsRepository;
@@ -19,6 +20,8 @@ export type CreateCustomGameDependencies = {
   readonly seedSource: SeedSource;
   readonly clock: GenerationClock;
   readonly logger?: SessionLogger;
+  /** Hands the new game to the session that opens it. The app always passes one. */
+  readonly newGames?: NewGameHolder;
   readonly selection?: SelectionSettings;
   /** How long the search may run; defaults to `CUSTOM_TIME_LIMIT_MS`. */
   readonly timeLimitMs?: number;
@@ -71,9 +74,10 @@ function createAttemptTally() {
 }
 
 /**
- * Saves the settings, then makes Custom levels from them and saves the most interesting as the
- * active game, with the previous game's categories left out where the bank allows. A failed write
- * is logged, not fatal. A search that makes no level in time throws
+ * Saves the settings, then makes Custom levels from them and starts the most interesting as the
+ * active game, with the previous game's categories left out where the bank allows. The game is held
+ * for the session that opens it, and its save is started, not waited for. A failed write is logged,
+ * not fatal. A search that makes no level in time throws
  * `CustomGenerationTimedOutError` and leaves the game save alone. A request aborted through
  * `signal` before the save throws `GenerationCancelledError` and also leaves the game save alone.
  */
@@ -108,10 +112,5 @@ export async function createCustomGame(
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
   throwIfCancelled(signal);
-  await saveGame(
-    dependencies.games,
-    freshGeneratedGame(level, seed, 'custom'),
-    dependencies.logger,
-  );
-  return { levelId: level.id };
+  return startNewGame(dependencies, freshGeneratedGame(level, seed, 'custom'));
 }

@@ -1,6 +1,7 @@
 import type { AppServices } from '@/application/app-services';
 import { createGameSession, type GameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
+import { createNewGameHolder } from '@/application/new-game-holder';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
@@ -74,6 +75,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const storage = options.storage ?? asyncStorageAdapter;
   const logger = options.logger ?? consoleLogger;
   const games = new AsyncStorageGameRepository(storage, logger);
+  // Shared by the create use cases and every session, so a new game opens from memory.
+  const newGames = createNewGameHolder();
   // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
   const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = {
     german: new JsonWordBankRepository(germanWordBank),
@@ -130,6 +133,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         games,
         wordBank,
         logger,
+        newGames,
         getAssociationCost: () => appOptions.get().associationCost,
         getUndoMode: () => appOptions.get().undoMode,
         getUndoDepth: () => appOptions.get().undoDepth,
@@ -151,6 +155,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           seedSource,
           clock,
           logger,
+          newGames,
           selection,
           timeLimitMs: current.quickPlayTimeLimitMs,
           seedsPerRequest: current.seedsPerRequest,
@@ -171,6 +176,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           seedSource,
           clock,
           logger,
+          newGames,
           selection,
           timeLimitMs: current.customTimeLimitMs,
         },

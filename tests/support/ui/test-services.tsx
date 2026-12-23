@@ -6,6 +6,7 @@ import {
 import { createPlayerSettingsStore } from '@/application/player-settings/player-settings-store';
 import type { ReactNode } from 'react';
 import { createGameSession, type GameSession } from '@/application/game-session';
+import { createNewGameHolder } from '@/application/new-game-holder';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { UndoMode } from '@/application/undo-mode';
 import { createCustomGame, CUSTOM_TIME_LIMIT_MS } from '@/application/use-cases/create-custom-game';
@@ -90,6 +91,7 @@ export function makeServices(
     saved ?? (firstLevel === undefined ? null : savedGame(firstLevel)),
   );
   const wordBank = new InMemoryWordBankRepository(TEST_WORD_BANK);
+  const newGames = createNewGameHolder();
   const seedSource = () => 1;
   const customSettings = new InMemoryCustomSettingsRepository();
   // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
@@ -116,6 +118,7 @@ export function makeServices(
         createGameSession({
           games,
           wordBank,
+          newGames,
           getAssociationCost: () => options.get().associationCost,
           getUndoMode: () => options.get().undoMode,
           getUndoDepth: () => options.get().undoDepth,
@@ -124,12 +127,16 @@ export function makeServices(
     loadActiveSave: () => readSave({ games }),
     cancelGame: () => games.clear(),
     createGeneratedGame: (difficulty: Difficulty, signal?: AbortSignal) =>
-      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty, signal),
+      createGeneratedGame({ games, newGames, wordBank, seedSource, clock }, difficulty, signal),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
     saveCustomSettings: (settings: CustomSettings) =>
       saveCustomSettings({ customSettings }, settings),
     createCustomGame: (settings: CustomSettings, signal?: AbortSignal) =>
-      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings, signal),
+      createCustomGame(
+        { customSettings, games, newGames, wordBank, seedSource, clock },
+        settings,
+        signal,
+      ),
   };
   // The test services must stay assignable to the contract presentation sees.
   const contract: AppServices = services;
