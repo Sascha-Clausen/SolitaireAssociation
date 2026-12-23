@@ -137,11 +137,6 @@ export function wasteFanOffset(cardWidth: number): number {
   return cardWidth - wasteStripWidth(cardWidth);
 }
 
-/** The width of a waste fan of `cardCount` overlapping cards. */
-export function wasteFanWidth(cardWidth: number, cardCount: number): number {
-  return cardCount <= 0 ? 0 : cardWidth + (cardCount - 1) * wasteStripWidth(cardWidth);
-}
-
 /** The font size of the rotated word in a waste strip of `stripWidth` points. */
 export function wasteStripFontSize(stripWidth: number): number {
   return Math.min(

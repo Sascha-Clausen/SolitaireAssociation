@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import type { GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
 import type { LevelDefinition } from '@/domain/models/level-definition';
-import { collectActiveCardIds } from '@/domain/rules/accessibility';
+import { collectActiveCardIds } from '@tests/support/active-cards';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { validateGameState } from '@/domain/services/game-state-validator';

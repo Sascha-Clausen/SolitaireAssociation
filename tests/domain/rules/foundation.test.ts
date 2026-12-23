@@ -1,8 +1,4 @@
-import {
-  findFreeFoundationSlot,
-  getActiveCategoryId,
-  isFoundationSlotEmpty,
-} from '@/domain/rules/foundation';
+import { getActiveCategoryId, isFoundationSlotEmpty } from '@/domain/rules/foundation';
 import {
   categoryCardId,
   cardId,
@@ -27,7 +23,6 @@ const SPEC = {
 } as const;
 
 const categoryFlowers = cardId(categoryCardId('flowers'));
-const categoryPets = cardId(categoryCardId('pets'));
 const flowers = categoryId('flowers');
 
 describe('foundation rules', () => {
@@ -73,25 +68,9 @@ describe('foundation rules', () => {
     expect(getActiveCategoryId(wordAsCategory, 0)).toBeNull();
   });
 
-  it('finds the first free foundation slot', () => {
-    const { state } = createFixture(SPEC);
-    const oneOccupied = {
-      ...state,
-      foundation: [
-        { categoryCardId: categoryFlowers, assignedWordIds: [] },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-    const bothOccupied = {
-      ...state,
-      foundation: [
-        { categoryCardId: categoryFlowers, assignedWordIds: [] },
-        { categoryCardId: categoryPets, assignedWordIds: [] },
-      ],
-    };
+  it('does not report a slot that holds only a word as empty', () => {
+    const tulip = cardId(wordCardId('flowers', 'Tulip'));
 
-    expect(findFreeFoundationSlot(state)).toBe(0);
-    expect(findFreeFoundationSlot(oneOccupied)).toBe(1);
-    expect(findFreeFoundationSlot(bothOccupied)).toBeNull();
+    expect(isFoundationSlotEmpty({ categoryCardId: null, assignedWordIds: [tulip] })).toBe(false);
   });
 });

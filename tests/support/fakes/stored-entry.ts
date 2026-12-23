@@ -1,7 +1,4 @@
-import {
-  decodeSaveEnvelope,
-  encodeSaveEnvelope,
-} from '@/infrastructure/repositories/save-envelope';
+import { readSaveEnvelope, encodeSaveEnvelope } from '@/infrastructure/repositories/save-envelope';
 import type { MemoryStorage } from '@tests/support/fakes/memory-storage';
 
 /** One versioned entry in a `MemoryStorage`, for tests that seed or inspect what the app stores. */
@@ -16,7 +13,8 @@ export class StoredEntry<T> {
 
   /** What storage holds now, or `null`. Every read returns a new object. */
   get saved(): T | null {
-    return decodeSaveEnvelope(this.storage.read(this.key) ?? null, this.version) as T | null;
+    const envelope = readSaveEnvelope(this.storage.read(this.key) ?? null, [this.version]);
+    return (envelope?.data ?? null) as T | null;
   }
 
   /** Seeds the entry without counting as a write of the app. */

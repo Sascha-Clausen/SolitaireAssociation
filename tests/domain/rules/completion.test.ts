@@ -1,13 +1,7 @@
-import {
-  isCategoryComplete,
-  isLevelComplete,
-  isSlotReadyToComplete,
-  resolveGameStatus,
-} from '@/domain/rules/completion';
+import { isCategoryComplete, isLevelComplete, resolveGameStatus } from '@/domain/rules/completion';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import {
   categoryCardId,
-  cardId,
   categoryId,
   createFixture,
   wordCardId,
@@ -72,67 +66,5 @@ describe('completion rules', () => {
     };
 
     expect(resolveGameStatus(completed)).toBe(GAME_STATUS.LEVEL_COMPLETED);
-  });
-
-  it('detects when a slot has every required word', () => {
-    const { state } = createFixture(SPEC);
-    const oneWord = {
-      ...state,
-      foundation: [
-        {
-          categoryCardId: cardId(categoryCardId('flowers')),
-          assignedWordIds: [cardId(wordCardId('flowers', 'Tulip'))],
-        },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-    const twoWords = {
-      ...state,
-      foundation: [
-        {
-          categoryCardId: cardId(categoryCardId('flowers')),
-          assignedWordIds: [
-            cardId(wordCardId('flowers', 'Tulip')),
-            cardId(wordCardId('flowers', 'Rose')),
-          ],
-        },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-
-    expect(isSlotReadyToComplete(state, 0)).toBe(false);
-    expect(isSlotReadyToComplete(oneWord, 0)).toBe(false);
-    expect(isSlotReadyToComplete(twoWords, 0)).toBe(true);
-  });
-
-  it('does not consider a slot ready without a valid category', () => {
-    const { state } = createFixture(SPEC);
-    const withCategory = {
-      ...state,
-      foundation: [
-        { categoryCardId: cardId(categoryCardId('flowers')), assignedWordIds: [] },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-    const missingCategoryCard = {
-      ...withCategory,
-      foundation: [
-        { categoryCardId: cardId('category-missing'), assignedWordIds: [] },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-    const wordAsCategory = {
-      ...withCategory,
-      foundation: [
-        { categoryCardId: cardId(wordCardId('flowers', 'Tulip')), assignedWordIds: [] },
-        { categoryCardId: null, assignedWordIds: [] },
-      ],
-    };
-    const unknownCategory = { ...withCategory, categories: [] };
-
-    expect(isSlotReadyToComplete(state, 9)).toBe(false);
-    expect(isSlotReadyToComplete(missingCategoryCard, 0)).toBe(false);
-    expect(isSlotReadyToComplete(wordAsCategory, 0)).toBe(false);
-    expect(isSlotReadyToComplete(unknownCategory, 0)).toBe(false);
   });
 });

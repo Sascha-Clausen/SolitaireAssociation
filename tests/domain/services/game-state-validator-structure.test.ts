@@ -1,6 +1,5 @@
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import {
-  isGameState,
   validateGameState,
   type GameStateValidationResult,
 } from '@/domain/services/game-state-validator';
@@ -192,15 +191,5 @@ describe('validateGameState structure', () => {
     delete state.cards[TEST_CARD_IDS.tulip];
 
     expectIssue(level, state, 'CARDS_MISMATCH', 'cards');
-  });
-
-  it('narrows valid and invalid states with isGameState', () => {
-    const { level, state } = setup();
-
-    expect(isGameState(state, level)).toBe(true);
-
-    state.movesRemaining = 0;
-
-    expect(isGameState(state, level)).toBe(false);
   });
 });

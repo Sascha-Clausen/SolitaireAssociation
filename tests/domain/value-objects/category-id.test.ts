@@ -1,8 +1,4 @@
-import {
-  isCategoryId,
-  parseCategoryId,
-  unsafeCategoryId,
-} from '@/domain/value-objects/category-id';
+import { parseCategoryId, unsafeCategoryId } from '@/domain/value-objects/category-id';
 
 describe('CategoryId', () => {
   it('parses a non-empty identifier', () => {
@@ -43,11 +39,5 @@ describe('CategoryId', () => {
     if (!result.ok) {
       expect(result.issues[0].path).toBe('categories[1].id');
     }
-  });
-
-  it('narrows with isCategoryId', () => {
-    expect(isCategoryId('flowers')).toBe(true);
-    expect(isCategoryId('')).toBe(false);
-    expect(isCategoryId(null)).toBe(false);
   });
 });

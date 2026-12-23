@@ -8,7 +8,6 @@ import {
   stackCardStep,
   tableauStripHeight,
   wasteFanOffset,
-  wasteFanWidth,
   wasteStripFontSize,
   wasteStripWidth,
   wordCardFontSize,
@@ -63,9 +62,6 @@ describe('waste fan', () => {
   it('pulls each newer card over the one before it, leaving its strip showing', () => {
     expect(wasteFanOffset(50)).toBe(28);
     expect(wasteFanOffset(78)).toBe(48);
-    expect(wasteFanWidth(50, 3)).toBe(94);
-    expect(wasteFanWidth(50, 1)).toBe(50);
-    expect(wasteFanWidth(50, 0)).toBe(0);
   });
 
   // The waste row has no scroll view, so the capped fan plus the draw pile must fit the row.
@@ -75,7 +71,8 @@ describe('waste fan', () => {
       for (const columns of [5, 6, 7]) {
         const cardWidth = calculateCardWidth(width, columns);
         const row =
-          wasteFanWidth(cardWidth, WASTE_VISIBLE_CARDS) +
+          cardWidth +
+          (WASTE_VISIBLE_CARDS - 1) * wasteStripWidth(cardWidth) +
           spacing.md +
           cardWidth +
           cardLayout.boardPadding * 2;

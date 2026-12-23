@@ -69,8 +69,3 @@ export function readSaveEnvelope(
 
   return { version: envelope.version, data: envelope.data ?? null };
 }
-
-/** Reads a versioned envelope that must have exactly `expectedVersion`; see `readSaveEnvelope`. */
-export function decodeSaveEnvelope(raw: string | null, expectedVersion: number): unknown | null {
-  return readSaveEnvelope(raw, [expectedVersion])?.data ?? null;
-}

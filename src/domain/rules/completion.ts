@@ -25,25 +25,3 @@ export function resolveGameStatus(state: GameState): GameStatus {
 
   return GAME_STATUS.PLAYING;
 }
-
-/**
- * True when the slot holds an active category and every required word has been assigned.
- */
-export function isSlotReadyToComplete(state: GameState, slotIndex: number): boolean {
-  const slot = state.foundation[slotIndex];
-  if (!slot || slot.categoryCardId === null) {
-    return false;
-  }
-
-  const categoryCard = state.cards[slot.categoryCardId];
-  if (!categoryCard || categoryCard.type !== 'category') {
-    return false;
-  }
-
-  const category = state.categories.find((candidate) => candidate.id === categoryCard.categoryId);
-  if (!category) {
-    return false;
-  }
-
-  return slot.assignedWordIds.length >= category.requiredCount;
-}

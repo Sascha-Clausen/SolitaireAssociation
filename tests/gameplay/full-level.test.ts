@@ -1,4 +1,4 @@
-import { collectActiveCardIds } from '@/domain/rules/accessibility';
+import { collectActiveCardIds } from '@tests/support/active-cards';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { validateGameState } from '@/domain/services/game-state-validator';
