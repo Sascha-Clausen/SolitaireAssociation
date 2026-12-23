@@ -156,7 +156,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 ## 7. Phone layout
 
 - Portrait only; `userInterfaceStyle` is automatic but the UI always uses the chosen theme, never a system light or dark mode.
-- `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap per column) ÷ columns, floored, clamped 44 to 104; height = width × 1.4. Generated levels use 4 to 6 columns. This one size is used for every card and pile: tableau, waste, draw pile and foundation.
+- `layout/card-layout.ts`: card width = (window width − 2 × 12 padding − 6 gap between cards) ÷ n, floored, at most 104, where n is the larger of the column count and the foundation slot count; height = width × 1.4. There is no minimum: cards shrink until both rows fit (Custom: up to 8 columns and 6 slots). This one size is used for every card and pile: tableau, waste, draw pile and foundation.
 - Centred card words (`layout/card-label.ts`): `fitCardLabel` fits the word on a word card (`wordCardFontSize`) and the name on a category card (`categoryCardFontSize`: width ÷ 4.8, rounded, at least 9 points) before they are drawn, so a line never breaks inside a word.
   - It estimates each word's width from a table of letter widths for the font the label is drawn in, the theme's `cardLabelWidths` (system fonts, and the Nunito themes until Nunito loads: bold widths measured on Droid Sans Bold, which runs wider than the phone's Roboto for most letters but narrower for a few, such as S, T, s and the hyphen; Sunny Meadow and Neon Horizon: Nunito Bold for words and Nunito ExtraBold for category names), against the card width minus 4 points of padding and the 3-point selected border on each side.
   - The fitter places every line break itself and returns the text with a newline at each one, because Android's own line breaker does not break after a hyphen (it drew `Flip-Flo` over `ps`): Android only draws the lines.
@@ -174,7 +174,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 - An empty tableau column is exactly one card in size, like every other empty pile, so a column does not change height when its last card leaves or its first card lands.
 - Foundation slots are exactly one card in size, empty or filled, spread across the full screen width: the gaps between slots are equal and each outer slot sits half a gap from the screen edge (gap = (screen width − slots × card width) ÷ slots, rounded down to whole points and at least the 6-point column gap; the row is centered, so rounding leaves at most a point or two split between the edges).
   - An active slot shows its category card with a gold progress badge (`2 / 5`) and no list of assigned words.
-  - The foundation and tableau scroll sideways if they ever overflow. The board scrolls vertically below the fixed pile row.
+  - The foundation and tableau always fit the screen width; the tableau columns are centred. The board scrolls vertically below the fixed pile row.
 - Pile row: above the foundation, with the piles right-aligned: the draw pile in the right corner and the waste pile to its left.
   - The waste shows at most its newest three cards (`WASTE_VISIBLE_CARDS` in the selector); older cards are hidden, with no counter and no spoken count.
   - The three fan out to the left: the oldest shown sits next to the draw pile and the top card is leftmost, so from the third draw on the top card always lands in the same spot. Playing the top card brings the next hidden card back beside the draw pile.

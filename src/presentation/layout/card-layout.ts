@@ -3,7 +3,6 @@ export const CARD_ASPECT_RATIO = 1.4;
 export const cardLayout = {
   boardPadding: 12,
   columnGap: 6,
-  minCardWidth: 44,
   maxCardWidth: 104,
 } as const;
 
@@ -23,8 +22,8 @@ type CardSize = {
 
 /**
  * Computes a card width that fits `columnCount` columns into the available board width.
- * The result is clamped so cards stay legible on 7-column levels and do not become huge on
- * tablets.
+ * There is no minimum: cards shrink as far as it takes to fit. The maximum keeps them from
+ * becoming huge on tablets.
  */
 export function calculateCardWidth(
   windowWidth: number,
@@ -41,7 +40,7 @@ export function calculateCardWidth(
   const rawWidth = usableWidth / safeColumnCount;
 
   // Floor, not round: rounding up can push the board a few points past the screen edge.
-  return Math.floor(Math.min(cardLayout.maxCardWidth, Math.max(cardLayout.minCardWidth, rawWidth)));
+  return Math.floor(Math.min(cardLayout.maxCardWidth, rawWidth));
 }
 
 /** The word font on a card face: the card width ÷ 4.6, rounded, at least 9 points. */
@@ -89,8 +88,13 @@ export function stackCardStep(cardWidth: number): number {
   return tableauStripHeight(cardWidth);
 }
 
-export function calculateCardSize(windowWidth: number, columnCount: number): CardSize {
-  const width = calculateCardWidth(windowWidth, columnCount);
+/** The size of every card: whichever of the tableau and the foundation row is wider must fit. */
+export function calculateCardSize(
+  windowWidth: number,
+  columnCount: number,
+  slotCount = 0,
+): CardSize {
+  const width = calculateCardWidth(windowWidth, Math.max(columnCount, slotCount));
   return { width, height: Math.round(width * CARD_ASPECT_RATIO) };
 }
 
@@ -104,7 +108,7 @@ export type FoundationSpacing = {
 /**
  * Spreads `slotCount` cards across the full screen width with equal gaps. The gap is floored to
  * whole points, so the row never overshoots the screen edge, and it never drops below
- * `cardLayout.columnGap`, so overflowing slots scroll instead of colliding.
+ * `cardLayout.columnGap`. A card size from `calculateCardSize` leaves at least that much.
  */
 export function calculateFoundationSpacing(
   screenWidth: number,

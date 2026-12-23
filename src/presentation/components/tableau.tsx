@@ -21,8 +21,8 @@ export type TableauProps = {
 };
 
 /**
- * The tableau is a horizontal strip of columns. Seven-column levels can scroll sideways on the
- * smallest phones instead of squeezing the cards into unreadable slivers.
+ * The tableau is a horizontal strip of columns, centred: cards sized for more foundation slots
+ * than columns leave room on both sides.
  */
 export function Tableau({
   columns,
@@ -69,6 +69,7 @@ const makeStyles = (theme: Theme) =>
     row: {
       flexDirection: 'row',
       alignItems: 'flex-start',
+      justifyContent: 'center',
       gap: cardLayout.columnGap,
       paddingBottom: spacing.sm,
       minWidth: '100%',
