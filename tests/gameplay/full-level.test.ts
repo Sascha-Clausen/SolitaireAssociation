@@ -1,8 +1,8 @@
-import { collectActiveCardIds } from '@tests/support/active-cards';
 import { gameReducer } from '@/domain/services/game-reducer';
 import { validateGameAction } from '@/domain/services/move-validator';
 import { validateGameState } from '@/domain/services/game-state-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
+import { collectActiveCardIds } from '@tests/support/active-cards';
 import { categoryId, createEngineFixture, engineSolution } from '@tests/support/fixtures/engine';
 
 describe('full scripted level', () => {

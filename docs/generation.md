@@ -72,8 +72,6 @@ Start from the solved end state (every category complete, every card removed, al
 | Un-complete + un-assign | The `ASSIGN_WORD` that completed a category | A slot is free. The category card and its words go into the slot, and one word leaves it immediately, so no intermediate state is over-full. |
 | Un-assign | `ASSIGN_WORD` | The slot holds fewer words than `requiredCount`. |
 | Un-activate | `ACTIVATE_CATEGORY` | The slot holds the category card and no words. |
-| Un-move stack | `MOVE_TABLEAU_STACK` | A face-up single-category run moves from one column top to another. A category card may only be its top card. The source must stay empty or keep a face-up same-category word on top. |
-| Un-move waste | `MOVE_WASTE_TO_TABLEAU` | A column top moves to the waste top, under the same source condition. |
 | Un-draw | `DRAW_CARD` | The waste top goes face-down onto the draw pile. |
 | Un-recycle | `RECYCLE_WASTE` | The waste is empty and the draw pile is not; `wastePile = [...drawPile].reverse()`, face-up. |
 
