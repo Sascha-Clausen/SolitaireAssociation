@@ -48,7 +48,7 @@ export type CreateAppServicesOptions = {
   readonly options?: Partial<AppOptions>;
 };
 
-const consoleLogger: SessionLogger = {
+export const consoleLogger: SessionLogger = {
   warn: (message, error) => {
     console.warn(message, error);
   },

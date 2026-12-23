@@ -690,6 +690,12 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 - The background's position follows the screen's depth: the start screen is depth 0, every other screen, Settings and Advanced settings included, depth 1. Start game (Custom game to game), **Next level** and **New level** replace one screen with another at depth 1 with no slide, so the background stays still; the start screen always shows the same stretch of background.
 - Sunny Meadow and Neon Horizon pan. Classic Felt has a flat background, so only the screens move. The pan has no advanced setting and no Reduce Motion handling (ADR-0025).
 
+### 12.9 Recovery screen
+
+- A screen that cannot be drawn is replaced by a short message and **Back to start**, in the player's theme and language; if the start screen itself failed, the button draws it again.
+- If the whole app around the screens failed, the message uses the default theme and German. If only the theme's background art failed, the app carries on over the plain screen color.
+- A failure deletes no save and no setting; a new game from the start screen replaces a save that keeps failing.
+
 ---
 
 ## 13. Locked cards

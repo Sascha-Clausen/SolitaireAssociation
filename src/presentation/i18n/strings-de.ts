@@ -8,6 +8,11 @@ const oneDecimal = (value: number) => value.toFixed(1).replace('.', ',');
 /** Der deutsche Text der Spielerbildschirme; die Form gibt `Strings` vor. */
 export const de: Strings = {
   appName: 'Solitaire Associations',
+  recovery: {
+    title: 'Da ist etwas schiefgelaufen',
+    body: 'Diese Ansicht konnte nicht gezeigt werden. Dein gespeichertes Spiel bleibt erhalten.',
+    backToStart: 'Zum Startbildschirm',
+  },
   picker: {
     continue: (name: string) => `Fortsetzen (${name})`,
     busy: 'Neues Level wird ausgeteilt…',

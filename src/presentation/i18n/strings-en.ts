@@ -9,6 +9,11 @@ const SOUND_BANK_NAMES = { classic: 'Classic', marimba: 'Marimba' } as const;
  */
 export const en = {
   appName: 'Solitaire Associations',
+  recovery: {
+    title: 'Something went wrong',
+    body: 'This screen could not be shown. Your saved game is kept.',
+    backToStart: 'Back to start',
+  },
   picker: {
     continue: (name: string) => `Continue (${name})`,
     busy: 'Dealing a new level…',

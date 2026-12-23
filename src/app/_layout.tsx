@@ -1,14 +1,25 @@
 import { useEffect, useMemo } from 'react';
-import { DarkTheme, ThemeProvider as NavigationThemeProvider, usePathname } from 'expo-router';
+import {
+  DarkTheme,
+  router,
+  ThemeProvider as NavigationThemeProvider,
+  usePathname,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { createAppServices } from '@/infrastructure/services/composition-root';
+import { consoleLogger, createAppServices } from '@/infrastructure/services/composition-root';
+import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
 import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
-import { StringsProvider } from '@/presentation/i18n/strings-context';
+import {
+  STRINGS,
+  StringsProvider,
+  StringsTableProvider,
+} from '@/presentation/i18n/strings-context';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer, configureAudio } from '@/presentation/sound/sound-player';
 import {
@@ -17,7 +28,13 @@ import {
   slideInterpolator,
   slideTransitionSpec,
 } from '@/presentation/navigation/screen-transition';
-import { AppThemeProvider, PanningBackground, useTheme } from '@/presentation/themes';
+import { RecoveryScreen } from '@/presentation/screens/recovery-screen';
+import {
+  AppThemeProvider,
+  BackgroundBoundary,
+  PanningBackground,
+  useTheme,
+} from '@/presentation/themes';
 
 // The splash stays up until the player's theme is known (`ThemedStack` hides it).
 void SplashScreen.preventAutoHideAsync();
@@ -42,6 +59,55 @@ export default function RootLayout() {
         </ServicesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function logRenderError(error: unknown) {
+  consoleLogger.warn('Failed to draw a screen.', error);
+}
+
+/** Replaces one screen that failed; the stack, the theme and the language around it still work. */
+function ScreenRecovery({ error, retry }: ErrorBoundaryProps) {
+  const pathname = usePathname();
+  useEffect(() => logRenderError(error), [error]);
+
+  const backToStart = () => {
+    // The start screen itself failed: there is nowhere to go back to, so draw it again.
+    if (pathname === '/') {
+      void retry();
+      return;
+    }
+    // No retry here: it would draw the broken screen again while it slides out.
+    router.dismissTo('/');
+  };
+
+  return <RecoveryScreen onBackToStart={backToStart} />;
+}
+
+/**
+ * Replaces the whole app when something around the screens failed. No provider is left, so it uses
+ * the default theme and the default language. Expo Router finds it by its name.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const theme = useTheme();
+  useEffect(() => {
+    // The failure may have come before the layout could hide the splash screen.
+    SplashScreen.hide();
+    logRenderError(error);
+  }, [error]);
+
+  const backToStart = () => {
+    router.dismissTo('/');
+    void retry();
+  };
+
+  return (
+    <StringsTableProvider strings={STRINGS[DEFAULT_PLAYER_SETTINGS.language]}>
+      <View style={{ flex: 1, backgroundColor: theme.colors.screen }}>
+        <StatusBar style={theme.statusBar} />
+        <RecoveryScreen onBackToStart={backToStart} />
+      </View>
+    </StringsTableProvider>
   );
 }
 
@@ -70,9 +136,13 @@ function ThemedStack() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.screen }}>
       <StatusBar style={theme.statusBar} />
-      <PanningBackground depth={depth} />
+      {/* The key gives another theme's art a new chance after one failed. */}
+      <BackgroundBoundary key={theme.id} onError={logRenderError}>
+        <PanningBackground depth={depth} />
+      </BackgroundBoundary>
       <NavigationThemeProvider value={NAVIGATION_THEME}>
         <Stack
+          unstable_screenErrorBoundary={ScreenRecovery}
           screenOptions={{
             headerShown: false,
             // A card draws no fill, overlay or shadow, and the one below stays rendered, so the
