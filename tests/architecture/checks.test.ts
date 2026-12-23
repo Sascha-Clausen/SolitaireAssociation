@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -22,11 +22,13 @@ function workflowValues(key: string): string[] {
 /** The test files Jest selects for these arguments, as paths from the root with forward slashes. */
 function listTests(args: readonly string[]): string[] {
   const jest = join(ROOT, 'node_modules', 'jest', 'bin', 'jest.js');
-  const result = spawnSync(process.execPath, [jest, ...args, '--listTests', '--json'], {
+  // Throws with Jest's own error output when Jest rejects the arguments.
+  const output = execFileSync(process.execPath, [jest, ...args, '--listTests', '--json'], {
     cwd: ROOT,
     encoding: 'utf8',
+    stdio: 'pipe',
   });
-  const files: string[] = JSON.parse(result.stdout);
+  const files: string[] = JSON.parse(output);
   return files.map((file) => file.slice(ROOT.length + 1).replace(/\\/g, '/')).sort();
 }
 
