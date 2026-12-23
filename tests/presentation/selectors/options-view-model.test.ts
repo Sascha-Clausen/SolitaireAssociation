@@ -13,7 +13,7 @@ import {
 } from '@/presentation/selectors/options-view-model';
 
 describe('selectOptionsViewModel', () => {
-  it('groups the options in six sections, in screen order', () => {
+  it('groups the options in seven sections, in screen order', () => {
     const { sections } = selectOptionsViewModel(DEFAULT_APP_OPTIONS, en);
 
     expect(sections.map((section) => [section.title, section.rows.map((row) => row.key)])).toEqual([
@@ -29,6 +29,7 @@ describe('selectOptionsViewModel', () => {
         ],
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
+      ['Cards', ['cardSplitScale']],
       [
         'Drag',
         [
@@ -83,6 +84,7 @@ describe('selectOptionsViewModel', () => {
       ['Wrong association', 'Costs 1 move'],
       ['Undo', 'Charge (move stays spent)'],
       ['Undo depth', '50 moves'],
+      ['Break words below', '80%'],
       ['Drag starts after', '7 pt'],
       ['Snap-back time', '180 ms'],
       ['Dragged card scale', '105%'],
@@ -199,6 +201,7 @@ describe('selectOptionsViewModel in German', () => {
     expect(sections.map((section) => section.title)).toEqual([
       'Levelerstellung',
       'Spielregeln',
+      'Karten',
       'Ziehen',
       'Bewegung',
       'Haptik',
@@ -219,6 +222,7 @@ describe('selectOptionsViewModel in German', () => {
       ['Falsche Zuordnung', 'Kostet 1 Zug'],
       ['Rückgängig', 'Zug bleibt verbraucht'],
       ['Rückgängig, höchstens', '50 Züge'],
+      ['Wörter trennen unter', '80 %'],
       ['Ziehen beginnt nach', '7 pt'],
       ['Dauer des Zurückspringens', '180 ms'],
       ['Größe der gezogenen Karte', '105 %'],

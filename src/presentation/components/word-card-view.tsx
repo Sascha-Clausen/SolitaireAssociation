@@ -16,6 +16,7 @@ import {
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
+import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
 import { CardLabelText, type CardWordTurn } from './word-turn-views';
 
@@ -61,6 +62,7 @@ export function WordCardView({
   wordTurn,
 }: WordCardViewProps) {
   const theme = useTheme();
+  const splitScale = useCardSplitScale();
   const styles = useThemedStyles(makeStyles);
   const radius = cardRadius(width, theme);
 
@@ -84,6 +86,7 @@ export function WordCardView({
     wordCardFontSize(width),
     theme.cardLabelWidths.word,
     WORD_LABEL_MAX_LINES,
+    splitScale,
   );
 
   return (

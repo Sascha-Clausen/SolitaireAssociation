@@ -17,6 +17,7 @@ import {
 import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
+import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
 import { WordCountBadge } from './word-count-badge';
 import { CardLabelText, TurnFade, type CardWordTurn } from './word-turn-views';
@@ -75,6 +76,7 @@ export function CategoryCardView({
 }: CategoryCardViewProps) {
   const strings = useStrings();
   const theme = useTheme();
+  const splitScale = useCardSplitScale();
   const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
     return (
@@ -99,6 +101,7 @@ export function CategoryCardView({
     baseFontSize,
     theme.cardLabelWidths.category,
     CATEGORY_LABEL_MAX_LINES,
+    splitScale,
   );
 
   const card = (

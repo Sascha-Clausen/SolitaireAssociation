@@ -49,6 +49,9 @@ const SAVED = {
   soundLose: 'marimba',
 };
 
+/** What it reads as: the word-break limit came later, so it takes its default. */
+const READ = { ...SAVED, cardSplitScale: 0.8 };
+
 async function renderSaved(data: object) {
   const services = makeServices([]);
   await services.storage.setItem(STORAGE_KEYS.options, encodeSaveEnvelope(OPTIONS_VERSION, data));
@@ -65,7 +68,7 @@ describe('advanced settings saved by an earlier build', () => {
   it('all still apply', async () => {
     const { result } = await renderSaved(SAVED);
 
-    expect(result.current.options).toEqual(SAVED);
+    expect(result.current.options).toEqual(READ);
   });
 
   it('are written back flat, with only the stepped value changed', async () => {
@@ -73,19 +76,19 @@ describe('advanced settings saved by an earlier build', () => {
 
     await act(async () => result.current.screen.step('dragTiltDegrees', 1));
 
-    expect(await readEntry()).toEqual({ version: 1, data: { ...SAVED, dragTiltDegrees: 6 } });
+    expect(await readEntry()).toEqual({ version: 1, data: { ...READ, dragTiltDegrees: 6 } });
   });
 
   it('take the default for an invalid visual value and keep the others', async () => {
     const { result } = await renderSaved({ ...SAVED, dragTiltDegrees: 99, soundWin: 'kalimba' });
 
-    expect(result.current.options).toEqual({ ...SAVED, dragTiltDegrees: 10, soundWin: 'classic' });
+    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'classic' });
   });
 
   it('lose a removed setting at the next change', async () => {
     const { result, readEntry } = await renderSaved({ ...SAVED, boardStyle: '3d' });
 
-    expect(result.current.options).toEqual(SAVED);
+    expect(result.current.options).toEqual(READ);
     await act(async () => result.current.screen.reset());
 
     expect(await readEntry()).toEqual({ version: 1, data: DEFAULT_APP_OPTIONS });
