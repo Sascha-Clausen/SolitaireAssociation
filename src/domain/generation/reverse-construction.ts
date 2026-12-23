@@ -3,6 +3,7 @@ import type { Category } from '../entities/category';
 import type { GameAction } from '../models/game-action';
 import type { CardRegistry, GameState } from '../models/game-state';
 import { resolveGameStatus } from '../rules/completion';
+import { withFaceUp } from '../rules/face-up';
 import type { CardId } from '../value-objects/card-id';
 
 /**
@@ -289,10 +290,6 @@ function reject(reason: InverseStepRejection): InverseStepResult {
 
 function withResolvedStatus(state: GameState): GameState {
   return { ...state, status: resolveGameStatus(state) };
-}
-
-function withFaceUp(cards: CardRegistry, cardId: CardId, faceUp: boolean): CardRegistry {
-  return { ...cards, [cardId]: { ...cards[cardId], faceUp } } as CardRegistry;
 }
 
 function replaceAt<T>(items: readonly T[], index: number, item: T): T[] {

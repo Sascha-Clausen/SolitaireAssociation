@@ -3,6 +3,7 @@ import type { CardSource, GameActionOutcome, ValidatedGameAction } from '../mode
 import type { CardRegistry, GameState, SavedWordIds } from '../models/game-state';
 import { DEFAULT_MOVE_RULES, type MoveRules } from '../models/move-rules';
 import { resolveGameStatus } from '../rules/completion';
+import { withFaceUp } from '../rules/face-up';
 import { isLocked, settleLocks } from '../rules/locks';
 import { GAME_STATUS } from '../value-objects/game-status';
 import type { CardId } from '../value-objects/card-id';
@@ -12,15 +13,6 @@ export type GameReducerResult = {
   readonly state: GameState;
   readonly outcome: GameActionOutcome;
 };
-
-function setCardFaceUp(cards: CardRegistry, cardId: CardId, faceUp: boolean): CardRegistry {
-  const card = cards[cardId];
-  if (!card || card.faceUp === faceUp) {
-    return cards;
-  }
-
-  return { ...cards, [cardId]: { ...card, faceUp } } as CardRegistry;
-}
 
 /**
  * Flips a newly exposed tableau top card face-up. This is free and happens after cards leave a
@@ -36,7 +28,7 @@ function flipExposedTopCard(
   }
 
   const topId = column[column.length - 1];
-  return isLocked(state, topId) ? cards : setCardFaceUp(cards, topId, true);
+  return isLocked(state, topId) ? cards : withFaceUp(cards, topId, true);
 }
 
 function withoutSavedWords(savedWordIds: SavedWordIds, ownerId: CardId): SavedWordIds {
@@ -125,7 +117,7 @@ function moveOntoFoundation(
 
   return {
     ...state,
-    cards: setCardFaceUp(removed.cards, cardId, true),
+    cards: withFaceUp(removed.cards, cardId, true),
     tableau: removed.tableau,
     wastePile: removed.wastePile,
     foundation,
@@ -182,7 +174,7 @@ export function gameReducer(
 ): GameReducerResult {
   switch (action.type) {
     case 'DRAW_CARD': {
-      const cards = setCardFaceUp(state.cards, action.cardId, true);
+      const cards = withFaceUp(state.cards, action.cardId, true);
       const drawPile = state.drawPile.slice(0, -1);
       const wastePile = [...state.wastePile, action.cardId];
       const next = withResolvedStatus({
@@ -199,7 +191,7 @@ export function gameReducer(
     case 'RECYCLE_WASTE': {
       let cards = state.cards;
       for (const cardId of action.cardIds) {
-        cards = setCardFaceUp(cards, cardId, false);
+        cards = withFaceUp(cards, cardId, false);
       }
 
       const next = withResolvedStatus({
@@ -315,7 +307,7 @@ export function gameReducer(
           : state.savedWordIds;
       const next = withResolvedStatus({
         ...state,
-        cards: setCardFaceUp(state.cards, action.cardId, false),
+        cards: withFaceUp(state.cards, action.cardId, false),
         foundation,
         drawPile: [action.cardId, ...state.drawPile],
         savedWordIds,

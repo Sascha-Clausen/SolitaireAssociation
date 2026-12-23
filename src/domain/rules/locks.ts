@@ -1,6 +1,7 @@
 import type { Lock } from '../entities/lock';
-import type { CardRegistry, GameState } from '../models/game-state';
+import type { GameState } from '../models/game-state';
 import type { CardId } from '../value-objects/card-id';
+import { withFaceUp } from './face-up';
 
 /**
  * The lock rules (`docs/game-rules.md` §13). A lock is a face-down card that stays face-down
@@ -28,15 +29,6 @@ export function missingKeyCount(state: GameState, lockCardId: CardId): number {
 /** True for a lock card that still misses a key. An unlocked lock is an ordinary card. */
 export function isLocked(state: GameState, cardId: CardId): boolean {
   return missingKeyCount(state, cardId) > 0;
-}
-
-function setFaceUp(cards: CardRegistry, cardId: CardId): CardRegistry {
-  const card = cards[cardId];
-  if (!card || card.faceUp) {
-    return cards;
-  }
-
-  return { ...cards, [cardId]: { ...card, faceUp: true } } as CardRegistry;
 }
 
 /**
@@ -79,7 +71,7 @@ export function settleLocks(state: GameState): GameState {
       findLock(collectedState, topId) &&
       !isLocked(collectedState, topId)
     ) {
-      cards = setFaceUp(cards, topId);
+      cards = withFaceUp(cards, topId, true);
     }
   }
 
