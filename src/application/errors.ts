@@ -54,3 +54,11 @@ export class CustomGenerationTimedOutError extends Error {
     this.timeLimitMs = timeLimitMs;
   }
 }
+
+/** The caller cancelled the level search, so no game was saved. */
+export class GenerationCancelledError extends Error {
+  constructor() {
+    super('Level generation was cancelled.');
+    this.name = 'GenerationCancelledError';
+  }
+}

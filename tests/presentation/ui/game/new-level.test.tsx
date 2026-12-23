@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
-import { LevelGenerationFailedError } from '@/application/errors';
+import { GenerationCancelledError, LevelGenerationFailedError } from '@/application/errors';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import GameRoute from '@/app/game/[levelId]';
@@ -186,7 +186,7 @@ describe('New level from the win overlay', () => {
 
     await waitFor(() => expect(onNewLevel).toHaveBeenCalledWith('gen-medium-1'));
     expect(onNewLevel).toHaveBeenCalledTimes(1);
-    expect(generate.mock.calls).toEqual([['medium']]);
+    expect(generate.mock.calls).toEqual([['medium', expect.any(AbortSignal)]]);
     expect(games.saved?.level.id).toBe('gen-medium-1');
     expect(screen.queryByTestId('new-level-confirm-modal')).toBeNull();
   });
@@ -228,7 +228,10 @@ describe('New level from the win overlay', () => {
     await press(user, 'completion-new-level-button');
 
     await waitFor(() => expect(onNewLevel).toHaveBeenCalledWith('gen-easy-1'));
-    expect(generate.mock.calls).toEqual([['easy'], ['easy']]);
+    expect(generate.mock.calls).toEqual([
+      ['easy', expect.any(AbortSignal)],
+      ['easy', expect.any(AbortSignal)],
+    ]);
   });
 
   it('does not let a background flush overwrite the new save', async () => {
@@ -274,7 +277,7 @@ describe('New level from the game menu', () => {
 
     await waitFor(() => expect(onNewLevel).toHaveBeenCalledWith('gen-hard-1'));
     expect(onNewLevel).toHaveBeenCalledTimes(1);
-    expect(generate.mock.calls).toEqual([['hard']]);
+    expect(generate.mock.calls).toEqual([['hard', expect.any(AbortSignal)]]);
     expect(games.saved?.level.id).toBe('gen-hard-1');
   });
 
@@ -311,7 +314,10 @@ describe('New level from the game menu', () => {
     await press(user, 'confirm-modal-confirm');
 
     await waitFor(() => expect(onNewLevel).toHaveBeenCalledWith('gen-easy-1'));
-    expect(generate.mock.calls).toEqual([['easy'], ['easy']]);
+    expect(generate.mock.calls).toEqual([
+      ['easy', expect.any(AbortSignal)],
+      ['easy', expect.any(AbortSignal)],
+    ]);
   });
 
   it('leaves the game playable after Keep playing on a failure', async () => {
@@ -377,13 +383,13 @@ describe('New level from the game menu', () => {
 });
 
 describe('New level and the screen', () => {
-  it('does not report a level that arrives after the screen unmounted', async () => {
+  it('cancels a New level that is still generating when the screen unmounts', async () => {
     const saved = completedSave(7, 'easy');
     const { services, games, generate, create } = setup(saved);
     const gate = deferred<void>();
-    generate.mockImplementationOnce(async (difficulty) => {
+    generate.mockImplementationOnce(async (difficulty, signal) => {
       await gate.promise;
-      return create(difficulty);
+      return create(difficulty, signal);
     });
     const { user, onNewLevel, unmount } = await renderScreen(services, saved.level.id);
     await press(user, 'completion-new-level-button');
@@ -391,10 +397,12 @@ describe('New level and the screen', () => {
     await unmount();
     await act(async () => {
       gate.resolve();
-      await generate.mock.results[0]?.value;
+      await expect(generate.mock.results[0]?.value).rejects.toBeInstanceOf(
+        GenerationCancelledError,
+      );
     });
 
-    expect(games.saved?.level.id).toBe('gen-easy-1');
+    expect(games.saved).toBe(saved);
     expect(onNewLevel).not.toHaveBeenCalled();
   });
 

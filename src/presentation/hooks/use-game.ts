@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import { canSendBack } from '@/domain/rules/stuck';
@@ -191,6 +191,16 @@ export function useGame(levelId: string): UseGameResult {
     await runOperation((s) => s.restart(), { ...silentIntent('restart'), newDeal: true });
   }, [runOperation, clearCelebration, cancelPick]);
 
+  // A New level search never outlives the screen or the session that asked for it.
+  const newLevelRequestRef = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      newLevelRequestRef.current?.abort();
+      newLevelRequestRef.current = null;
+    },
+    [session.sessionKey],
+  );
+
   // Shares the busy guard, so the old game accepts no action and saves nothing meanwhile.
   const createNewLevel = useCallback(async (): Promise<string | null> => {
     const current = sessionRef.current;
@@ -203,9 +213,11 @@ export function useGame(levelId: string): UseGameResult {
     setBusy(true);
     setNewLevelPending(true);
     setNewLevelError(null);
+    const request = new AbortController();
+    newLevelRequestRef.current = request;
 
     try {
-      const created = await services.createGeneratedGame(difficulty);
+      const created = await services.createGeneratedGame(difficulty, request.signal);
       // The guard is not released: the save now holds the new level, and the old game must
       // never overwrite it.
       if (!isCurrent()) {

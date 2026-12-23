@@ -564,7 +564,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
-- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state).
+- The save is read when the screen appears and again when it regains focus. Continue, the difficulties and Custom game are disabled until it is read, and while a level is generating (busy state). **Settings** is disabled while a level is generating, but not while the save is read.
 - A failed generation shows "The level could not be loaded", the error and **Try again**, which retries the same difficulty without asking again.
 
 ### 12.2 Game screen
@@ -579,7 +579,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color, on the classic board only; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
-- While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save.
+- While a new level is generating, the old game accepts no action and saves nothing, so it cannot overwrite the new save. Leaving the game screen during that time cancels the new level and keeps the old save.
 - A failed New level keeps the current screen: the menu's confirmation dialog stays open with the error and **Try again**; the win overlay shows the error and **New level** is the retry.
 - A level that cannot be loaded shows "The game could not be loaded" with **Try again** and **Back**.
 - Opening a new level replaces the route, so Back returns to the start screen.
@@ -598,6 +598,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm searches; Cancel changes nothing.
 - If no level is found within the Custom time limit (section 12.4, default 5 seconds), the screen stays with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value clears the message. The game in progress is untouched.
 - Start game is the retry.
+- **Back** (the button, hardware Back or the gesture) during a search cancels it at once. The start screen stays, the game in progress is untouched and no error shows.
 
 ### 12.4 Advanced settings
 

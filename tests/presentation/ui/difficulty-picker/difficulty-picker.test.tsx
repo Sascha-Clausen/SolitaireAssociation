@@ -207,7 +207,7 @@ describe('Difficulty picker', () => {
     await user.press(screen.getByTestId('difficulty-medium'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('medium');
+    expect(generate).toHaveBeenCalledWith('medium', expect.any(AbortSignal));
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
   });
 
@@ -232,7 +232,7 @@ describe('Difficulty picker', () => {
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('easy');
+    expect(generate).toHaveBeenCalledWith('easy', expect.any(AbortSignal));
     expect(games.saved?.generation?.difficulty).toBe('easy');
     expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
@@ -253,9 +253,12 @@ describe('Difficulty picker', () => {
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     expectDifficultiesDisabled();
     expect(screen.getByTestId('continue-button')).toBeDisabled();
+    expect(screen.getByTestId('custom-button')).toBeDisabled();
+    expect(screen.getByTestId('picker-settings-button')).toBeDisabled();
 
     await user.press(screen.getByTestId('difficulty-easy'));
     await user.press(screen.getByTestId('continue-button'));
+    await user.press(screen.getByTestId('picker-settings-button'));
     expect(generate).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
 
@@ -265,6 +268,7 @@ describe('Difficulty picker', () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(gameRoute('gen-medium-1')));
     await waitFor(() => expect(screen.queryByTestId('picker-busy')).toBeNull());
+    expect(screen.getByTestId('picker-settings-button')).toBeEnabled();
   });
 
   it('shows a failed generation and retries the same difficulty without asking', async () => {
@@ -292,7 +296,10 @@ describe('Difficulty picker', () => {
 
     expect(screen.queryByTestId('replace-game-modal')).toBeNull();
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate.mock.calls).toEqual([['hard'], ['hard']]);
+    expect(generate.mock.calls).toEqual([
+      ['hard', expect.any(AbortSignal)],
+      ['hard', expect.any(AbortSignal)],
+    ]);
     expect(games.saved?.generation?.difficulty).toBe('hard');
     expect(mockPush).toHaveBeenCalledWith(gameRoute(games.saved!.level.id));
     expect(screen.queryByTestId('picker-error')).toBeNull();

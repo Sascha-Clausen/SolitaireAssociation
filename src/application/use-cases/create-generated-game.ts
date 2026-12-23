@@ -10,7 +10,7 @@ import type { GameRepository, GameSaveV2 } from '../ports/game-repository';
 import type { GenerationClock } from '../ports/generation-clock';
 import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
-import { loadAvoidCategories, searchCandidates } from './search-candidates';
+import { loadAvoidCategories, searchCandidates, throwIfCancelled } from './search-candidates';
 import { bestCandidate, type SelectionSettings } from './select-level';
 
 export type CreateGeneratedGameDependencies = {
@@ -51,11 +51,13 @@ export function freshGeneratedGame(
 
 /**
  * Generates candidate levels from new seeds and saves the most interesting as a fresh game. The saved level's categories are
- * left out where the bank allows (`docs/level-format.md` §9.4).
+ * left out where the bank allows (`docs/level-format.md` §9.4). A request aborted through
+ * `signal` before the save throws `GenerationCancelledError` and leaves the game save alone.
  */
 export async function createGeneratedGame(
   dependencies: CreateGeneratedGameDependencies,
   difficulty: Difficulty,
+  signal?: AbortSignal,
 ): Promise<CreateGeneratedGameResult> {
   const avoid = await loadAvoidCategories(dependencies);
   const wordBank = await dependencies.wordBank.load();
@@ -65,6 +67,7 @@ export async function createGeneratedGame(
     wordBank,
     avoid,
     selection: dependencies.selection,
+    signal,
     timeLimitMs: dependencies.timeLimitMs ?? QUICK_PLAY_TIME_LIMIT_MS,
     seedCap: dependencies.seedsPerRequest ?? SEEDS_PER_REQUEST,
     onFailure: (reason) => {
@@ -76,6 +79,7 @@ export async function createGeneratedGame(
   }
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
+  throwIfCancelled(signal);
   await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, difficulty),

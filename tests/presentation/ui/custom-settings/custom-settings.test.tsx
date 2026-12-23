@@ -26,18 +26,22 @@ const mockBack = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 const mockRedirect = jest.fn();
 
-jest.mock('expo-router', () => ({
-  router: {
-    push: (href: unknown) => mockPush(href),
-    replace: (href: unknown) => mockReplace(href),
-    back: () => mockBack(),
-    canGoBack: () => mockCanGoBack(),
-  },
-  Redirect: ({ href }: { href: string }) => {
-    mockRedirect(href);
-    return null;
-  },
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: {
+      push: (href: unknown) => mockPush(href),
+      replace: (href: unknown) => mockReplace(href),
+      back: () => mockBack(),
+      canGoBack: () => mockCanGoBack(),
+    },
+    Redirect: ({ href }: { href: string }) => {
+      mockRedirect(href);
+      return null;
+    },
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -162,7 +166,10 @@ describe('Custom settings Generate', () => {
     await user.press(screen.getByTestId('custom-generate'));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    expect(createCustomGame).toHaveBeenCalledWith({ ...DEFAULT_CUSTOM_SETTINGS, columns: 7 });
+    expect(createCustomGame).toHaveBeenCalledWith(
+      { ...DEFAULT_CUSTOM_SETTINGS, columns: 7 },
+      expect.any(AbortSignal),
+    );
   });
 });
 

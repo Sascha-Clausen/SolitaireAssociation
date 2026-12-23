@@ -138,13 +138,13 @@ export function makeServices(
       ),
     loadActiveSave: () => readSave({ games }),
     cancelGame: () => games.clear(),
-    createGeneratedGame: (difficulty: Difficulty) =>
-      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty),
+    createGeneratedGame: (difficulty: Difficulty, signal?: AbortSignal) =>
+      createGeneratedGame({ games, wordBank, seedSource, clock }, difficulty, signal),
     loadCustomSettings: () => loadCustomSettings({ customSettings }),
     saveCustomSettings: (settings: CustomSettings) =>
       saveCustomSettings({ customSettings }, settings),
-    createCustomGame: (settings: CustomSettings) =>
-      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings),
+    createCustomGame: (settings: CustomSettings, signal?: AbortSignal) =>
+      createCustomGame({ customSettings, games, wordBank, seedSource, clock }, settings, signal),
   };
   // The test services must stay assignable to the contract presentation sees.
   const contract: AppServices = services;

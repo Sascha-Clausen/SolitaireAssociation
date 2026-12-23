@@ -12,15 +12,19 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   configureAudio: jest.fn(),
 }));
 
-jest.mock('expo-router', () => ({
-  router: {
-    push: jest.fn(),
-    replace: (href: unknown) => mockReplace(href),
-    back: jest.fn(),
-    canGoBack: () => true,
-  },
-  Redirect: () => null,
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: {
+      push: jest.fn(),
+      replace: (href: unknown) => mockReplace(href),
+      back: jest.fn(),
+      canGoBack: () => true,
+    },
+    Redirect: () => null,
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
 
 const play = soundPlayer.play as jest.Mock;
 

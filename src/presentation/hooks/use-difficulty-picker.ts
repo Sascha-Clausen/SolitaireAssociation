@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameSaveV2 } from '@/application/ports/game-repository';
 import type { Difficulty } from '@/domain/generation/difficulty-config';
 import { useServices } from '@/presentation/services-context';
@@ -8,6 +8,7 @@ import {
   selectDifficultyPickerViewModel,
   type DifficultyPickerViewModel,
 } from '../selectors/difficulty-picker-view-model';
+import { useGenerationRequest } from './use-generation-request';
 import { useSound } from './use-sound';
 
 export type UseDifficultyPickerResult = {
@@ -20,6 +21,8 @@ export type UseDifficultyPickerResult = {
   /** Generates again at the difficulty that failed. */
   readonly retry: () => void;
   readonly reload: () => void;
+  /** Cancels the running search: no game is saved, opened or reported as failed. */
+  readonly cancel: () => void;
 };
 
 type GenerationFailure = { readonly difficulty: Difficulty; readonly cause: unknown };
@@ -36,11 +39,9 @@ export function useDifficultyPicker(
   const playSound = useSound();
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
+  const { generating, isGenerating, run, cancel } = useGenerationRequest();
   const [failure, setFailure] = useState<GenerationFailure | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  // State updates too late to stop a second press in the same frame.
-  const generatingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,28 +67,20 @@ export function useDifficultyPicker(
 
   const generate = useCallback(
     (difficulty: Difficulty) => {
-      if (generatingRef.current) {
+      if (isGenerating()) {
         return;
       }
-      generatingRef.current = true;
-      setGenerating(true);
       setFailure(null);
 
-      services
-        .createGeneratedGame(difficulty)
-        .then(({ levelId }) => {
+      run((signal) => services.createGeneratedGame(difficulty, signal), {
+        onFound: (levelId) => {
           playSound('deal');
           onGenerated(levelId);
-        })
-        .catch((cause: unknown) => {
-          setFailure({ difficulty, cause });
-        })
-        .finally(() => {
-          generatingRef.current = false;
-          setGenerating(false);
-        });
+        },
+        onFailed: (cause) => setFailure({ difficulty, cause }),
+      });
     },
-    [services, onGenerated, playSound],
+    [services, onGenerated, playSound, isGenerating, run],
   );
 
   const retry = useCallback(() => {
@@ -107,7 +100,7 @@ export function useDifficultyPicker(
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, generate, retry, reload }),
-    [viewModel, loading, generating, error, generate, retry, reload],
+    () => ({ viewModel, loading, generating, error, generate, retry, reload, cancel }),
+    [viewModel, loading, generating, error, generate, retry, reload, cancel],
   );
 }

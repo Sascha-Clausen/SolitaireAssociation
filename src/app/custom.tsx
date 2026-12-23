@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { useCallback } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import { useCustomSettings } from '@/presentation/hooks/use-custom-settings';
 import { CustomSettingsScreen } from '@/presentation/screens/custom-settings-screen';
 
@@ -17,8 +18,11 @@ function goBack() {
 }
 
 export default function CustomRoute() {
-  const { viewModel, loading, generating, error, step, reset, generate } =
+  const { viewModel, loading, generating, error, step, reset, generate, cancel } =
     useCustomSettings(openLevel);
+
+  // On blur, not only on unmount: the leaving screen stays mounted for its slide (ADR-0033).
+  useFocusEffect(useCallback(() => cancel, [cancel]));
 
   return (
     <CustomSettingsScreen

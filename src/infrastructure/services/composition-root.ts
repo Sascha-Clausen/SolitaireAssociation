@@ -142,7 +142,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         reportPersistenceFailure(logger, 'clearGame', error);
       }
     },
-    createGeneratedGame: async (difficulty) => {
+    createGeneratedGame: async (difficulty, signal) => {
       const { selection, current } = await requestOptions();
       return createGeneratedGame(
         {
@@ -156,11 +156,12 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           seedsPerRequest: current.seedsPerRequest,
         },
         difficulty,
+        signal,
       );
     },
     loadCustomSettings: () => loadCustomSettings({ customSettings, logger }),
     saveCustomSettings: (settings) => saveCustomSettings({ customSettings, logger }, settings),
-    createCustomGame: async (settings) => {
+    createCustomGame: async (settings, signal) => {
       const { selection, current } = await requestOptions();
       return createCustomGame(
         {
@@ -174,6 +175,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
           timeLimitMs: current.customTimeLimitMs,
         },
         settings,
+        signal,
       );
     },
   };

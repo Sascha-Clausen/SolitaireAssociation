@@ -14,6 +14,7 @@ import {
 } from '../selectors/custom-settings-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { selectContinueItem } from '../selectors/difficulty-picker-view-model';
+import { useGenerationRequest } from './use-generation-request';
 import { useSound } from './use-sound';
 
 export type UseCustomSettingsResult = {
@@ -30,6 +31,8 @@ export type UseCustomSettingsResult = {
   readonly reset: () => void;
   /** Saves the values on screen, searches for a level from them and passes its ID on. */
   readonly generate: () => void;
+  /** Cancels the running search: no game is saved, opened or reported as failed. */
+  readonly cancel: () => void;
 };
 
 /** Reads the saved Custom settings and game for the Custom screen, changes them and generates. */
@@ -42,10 +45,8 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   const settingsRef = useRef(settings);
   const [saved, setSaved] = useState<GameSaveV2 | null>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
+  const { generating, isGenerating, run, cancel } = useGenerationRequest();
   const [failure, setFailure] = useState<{ readonly cause: unknown } | null>(null);
-  // State updates too late to stop a second press in the same frame.
-  const generatingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +70,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
 
   const change = useCallback(
     (next: (current: CustomSettings) => CustomSettings) => {
-      if (loading || generatingRef.current) {
+      if (loading || isGenerating()) {
         return;
       }
       const changed = next(settingsRef.current);
@@ -78,7 +79,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
       setFailure(null);
       void services.saveCustomSettings(changed);
     },
-    [services, loading],
+    [services, loading, isGenerating],
   );
 
   const step = useCallback(
@@ -93,27 +94,19 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   }, [change]);
 
   const generate = useCallback(() => {
-    if (generatingRef.current) {
+    if (isGenerating()) {
       return;
     }
-    generatingRef.current = true;
-    setGenerating(true);
     setFailure(null);
 
-    services
-      .createCustomGame(settingsRef.current)
-      .then(({ levelId }) => {
+    run((signal) => services.createCustomGame(settingsRef.current, signal), {
+      onFound: (levelId) => {
         playSound('deal');
         onGenerated(levelId);
-      })
-      .catch((cause: unknown) => {
-        setFailure({ cause });
-      })
-      .finally(() => {
-        generatingRef.current = false;
-        setGenerating(false);
-      });
-  }, [services, onGenerated, playSound]);
+      },
+      onFailed: (cause) => setFailure({ cause }),
+    });
+  }, [services, onGenerated, playSound, isGenerating, run]);
 
   const inProgressName = useMemo(
     () => selectContinueItem(saved, strings)?.name ?? null,
@@ -130,7 +123,7 @@ export function useCustomSettings(onGenerated: (levelId: string) => void): UseCu
   );
 
   return useMemo(
-    () => ({ viewModel, loading, generating, error, step, reset, generate }),
-    [viewModel, loading, generating, error, step, reset, generate],
+    () => ({ viewModel, loading, generating, error, step, reset, generate, cancel }),
+    [viewModel, loading, generating, error, step, reset, generate, cancel],
   );
 }

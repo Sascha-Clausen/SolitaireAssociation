@@ -16,12 +16,12 @@ function openSettings() {
 }
 
 export default function DifficultyPickerRoute() {
-  const { viewModel, loading, generating, error, generate, retry, reload } =
+  const { viewModel, loading, generating, error, generate, retry, reload, cancel } =
     useDifficultyPicker(openLevel);
   const focusedOnce = useRef(false);
 
   // Read the save again when returning from a game. The first focus is skipped because
-  // `useDifficultyPicker` already reads it on mount.
+  // `useDifficultyPicker` already reads it on mount. Losing focus cancels a level search.
   useFocusEffect(
     useCallback(() => {
       if (focusedOnce.current) {
@@ -29,7 +29,8 @@ export default function DifficultyPickerRoute() {
       } else {
         focusedOnce.current = true;
       }
-    }, [reload]),
+      return cancel;
+    }, [reload, cancel]),
   );
 
   return (

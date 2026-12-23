@@ -149,8 +149,13 @@ export function DifficultyPickerScreen({
 
         <SoundPressable
           onPress={onSettings}
+          disabled={generating}
           testID="picker-settings-button"
-          style={({ pressed }) => [styles.settingsButton, pressed ? styles.pressed : null]}
+          style={({ pressed }) => [
+            styles.settingsButton,
+            pressed ? styles.pressed : null,
+            generating ? styles.disabled : null,
+          ]}
         >
           <SymbolIcon
             testID="picker-settings-icon"

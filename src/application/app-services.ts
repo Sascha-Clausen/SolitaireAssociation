@@ -21,9 +21,17 @@ export type AppServices = {
   readonly loadActiveSave: () => Promise<GameSaveV2 | null>;
   /** Clears the saved game, so the start screen offers no Continue (`docs/game-rules.md` §12.4). */
   readonly cancelGame: () => Promise<void>;
-  readonly createGeneratedGame: (difficulty: Difficulty) => Promise<CreateGeneratedGameResult>;
+  /** An aborted `signal` ends the search with `GenerationCancelledError` and no game save. */
+  readonly createGeneratedGame: (
+    difficulty: Difficulty,
+    signal?: AbortSignal,
+  ) => Promise<CreateGeneratedGameResult>;
   readonly loadCustomSettings: () => Promise<CustomSettings>;
   /** Saves the Custom settings; a failed write is logged, never thrown. */
   readonly saveCustomSettings: (settings: CustomSettings) => Promise<void>;
-  readonly createCustomGame: (settings: CustomSettings) => Promise<CreateCustomGameResult>;
+  /** Cancels like `createGeneratedGame`; the settings are saved all the same. */
+  readonly createCustomGame: (
+    settings: CustomSettings,
+    signal?: AbortSignal,
+  ) => Promise<CreateCustomGameResult>;
 };

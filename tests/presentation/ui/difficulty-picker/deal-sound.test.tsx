@@ -55,7 +55,7 @@ describe('Difficulty picker deal sound', () => {
     await user.press(screen.getByTestId('difficulty-easy'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    expect(generate).toHaveBeenCalledWith('easy');
+    expect(generate).toHaveBeenCalledWith('easy', expect.any(AbortSignal));
     expect(dealCalls()).toHaveLength(1);
   });
 

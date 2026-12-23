@@ -9,7 +9,7 @@ import type { SeedSource } from '../ports/seed-source';
 import type { WordBankRepository } from '../ports/word-bank-repository';
 import { freshGeneratedGame } from './create-generated-game';
 import { saveCustomSettings } from './save-custom-settings';
-import { loadAvoidCategories, searchCandidates } from './search-candidates';
+import { loadAvoidCategories, searchCandidates, throwIfCancelled } from './search-candidates';
 import { bestCandidate, type SelectionSettings } from './select-level';
 
 export type CreateCustomGameDependencies = {
@@ -74,11 +74,13 @@ function createAttemptTally() {
  * Saves the settings, then makes Custom levels from them and saves the most interesting as the
  * active game, with the previous game's categories left out where the bank allows. A failed write
  * is logged, not fatal. A search that makes no level in time throws
- * `CustomGenerationTimedOutError` and leaves the game save alone.
+ * `CustomGenerationTimedOutError` and leaves the game save alone. A request aborted through
+ * `signal` before the save throws `GenerationCancelledError` and also leaves the game save alone.
  */
 export async function createCustomGame(
   dependencies: CreateCustomGameDependencies,
   settings: CustomSettings,
+  signal?: AbortSignal,
 ): Promise<CreateCustomGameResult> {
   await saveCustomSettings(dependencies, settings);
   const avoid = await loadAvoidCategories(dependencies);
@@ -92,6 +94,7 @@ export async function createCustomGame(
     config: customConfig(settings),
     selection: dependencies.selection,
     timeLimitMs,
+    signal,
     onAttempt: (report) => tally.record(report.missed),
     onFailure: (reason) => {
       if (reason === 'NO_COMPATIBLE_CATEGORIES') {
@@ -104,6 +107,7 @@ export async function createCustomGame(
   }
   const { seed, level } = bestCandidate(candidates, dependencies.selection);
 
+  throwIfCancelled(signal);
   await saveGame(
     dependencies.games,
     freshGeneratedGame(level, seed, 'custom'),

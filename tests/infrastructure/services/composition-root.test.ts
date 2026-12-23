@@ -1,3 +1,4 @@
+import { GenerationCancelledError } from '@/application/errors';
 import { generateLevel } from '@/domain/generation/generate-level';
 import { DEFAULT_CUSTOM_SETTINGS, type CustomSettings } from '@/domain/generation/custom-settings';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
@@ -82,6 +83,22 @@ describe('composition root', () => {
     const services = createAppServices({ storage: new MemoryStorage(), seedSource });
 
     expect(services.seedSource).toBe(seedSource);
+  });
+
+  it('passes a cancellation signal on to both generating requests', async () => {
+    const services = createAppServices({ storage: new MemoryStorage(), seedSource: () => 7 });
+    await services.createGeneratedGame('easy');
+    const before = await services.loadActiveSave();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(services.createGeneratedGame('hard', controller.signal)).rejects.toBeInstanceOf(
+      GenerationCancelledError,
+    );
+    await expect(
+      services.createCustomGame(DEFAULT_CUSTOM_SETTINGS, controller.signal),
+    ).rejects.toBeInstanceOf(GenerationCancelledError);
+    expect(await services.loadActiveSave()).toEqual(before);
   });
 
   it('creates a generated game that a new session restores', async () => {
