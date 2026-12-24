@@ -122,6 +122,18 @@ describe('Sunny Meadow text on the meadow art', () => {
     },
   );
 
+  it('writes the greeting in black, without a halo', () => {
+    expect(colors.greetingOnBackground).toBe('#000000');
+    expect(sunnyMeadowTheme.greetingTextShadow).toEqual({});
+  });
+
+  it.each(['#2F8EE6', '#7CC3F7', '#FFFFFF'])(
+    'has a greeting that reads at 4.5:1 over %s',
+    (art) => {
+      expect(ratio(colors.greetingOnBackground, art)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it.each(LIGHTEST_ART)(
     'fills its outlined buttons so their text reads at 4.5:1 over %s',
     (art) => {
