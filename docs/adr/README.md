@@ -100,3 +100,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0049](0049-a-card-word-splits-before-it-shrinks-too-far.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below an adjustable limit, 80% by default, when that draws it larger |
 | [0050](0050-the-greeting-is-german-in-every-language.md) | Accepted | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
 | [0051](0051-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |
+| [0053](0053-rated-words-keep-easy-games-familiar.md) | Accepted | Level generation | Words are rated 1 to 3 per language during development; Easy uses 1, Medium up to 2, Hard and Custom all |

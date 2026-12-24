@@ -266,6 +266,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 |---|---|---|---|
 | Categories | as many as it takes, about 10 | about 11–12 | about 12–13 |
 | Words per category (`requiredCount`), random per category | 3–9 | 3–9 | 3–9 |
+| Rarest word rating (`maxWordRating`, section 10.4) | 1 | 2 | 3 |
 | Cards (Σ (1 + `requiredCount`)) | at least 68 | at least 75 | at least 83 |
 | Tableau columns | 4 | 5 | 6 |
 | Face-down cards per column, left to right | 2, 3, 4, 5 | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 |
@@ -358,3 +359,17 @@ type WordBank = {
 - "Plain text, one or two words" means letters only, with at most one space or hyphen between the two parts. English (`en`) allows ASCII letters; German (`de`) also allows `ä ö ü Ä Ö Ü ß`. A bank whose `language` is missing or is not `de` or `en` is rejected.
 - Category IDs and names are compared exactly. Only word text is compared ignoring case.
 - A word's slug is its text in lower case with the space replaced by a hyphen (`Ice Cream` → `ice-cream`).
+
+### 10.4 Word ratings
+
+`src/infrastructure/data/word-ratings-en.json` and `word-ratings-de.json` rate every category name and word, one file per language for all its banks: `categories.<categoryId>` holds `name`, a rating, and `words`, the words listed under `1`, `2` or `3`.
+
+| Rating | An adult speaker of the language |
+|---|---|
+| 1 | Knows the word and sees at once that it belongs to the category. |
+| 2 | Has probably heard it, or needs a moment to place it. |
+| 3 | Knows it only with an interest in the subject. |
+
+- A word is rated inside its category, so a common word in a specialist sense is rare (`Dip` in Geology). Each language is rated on its own: `Fly agaric` is 3, `Fliegenpilz` is 1.
+- `rateWordBank` attaches the ratings when a bank loads. A bank with an unrated name or word is invalid; a rating for a word no bank has is a test failure.
+- To correct a rating, move the word to another list. The generator uses the ratings through `maxWordRating` (section 9.2).

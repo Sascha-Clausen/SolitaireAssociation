@@ -111,6 +111,7 @@ export function generateLevel(
     {
       minCards: tableauSize(config) + config.drawPile.min,
       wordsPerCategory: config.wordsPerCategory,
+      maxWordRating: config.maxWordRating,
       avoid: options.avoid ?? [],
     },
     random,

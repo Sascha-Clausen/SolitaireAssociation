@@ -4,6 +4,8 @@ import germanLargeBank from '@/infrastructure/data/word-bank-de-large.json';
 import englishBank from '@/infrastructure/data/word-bank.json';
 import hugeBank from '@/infrastructure/data/word-bank-huge.json';
 import largeBank from '@/infrastructure/data/word-bank-large.json';
+import germanRatings from '@/infrastructure/data/word-ratings-de.json';
+import englishRatings from '@/infrastructure/data/word-ratings-en.json';
 import * as wordBankModule from '@/domain/generation/word-bank';
 import {
   InvalidWordBankError,
@@ -56,6 +58,52 @@ describe('JsonWordBankRepository', () => {
 
     await expect(repository.load()).rejects.toBeInstanceOf(InvalidWordBankError);
     await expect(repository.load()).rejects.toBeInstanceOf(InvalidWordBankError);
+  });
+
+  it('rejects a word bank with a word its ratings miss', async () => {
+    const [first, ...rest] = englishBank.categories;
+    const bank = {
+      ...englishBank,
+      categories: [{ ...first, words: [...first.words, 'Unrated'] }, ...rest],
+    };
+
+    await expect(new JsonWordBankRepository(bank, englishRatings).load()).rejects.toMatchObject({
+      issues: [expect.objectContaining({ code: 'WORD_RATING_MISSING' })],
+    });
+  });
+
+  describe('the shipped word ratings', () => {
+    const languages = [
+      ['English', englishRatings, [englishBank, largeBank, hugeBank]],
+      ['German', germanRatings, [germanBank, germanLargeBank, germanHugeBank]],
+    ] as const;
+
+    it.each(languages)('rate every name and word of each %s bank', async (_, ratings, banks) => {
+      for (const bank of banks) {
+        const { categories } = await new JsonWordBankRepository(bank, ratings).load();
+
+        expect(categories.filter(({ nameRating }) => nameRating === undefined)).toEqual([]);
+        expect(
+          categories.filter(({ words, wordRatings }) => wordRatings?.length !== words.length),
+        ).toEqual([]);
+      }
+    });
+
+    it.each(languages)('hold no %s word or category that no bank has', (_, ratings, banks) => {
+      const known = new Set(
+        banks.flatMap(({ categories }) =>
+          categories.flatMap(({ id, words }) => [id, ...words.map((word) => `${id}/${word}`)]),
+        ),
+      );
+      const rated = Object.entries(ratings.categories).flatMap(([id, { words }]) => [
+        id,
+        ...Object.values(words)
+          .flat()
+          .map((word) => `${id}/${word}`),
+      ]);
+
+      expect(rated.filter((entry) => !known.has(entry))).toEqual([]);
+    });
   });
 
   describe('the shipped banks', () => {

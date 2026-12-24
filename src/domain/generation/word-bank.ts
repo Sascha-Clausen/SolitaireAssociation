@@ -6,11 +6,16 @@ import {
   type ValidationIssue,
   type ValidationIssueCode,
 } from '../models/validation';
+import type { WordRating } from './word-ratings';
 
 export type WordBankCategory = {
   readonly id: string;
   readonly name: string;
   readonly words: readonly string[];
+  /** How well known the name is; set by `rateWordBank`, absent in an unrated bank. */
+  readonly nameRating?: WordRating;
+  /** One rating per word, in the order of `words`; set and absent together with `nameRating`. */
+  readonly wordRatings?: readonly WordRating[];
 };
 
 export type WordBank = {

@@ -23,6 +23,7 @@ const BANK: WordBank = { version: 1, language: 'en', categories: CATEGORIES, nev
 const OPTIONS: SelectWordsOptions = {
   minCards: 20,
   wordsPerCategory: { min: 4, max: 4 },
+  maxWordRating: 3,
   avoid: [],
 };
 
@@ -77,7 +78,7 @@ describe('selectWords', () => {
   it('builds one face-up category card and word cards with the section 6 IDs', () => {
     const selection = selectWords(
       { version: 1, language: 'en', categories: [CATEGORIES[5]], neverTogether: [] },
-      { minCards: 7, wordsPerCategory: { min: 6, max: 6 }, avoid: [] },
+      { ...OPTIONS, minCards: 7, wordsPerCategory: { min: 6, max: 6 } },
       createRandom(1),
     );
 
@@ -147,6 +148,57 @@ describe('selectWords', () => {
 
       // The bank holds 6 words per category, so 9 is capped to 6.
       expect([...counts].sort()).toEqual([3, 4, 5, 6]);
+    });
+  });
+
+  describe('with rated words', () => {
+    // The first three words of a category are everyday, the rest less common.
+    const rated: WordBank = {
+      ...BANK,
+      categories: CATEGORIES.map((source) => ({
+        ...source,
+        nameRating: source.id === 'colors' ? 2 : 1,
+        wordRatings:
+          source.id === 'tools' ? [1, 1, 2, 2, 2, 2] : source.words.map((_, i) => (i < 3 ? 1 : 2)),
+      })),
+    };
+    const limited: SelectWordsOptions = {
+      ...OPTIONS,
+      wordsPerCategory: { min: 3, max: 9 },
+      maxWordRating: 1,
+    };
+
+    it('uses only words within the limit, and no category with a rarer name or under 3 words', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          const selection = selectWords(rated, limited, createRandom(seed));
+
+          expect(selection?.categories).toHaveLength(5);
+          for (const picked of selection?.categories ?? []) {
+            expect(['tools', 'colors']).not.toContain(picked.id);
+            const everyday = CATEGORIES.find(({ id }) => id === picked.id)?.words.slice(0, 3);
+            const words = (selection?.cards ?? []).flatMap((card) =>
+              card.type === 'word' && card.categoryId === picked.id ? [card.text] : [],
+            );
+            expect(picked.requiredCount).toBe(3);
+            expect([...words].sort()).toEqual([...(everyday ?? [])].sort());
+          }
+        }),
+      );
+    });
+
+    it('returns null when the words within the limit hold too few cards', () => {
+      expect(selectWords(rated, { ...limited, minCards: 21 }, createRandom(1))).toBeNull();
+    });
+
+    it('picks as from an unrated bank when the limit allows every word', () => {
+      fc.assert(
+        fc.property(seeds, (seed) => {
+          expect(selectWords(rated, OPTIONS, createRandom(seed))).toEqual(
+            selectWords(BANK, OPTIONS, createRandom(seed)),
+          );
+        }),
+      );
     });
   });
 
