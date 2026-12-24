@@ -8,6 +8,7 @@ import {
   within,
 } from '@testing-library/react-native';
 import { AppState, BackHandler, type AppStateStatus } from 'react-native';
+import { router } from 'expo-router';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { GameSave } from '@/application/ports/game-repository';
 import type { AppServices } from '@/application/app-services';
@@ -17,6 +18,7 @@ import { generateLevel } from '@/domain/generation/generate-level';
 import { initializeGameState } from '@/domain/services/game-initializer';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import { GameScreen } from '@/presentation/screens/game-screen';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { completedSave, freshSave } from '@tests/support/fixtures/generation';
 import { TEST_WORD_BANK } from '@tests/support/fixtures/word-bank';
 import { skipDeal } from '@tests/support/ui/skip-deal';
@@ -32,6 +34,8 @@ let backHandlers: (() => boolean | null | undefined)[];
 
 beforeEach(() => {
   appStateHandlers = [];
+  // No navigator is mounted here; the real router throws without one.
+  jest.spyOn(router, 'canGoBack').mockReturnValue(true);
   backHandlers = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _event: string,
@@ -58,6 +62,9 @@ async function enterBackground() {
     appStateHandlers.forEach((handler) => handler('background'));
   });
 }
+
+/** Whether the screen takes the Android back button, instead of leaving it to the navigator. */
+const takesBack = () => backHandlers.some((handler) => handler() === true);
 
 async function pressHardwareBack() {
   await act(async () => {
@@ -349,9 +356,11 @@ describe('Back during a New level search', () => {
 
   it('returns to the old board with the Android back button', async () => {
     const searched = await searchFromMenu();
+    const play = jest.spyOn(soundPlayer, 'play');
 
     await pressHardwareBack();
 
+    expect(play.mock.calls).toEqual([['tap']]);
     await expectOldBoard(searched);
   });
 
@@ -360,7 +369,7 @@ describe('Back during a New level search', () => {
     const context = setup(saved);
     await renderScreen(context.services, saved.level.id);
 
-    expect(backHandlers).toHaveLength(0);
+    expect(takesBack()).toBe(false);
   });
 });
 

@@ -114,7 +114,8 @@ GameScreen (SafeAreaView top+bottom)
   - `sound/sound-errors.ts` — the latest failure, logged in a development build and shown on the Advanced settings screen.
   - `hooks/use-sound-banks.ts` — mounted in the root layout, passes the sound menu's choices to the player.
   - `hooks/use-sound.ts` — `play(cue)` that does nothing while the Sound switch is off (`docs/game-rules.md` §12.5).
-- `components/sound-pressable.tsx` — a `Pressable` that plays `tap` before `onPress`; every button that is not a card uses it, except the steppers of the sound menu, whose step plays the chosen sound instead (`hooks/use-options.ts`). Outside a `ServicesProvider` (bare component tests) it is a plain `Pressable`.
+- `hooks/use-hardware-back-sound.ts`, `use-hardware-back.ts`, `components/sound-modal.tsx` — Android Back plays `tap`.
+- `components/sound-pressable.tsx` — a `Pressable` that plays `tap` before `onPress`; every non-card button uses it, except the sound menu's steppers, which play the chosen sound instead (`hooks/use-options.ts`). Outside a `ServicesProvider` it is a plain `Pressable`.
 - `i18n/` — every user-facing string, one table per language: `strings-en.ts` (`en`, the shape), `strings-de.ts` (`de`, typed `Strings` from `types.ts`, so a missing key or wrong function signature is a type error), grouped by screen (`recovery`, `picker`, `game`, `settings`, `feedback`, `confirm`, `newLevel`, ...).
   - `strings-context.tsx`: `StringsProvider` (mounted in `src/app/_layout.tsx` inside `AppThemeProvider`) gives the table of the Language player setting, and `useStrings()` reads it (English outside a provider), so a change shows at once.
   - Components call `useStrings()`; pure modules (`toFeedback`, `selectRulesSections`, the Settings row selectors, `selectGameViewModel`, the picker view model) take the table as an argument.

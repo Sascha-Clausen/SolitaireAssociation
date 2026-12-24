@@ -1,8 +1,9 @@
 import { useContext, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
+import { SoundModal } from './sound-modal';
 
 export type OverlayFrameProps = {
   readonly visible: boolean;
@@ -34,7 +35,7 @@ export function OverlayFrame({
     paddingBottom: Math.max(spacing.xl, (insets?.bottom ?? 0) + spacing.sm),
   };
   return (
-    <Modal
+    <SoundModal
       visible={visible}
       transparent
       animationType="fade"
@@ -61,7 +62,7 @@ export function OverlayFrame({
           {children}
         </View>
       </View>
-    </Modal>
+    </SoundModal>
   );
 }
 

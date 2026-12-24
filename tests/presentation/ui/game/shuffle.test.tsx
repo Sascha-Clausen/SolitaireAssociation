@@ -1,5 +1,6 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import { router } from 'expo-router';
 import { LevelGenerationFailedError } from '@/application/errors';
 import type { CreateGeneratedGameResult } from '@/application/use-cases/create-generated-game';
 import { GameScreen } from '@/presentation/screens/game-screen';
@@ -45,10 +46,14 @@ async function renderNewGame(search?: () => Promise<CreateGeneratedGameResult>) 
 
 /** The Android back handlers the screen holds now, newest last. */
 const backHandlers: (() => boolean | null | undefined)[] = [];
+/** Whether the screen takes the Android back button, instead of leaving it to the navigator. */
+const takesBack = () => backHandlers.some((handler) => handler() === true);
 
 beforeEach(() => {
   play.mockClear();
   backHandlers.length = 0;
+  // No navigator is mounted here; the real router throws without one.
+  jest.spyOn(router, 'canGoBack').mockReturnValue(true);
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((
     _event: string,
     handler: () => boolean,
@@ -97,7 +102,7 @@ describe('GameScreen shuffle', () => {
     await user.press(screen.getByTestId('game-back-button'));
 
     expect(onStartCancelled).toHaveBeenCalledTimes(1);
-    expect(backHandlers).toHaveLength(0);
+    expect(takesBack()).toBe(false);
   });
 
   it('does not leave a second time on Back after a failure', async () => {
@@ -109,7 +114,7 @@ describe('GameScreen shuffle', () => {
     await user.press(screen.getByTestId('game-back-button'));
 
     expect(onStartCancelled).not.toHaveBeenCalled();
-    expect(backHandlers).toHaveLength(0);
+    expect(takesBack()).toBe(false);
   });
 
   it('only reports a search that fails', async () => {

@@ -23,6 +23,7 @@ const mockCanGoBack = jest.fn(() => true);
 const mockRedirect = jest.fn();
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   router: {
     push: (href: unknown) => mockPush(href),
     replace: (href: unknown) => mockReplace(href),

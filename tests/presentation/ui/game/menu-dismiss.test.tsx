@@ -1,13 +1,14 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ConfirmModal } from '@/presentation/components/confirm-modal';
+import { LevelCompletedOverlay } from '@/presentation/components/level-completed-overlay';
 import { RulesModal } from '@/presentation/components/rules-modal';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { ServicesProvider } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
 import { seedBloomGame } from '@tests/support/fixtures/seed-game';
-import { withTestPlayerSettings } from '@tests/support/ui/test-services';
+import { makeServices, makeWrapper, withTestPlayerSettings } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 jest.setTimeout(20000);
@@ -35,6 +36,35 @@ async function openMenu() {
   play.mockClear();
   return { user, storage };
 }
+
+describe('Closing the game menu with the hardware back button', () => {
+  it('closes the menu with the Tap sound of Resume', async () => {
+    await openMenu();
+
+    // The backdrop's parent is the Modal itself.
+    await fireEvent(screen.getByTestId('menu-modal-backdrop').parent!, 'requestClose');
+
+    expect(screen.queryByTestId('menu-modal')).toBeNull();
+    expect(play.mock.calls).toEqual([['tap']]);
+  });
+});
+
+describe('The hardware back button on the win overlay', () => {
+  it('does nothing and plays nothing', async () => {
+    const Wrapper = makeWrapper(makeServices([]));
+    await render(
+      <Wrapper>
+        <LevelCompletedOverlay visible levelName="Easy" />
+      </Wrapper>,
+    );
+    play.mockClear();
+
+    await fireEvent(screen.getByTestId('level-completed-overlay-backdrop').parent!, 'requestClose');
+
+    expect(screen.getByTestId('level-completed-overlay')).toBeTruthy();
+    expect(play).not.toHaveBeenCalled();
+  });
+});
 
 describe('Closing the game menu with a background tap', () => {
   it('closes the menu silently and leaves the game unchanged', async () => {

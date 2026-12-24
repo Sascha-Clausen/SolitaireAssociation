@@ -18,6 +18,7 @@ import { useAppOptions } from '../hooks/use-app-options';
 import { usePlayerSettings } from '../hooks/use-player-settings';
 import { useGame } from '../hooks/use-game';
 import { useHardwareBack } from '../hooks/use-hardware-back';
+import { useHardwareBackSound } from '../hooks/use-hardware-back-sound';
 import { useNewGameSearch } from '../hooks/use-new-game-search';
 import { useTableMotion } from '../hooks/use-table-motion';
 import { TABLE_AT_REST } from '../models/table-motion';
@@ -31,6 +32,8 @@ export type GameScreenProps = {
   readonly request?: NewGameRequest | null;
   /** True once the screen has finished sliding in; the deal waits for it. */
   readonly entered?: boolean;
+  /** False once another screen is in front, also while this one slides out. */
+  readonly focused?: boolean;
   readonly onExit?: () => void;
   /** Back was pressed while the first level of a new game was still searched for. */
   readonly onStartCancelled?: () => void;
@@ -48,6 +51,7 @@ export function GameScreen({
   levelId,
   request = null,
   entered = true,
+  focused = true,
   onExit,
   onStartCancelled,
   onStartFailed,
@@ -213,7 +217,10 @@ export function GameScreen({
     newLevel.end();
     resetMotion();
   };
-  useHardwareBack(searching && !leaving, handleBack);
+  const cancelsSearch = searching && !leaving;
+  useHardwareBack(cancelsSearch, handleBack);
+  // `useHardwareBack` plays the sound itself, so only one of the two is active.
+  useHardwareBackSound(focused && !cancelsSearch);
   const onBack = onExit || searching ? handleBack : undefined;
 
   // The table without a level, while the deck shuffles.

@@ -653,7 +653,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 | 3 | Place | a tableau move, category activation or word assignment is applied |
 | 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
 | 4 | Draw, Recycle, Send back, Undo, Restart, Grant | the action succeeds |
-| 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
+| 5 | Select, Tap | the first selection of a card or the start of a drag / any non-card button; Android Back closing a screen, search or dialog, not the app |
 
 - Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4).
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.

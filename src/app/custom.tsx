@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCustomSettings } from '@/presentation/hooks/use-custom-settings';
+import { useHardwareBackSound } from '@/presentation/hooks/use-hardware-back-sound';
 import { goBack } from '@/presentation/navigation/go-back';
 import { NEW_GAME_ID } from '@/presentation/navigation/new-game-route';
 import { useNewGame } from '@/presentation/new-game/new-game-context';
@@ -14,6 +15,7 @@ function openNewGame() {
 export default function CustomRoute() {
   const { viewModel, loading, error, step, reset, generate } = useCustomSettings(openNewGame);
   const { clearFailure } = useNewGame();
+  useHardwareBackSound(useIsFocused());
 
   // The error of a failed Custom game goes once the player leaves this screen.
   useFocusEffect(useCallback(() => clearFailure, [clearFailure]));
