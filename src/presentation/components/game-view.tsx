@@ -17,6 +17,7 @@ import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { TablePhase } from '../models/table-motion';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
+import { PILE_GAP } from '../layout/draw-turn';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
@@ -54,7 +55,13 @@ export type GameViewCommands = Partial<
 export type GameViewCues = Partial<
   Pick<
     GameCuesView,
-    'hint' | 'celebration' | 'onCompletionDone' | 'keyFlights' | 'onKeyFlightDone' | 'dealKey'
+    | 'hint'
+    | 'celebration'
+    | 'onCompletionDone'
+    | 'keyFlights'
+    | 'onKeyFlightDone'
+    | 'drawnCardId'
+    | 'dealKey'
   >
 >;
 
@@ -185,7 +192,13 @@ function BoardSurface({
 }: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
   const { viewModel } = props;
-  const { onCompletionDone, keyFlights = [], onKeyFlightDone, dealKey } = props.cues ?? {};
+  const {
+    onCompletionDone,
+    keyFlights = [],
+    onKeyFlightDone,
+    drawnCardId,
+    dealKey,
+  } = props.cues ?? {};
   const onCardPress = commands.pressCard;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
@@ -217,6 +230,7 @@ function BoardSurface({
           cardWidth={cardSize.width}
           cardHeight={cardSize.height}
           onCardPress={onCardPress}
+          drawnCardId={drawnCardId}
         />
       </View>
       <View ref={pileRef} collapsable={false}>
@@ -342,7 +356,7 @@ const makeStyles = (theme: Theme) =>
       flexDirection: 'row',
       justifyContent: 'flex-end',
       alignItems: 'flex-start',
-      gap: spacing.md,
+      gap: PILE_GAP,
       paddingHorizontal: cardLayout.boardPadding,
       paddingTop: spacing.sm,
       paddingBottom: spacing.sm,
@@ -351,6 +365,8 @@ const makeStyles = (theme: Theme) =>
       borderBottomColor: theme.colors.headerBarBorder,
     },
     wasteSlot: {
+      // A drawn card starts its turn on top of the draw pile.
+      zIndex: 1,
       flex: 1,
       minWidth: 0,
     },

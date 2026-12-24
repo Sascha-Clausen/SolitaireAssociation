@@ -269,6 +269,8 @@ Execution:
 3. Append it to `wastePile`.
 4. Deduct one move.
 
+Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it.
+
 ### 7.2 Moving a waste card
 
 Only the top waste card is accessible.
@@ -320,8 +322,8 @@ Initial draw pile, bottom to top: `[A, B, C]`.
 
 ### 7.4 Empty piles
 
-- If the draw pile is empty and the waste pile is empty, neither drawing nor recycling is possible.
-- If the draw pile is not empty, recycling is invalid. The player must draw until the draw pile is exhausted.
+- If both piles are empty, neither drawing nor recycling is possible.
+- If the draw pile is not empty, recycling is invalid.
 - A draw or recycle that is invalid costs zero moves.
 
 ---
