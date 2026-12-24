@@ -9,7 +9,7 @@ import {
   stripLabelWidth,
 } from '../layout/card-label';
 import {
-  SELECTED_CARD_BORDER,
+  CARD_BORDER,
   cardLabelPadding,
   categoryCardFontSize,
   categoryKickerFontSize,
@@ -19,6 +19,7 @@ import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
+import { SelectionRing } from './selection-ring';
 import { WordCountBadge } from './word-count-badge';
 import { CardLabelText, TurnFade, type CardWordTurn } from './word-turn-views';
 
@@ -117,10 +118,9 @@ export function CategoryCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
-          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
+          borderWidth: CARD_BORDER,
           zIndex: selected ? 1 : 0,
         },
-        selected ? styles.selected : null,
         style,
       ]}
     >
@@ -150,7 +150,11 @@ export function CategoryCardView({
           <>
             {kickerFontSize === null ? null : (
               <TurnFade progress={wordTurn?.progress}>
-                <Text style={[styles.kicker, { fontSize: kickerFontSize }]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.kicker, { fontSize: kickerFontSize }]}
+                >
                   {strings.board.categoryKicker}
                 </Text>
               </TurnFade>
@@ -176,6 +180,13 @@ export function CategoryCardView({
             testID={testID ? `${testID}-word-count` : undefined}
           />
         </TurnFade>
+      ) : null}
+      {selected ? (
+        <SelectionRing
+          radius={radius}
+          color={theme.colors.categorySelection}
+          testID={testID ? `${testID}-selection` : undefined}
+        />
       ) : null}
     </Pressable>
   );
@@ -203,9 +214,6 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     card: {
       backgroundColor: theme.colors.categoryCard,
-    },
-    selected: {
-      transform: [{ scale: 1.04 }],
     },
     stackMark: {
       position: 'absolute',

@@ -97,12 +97,11 @@ describe('destination highlighting', () => {
     expect(screen.queryByTestId('foundation-destination-0')).toBeNull();
   });
 
-  it('raises the selected card and gives it the selection ring', async () => {
+  it('gives the selected card the selection ring', async () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="card" />);
 
-    expect(screen.getByTestId('card')).toHaveStyle({
+    expect(screen.getByTestId('card-selection')).toHaveStyle({
       borderColor: colors.selection,
-      transform: [{ scale: 1.04 }],
     });
   });
 });

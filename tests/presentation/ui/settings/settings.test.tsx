@@ -270,7 +270,7 @@ describe('Settings screen', () => {
     expect(screen.getByText('English words start with your next new game.')).toBeVisible();
   });
 
-  it('fills the choice buttons and the notice like outlined buttons on the background', async () => {
+  it('fills the choice buttons like outlined buttons on the background', async () => {
     const { user } = await renderSettings();
 
     await user.press(screen.getByTestId('settings-language-de'));
@@ -281,7 +281,6 @@ describe('Settings screen', () => {
       'settings-theme-neon-horizon',
       'settings-language-de',
       'settings-language-en',
-      'settings-word-bank-notice',
     ]) {
       expect(screen.getByTestId(testID)).toHaveStyle({
         backgroundColor: DEFAULT_THEME.colors.backgroundButton,
@@ -289,15 +288,22 @@ describe('Settings screen', () => {
     }
   });
 
-  it('gives the notice no border, so it does not look like a third language button', async () => {
+  it('draws the notice as plain text with an info icon, so it does not look like a button', async () => {
     const { user } = await renderSettings();
 
     await user.press(screen.getByTestId('settings-language-de'));
 
-    const { borderWidth } = StyleSheet.flatten(
-      screen.getByTestId('settings-word-bank-notice').props.style,
-    );
-    expect(borderWidth ?? 0).toBe(0);
+    const notice = screen.getByTestId('settings-word-bank-notice');
+    const { backgroundColor, borderWidth } = StyleSheet.flatten(notice.props.style);
+    expect(backgroundColor).toBeUndefined();
+    expect(borderWidth).toBeUndefined();
+    expect(within(notice).getByTestId('settings-word-bank-notice-icon')).toBeOnTheScreen();
+    expect(
+      within(notice).getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.'),
+    ).toHaveStyle({
+      color: DEFAULT_THEME.colors.textOnBackground,
+      ...DEFAULT_THEME.backgroundTextShadow,
+    });
   });
 
   it('forgets the notice when the screen is left', async () => {
