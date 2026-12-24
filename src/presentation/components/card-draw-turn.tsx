@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { DRAW_TURN_MS, drawTurnPose } from '../layout/draw-turn';
 import { CardBack } from './card-back';
+import { CardFlip } from './card-flip';
 
 export type CardDrawTurnProps = {
   readonly cardId: CardId;
@@ -22,9 +23,6 @@ export type CardDrawTurnProps = {
   /** A copy of the card's face. */
   readonly children: ReactNode;
 };
-
-/** How strong the turn's perspective is, in card widths; smaller is stronger. */
-const PERSPECTIVE_WIDTHS = 8;
 
 /**
  * A copy of a drawn card that turns over from the draw pile onto its place, once, at mount. It lies
@@ -42,7 +40,6 @@ export function CardDrawTurn({
   const [distance] = useState(initialDistance);
   const progress = useSharedValue(0);
   const end = useRef(onEnd);
-  const perspective = cardWidth * PERSPECTIVE_WIDTHS;
 
   useEffect(() => {
     end.current = onEnd;
@@ -71,34 +68,20 @@ export function CardDrawTurn({
     const { translateX, scale } = drawTurnPose(progress.get(), distance);
     return { transform: [{ translateX }, { scale }] };
   });
-  // Two sides that swap on the edge, because Android draws a hidden backface unreliably.
-  const backStyle = useAnimatedStyle(() => {
-    const { angle, showsFace } = drawTurnPose(progress.get(), distance);
-    return {
-      opacity: showsFace ? 0 : 1,
-      transform: [{ perspective }, { rotateY: `${showsFace ? -90 : angle}deg` }],
-    };
-  });
-  const faceStyle = useAnimatedStyle(() => {
-    const { angle, showsFace } = drawTurnPose(progress.get(), distance);
-    return {
-      opacity: showsFace ? 1 : 0,
-      transform: [{ perspective }, { rotateY: `${showsFace ? angle : 90}deg` }],
-    };
-  });
-
   return (
     <Animated.View
       testID={`draw-turn-${cardId}`}
       pointerEvents="none"
       style={[styles.side, { width: cardWidth, height: cardHeight }, flightStyle]}
     >
-      <Animated.View testID={`draw-turn-back-${cardId}`} style={[styles.side, backStyle]}>
-        <CardBack width={cardWidth} height={cardHeight} />
-      </Animated.View>
-      <Animated.View testID={`draw-turn-face-${cardId}`} style={[styles.side, faceStyle]}>
-        {children}
-      </Animated.View>
+      <CardFlip
+        progress={progress}
+        cardWidth={cardWidth}
+        back={<CardBack width={cardWidth} height={cardHeight} />}
+        face={children}
+        backTestID={`draw-turn-back-${cardId}`}
+        faceTestID={`draw-turn-face-${cardId}`}
+      />
     </Animated.View>
   );
 }

@@ -65,6 +65,8 @@ export type TableauColumnViewModel = {
   readonly validDestination: boolean;
   /** The id of the pulse of the cards that just landed here, or `null` (`docs/game-rules.md` §6). */
   readonly pulseKey: number | null;
+  /** How long the pulse waits for the landing of a flight. */
+  readonly pulseDelayMs?: number;
   /** The cards that landed with that pulse, bottom to top; empty when there is none. */
   readonly pulseCardIds: readonly CardId[];
 };
@@ -92,6 +94,8 @@ export type FoundationSlotViewModel = {
   readonly validDestination: boolean;
   /** The id of this slot's Word joins category pulse, or `null` (`docs/game-rules.md` §8.2). */
   readonly pulseKey: number | null;
+  /** How long the pulse waits for the landing of a flight. */
+  readonly pulseDelayMs?: number;
   /**
    * The category that just completed here, still shown while its completion animation plays
    * (`docs/game-rules.md` §8.3), or `null`. The slot is otherwise the empty slot it really is.
@@ -106,6 +110,8 @@ export type SlotCompletingViewModel = {
   readonly key: number;
   readonly categoryName: string;
   readonly requiredCount: number;
+  /** How long the animation waits for the landing of a flight. */
+  readonly delayMs?: number;
 };
 
 /** A category just completed in this slot; the card stays visible until its animation ends. */
@@ -113,12 +119,14 @@ export type SlotCompletion = {
   readonly id: number;
   readonly slotIndex: number;
   readonly categoryId: CategoryId;
+  readonly delayMs?: number;
 };
 
 /** A word just joined the category in this slot; a new id plays the animation again. */
 export type SlotPulse = {
   readonly id: number;
   readonly slotIndex: number;
+  readonly delayMs?: number;
 };
 
 /** Cards just landed on a tableau column; a new id plays the small pulse again. */
@@ -126,6 +134,7 @@ export type ColumnPulse = {
   readonly id: number;
   readonly columnIndex: number;
   readonly cardIds: readonly CardId[];
+  readonly delayMs?: number;
 };
 
 export type DrawPileViewModel = {
@@ -272,6 +281,17 @@ function cardToViewModel(
   };
 }
 
+/**
+ * The face of a card that flies across the board, whether or not it is on a pile the board shows.
+ * A category card keeps the word count it had in its column.
+ */
+export function selectTravelCard(state: GameState, cardId: CardId): CardViewModel | null {
+  const column = state.tableau.find((candidate) => candidate.includes(cardId));
+  const under = column === undefined ? 0 : wordsBelow(state, column, column.indexOf(cardId));
+  const card = state.cards[cardId];
+  return card ? cardToViewModel(state, { ...card, faceUp: true }, null, NO_IDS, under) : null;
+}
+
 function categoryName(state: GameState, categoryId: CategoryId | null): string | null {
   if (categoryId === null) {
     return null;
@@ -313,6 +333,7 @@ function selectFoundationSlot(
         : strings.game.emptySlot,
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
     pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
+    ...(pulse?.slotIndex === slotIndex && pulse.delayMs ? { pulseDelayMs: pulse.delayMs } : {}),
     completing:
       categoryCard === undefined && completing?.slotIndex === slotIndex
         ? selectCompleting(state, completing)
@@ -327,7 +348,12 @@ function selectCompleting(
 ): SlotCompletingViewModel | null {
   const category = state.categories.find((candidate) => candidate.id === completing.categoryId);
   return category
-    ? { key: completing.id, categoryName: category.name, requiredCount: category.requiredCount }
+    ? {
+        key: completing.id,
+        categoryName: category.name,
+        requiredCount: category.requiredCount,
+        ...(completing.delayMs ? { delayMs: completing.delayMs } : {}),
+      }
     : null;
 }
 
@@ -373,6 +399,9 @@ export function selectGameViewModel(
       topCardId: cards.length > 0 ? cards[cards.length - 1].id : null,
       validDestination: isValidDestination(state, selection, { kind: 'tableau', columnIndex }),
       pulseKey: columnPulse?.columnIndex === columnIndex ? columnPulse.id : null,
+      ...(columnPulse?.columnIndex === columnIndex && columnPulse.delayMs
+        ? { pulseDelayMs: columnPulse.delayMs }
+        : {}),
       pulseCardIds: columnPulse?.columnIndex === columnIndex ? columnPulse.cardIds : NO_IDS,
     };
   });

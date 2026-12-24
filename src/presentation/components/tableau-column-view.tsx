@@ -14,6 +14,8 @@ import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { useTheme } from '../themes';
 import { CardEnter } from './card-enter';
+import { useBoardEffects } from './board-effects-context';
+import { CardMotion } from './card-motion';
 import { useCardRects } from './card-rects';
 import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
@@ -52,7 +54,9 @@ export function TableauColumnView({
   joinAnimation = 'dip',
   dealKey = 0,
 }: TableauColumnViewProps) {
-  const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
+  const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS, {
+    delayMs: column.pulseDelayMs,
+  });
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
     {
@@ -157,6 +161,7 @@ function TableauCard({
   const splitScale = useCardSplitScale();
   const { isCarried, isLanded, activeDrag } = useDrag();
   const cardRects = useCardRects();
+  const { flyingCardIds } = useBoardEffects();
   const carried = isCarried(card.id);
   const spreadStyle = useLandingSpread(card.id, cardWidth);
   // The card above is still in the player's hand: not landed, not flying, not snapping back. A
@@ -189,18 +194,20 @@ function TableauCard({
         runOffset={runOffset}
         radius={theme.radii.md}
       >
-        <CardEnter animate={!isLanded(card.id)}>
-          <CardView
-            card={card}
-            width={cardWidth}
-            height={cardHeight}
-            disabled={!card.faceUp && !card.locked}
-            onPress={onCardPress}
-            testID={`tableau-card-${card.id}`}
-            hidden={carried}
-            topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
-            wordTurn={wordTurn}
-          />
+        <CardEnter animate={!isLanded(card.id) && !flyingCardIds.has(card.id)}>
+          <CardMotion cardId={card.id}>
+            <CardView
+              card={card}
+              width={cardWidth}
+              height={cardHeight}
+              disabled={!card.faceUp && !card.locked}
+              onPress={onCardPress}
+              testID={`tableau-card-${card.id}`}
+              hidden={carried}
+              topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
+              wordTurn={wordTurn}
+            />
+          </CardMotion>
         </CardEnter>
       </LandedCardPulse>
     </Animated.View>

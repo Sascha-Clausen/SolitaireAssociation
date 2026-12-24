@@ -64,6 +64,7 @@ export function useGameInteraction(
   { getSession, runAction }: GameSessionHandle,
   { getPick, selectCard, clearPick, endSendBack }: BoardPickHandle,
   showFeedback: (message: string) => void,
+  endTravels: () => void,
 ): GameInteraction {
   const playSound = useSound();
   const { lockNeedsKeys } = useStrings().feedback;
@@ -100,6 +101,7 @@ export function useGameInteraction(
         const located = locateSelection(state, cardId);
         if (located !== null) {
           selectCard(located);
+          endTravels();
           haptics.select(hapticStrength());
           playSound('select');
         }
@@ -117,6 +119,7 @@ export function useGameInteraction(
       }
       if (current.kind === 'tableau' && targetColumn === current.columnIndex) {
         selectCard({ kind: 'tableau', cardId, columnIndex: targetColumn });
+        endTravels();
         return;
       }
 
@@ -139,6 +142,7 @@ export function useGameInteraction(
       showFeedback,
       lockNeedsKeys,
       hapticStrength,
+      endTravels,
     ],
   );
 
@@ -222,11 +226,12 @@ export function useGameInteraction(
         return null;
       }
       selectCard(located);
+      endTravels();
       haptics.select(hapticStrength());
       playSound('select');
       return stack;
     },
-    [getSession, selectCard, endSendBack, playSound, hapticStrength],
+    [getSession, selectCard, endSendBack, playSound, hapticStrength, endTravels],
   );
 
   const dropCard = useCallback(
@@ -246,7 +251,7 @@ export function useGameInteraction(
         return 'cancelled';
       }
 
-      const result = runAction(action);
+      const result = runAction(action, 'drag');
       if (result === null) {
         clearPick();
       }

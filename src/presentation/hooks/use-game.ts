@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
+import type { BoardRects } from '../components/card-rects';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import { selectGameViewModel, type GameViewModel } from '../selectors/game-view-model';
 import { useStrings } from '../i18n/strings-context';
@@ -56,10 +57,13 @@ export type UseGameResult = {
  * the other commands (`useGameButtons`), New level (`useNewLevel`) and the transient cues
  * (`useGameCues`).
  */
-export function useGame(levelId: string | null): UseGameResult {
+export function useGame(levelId: string | null, boardRects?: BoardRects): UseGameResult {
   const strings = useStrings();
   const { sessionKey, reload } = useSessionKey(levelId);
-  const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(sessionKey);
+  const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(
+    sessionKey,
+    boardRects,
+  );
   const boardPick = useBoardPick(sessionKey);
   const { pick, clearPick, endSendBack } = boardPick;
   const session = useGameSession(levelId, sessionKey, {
@@ -67,7 +71,7 @@ export function useGame(levelId: string | null): UseGameResult {
     onResult: applyResult,
     onSettled: clearPick,
   });
-  const interaction = useGameInteraction(session, boardPick, showFeedback);
+  const interaction = useGameInteraction(session, boardPick, showFeedback, cues.endTravels);
   const buttons = useGameButtons(session, boardPick, { showFeedback, clearCelebration });
   const newLevel = useNewLevel(sessionKey, session, endSendBack);
 

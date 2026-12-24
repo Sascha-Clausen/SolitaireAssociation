@@ -13,6 +13,8 @@ import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardDrawTurn } from './card-draw-turn';
 import { CardEnter } from './card-enter';
+import { useBoardEffects } from './board-effects-context';
+import { CardMotion } from './card-motion';
 import { useCardRects } from './card-rects';
 import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
@@ -126,6 +128,7 @@ function WasteCard({
   const splitScale = useCardSplitScale();
   const { isCarried, activeDrag, config } = useDrag();
   const cardRects = useCardRects();
+  const flying = useBoardEffects().flyingCardIds.has(card.id);
   const carried = isCarried(card.id);
   const [turning, setTurning] = useState(drawn);
   if (turning && carried) {
@@ -162,19 +165,21 @@ function WasteCard({
       }
     : undefined;
   // A carried card takes its word with it, also when it is grabbed in the middle of a turn.
-  const showStrip = !carried && (!onFace || wordTurning);
+  const showStrip = !carried && !flying && (!onFace || wordTurning);
   const content = (
-    <CardView
-      card={card}
-      width={cardWidth}
-      height={cardHeight}
-      disabled={!card.isTop}
-      onPress={card.isTop ? onCardPress : undefined}
-      testID={`waste-card-${card.id}`}
-      hidden={carried}
-      labelHidden={!onFace && !wordTurning}
-      wordTurn={wordTurn}
-    />
+    <CardMotion cardId={card.id}>
+      <CardView
+        card={card}
+        width={cardWidth}
+        height={cardHeight}
+        disabled={!card.isTop}
+        onPress={card.isTop ? onCardPress : undefined}
+        testID={`waste-card-${card.id}`}
+        hidden={carried}
+        labelHidden={!onFace && !wordTurning}
+        wordTurn={wordTurn}
+      />
+    </CardMotion>
   );
   const strip = (testID: string) =>
     showStrip ? (
@@ -207,7 +212,7 @@ function WasteCard({
       >
         {/* CardEnter sits outside the drag wrapper: the card under a taken top card turns
             draggable, and that must not remount it and replay its entrance. */}
-        <CardEnter animate={card.isTop && !drawn}>
+        <CardEnter animate={card.isTop && !drawn && !flying}>
           {card.draggable ? (
             <DraggableCard
               card={card}

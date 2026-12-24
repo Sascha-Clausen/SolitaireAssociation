@@ -53,7 +53,10 @@ export type GameSessionHandle = {
     operation: (session: GameSession) => GameSessionActionResult,
     intent?: OperationIntent,
   ) => GameSessionActionResult | null;
-  readonly runAction: (action: GameAction) => GameSessionActionResult | null;
+  readonly runAction: (
+    action: GameAction,
+    origin?: OperationIntent['origin'],
+  ) => GameSessionActionResult | null;
 };
 
 /** The preset a generated game was made at. A Custom game has none, so it offers no New level. */
@@ -210,7 +213,8 @@ export function useGameSession(
   );
 
   const runAction = useCallback(
-    (action: GameAction) => runOperation((session) => session.dispatch(action), intentOf(action)),
+    (action: GameAction, origin?: OperationIntent['origin']) =>
+      runOperation((session) => session.dispatch(action), intentOf(action, origin)),
     [runOperation],
   );
 

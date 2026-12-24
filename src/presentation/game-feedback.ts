@@ -188,6 +188,10 @@ export type OperationIntent = {
   readonly pulseColumn: number | null;
   /** Set for a restart, so the board shows the fresh deal at rest. */
   readonly newDeal?: boolean;
+  /** A dragged card was already carried there, so it does not fly. */
+  readonly origin: 'tap' | 'drag';
+  /** Cards that change their place fly there (`docs/game-rules.md` §13). */
+  readonly travels: boolean;
   /** Set for a draw, so the drawn card turns over from the draw pile. */
   readonly draws?: boolean;
 };
@@ -197,6 +201,8 @@ export function silentIntent(successSound: SoundCue | null): OperationIntent {
   return {
     appliedCue: null,
     successSound,
+    origin: 'tap',
+    travels: false,
     pulseSlot: null,
     completionSlot: null,
     pulseColumn: null,
@@ -204,8 +210,10 @@ export function silentIntent(successSound: SoundCue | null): OperationIntent {
 }
 
 /** The intent of dispatching one player action. */
-export function intentOf(action: GameAction): OperationIntent {
+export function intentOf(action: GameAction, origin: 'tap' | 'drag' = 'tap'): OperationIntent {
   return {
+    origin,
+    travels: true,
     appliedCue: appliedCueOf(action),
     successSound: soundCueOf(action),
     pulseSlot: pulseSlotOf(action),

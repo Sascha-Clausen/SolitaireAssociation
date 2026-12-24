@@ -1,4 +1,5 @@
-import { Pressable } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
@@ -7,6 +8,7 @@ import { cardRadius, useTheme } from '../themes';
 import { CategoryCardView } from './category-card-view';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
+import { useBoardEffects } from './board-effects-context';
 import { useBoardPlaces, useJoinedRef } from './card-rects';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { SlotTargetRing } from './slot-target-ring';
@@ -57,6 +59,8 @@ export function FoundationSlotView({
     places.registerPlace({ kind: 'slot', slotIndex: slot.slotIndex }),
   );
   const cardSize = { width: cardWidth, height: cardHeight };
+  // The card on its way shows at the landing; until then the slot shows its empty place.
+  const waiting = useBoardEffects().hiddenSlots.has(slot.slotIndex);
   const emptyPlace = (
     <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
   );
@@ -77,23 +81,26 @@ export function FoundationSlotView({
         {completing === null ? (
           emptyPlace
         ) : (
-          <FadingCards region="other" placeholder={emptyPlace}>
-            <CompleteAnimationView
-              key={completing.key}
-              playKey={completing.key}
-              radius={cardRadius(cardWidth, theme)}
-              playOnMount
-              onDone={() => onCompletionDone?.(completing.key)}
-            >
-              <CategoryCardView
-                label={completing.categoryName}
-                width={cardWidth}
-                height={cardHeight}
-                disabled
-                wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
-              />
-            </CompleteAnimationView>
-          </FadingCards>
+          <LandingPlace waiting={waiting} placeholder={emptyPlace}>
+            <FadingCards region="other" placeholder={emptyPlace}>
+              <CompleteAnimationView
+                key={completing.key}
+                playKey={completing.key}
+                radius={cardRadius(cardWidth, theme)}
+                playOnMount
+                delayMs={completing.delayMs}
+                onDone={() => onCompletionDone?.(completing.key)}
+              >
+                <CategoryCardView
+                  label={completing.categoryName}
+                  width={cardWidth}
+                  height={cardHeight}
+                  disabled
+                  wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+                />
+              </CompleteAnimationView>
+            </FadingCards>
+          </LandingPlace>
         )}
       </Pressable>
     );
@@ -107,19 +114,25 @@ export function FoundationSlotView({
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
     >
-      <FadingCards region="other" placeholder={emptyPlace}>
-        <JoinAnimationView playKey={slot.pulseKey} radius={cardRadius(cardWidth, theme)}>
-          <CategoryCardView
-            testID={`foundation-category-${slot.slotIndex}`}
-            label={slot.categoryName ?? ''}
-            width={cardWidth}
-            height={cardHeight}
-            disabled
-            wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
-            wordCountPopKey={slot.pulseKey}
-          />
-        </JoinAnimationView>
-      </FadingCards>
+      <LandingPlace waiting={waiting} placeholder={emptyPlace}>
+        <FadingCards region="other" placeholder={emptyPlace}>
+          <JoinAnimationView
+            delayMs={slot.pulseDelayMs}
+            playKey={slot.pulseKey}
+            radius={cardRadius(cardWidth, theme)}
+          >
+            <CategoryCardView
+              testID={`foundation-category-${slot.slotIndex}`}
+              label={slot.categoryName ?? ''}
+              width={cardWidth}
+              height={cardHeight}
+              disabled
+              wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
+              wordCountPopKey={slot.pulseKey}
+            />
+          </JoinAnimationView>
+        </FadingCards>
+      </LandingPlace>
       {slot.sendBackTarget ? (
         <SlotTargetRing
           radius={cardRadius(cardWidth, theme)}
@@ -127,5 +140,23 @@ export function FoundationSlotView({
         />
       ) : null}
     </Pressable>
+  );
+}
+
+/** Keeps its content mounted but invisible over the empty place while a card is on its way. */
+function LandingPlace({
+  waiting,
+  placeholder,
+  children,
+}: {
+  readonly waiting: boolean;
+  readonly placeholder: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <>
+      {waiting ? <View style={StyleSheet.absoluteFill}>{placeholder}</View> : null}
+      <View style={{ opacity: waiting ? 0 : 1 }}>{children}</View>
+    </>
   );
 }

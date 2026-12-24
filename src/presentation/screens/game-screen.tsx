@@ -66,7 +66,7 @@ export function GameScreen({
   // What the empty table is laid out for while a level is searched for.
   const [tableRequest, setTableRequest] = useState(request);
   const boardRects = useBoardRects();
-  const { board, commands, cues, newLevel } = useGame(openLevelId);
+  const { board, commands, cues, newLevel } = useGame(openLevelId, boardRects);
   const { phase, viewModel, error, canUndo } = board;
   const search = useNewGameSearch();
   // The new game was cancelled or failed; the screen only slides out now.

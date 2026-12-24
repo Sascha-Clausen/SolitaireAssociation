@@ -1,0 +1,223 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { ViewRef } from '../drag/drag-context';
+import type { Rect } from '../drag/drop-zones';
+import { stackCardStep } from '../layout/card-layout';
+import { SLOT_FADE_SHARE } from '../layout/card-travel-timing';
+import type { CardTravel } from '../models/card-travel';
+import type { CardViewModel } from '../selectors/game-view-model';
+import { CardBack } from './card-back';
+import { CardFlip } from './card-flip';
+import { useBoardPlaces } from './card-rects';
+import { CardView } from './card-view';
+
+/** A planned flight with what the layer needs to draw it. */
+export type ActiveTravel = CardTravel & {
+  /** The faces of `cardIds`, bottom to top. */
+  readonly cards: readonly CardViewModel[];
+  /** Where the bottom card was, measured before the board moved it. */
+  readonly fromRect: Rect;
+  /** The draw pile held no card when the flight began. */
+  readonly pileWasEmpty: boolean;
+};
+
+export type CardTravelLayerProps = {
+  readonly travels: readonly ActiveTravel[];
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  /** A flight ended, or could not start; the owner drops it. */
+  readonly onTravelDone: (id: number) => void;
+};
+
+/** An overlay above the board that draws the flying cards. It takes no touches. */
+export function CardTravelLayer({ travels, ...props }: CardTravelLayerProps) {
+  const layerRef: ViewRef = useRef(null);
+  return (
+    <View ref={layerRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {travels.map((travel) => (
+        <TravelView key={travel.id} travel={travel} layerRef={layerRef} {...props} />
+      ))}
+    </View>
+  );
+}
+
+type Point = { readonly x: number; readonly y: number };
+type Path = { readonly from: Point; readonly to: Point };
+
+type TravelViewProps = Omit<CardTravelLayerProps, 'travels'> & {
+  readonly travel: ActiveTravel;
+  readonly layerRef: ViewRef;
+};
+
+function TravelView({ travel, layerRef, cardWidth, cardHeight, onTravelDone }: TravelViewProps) {
+  const places = useBoardPlaces();
+  const [path, setPath] = useState<Path | null>(null);
+  const progress = useSharedValue(0);
+  const done = useRef(onTravelDone);
+  useEffect(() => {
+    done.current = onTravelDone;
+  }, [onTravelDone]);
+
+  // Before the first paint, so no frame shows the board without the flying cards.
+  useLayoutEffect(() => {
+    const layer = places.measureViewNow(layerRef);
+    const target = places.measureNow(travel.to);
+    if (layer === null || target === null) {
+      done.current(travel.id);
+      return;
+    }
+    const inLayer = (rect: Rect) => ({ x: rect.x - layer.x, y: rect.y - layer.y });
+    // Measuring before the paint is what layout effects are for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPath({ from: inLayer(travel.fromRect), to: inLayer(target) });
+  }, [travel, places, layerRef]);
+
+  const moving = path !== null;
+  useEffect(() => {
+    if (!moving) {
+      return;
+    }
+    const finish = () => done.current(travel.id);
+    progress.set(
+      withDelay(
+        travel.delayMs,
+        // The flight always plays (ADR-0025).
+        withTiming(
+          1,
+          {
+            duration: travel.durationMs,
+            easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.Never,
+          },
+          (finished) => {
+            'worklet';
+            if (finished) scheduleOnRN(finish);
+          },
+        ),
+        ReduceMotion.Never,
+      ),
+    );
+  }, [moving, travel, progress]);
+
+  const from = path?.from ?? { x: 0, y: 0 };
+  const to = path?.to ?? { x: 0, y: 0 };
+  const intoSlot = travel.to.kind === 'slot';
+  const flightStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    const fadeFrom = 1 - SLOT_FADE_SHARE;
+    return {
+      opacity: intoSlot && p > fadeFrom ? (1 - p) / SLOT_FADE_SHARE : 1,
+      transform: [
+        { translateX: from.x + (to.x - from.x) * p },
+        { translateY: from.y + (to.y - from.y) * p },
+      ],
+    };
+  });
+
+  if (path === null) {
+    return null;
+  }
+
+  // A column spreads a stack over its strips; a slot and the draw pile hold it as one card.
+  const spreadOf = (kind: ActiveTravel['to']['kind']) => (kind === 'card' ? 1 : 0);
+  return (
+    <>
+      <Animated.View
+        testID={`card-travel-${travel.cardIds[0]}`}
+        style={[styles.flight, { width: cardWidth, height: cardHeight }, flightStyle]}
+      >
+        {travel.cards.map((card, index) => (
+          <StackedCard
+            key={card.id}
+            card={card}
+            turn={travel.turn}
+            offset={index * stackCardStep(cardWidth)}
+            fromSpread={spreadOf(travel.from.kind)}
+            toSpread={spreadOf(travel.to.kind)}
+            progress={progress}
+            cardWidth={cardWidth}
+            cardHeight={cardHeight}
+          />
+        ))}
+      </Animated.View>
+      {travel.under && !travel.pileWasEmpty ? (
+        // The pile's top card again, above the flying card, so that slides underneath.
+        <View
+          testID="card-travel-pile-cover"
+          style={[styles.flight, { transform: [{ translateX: to.x }, { translateY: to.y }] }]}
+        >
+          <CardBack width={cardWidth} height={cardHeight} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+type StackedCardProps = {
+  readonly card: CardViewModel;
+  readonly turn: ActiveTravel['turn'];
+  /** How far down the card lies in a column. */
+  readonly offset: number;
+  readonly fromSpread: number;
+  readonly toSpread: number;
+  readonly progress: SharedValue<number>;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+};
+
+function StackedCard({
+  card,
+  turn,
+  offset,
+  fromSpread,
+  toSpread,
+  progress,
+  cardWidth,
+  cardHeight,
+}: StackedCardProps) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: offset * (fromSpread + (toSpread - fromSpread) * progress.get()) }],
+  }));
+  const face = (
+    <CardView
+      card={card}
+      width={cardWidth}
+      height={cardHeight}
+      disabled
+      testID={`travel-card-${card.id}`}
+    />
+  );
+  return (
+    <Animated.View style={[styles.flight, style]}>
+      {turn === 'none' ? (
+        face
+      ) : (
+        <CardFlip
+          progress={progress}
+          reversed={turn === 'toBack'}
+          cardWidth={cardWidth}
+          back={<CardBack width={cardWidth} height={cardHeight} />}
+          face={face}
+        />
+      )}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flight: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+  },
+});

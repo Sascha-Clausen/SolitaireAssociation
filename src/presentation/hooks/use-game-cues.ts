@@ -5,11 +5,20 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { findLockOfKey } from '@/domain/rules/locks';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
+import type { BoardRects } from '../components/card-rects';
+import type { ActiveTravel } from '../components/card-travel-layer';
 import type { KeyFlight } from '../components/key-flight-layer';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
 import { readAppOptions } from '../options/app-options';
-import type { ColumnPulse, SlotCompletion, SlotPulse } from '../selectors/game-view-model';
+import { FLIGHT_HOLD_MAX_MS } from '../layout/card-travel-timing';
+import { landingMs, planCardTravel } from '../models/card-travel';
+import {
+  selectTravelCard,
+  type ColumnPulse,
+  type SlotCompletion,
+  type SlotPulse,
+} from '../selectors/game-view-model';
 import { pickCue } from '../sound/sound-cues';
 import { useStrings } from '../i18n/strings-context';
 import { useServices } from '../services-context';
@@ -21,7 +30,7 @@ const CELEBRATION_MS = 1200;
 /** The longest a completed category stays on screen if its animation never reports back. */
 const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
-const COLUMN_PULSE_MS = 600;
+const COLUMN_PULSE_MS = 900;
 /** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
 const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
@@ -49,6 +58,12 @@ export type GameCues = {
   readonly onKeyFlightDone: (id: number) => void;
   /** The card just drawn, which turns over; cleared after 0.6 s or by any later result. */
   readonly drawnCardId: CardId | null;
+  /** The cards flying across the board (`docs/game-rules.md` §13). */
+  readonly travels: readonly ActiveTravel[];
+  /** A flight ended or could not start. */
+  readonly onTravelDone: (id: number) => void;
+  /** Ends every flight at once, so the real cards show in their places. */
+  readonly endTravels: () => void;
   /** Counts restarts; a new session leaves it, so it never goes back to an earlier value. */
   readonly dealKey: number;
 };
@@ -72,6 +87,36 @@ function landedCardIds(before: GameState, after: GameState, columnIndex: number)
   const column = after.tableau[columnIndex] ?? [];
   const added = column.length - (before.tableau[columnIndex]?.length ?? 0);
   return added > 0 ? column.slice(-added) : [];
+}
+
+/** `{ delayMs }` for an effect that waits for a landing; nothing to add without a flight. */
+function delayed(delayMs: number): { delayMs?: number } {
+  return delayMs > 0 ? { delayMs } : {};
+}
+
+/**
+ * The flights of one operation, each with its origin measured now: the views still stand where the
+ * cards were, because React has not rendered the new state yet. A flight without an origin is left
+ * out, so the board then behaves as without flights.
+ */
+function measuredTravels(
+  before: GameState,
+  after: GameState,
+  intent: OperationIntent,
+  rects: BoardRects,
+  nextId: () => number,
+): readonly ActiveTravel[] {
+  const planned = planCardTravel(before, after, intent.completionSlot, intent.draws);
+  return planned.flatMap((travel) => {
+    const fromRect = rects.measureNow(travel.from);
+    const cards = travel.cardIds.flatMap((cardId) => {
+      const card = selectTravelCard(travel.turn === 'toFace' ? after : before, cardId);
+      return card ? [card] : [];
+    });
+    return fromRect === null
+      ? []
+      : [{ ...travel, id: nextId(), cards, fromRect, pileWasEmpty: before.drawPile.length === 0 }];
+  });
 }
 
 /** True when the card lies in a tableau column under another card. */
@@ -111,7 +156,7 @@ function collectedKeyFlights(
  * The transient cues of a game: the hint pill, the category celebration, the foundation pulse and
  * the held completed category, with the sound and haptic that go with a result.
  */
-export function useGameCues(sessionKey: string): GameCuesHandle {
+export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCuesHandle {
   const services = useServices();
   const strings = useStrings();
   const playSound = useSound();
@@ -127,6 +172,8 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
   const keyFlightIdRef = useRef(0);
   const [drawnCardId, setDrawnCardId] = useState<CardId | null>(null);
   const [dealKey, setDealKey] = useState(0);
+  const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
+  const travelIdRef = useRef(0);
 
   // A new session starts without cues.
   useResetOnChange(sessionKey, () => {
@@ -137,7 +184,16 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
     setColumnPulse(null);
     setKeyFlights([]);
     setDrawnCardId(null);
+    setTravels([]);
   });
+
+  useEffect(() => {
+    if (travels.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setTravels([]), FLIGHT_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [travels]);
 
   useEffect(() => {
     if (feedback === null) {
@@ -194,6 +250,23 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
         setDealKey((key) => key + 1);
       }
       const outcome = result.outcome;
+      const flights =
+        boardRects !== undefined &&
+        intent.travels &&
+        intent.origin === 'tap' &&
+        result.rejection === null &&
+        outcome?.kind !== 'INCORRECT_ASSOCIATION'
+          ? measuredTravels(
+              before,
+              result.state,
+              intent,
+              boardRects,
+              () => (travelIdRef.current += 1),
+            )
+          : [];
+      setTravels(flights);
+      const landsOnSlot = (slotIndex: number | null) =>
+        landingMs(flights, ({ to }) => to.kind === 'slot' && to.slotIndex === slotIndex);
       const cue = pickCue(
         soundCuesOf(result, before, intent.successSound, services.options.get().associationCost),
       );
@@ -213,6 +286,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
             id: completingIdRef.current,
             slotIndex: intent.completionSlot,
             categoryId: outcome.categoryId,
+            ...delayed(landsOnSlot(intent.completionSlot)),
           });
         }
       }
@@ -220,7 +294,11 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
 
       if (intent.pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
         pulseIdRef.current += 1;
-        setPulse({ id: pulseIdRef.current, slotIndex: intent.pulseSlot });
+        setPulse({
+          id: pulseIdRef.current,
+          slotIndex: intent.pulseSlot,
+          ...delayed(landsOnSlot(intent.pulseSlot)),
+        });
       } else {
         setPulse(null);
       }
@@ -235,6 +313,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
           id: pulseIdRef.current,
           columnIndex: intent.pulseColumn,
           cardIds: landed,
+          ...delayed(landingMs(flights, ({ cardIds }) => cardIds.includes(landed[0]))),
         });
       } else {
         setColumnPulse(null);
@@ -255,18 +334,26 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
         haptics[haptic](readAppOptions(services.options.get()).hapticStrength);
       }
     },
-    [services, playSound, strings],
+    [services, playSound, strings, boardRects],
   );
 
   const onKeyFlightDone = useCallback((id: number) => {
     setKeyFlights((current) => current.filter((flight) => flight.id !== id));
   }, []);
+  const onTravelDone = useCallback((id: number) => {
+    setTravels((current) => current.filter((travel) => travel.id !== id));
+  }, []);
+  const endTravels = useCallback(
+    () => setTravels((current) => (current.length ? [] : current)),
+    [],
+  );
   const onCompletionDone = useCallback((id: number) => {
     setCompleting((current) => (current?.id === id ? null : current));
   }, []);
   const begin = useCallback(() => {
     setFeedback(null);
     setCompleting(null);
+    setTravels([]);
   }, []);
   const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
   const clearCelebration = useCallback(() => setCelebration(null), []);
@@ -282,6 +369,9 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
     onKeyFlightDone,
     drawnCardId,
     dealKey,
+    travels,
+    onTravelDone,
+    endTravels,
     showFeedback,
     clearCelebration,
     applyResult,

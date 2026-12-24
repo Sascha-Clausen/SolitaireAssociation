@@ -9,6 +9,8 @@ export type SlotAnimationProps = {
   readonly radius: number;
   /** Play once on mount as well (the completion animation is mounted to play). */
   readonly playOnMount?: boolean;
+  /** How long a run waits before it starts, for the landing of a flight. */
+  readonly delayMs?: number;
   /** Called once when a run ends, so the caller can move on (`docs/game-rules.md` §8.3). */
   readonly onDone?: () => void;
   /** The category card. */
@@ -17,6 +19,7 @@ export type SlotAnimationProps = {
 
 export type PulseOptions = {
   readonly playOnMount?: boolean;
+  readonly delayMs?: number;
   readonly onDone?: () => void;
 };
 
@@ -29,11 +32,16 @@ export type PulseOptions = {
 export function usePulse(
   pulseKey: number | null,
   duration: number,
-  { playOnMount = false, onDone }: PulseOptions = {},
+  { playOnMount = false, delayMs = 0, onDone }: PulseOptions = {},
 ): Animated.Value {
   const [progress] = useState(() => new Animated.Value(1));
   const lastKey = useRef<number | null | undefined>(playOnMount ? undefined : pulseKey);
   const onDoneRef = useRef(onDone);
+  // Read when a run starts: a delay that changes alone never restarts it.
+  const delayRef = useRef(delayMs);
+  useEffect(() => {
+    delayRef.current = delayMs;
+  }, [delayMs]);
   useEffect(() => {
     onDoneRef.current = onDone;
   }, [onDone]);
@@ -48,13 +56,16 @@ export function usePulse(
     }
     progress.stopAnimation();
     progress.setValue(0);
-    Animated.timing(progress, { toValue: 1, duration, useNativeDriver: true }).start(
-      ({ finished }) => {
-        if (finished) {
-          onDoneRef.current?.();
-        }
-      },
-    );
+    Animated.timing(progress, {
+      toValue: 1,
+      duration,
+      delay: delayRef.current,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) {
+        onDoneRef.current?.();
+      }
+    });
   }, [pulseKey, progress, duration]);
 
   return progress;
