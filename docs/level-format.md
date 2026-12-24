@@ -1,7 +1,7 @@
 # Level Format
 
 **Status:** Canonical level schema
-**Location:** `src/infrastructure/data/word-bank.json` and `word-bank-de.json` (the English and German word banks for generated levels)
+**Location:** `src/infrastructure/data/word-bank*.json` (the word banks for generated levels, section 10)
 
 Levels are data, not code. Every level is a generated level: built on the device from the word bank, at Easy, Medium, Hard or Custom, with no level file (`docs/adr/0026-generated-levels-are-the-only-levels.md`). A generated level, and the level inside a game save, uses the `LevelDefinition` schema and validator below. See sections 9 and 10 and `docs/generation.md`.
 
@@ -237,7 +237,7 @@ Save files use their own versioned envelopes. Autosave and restore are described
 - **Game save** (version 4): the full `LevelDefinition`, the `GameState`, and the generation metadata: the seed, `difficulty` (`easy`, `medium`, `hard` or `custom`) and the generator version. The generator version is diagnostic only: it says which generator made the level, it must be a positive integer, and no code compares it. The metadata must agree with the level ID, and the saved definition and state must validate; otherwise the save counts as absent. A version-3 save is read with no saved words: its state gets an empty `savedWordIds` before it is validated. A version-2 save is read as a lock-free game with no saved words: its state gets empty `locks`, `collectedKeyIds` and `savedWordIds`. The next autosave writes version 4. Version-1 saves are discarded, and so is a save with no generation metadata (a shipped level's, from an older build). A generated level cannot be reloaded from a file, and a later generator or word-bank update must not change a game in progress (`docs/adr/0005-save-the-full-level-definition.md`).
 - **Custom settings**: key `@solitaire-associations/custom-settings`, a version-1 envelope holding the twelve values of `docs/generation.md` §2.1, read field by field: a missing or invalid field takes its starting value and the others are kept, so a new setting needs no version bump. A missing, corrupt or other-version entry reads as the starting values.
 - **Advanced settings**: key `@solitaire-associations/options`, a version-1 envelope with one value per option (`docs/game-rules.md` §12.4), the vibration strength (`off`, `light`, `medium` or `strong`, default `light`) and one field per sound of the sound menu (`classic` or `marimba`, default `classic`) among them; it holds no player setting, and a stored `wordBank` or `boardStyle` in it is ignored. It is read field by field: a missing, wrong-typed or out-of-range field takes its default and the other fields are kept, so a new option needs no version bump. The repository checks the generation and gameplay fields and carries every other field as it is; the presentation checks its own (ADR-0046). A field of no option, such as `boardStyle`, goes at the next change on the Advanced settings screen. A missing, corrupt or other-version entry reads as all defaults.
-- **Player settings** (Sound, Drag help, Language, Word bank and Theme): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, `dragHelpEnabled`, `language` (`de` or `en`), `wordBank` (`german` or `english`, a bank id of section 10) and `themeId` (a theme id of at most 64 characters, or `null`), read field by field: a missing or invalid field takes its default (sound on, drag help on, `de`, `german`, `null` for the default theme). A `wordBank` that is not a bank of the stored `language` reads as that language's default bank, so the bank always matches the language (ADR-0031). The application keeps `themeId` as it is; the presentation shows the default theme for an id it does not ship. A missing, corrupt or other-version entry reads as all defaults. Every build reads and writes it. A `boardStyle` that an older build saved in it is ignored.
+- **Player settings** (Sound, Drag help, Language, Word bank and Theme): key `@solitaire-associations/player-settings`, a version-1 envelope holding `soundEnabled`, `dragHelpEnabled`, `language` (`de` or `en`), `wordBank` (a bank id of section 10) and `themeId` (a theme id of at most 64 characters, or `null`), read field by field: a missing or invalid field takes its default (sound on, drag help on, `de`, `german`, `null` for the default theme). A `wordBank` that is not a bank of the stored `language` reads as that language's default bank, so the bank always matches the language (ADR-0031). The application keeps `themeId` as it is; the presentation shows the default theme for an id it does not ship. A missing, corrupt or other-version entry reads as all defaults. Every build reads and writes it. A `boardStyle` that an older build saved in it is ignored.
 - **Retired progress entry**: key `@solitaire-associations/progress` once held completed-level progress. Nothing reads or writes it now; an old entry on a phone is harmless (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
 
 Save envelopes are versioned. Never repair a save by hand.
@@ -266,6 +266,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 |---|---|---|---|
 | Categories | as many as it takes, about 10 | about 11–12 | about 12–13 |
 | Words per category (`requiredCount`), random per category | 3–9 | 3–9 | 3–9 |
+| Rarest word rating (`maxWordRating`, section 10.4) | 1 | 2 | 3 |
 | Cards (Σ (1 + `requiredCount`)) | at least 68 | at least 75 | at least 83 |
 | Tableau columns | 4 | 5 | 6 |
 | Face-down cards per column, left to right | 2, 3, 4, 5 | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 |
@@ -303,7 +304,7 @@ The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generat
 
 ## 10. Word bank
 
-**Location:** `src/infrastructure/data/word-bank.json` (English) and `src/infrastructure/data/word-bank-de.json` (German), each loaded by its own `JsonWordBankRepository` and validated on load. Each file names its `language`. The catalog `src/application/player-settings/word-banks.ts` lists the bank ids (`german`, `english`) with their language; the first bank of a language is its default, and a new bank is one JSON file plus one catalog entry. The **Language** and **Word bank** player settings pick the bank for the next request (`docs/game-rules.md` §12.7). The German bank has the same category IDs and `neverTogether` pairs as the English one, with translated names and words; it is a translation, so a new category goes into both.
+**Location:** `src/infrastructure/data/`: `word-bank.json` (English, small), `word-bank-large.json`, `word-bank-huge.json`, and in German `word-bank-de.json`, `word-bank-de-large.json` and `word-bank-de-huge.json`, each loaded by its own `JsonWordBankRepository` and validated on load. Each file names its `language`. The catalog `src/application/player-settings/word-banks.ts` lists the bank ids (`german`, `german-large`, `german-huge`, `english`, `english-large`, `english-huge`) with their language; the first bank of a language is its default, and a new bank is one JSON file plus one catalog entry. The **Language** and **Word bank** player settings pick the bank for the next request (`docs/game-rules.md` §12.7). Each German bank has the same category IDs, word counts and `neverTogether` pairs as the English one of its size, with translated names and words, so a change goes into both. The large and huge banks grew from the small English bank and the levels files in `word-sources/en/`, then were edited by hand; do not import those files into them again. The large bank is a part of the huge one, with the same words and `neverTogether` pairs, and every category of both has at least 5 words (`docs/adr/0055-english-has-small-large-and-huge-word-banks.md`). Extend a bank with `npm run import:word-bank` (`docs/generation.md` §8).
 
 ### 10.1 Schema
 
@@ -358,3 +359,17 @@ type WordBank = {
 - "Plain text, one or two words" means letters only, with at most one space or hyphen between the two parts. English (`en`) allows ASCII letters; German (`de`) also allows `ä ö ü Ä Ö Ü ß`. A bank whose `language` is missing or is not `de` or `en` is rejected.
 - Category IDs and names are compared exactly. Only word text is compared ignoring case.
 - A word's slug is its text in lower case with the space replaced by a hyphen (`Ice Cream` → `ice-cream`).
+
+### 10.4 Word ratings
+
+`src/infrastructure/data/word-ratings-en.json` and `word-ratings-de.json` rate every category name and word, one file per language for all its banks: `categories.<categoryId>` holds `name`, a rating, and `words`, the words listed under `1`, `2` or `3`.
+
+| Rating | An adult speaker of the language |
+|---|---|
+| 1 | Knows the word and sees at once that it belongs to the category. |
+| 2 | Has probably heard it, or needs a moment to place it. |
+| 3 | Knows it only with an interest in the subject. |
+
+- A word is rated inside its category, so a common word in a specialist sense is rare (`Dip` in Geology). Each language is rated on its own: `Fly agaric` is 3, `Fliegenpilz` is 1.
+- `rateWordBank` attaches the ratings when a bank loads. A bank with an unrated name or word is invalid; a rating for a word no bank has is a test failure.
+- To correct a rating, move the word to another list. The generator uses the ratings through `maxWordRating` (section 9.2).

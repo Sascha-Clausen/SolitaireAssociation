@@ -6,11 +6,16 @@ import {
   type ValidationIssue,
   type ValidationIssueCode,
 } from '../models/validation';
+import type { WordRating } from './word-ratings';
 
 export type WordBankCategory = {
   readonly id: string;
   readonly name: string;
   readonly words: readonly string[];
+  /** How well known the name is; set by `rateWordBank`, absent in an unrated bank. */
+  readonly nameRating?: WordRating;
+  /** One rating per word, in the order of `words`; set and absent together with `nameRating`. */
+  readonly wordRatings?: readonly WordRating[];
 };
 
 export type WordBank = {
@@ -31,7 +36,11 @@ export type WordBankValidationResult =
  */
 const MIN_CATEGORIES = 21;
 
-const MIN_WORDS_PER_CATEGORY = 3;
+/**
+ * The fewest words a bank category may hold. The import leaves out a new category with fewer
+ * (`docs/generation.md` section 8).
+ */
+export const MIN_WORDS_PER_CATEGORY = 3;
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -44,7 +53,7 @@ export const isLanguage = (value: unknown): value is Language =>
   (LANGUAGES as readonly unknown[]).includes(value);
 
 /** Letters, one or two words joined by a single space or hyphen: ASCII for English, plus umlauts and ß for German. */
-const PLAIN_WORD: Readonly<Record<Language, RegExp>> = {
+export const PLAIN_WORD: Readonly<Record<Language, RegExp>> = {
   en: /^[A-Za-z]+([ -][A-Za-z]+)?$/,
   de: /^[A-Za-zÄÖÜäöüß]+([ -][A-Za-zÄÖÜäöüß]+)?$/,
 };
@@ -57,15 +66,31 @@ export function wordSlug(text: string): string {
   return text.toLowerCase().replace(' ', '-');
 }
 
+/** The pairs of each `neverTogether` list as keys, built once: the huge bank has thousands. */
+const pairKeysByList = new WeakMap<WordBank['neverTogether'], ReadonlySet<string>>();
+
+function pairKeysOf(neverTogether: WordBank['neverTogether']): ReadonlySet<string> {
+  let keys = pairKeysByList.get(neverTogether);
+  if (keys === undefined) {
+    keys = new Set(neverTogether.map(([first, second]) => pairKey(first, second)));
+    pairKeysByList.set(neverTogether, keys);
+  }
+
+  return keys;
+}
+
+/** The key of an unordered pair of category IDs, the same in either order. */
+function pairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
 /** True when the pair of category IDs is marked never together, in either order. */
 export function isNeverTogether(
   neverTogether: WordBank['neverTogether'],
   a: string,
   b: string,
 ): boolean {
-  return neverTogether.some(
-    ([first, second]) => (first === a && second === b) || (first === b && second === a),
-  );
+  return pairKeysOf(neverTogether).has(pairKey(a, b));
 }
 
 /** Checks a bank read from a file; the bank names its own language, and that picks the word rule. */
@@ -416,8 +441,11 @@ function findNoCompatibleSet({ categories, neverTogether }: WordBank): Validatio
   };
 
   const ids = categories.map((category) => category.id);
+  // Enough categories in no pair answer it at once; the search is slow on a bank of over 1000.
+  const paired = new Set(neverTogether.flat());
+  const unpaired = ids.filter((id) => !paired.has(id)).length;
 
-  return canPick(MIN_CATEGORIES, ids)
+  return unpaired >= MIN_CATEGORIES || canPick(MIN_CATEGORIES, ids)
     ? []
     : [
         validationIssue(

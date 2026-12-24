@@ -55,6 +55,7 @@ npm run test:generation     # 500-seed sweep and selection sweep per difficulty;
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
 npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a; needs ffmpeg (-- --cue place)
 npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
+npm run import:word-bank -- <levels.txt> [--write]  # merge a levels file into the word bank; dry run by default
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
@@ -168,6 +169,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
 - Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
+- `.github/workflows/ci.yml` checks each pull request push in one job, and runs the sweeps only when level generation can change. A merge to master is not checked again; run the workflow by hand when parallel merges could clash (`docs/adr/0054-ci-spends-few-actions-minutes.md`).
 - The workflows pin every action to a commit and the EAS CLI to a version. To update an action, change the hash and its version comment together (`docs/adr/0044-ci-runs-every-check-with-pinned-tools.md`).
 - The preview workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.

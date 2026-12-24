@@ -10,6 +10,8 @@ import {
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
+import englishWordBank from '@/infrastructure/data/word-bank.json';
+import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 /**
@@ -47,7 +49,7 @@ describe.each(DIFFICULTIES)('selection sweep: %s', (difficulty) => {
   it(
     `selects among ${CANDIDATE_LIMIT} candidates within ${MAX_MEAN_REQUEST_MS} ms per request on average`,
     async () => {
-      const bank = await new JsonWordBankRepository().load();
+      const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
       selectFor(0, difficulty, bank); // warm-up
       const problems: string[] = [];
 

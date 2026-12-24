@@ -210,7 +210,7 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('shows only the word bank of the language, marked, and a tap on it changes nothing', async () => {
+  it('shows only the word banks of the language, the one in use marked', async () => {
     const { user, services } = await renderSettings();
     expect(
       within(screen.getByTestId('settings-word-bank-english')).getByText('✓ English (small)'),
@@ -222,12 +222,22 @@ describe('Settings screen', () => {
     expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
+    await user.press(screen.getByTestId('settings-word-bank-english-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'english-huge' });
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+
     await user.press(screen.getByTestId('settings-language-de'));
 
     expect(
       within(screen.getByTestId('settings-word-bank-german')).getByText('✓ Deutsch (klein)'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-word-bank-english')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-word-bank-german-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'german-huge' });
+    expect(screen.getByText('✓ Deutsch (riesig)')).toBeOnTheScreen();
   });
 
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {

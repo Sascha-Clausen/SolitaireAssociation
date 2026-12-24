@@ -18,6 +18,8 @@ import {
 import { GENERATED_MODES, type GeneratedMode } from '@/domain/generation/generated-level-id';
 import { generateLevel, type AttemptReport, type Knob } from '@/domain/generation/generate-level';
 import type { WordBank } from '@/domain/generation/word-bank';
+import englishWordBank from '@/infrastructure/data/word-bank.json';
+import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 const SEEDS_PER_BASE_SEED = 50;
@@ -221,7 +223,7 @@ test('measure the generator', async () => {
     requested.length === 0
       ? DIFFICULTIES
       : GENERATED_MODES.filter((mode) => requested.includes(mode));
-  const bank = await new JsonWordBankRepository().load();
+  const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
 
   const reports = modes.map((mode) => measure(mode, baseSeeds, bank));
 

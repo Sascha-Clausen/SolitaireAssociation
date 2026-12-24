@@ -25,6 +25,7 @@ Scan the QR code with Expo Go. If the Android phone cannot reach the LAN, use `n
 ```bash
 npm test               # Jest
 npm run test:generation # 500-seed generator sweep per difficulty
+npm run import:word-bank -- <levels.txt> [--write] # merge a levels file into the word bank (docs/generation.md §8)
 npm run test:coverage  # Jest with per-layer thresholds
 node scripts/coverage-by-layer.mjs # per-layer summary after a coverage run
 npm run typecheck      # tsc --noEmit
@@ -42,6 +43,7 @@ src/presentation/    screens, components, hooks, selectors, theme, strings
 src/application/     GameSession, use cases, repository ports
 src/domain/          entities, rules, reducer, validators, level generator
 src/infrastructure/  word banks, AsyncStorage repositories, composition root
+word-sources/        levels text files the large and huge word banks were imported from
 tests/               one folder per src/ layer, plus gameplay, architecture, sweeps, support
 docs/                rules, level format, generator, UI map, architecture, decision records
 ```

@@ -95,6 +95,7 @@ export function customConfig(settings: CustomSettings): DifficultyConfig {
   return {
     name: 'Custom',
     wordsPerCategory: { min: 3, max: 9 },
+    maxWordRating: 3,
     foundationSlots: settings.foundationSlots,
     columns: settings.columns,
     firstColumnFaceDown: settings.firstColumnFaceDown,
