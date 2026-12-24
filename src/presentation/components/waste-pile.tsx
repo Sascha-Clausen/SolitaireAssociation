@@ -13,6 +13,7 @@ import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { CardDrawTurn } from './card-draw-turn';
 import { CardEnter } from './card-enter';
+import { useCardRects } from './card-rects';
 import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
 import { EmptyCardPlace } from './empty-card-place';
@@ -124,6 +125,7 @@ function WasteCard({
   const styles = useThemedStyles(makeStyles);
   const splitScale = useCardSplitScale();
   const { isCarried, activeDrag, config } = useDrag();
+  const cardRects = useCardRects();
   const carried = isCarried(card.id);
   const [turning, setTurning] = useState(drawn);
   if (turning && carried) {
@@ -198,6 +200,7 @@ function WasteCard({
         <EmptyCardPlace width={cardWidth} height={cardHeight} style={styles.emptyPlace} />
       ) : null}
       <View
+        ref={cardRects.register(card.id)}
         testID={`waste-seat-${card.id}`}
         collapsable={false}
         style={turning ? styles.waiting : undefined}

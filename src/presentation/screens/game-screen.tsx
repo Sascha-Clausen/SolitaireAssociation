@@ -6,6 +6,7 @@ import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
+import { useBoardRects } from '../components/card-rects';
 import { CardSplitProvider } from '../components/card-split-context';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
@@ -64,6 +65,7 @@ export function GameScreen({
   const [openLevelId, setOpenLevelId] = useState(levelId);
   // What the empty table is laid out for while a level is searched for.
   const [tableRequest, setTableRequest] = useState(request);
+  const boardRects = useBoardRects();
   const { board, commands, cues, newLevel } = useGame(openLevelId);
   const { phase, viewModel, error, canUndo } = board;
   const search = useNewGameSearch();
@@ -293,6 +295,7 @@ export function GameScreen({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <GameView
           viewModel={shown}
+          boardRects={boardRects}
           cues={atRest ? cues : { ...cues, hint: null, celebration: null }}
           commands={commands}
           pending={emptyTable !== null}

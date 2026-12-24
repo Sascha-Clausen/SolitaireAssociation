@@ -24,7 +24,7 @@ import { useThemedStyles, type Theme } from '../themes';
 import { CategoryCelebration } from './category-celebration';
 import { DrawPile } from './draw-pile';
 import { FeedbackBanner } from './feedback-banner';
-import { CardRectsProvider } from './card-rects';
+import { CardRectsProvider, useBoardRects, useJoinedRef, type BoardRects } from './card-rects';
 import { DealLayer } from './deal-layer';
 import { Foundation } from './foundation';
 import { GameActionBar, type GameActionBarItem } from './game-action-bar';
@@ -92,6 +92,8 @@ export type GameViewProps = {
   /** True while a menu, dialog or end overlay covers the board; nothing lifts then. */
   readonly dragBlocked?: boolean;
   readonly motion?: GameViewMotion;
+  /** The registry of the board's places, shared with the game so it can measure them. */
+  readonly boardRects?: BoardRects;
   /** True for the empty table before its level exists: the header counts are blank. */
   readonly pending?: boolean;
 };
@@ -188,6 +190,7 @@ function BoardSurface({
   completeAnimation = 'dip',
   commands = {},
   motion = AT_REST,
+  boardRects,
   ...props
 }: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
@@ -208,6 +211,9 @@ function BoardSurface({
   const cardSize = calculateCardSize(windowWidth, columnCount, viewModel.foundationSlots.length);
 
   const pileRef = useRef<ViewNode>(null);
+  const ownRects = useBoardRects();
+  const rects = boardRects ?? ownRects;
+  const joinedPileRef = useJoinedRef(pileRef, rects.registerPlace({ kind: 'drawPile' }));
   // Shared, so the deal takes over the deck where the shuffle left it.
   const shuffleRound = useSharedValue(0);
   const { phase, onDealt, fromCentre = false } = motion;
@@ -226,7 +232,7 @@ function BoardSurface({
     <View testID="pile-row" style={styles.pileRow}>
       {/* First, so a drawn card starts its turn on top of it. A zIndex on the waste pile would
           reach out of this row, over the dragged card. */}
-      <View ref={pileRef} collapsable={false}>
+      <View ref={joinedPileRef} collapsable={false}>
         <DrawPile
           remainingCount={viewModel.drawPile.remainingCount}
           canDraw={viewModel.drawPile.canDraw}
@@ -288,7 +294,7 @@ function BoardSurface({
   );
 
   return (
-    <CardRectsProvider>
+    <CardRectsProvider value={rects}>
       <TableMotionContext.Provider value={tableMotion}>
         <GameChrome
           {...props}

@@ -7,6 +7,7 @@ import { cardRadius, useTheme } from '../themes';
 import { CategoryCardView } from './category-card-view';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
+import { useBoardPlaces, useJoinedRef } from './card-rects';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { SlotTargetRing } from './slot-target-ring';
 
@@ -50,6 +51,11 @@ export function FoundationSlotView({
       legal: slot.validDestination,
     },
   );
+  const places = useBoardPlaces();
+  const slotRef = useJoinedRef(
+    dropRef,
+    places.registerPlace({ kind: 'slot', slotIndex: slot.slotIndex }),
+  );
   const cardSize = { width: cardWidth, height: cardHeight };
   const emptyPlace = (
     <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
@@ -62,7 +68,7 @@ export function FoundationSlotView({
     // category is only a look: the slot keeps the empty slot's press.
     return (
       <Pressable
-        ref={dropRef}
+        ref={slotRef}
         testID={testID ?? `foundation-slot-${slot.slotIndex}`}
         disabled={!onPress}
         onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
@@ -96,7 +102,7 @@ export function FoundationSlotView({
   const JoinAnimationView = JOIN_ANIMATIONS[joinAnimation];
   return (
     <Pressable
-      ref={dropRef}
+      ref={slotRef}
       testID={testID ?? `foundation-slot-${slot.slotIndex}`}
       onPress={onPress ? () => onPress(slot.slotIndex) : undefined}
       style={cardSize}
