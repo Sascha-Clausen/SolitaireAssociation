@@ -157,7 +157,7 @@ describe('Difficulty picker', () => {
   it('keeps room for Continue without a saved game, so the buttons never change size', async () => {
     // The regular sizes would fit this height without Continue, but not with it.
     await renderReadyPicker(setup().services, {
-      frame: { x: 0, y: 0, width: 360, height: 700 },
+      frame: { x: 0, y: 0, width: 360, height: 680 },
       insets: { top: 24, left: 0, right: 0, bottom: 48 },
     });
 
@@ -378,9 +378,7 @@ describe('Difficulty picker', () => {
       await screen.findByTestId('continue-button');
 
       const ids = screen
-        .getAllByTestId(
-          /^(continue-button|difficulty-.*|custom-button|picker-settings-button|greeting)$/,
-        )
+        .getAllByTestId(/^(continue-button|difficulty-.*|custom-button|picker-settings-button)$/)
         .map((button) => button.props.testID);
       expect(ids).toEqual([
         'continue-button',
@@ -389,8 +387,14 @@ describe('Difficulty picker', () => {
         'difficulty-hard',
         'custom-button',
         'picker-settings-button',
-        'greeting',
       ]);
+    });
+
+    it('leaves the greeting to the Settings screen', async () => {
+      const { services } = setup();
+      await renderReadyPicker(services);
+
+      expect(screen.queryByTestId('greeting')).toBeNull();
     });
 
     it('shows a Settings button in a release build that opens the Settings screen', async () => {

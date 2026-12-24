@@ -1,6 +1,6 @@
 # ADR-0050: The greeting is German in every language
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0051 (the greeting stands on the Settings screen)
 - **Decided:** 2026-12-23, by Erik (SOL-70)
 - **Origin:** SOL-70
 - **Bounded context:** Presentation
