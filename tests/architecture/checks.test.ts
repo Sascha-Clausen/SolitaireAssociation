@@ -53,15 +53,29 @@ describe('checks', () => {
       listTests([]).filter((file) => !file.startsWith(SWEEPS)),
     );
     expect(ci).toMatch(/run: npm run test:generation/);
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const [, ...sweepArgs] = (scripts['test:generation'] as string).split(' ');
+    expect(listTests(sweepArgs)).toEqual(listTests([]).filter((file) => file.startsWith(SWEEPS)));
   });
 
-  it('runs the sweeps in CI for every folder that decides a level', () => {
-    const [, paths] = /SWEEP_PATHS: (.+)/.exec(ci)!;
+  it('runs the sweeps in CI when they or any module they load change', () => {
+    const paths = /SWEEP_PATHS: (.+)/.exec(ci)![1]!.split(' ');
+    // Imports name a module without its extension.
+    const modules = paths.map((path) => path.replace(/\.ts$/, ''));
+    const loaded = readdirSync(join(ROOT, SWEEPS)).flatMap((name) => {
+      const text = readFileSync(join(ROOT, SWEEPS, name), 'utf8');
+      // `import type` leaves nothing to run.
+      return [...text.matchAll(/^import (?!type )[^;]*? from '@\/([^']+)';/gm)].map(
+        (match) => `src/${match[1]}`,
+      );
+    });
 
-    expect(paths!.split(' ')).toEqual(
-      expect.arrayContaining(['src/domain', 'src/infrastructure/data', 'tests/sweeps']),
-    );
-    expect(paths!.split(' ').filter((path) => !existsSync(join(ROOT, path)))).toEqual([]);
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(
+      loaded.filter((file) => !modules.some((path) => `${file}/`.startsWith(`${path}/`))),
+    ).toEqual([]);
+    expect(paths).toContain('tests/sweeps');
+    expect(paths.filter((path) => !existsSync(join(ROOT, path)))).toEqual([]);
   });
 
   it('installs the packages once per CI run', () => {

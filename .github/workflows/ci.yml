@@ -42,10 +42,10 @@ jobs:
         id: generation
         env:
           EVENT: ${{ github.event_name }}
-          SWEEP_PATHS: src/domain src/infrastructure/data tests/sweeps
+          SWEEP_PATHS: src/domain src/infrastructure/data src/infrastructure/repositories/json-word-bank-repository.ts tests/sweeps
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086 -- SWEEP_PATHS is a list
+          # shellcheck disable=SC2086 # SWEEP_PATHS is a list
           if [ "$EVENT" = "pull_request" ] && git diff --quiet HEAD^1 HEAD -- $SWEEP_PATHS; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
