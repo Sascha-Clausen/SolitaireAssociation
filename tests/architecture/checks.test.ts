@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * What CI and the npm scripts promise to cover (ADR-0044).
+ * What CI and the npm scripts promise to cover (ADR-0044, ADR-0054).
  */
 const ROOT = process.cwd();
 const WORKFLOW_DIR = join(ROOT, '.github', 'workflows');
 const UI_TESTS = 'tests/presentation/ui/';
+const SWEEPS = 'tests/sweeps/';
 
 const workflows = readdirSync(WORKFLOW_DIR)
   .filter((name) => /\.ya?ml$/.test(name))
@@ -18,6 +19,8 @@ function workflowValues(key: string): string[] {
   const pattern = new RegExp(`^\\s*(?:-\\s+)?${key}:\\s*([^\\s#]+)`, 'gm');
   return workflows.flatMap((text) => [...text.matchAll(pattern)].map((match) => match[1]!));
 }
+
+const ci = readFileSync(join(WORKFLOW_DIR, 'ci.yml'), 'utf8');
 
 /** The test files Jest selects for these arguments, as paths from the root with forward slashes. */
 function listTests(args: readonly string[]): string[] {
@@ -41,6 +44,28 @@ describe('checks', () => {
     const expected = listTests([]).filter((file) => !file.startsWith(UI_TESTS));
 
     expect(listTests(args)).toEqual(expected);
+  });
+
+  it('runs every test in CI, with the sweeps in a step of their own', () => {
+    const [, args] = /run: npm run test:coverage -- (.+)/.exec(ci)!;
+
+    expect(listTests(args!.split(' '))).toEqual(
+      listTests([]).filter((file) => !file.startsWith(SWEEPS)),
+    );
+    expect(ci).toMatch(/run: npm run test:generation/);
+  });
+
+  it('runs the sweeps in CI for every folder that decides a level', () => {
+    const [, paths] = /SWEEP_PATHS: (.+)/.exec(ci)!;
+
+    expect(paths!.split(' ')).toEqual(
+      expect.arrayContaining(['src/domain', 'src/infrastructure/data', 'tests/sweeps']),
+    );
+    expect(paths!.split(' ').filter((path) => !existsSync(join(ROOT, path)))).toEqual([]);
+  });
+
+  it('installs the packages once per CI run', () => {
+    expect(ci.match(/run: npm ci$/gm)).toHaveLength(1);
   });
 
   it('pins every action to a commit', () => {

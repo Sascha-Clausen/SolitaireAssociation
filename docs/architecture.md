@@ -17,7 +17,7 @@ Platform, stack and package rules are in [AGENTS.md](../AGENTS.md) and ADR-0013.
 - Quick play is the only flow: every level is generated (ADR-0026).
 - Drag-and-drop is presentation-only and builds the same actions as taps (ADR-0010).
 - The save envelopes are described in `docs/level-format.md` §8.
-- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android --platform ios`. CI runs them all and only reports outdated Expo patches (ADR-0044).
+- Automated checks: `npm test`, `npm run typecheck`, `npm run lint`, coverage thresholds, `npx expo-doctor` and `npx expo export --platform android --platform ios`. CI runs them on each pull request push and only reports outdated Expo patches; the generation sweeps run there only when `src/domain/`, the word banks or the sweeps change (ADR-0044, ADR-0054).
 - Each pull request and master commit gets an Android preview in Expo Go, published as an EAS Update, and iOS previews publish on demand; the workflows are in [AGENTS.md](../AGENTS.md) ("Expo, native code, and EAS") and ADR-0020.
 
 ### Known limitations
