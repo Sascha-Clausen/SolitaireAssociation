@@ -99,4 +99,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0048](0048-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
 | [0049](0049-a-card-word-splits-before-it-shrinks-too-far.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below an adjustable limit, 80% by default, when that draws it larger |
 | [0050](0050-the-greeting-is-german-in-every-language.md) | Amended by ADR-0051 | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
-| [0051](0051-the-greeting-stands-on-the-settings-screen.md) | Accepted | Presentation | The greeting stands on the Settings screen, under the title, not on the start screen |
+| [0051](0051-the-greeting-stands-on-the-settings-screen.md) | Accepted | Presentation | The greeting stands on the Settings screen, above the title, not on the start screen |

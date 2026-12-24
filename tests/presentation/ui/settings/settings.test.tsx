@@ -61,13 +61,13 @@ describe('Settings screen', () => {
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
   });
 
-  it('greets under the title, above the first setting', async () => {
+  it('greets above the title, under the Back button', async () => {
     await renderSettings();
 
     const ids = screen
       .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound-switch)$/)
       .map((item) => item.props.testID);
-    expect(ids).toEqual(['settings-back', 'settings-title', 'greeting', 'settings-sound-switch']);
+    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound-switch']);
   });
 
   it('is a screen, not a dialog, and has no Done button', async () => {

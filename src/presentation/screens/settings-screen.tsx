@@ -30,7 +30,7 @@ export type SettingsScreenProps = {
 
 /**
  * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
- * the Advanced settings (round Back button, title, scrolling rows), with the greeting under the title.
+ * the Advanced settings (round Back button, title, scrolling rows), with the greeting above the title.
  */
 export function SettingsScreen({
   onBack,
@@ -58,10 +58,10 @@ export function SettingsScreen({
       >
         <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="settings-back" />
 
+        <Greeting />
         <Text style={styles.title} testID="settings-title">
           {strings.settings.title}
         </Text>
-        <Greeting />
 
         <SwitchRow
           row={sound}

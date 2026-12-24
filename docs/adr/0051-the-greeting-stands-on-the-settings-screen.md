@@ -11,7 +11,7 @@ ADR-0050 put the greeting on the start screen, under the Settings button. Erik w
 
 ## Decision
 
-- The greeting stands on the Settings screen, under the title and above the first setting, and scrolls with them.
+- The greeting stands on the Settings screen, above the title and under the Back button, and scrolls with the settings.
 - The start screen shows no greeting and reserves no height for it.
 - Each theme sets the greeting's color and halo: black without a halo in Sunny Meadow, white as before in Classic Felt and Neon Horizon, whose backgrounds are dark.
 
