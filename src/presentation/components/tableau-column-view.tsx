@@ -70,6 +70,11 @@ export function TableauColumnView({
     },
   );
 
+  const { isCarried } = useDrag();
+  const emptyPlace = (
+    <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+  );
+
   if (column.isEmpty) {
     return (
       <Pressable
@@ -79,7 +84,7 @@ export function TableauColumnView({
         onPress={onColumnPress ? () => onColumnPress(column.columnIndex) : undefined}
         style={{ width: cardWidth, height: cardHeight }}
       >
-        <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+        {emptyPlace}
       </Pressable>
     );
   }
@@ -90,18 +95,18 @@ export function TableauColumnView({
       testID={testID ?? `tableau-column-${column.columnIndex}`}
       style={{ width: cardWidth }}
     >
-      {flyingCardIds.has(column.cards[0].id) ? (
-        // The column was empty until this flight, and still looks so until it lands.
-        <View testID={`column-waiting-${column.columnIndex}`} style={StyleSheet.absoluteFill}>
-          <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+      {/* A drag carries a card with everything above it, so a carried bottom card leaves none. A
+          bottom card that is still flying here has not filled the column yet. */}
+      {isCarried(column.cards[0].id) || flyingCardIds.has(column.cards[0].id) ? (
+        <View
+          testID={`tableau-emptied-${column.columnIndex}`}
+          pointerEvents="none"
+          style={styles.emptied}
+        >
+          {emptyPlace}
         </View>
       ) : null}
-      <FadingCards
-        region="tableau"
-        placeholder={
-          <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
-        }
-      >
+      <FadingCards region="tableau" placeholder={emptyPlace}>
         {column.cards.map((card, index) => {
           const landedIndex = column.pulseCardIds.indexOf(card.id);
           return (
@@ -276,3 +281,11 @@ function TableauCard({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  emptied: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+});

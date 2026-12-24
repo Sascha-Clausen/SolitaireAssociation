@@ -41,30 +41,30 @@ describe('selectCustomSettingsViewModel', () => {
       rows: section.rows.map((row) => [row.key, row.label, row.valueText]),
     }));
 
-  it('lists the settings a player can picture first, then the finishing touches', () => {
+  it('lists the settings in two titled sections', () => {
     expect(listOf(en)).toEqual([
       {
         id: 'main',
-        title: null,
+        title: 'Your level',
         rows: [
-          ['foundationSlots', 'Foundation slots', '3 slots'],
-          ['columns', 'Tableau columns', '5 columns'],
-          ['firstColumnFaceDown', 'Face-down cards, first column', '2 cards'],
-          ['drawPileMin', 'Minimum draw pile', '50 cards'],
-          ['recycles', 'Recycles', '1 recycle'],
+          ['foundationSlots', 'Category slots', '3 slots'],
+          ['columns', 'Columns', '5 columns'],
+          ['drawPileMin', 'Draw pile, at least', '50 cards'],
+          ['minSolutionLength', 'Moves to solve, at least', '0 moves'],
           ['slack', 'Spare moves', '35%'],
+          ['mixing', 'Mixing', '55%'],
           ['locks', 'Locks', '0 locks'],
-          ['maxKeysPerLock', 'Most keys per lock', '2 keys'],
+          ['maxKeysPerLock', 'Keys per lock, at most', '2 keys'],
+          ['drawChance', 'Draw and place in turn', '40%'],
         ],
       },
       {
         id: 'finishing',
         title: 'Finishing touches',
         rows: [
-          ['mixing', 'Category mixing', '55%'],
-          ['mixingTolerance', 'Mixing tolerance', '±15%'],
-          ['minSolutionLength', 'Minimum solution length', '0 moves'],
-          ['drawChance', 'Draw chance', '40%'],
+          ['firstColumnFaceDown', 'Face-down cards, first column', '2 cards'],
+          ['recycles', 'Pile pick-ups', '1 time'],
+          ['mixingTolerance', 'Mixing may differ by', '±15%'],
         ],
       },
     ]);
@@ -74,26 +74,26 @@ describe('selectCustomSettingsViewModel', () => {
     expect(listOf(de)).toEqual([
       {
         id: 'main',
-        title: null,
+        title: 'Dein Level',
         rows: [
-          ['foundationSlots', 'Zielfelder', '3 Felder'],
+          ['foundationSlots', 'Felder für Kategorien', '3 Felder'],
           ['columns', 'Spalten', '5 Spalten'],
-          ['firstColumnFaceDown', 'Verdeckte Karten, erste Spalte', '2 Karten'],
           ['drawPileMin', 'Nachziehstapel, mindestens', '50 Karten'],
-          ['recycles', 'Ablagestapel aufnehmen', '1 Mal'],
-          ['slack', 'Zugreserve', '35 %'],
+          ['minSolutionLength', 'Züge bis zur Lösung, mindestens', '0 Züge'],
+          ['slack', 'Reservezüge', '35 %'],
+          ['mixing', 'Durchmischung', '55 %'],
           ['locks', 'Schlösser', '0 Schlösser'],
           ['maxKeysPerLock', 'Schlüssel pro Schloss, höchstens', '2 Schlüssel'],
+          ['drawChance', 'Ziehen und Legen im Wechsel', '40 %'],
         ],
       },
       {
         id: 'finishing',
         title: 'Feinschliff',
         rows: [
-          ['mixing', 'Mischung der Kategorien', '55 %'],
-          ['mixingTolerance', 'Toleranz der Mischung', '±15 %'],
-          ['minSolutionLength', 'Mindestlänge der Lösung', '0 Züge'],
-          ['drawChance', 'Ziehchance', '40 %'],
+          ['firstColumnFaceDown', 'Verdeckte Karten, erste Spalte', '2 Karten'],
+          ['recycles', 'Stapel wieder aufnehmen', '1 Mal'],
+          ['mixingTolerance', 'Durchmischung darf abweichen um', '±15 %'],
         ],
       },
     ]);
@@ -105,18 +105,24 @@ describe('selectCustomSettingsViewModel', () => {
     expect([...keys].sort()).toEqual([...KEYS].sort());
   });
 
-  it.each([en, de])('explains only the finishing touches, one line per row', (strings) => {
-    const [main, finishing] = sectionsOf(strings);
+  it.each([en, de])('explains every setting', (strings) => {
+    const rows = sectionsOf(strings).flatMap((section) => section.rows);
 
-    expect(main?.rows.every((row) => row.help === null)).toBe(true);
-    const help = finishing?.rows.map((row) => row.help) ?? [];
-    expect(help).toEqual([
-      strings.custom.help.mixing,
-      strings.custom.help.mixingTolerance,
-      strings.custom.help.minSolutionLength,
-      strings.custom.help.drawChance,
-    ]);
-    expect(new Set(help).size).toBe(4);
+    for (const row of rows) {
+      expect(row.help).toBe(strings.custom.help[row.key]);
+    }
+    expect(new Set(rows.map((row) => row.help)).size).toBe(KEYS.length);
+  });
+
+  it('offers keys per lock only when there are locks, and keeps its value', () => {
+    const withLocks = { ...DEFAULT_CUSTOM_SETTINGS, locks: 1, maxKeysPerLock: 3 };
+
+    expect(rowOf(withLocks, 'maxKeysPerLock')).toMatchObject({ available: true, value: 3 });
+    expect(rowOf({ ...withLocks, locks: 0 }, 'maxKeysPerLock')).toMatchObject({
+      available: false,
+      value: 3,
+    });
+    expect(rowOf({ ...withLocks, locks: 0 }, 'locks').available).toBe(true);
   });
 
   it('offers a reset only once a setting has left its starting value', () => {
@@ -169,10 +175,10 @@ describe('describeCustomGenerationError', () => {
     const error = new CustomGenerationTimedOutError(200, { check: 'mixing', missed: 180 }, 5000);
 
     expect(describeCustomGenerationError(error, en)).toBe(
-      'No level was found with these settings within 5 seconds. Most common problem: Category mixing.',
+      'No level was found with these settings within 5 seconds. Most common problem: Mixing.',
     );
     expect(describeCustomGenerationError(error, de)).toBe(
-      'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Mischung der Kategorien.',
+      'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Durchmischung.',
     );
   });
 

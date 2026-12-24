@@ -63,9 +63,9 @@ describe('a flight on the real board (docs/game-rules.md §5.6)', () => {
 
     await user.press(screen.getByTestId('undo-button'));
 
-    expect(screen.getByTestId('column-waiting-0')).toBeTruthy();
+    expect(screen.getByTestId('tableau-emptied-0')).toBeTruthy();
     await act(async () => jest.advanceTimersByTime(400));
-    expect(screen.queryByTestId('column-waiting-0')).toBeNull();
+    expect(screen.queryByTestId('tableau-emptied-0')).toBeNull();
   });
 
   it('ends the flight when another card is selected', async () => {

@@ -29,7 +29,7 @@ export type CustomSettingsScreenProps = {
 
 /**
  * The Custom game screen. It renders the view model: one stepper row per setting, showing its value
- * with its unit, in two sections with Reset to defaults below them, and below the scrolling list the
+ * with its unit and an explanation, in two sections with Reset to defaults below them, and below the scrolling list the
  * pinned Start game button with its search status. It holds no settings of its own.
  */
 export function CustomSettingsScreen({
@@ -83,18 +83,17 @@ export function CustomSettingsScreen({
 
         {viewModel.sections.map((section) => (
           <View key={section.id} style={styles.list} testID={`custom-section-${section.id}`}>
-            {section.title === null ? null : (
-              <Text style={styles.sectionTitle}>{section.title}</Text>
-            )}
+            <Text style={styles.sectionTitle}>{section.title}</Text>
             {section.rows.map((row) => (
               <StepperRow
                 key={row.key}
                 label={row.label}
                 valueText={row.valueText}
-                help={row.help ?? undefined}
+                help={row.help}
                 canDecrement={row.canDecrement}
                 canIncrement={row.canIncrement}
                 disabled={locked}
+                inactive={!row.available}
                 onStep={(direction) => onStep(row.key, direction)}
                 testID={`custom-${row.key}`}
               />
