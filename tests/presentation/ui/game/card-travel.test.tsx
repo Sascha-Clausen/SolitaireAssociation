@@ -171,6 +171,19 @@ describe('a placed category (docs/game-rules.md §8.1)', () => {
     expect(result.current.cues.activation).toBeNull();
   });
 
+  it('forgets a joined word after a moment, so a rebuilt board does not count it again', async () => {
+    const { result } = await renderGame();
+    jest.useFakeTimers();
+    await activate(result);
+    await act(async () => result.current.commands.pressCard(TULIP));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+    expect(result.current.cues.pulse).not.toBeNull();
+
+    await act(async () => jest.advanceTimersByTime(1500));
+
+    expect(result.current.board.viewModel?.foundationSlots[0].countUp).toBeUndefined();
+  });
+
   it('keeps the count of a joining word until the word lands', async () => {
     const { result } = await renderGame();
     await activate(result);

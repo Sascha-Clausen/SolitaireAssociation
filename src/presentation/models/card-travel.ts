@@ -175,11 +175,12 @@ export function planCardTravel(
   }
   const moves = movesOf(before, after, actionSlotIndex);
   const alone = moves.filter(fliesAlone);
-  // Newest first into the draw pile; the undo goes the other way round.
-  if (alone[0]?.to.kind === 'drawPile') {
-    alone.reverse();
-  }
-  const travels = alone.map((move, index) => travelOf(after, [move], index * RECYCLE_STAGGER_MS));
+  // Listed oldest first, so the newest card is drawn on top as in the fan. Into the draw pile the
+  // newest leaves first; the undo goes the other way round.
+  const recycles = alone[0]?.to.kind === 'drawPile';
+  const travels = alone.map((move, index) =>
+    travelOf(after, [move], (recycles ? alone.length - 1 - index : index) * RECYCLE_STAGGER_MS),
+  );
 
   let group: Move[] = [];
   const close = () => {

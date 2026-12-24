@@ -100,7 +100,7 @@ GameScreen (SafeAreaView top+bottom)
   - `use-game-cues.ts` holds the transient cues:
     - `feedback` (hints only; a completed category gives no hint).
     - `celebration` (cleared after 1.2 s).
-    - `pulse` (a new id and slot on each correct assignment that leaves the category open; the selector turns it into the slot's `pulseKey`).
+    - `pulse` (a new id and slot on each correct assignment that leaves the category open; the selector turns it into the slot's `pulseKey`; cleared after 1.5 s, so a rebuilt board never counts it again).
     - `columnPulse` (a new id, the destination column and the landed card ids on each applied tableau placement; cleared after 0.9 s, so a rebuilt board never replays it; the selector turns it into the column's `pulseKey` and `pulseCardIds`).
     - `keyFlights` (one per key collected by the last forward operation, ended by `onKeyFlightDone(id)` or a 1.5 s cap).
     - `travels` (the flights of the last operation, with their faces and measured origins; none for a drag, a rejection or a wrong association; ended by `onTravelDone(id)`, `endTravels` on a selection or drag, the next operation or a 1 s cap) and `pileWaiting`.

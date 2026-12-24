@@ -38,8 +38,11 @@ const CELEBRATION_MS = 1200;
 const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
 const COLUMN_PULSE_MS = 900;
-/** Longer than the landing, the settle and the count of a placed category. */
-const ACTIVATION_MS = 1500;
+/**
+ * Longer than the landing, the settle and the count of a placed category or a joining word, so a
+ * rebuilt board shows them at rest.
+ */
+const SLOT_COUNT_MS = 1500;
 /** Longer than a shake, rattle and flash. */
 const REFUSAL_MS = 500;
 /** Longer than the count of granted moves. */
@@ -56,7 +59,7 @@ export type GameCues = {
   readonly feedback: FeedbackViewModel | null;
   /** Set briefly when a category completes; cleared after 1.2 s. */
   readonly celebration: CategoryCelebrationViewModel | null;
-  /** Set when a word joins a category that stays open; any later result clears it. */
+  /** Set when a word joins a category that stays open; cleared after 1.5 s or by any later result. */
   readonly pulse: SlotPulse | null;
   /**
    * The category that just completed, still shown in its slot while its completion animation
@@ -66,7 +69,7 @@ export type GameCues = {
   readonly completing: SlotCompletion | null;
   /** The completion animation with this id has ended; a stale id is ignored. */
   readonly onCompletionDone: (id: number) => void;
-  /** Set when cards land on a tableau column; cleared after 0.6 s or by any later result. */
+  /** Set when cards land on a tableau column; cleared after 0.9 s or by any later result. */
   readonly columnPulse: ColumnPulse | null;
   /** The keys just collected, each flying to its lock (`docs/game-rules.md` §13). */
   readonly keyFlights: readonly KeyFlight[];
@@ -248,9 +251,10 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const [movesCountUp, setMovesCountUp] = useState<CountUp | null>(null);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
-  const [pileLanded, setPileLanded] = useState(false);
-  const pileWaiting =
-    !pileLanded && travels.some((travel) => travel.to.kind === 'drawPile' && travel.pileWasEmpty);
+  // The card without a delay is the first to land.
+  const pileWaiting = travels.some(
+    ({ to, pileWasEmpty, delayMs }) => to.kind === 'drawPile' && pileWasEmpty && delayMs === 0,
+  );
 
   // A new session starts without cues.
   useResetOnChange(sessionKey, () => {
@@ -298,9 +302,17 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     if (activation === null) {
       return;
     }
-    const timer = setTimeout(() => setActivation(null), ACTIVATION_MS);
+    const timer = setTimeout(() => setActivation(null), SLOT_COUNT_MS);
     return () => clearTimeout(timer);
   }, [activation]);
+
+  useEffect(() => {
+    if (pulse === null) {
+      return;
+    }
+    const timer = setTimeout(() => setPulse(null), SLOT_COUNT_MS);
+    return () => clearTimeout(timer);
+  }, [pulse]);
 
   useEffect(() => {
     if (travels.length === 0) {
@@ -380,7 +392,6 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
             )
           : [];
       setTravels(flights);
-      setPileLanded(false);
       const landsOnSlot = (slotIndex: number | null) =>
         landingMs(flights, ({ to }) => to.kind === 'slot' && to.slotIndex === slotIndex);
       const cue = pickCue(
@@ -497,12 +508,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setKeyFlights((current) => current.filter((flight) => flight.id !== id));
   }, []);
   const onTravelDone = useCallback((id: number) => {
-    setTravels((current) => {
-      if (current.some((travel) => travel.id === id && travel.to.kind === 'drawPile')) {
-        setPileLanded(true);
-      }
-      return current.filter((travel) => travel.id !== id);
-    });
+    setTravels((current) => current.filter((travel) => travel.id !== id));
   }, []);
   const endTravels = useCallback(
     () => setTravels((current) => (current.length ? [] : current)),

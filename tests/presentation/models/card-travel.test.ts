@@ -149,8 +149,10 @@ describe('planCardTravel', () => {
     const shown = state.wastePile.slice(-3);
 
     const flights = planCardTravel(state, recycled, null);
-    expect(flights.map((flight) => flight.cardIds[0])).toEqual([...shown].reverse());
-    expect(flights.map((flight) => flight.delayMs)).toEqual(shown.map((_, i) => i * 40));
+    expect(flights.map((flight) => flight.cardIds[0])).toEqual(shown);
+    expect(flights.map((flight) => flight.delayMs)).toEqual(
+      shown.map((_, i) => (shown.length - 1 - i) * 40),
+    );
     for (const flight of flights) {
       expect(flight).toMatchObject({ to: PILE, turn: 'toBack', durationMs: 260 });
     }
