@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -8,12 +8,14 @@ import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useLandingSpread } from '../drag/use-landing-spread';
 import { useDropZone } from '../drag/use-drop-zone';
+import { useCardFlip } from '../hooks/use-card-flip';
 import { useWordTurn } from '../hooks/use-word-turn';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { useTheme } from '../themes';
 import { CardEnter } from './card-enter';
+import { CardFlip } from './card-flip';
 import { useBoardEffects } from './board-effects-context';
 import { CardMotion } from './card-motion';
 import { useCardRects } from './card-rects';
@@ -171,6 +173,7 @@ function TableauCard({
   const onFace = !card.faceUp || above === undefined || aboveInHand;
   const { progress: turnProgress, turning } = useWordTurn(onFace, WORD_TURN_MS, dealKey);
   // Nothing can be placed on a category card, so only a word card slides its word.
+  const flip = useCardFlip(card, dealKey);
   const wordTurn =
     turning && card.faceUp && card.kind === 'word'
       ? {
@@ -194,7 +197,7 @@ function TableauCard({
         runOffset={runOffset}
         radius={theme.radii.md}
       >
-        <CardEnter animate={!isLanded(card.id) && !flyingCardIds.has(card.id)}>
+        <CardEnter animate={!isLanded(card.id) && !flyingCardIds.has(card.id) && !flip.flipping}>
           <CardMotion cardId={card.id}>
             <CardView
               card={card}
@@ -203,10 +206,42 @@ function TableauCard({
               disabled={!card.faceUp && !card.locked}
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
-              hidden={carried}
+              hidden={carried || flip.flipping}
               topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
               wordTurn={wordTurn}
             />
+            {flip.flipping && !carried ? (
+              // The card itself waits invisibly and keeps taking taps.
+              <View
+                testID={`card-flip-${card.id}`}
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+              >
+                <CardFlip
+                  progress={flip.progress}
+                  cardWidth={cardWidth}
+                  back={
+                    <CardView
+                      card={flip.back}
+                      width={cardWidth}
+                      height={cardHeight}
+                      disabled
+                      testID={`card-flip-back-${card.id}`}
+                    />
+                  }
+                  face={
+                    <CardView
+                      card={flip.face}
+                      width={cardWidth}
+                      height={cardHeight}
+                      disabled
+                      testID={`card-flip-face-${card.id}`}
+                      topStripHeight={onFace ? undefined : tableauStripHeight(cardWidth)}
+                    />
+                  }
+                />
+              </View>
+            ) : null}
           </CardMotion>
         </CardEnter>
       </LandedCardPulse>

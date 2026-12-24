@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CardViewModel } from '../selectors/game-view-model';
@@ -28,65 +26,11 @@ export type CardViewProps = {
 };
 
 const hiddenStyle = { opacity: 0 } as const;
-/** The quick flip that shows a card once its lock has opened. */
-const REVEAL_MS = 220;
-
-/**
- * A one-shot flip when a locked card opens: it squeezes shut and opens on its face. A locked card
- * that stops being the column top (an undo covers it again) is still locked, so it does not flip.
- * Returns the scale to apply, or `null` when nothing is playing.
- */
-function useUnlockReveal(locked: boolean, faceUp: boolean): Animated.Value | null {
-  const wasLocked = useRef(locked);
-  const [scaleX, setScaleX] = useState<Animated.Value | null>(null);
-  useLayoutEffect(() => {
-    if (wasLocked.current && !locked && faceUp) {
-      const value = new Animated.Value(0);
-      setScaleX(value);
-      Animated.timing(value, { toValue: 1, duration: REVEAL_MS, useNativeDriver: true }).start(() =>
-        setScaleX(null),
-      );
-    }
-    wasLocked.current = locked;
-  }, [locked, faceUp]);
-  return scaleX;
-}
-
-function Revealed({
-  scaleX,
-  testID,
-  children,
-}: {
-  scaleX: Animated.Value;
-  testID?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Animated.View testID={testID} style={{ transform: [{ scaleX }] }}>
-      {children}
-    </Animated.View>
-  );
-}
-
 /**
  * Renders the right card face for a view-model card. It only forwards taps; it never decides
  * whether a move is legal.
  */
-export function CardView(props: CardViewProps) {
-  const scaleX = useUnlockReveal(props.card.locked === true, props.card.faceUp);
-  const face = <CardFace {...props} />;
-  if (scaleX === null) {
-    return face;
-  }
-  const revealID = props.testID ?? `card-${props.card.id}`;
-  return (
-    <Revealed scaleX={scaleX} testID={`${revealID}-reveal`}>
-      {face}
-    </Revealed>
-  );
-}
-
-function CardFace({
+export function CardView({
   card,
   width,
   height,
