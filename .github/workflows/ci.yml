@@ -1,21 +1,25 @@
 name: CI
 
+# Each job is billed as whole minutes and installs the packages again, so CI is one job and does not
+# repeat after a merge (ADR-0054). Actions > CI > Run workflow checks master or any branch by hand.
 on:
-  push:
-    branches: [master]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  static:
-    name: Types, lint and format
+  check:
+    name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
+      # Two commits: a pull request is checked out as its merge commit, whose first parent is the base.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -24,31 +28,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
-
-  test:
-    name: Tests and coverage
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test:coverage -- --ci
-
-  expo:
-    name: Expo config and bundles
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
       # Expo publishes patches at any time, so an outdated patch must not fail an unrelated change.
       - name: Report outdated Expo packages (does not fail CI)
         continue-on-error: true
@@ -57,4 +36,22 @@ jobs:
         env:
           EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1'
         run: npx --yes expo-doctor@1.21.9
+      # The sweeps run in their own step below, only when they can change.
+      - run: npm run test:coverage -- --ci --testPathIgnorePatterns=tests/sweeps/
+      - name: Look for changes to level generation
+        id: generation
+        env:
+          EVENT: ${{ github.event_name }}
+          SWEEP_PATHS: src/domain src/infrastructure/data src/infrastructure/repositories/json-word-bank-repository.ts tests/sweeps
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086 # SWEEP_PATHS is a list
+          if [ "$EVENT" = "pull_request" ] && git diff --quiet HEAD^1 HEAD -- $SWEEP_PATHS; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generation sweeps
+        if: steps.generation.outputs.changed == 'true'
+        run: npm run test:generation -- --ci
       - run: npx expo export --platform android --platform ios

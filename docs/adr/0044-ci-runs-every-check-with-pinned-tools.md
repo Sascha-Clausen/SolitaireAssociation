@@ -1,6 +1,6 @@
 # ADR-0044: CI runs every check, with pinned tools
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0054
 - **Decided:** 2026-12-23, SOL-86
 - **Origin:** SOL-86
 - **Bounded context:** Delivery workflow
