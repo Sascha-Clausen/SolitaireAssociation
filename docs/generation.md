@@ -24,12 +24,12 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
 - `maxWordRating` is the rarest word rating a level may use (`docs/level-format.md` §10.4): Easy 1, Medium 2, Hard and Custom 3, which is every word.
-- `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
+- `drawPile` is a band with a minimum (Easy 40, Medium and Hard 50) and no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 58, Medium 75, Hard 83.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
 - `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.
 - `minSolutionLength` is a filter, not steering: a construction whose witness solution is shorter is rejected like any other missed band (the `solutionLength` knob). It is 0 for every preset, so the presets never reject on it.
-- `steering.draw` is the only steering value. It is a tuning knob, not measured on the result.
+- `steering.draw` is the only steering value. It is a tuning knob, not measured on the result: a lower chance makes levels that punish play without a plan.
 
 Changing a knob means changing the table and the tests in the same commit.
 
@@ -156,10 +156,11 @@ The save envelope is version 4 and stores the full definition, so a game in prog
 
 - A candidate's relative move count is its fewest solved moves divided by its lower bound (section 3.3), so bigger levels gain nothing by size alone.
 - Solved candidates rank by relative move count, then by dead-end branches. Unsolved candidates rank by dead-end branches, then by best progress. A full tie keeps the generation order.
-- `UNSOLVED_RANK` puts the unsolved group after the solved one (`'last'`, the default) or before it (`'first'`).
-- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10), `UNSOLVED_RANK`, the two time limits and `SEEDS_PER_REQUEST`. They are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
+- The unsolved rank puts the unsolved group before the solved one (`first`) or after it (`last`). `MODE_SELECTION` sets it per mode: `first` for Medium and Hard, so near-random play does not win the chosen level, and `last` for Custom. The **Unsolved levels rank** option replaces it for every mode unless it is **By difficulty**, the default.
+- `MODE_SELECTION` also caps the candidates: Easy makes one and plays it, whatever `CANDIDATE_LIMIT` is (`docs/adr/0052-each-difficulty-picks-its-level-its-own-way.md`).
+- The knobs live together in `src/domain/generation/selection-config.ts`: `CANDIDATE_LIMIT` (10), `BRANCH_LIMIT` (10), `MODE_SELECTION`, the two time limits and `SEEDS_PER_REQUEST`. They are the defaults; the app takes the values from the advanced settings (`docs/game-rules.md` §12.4) at the start of each request. Scripts and sweeps use the defaults.
 
-The decision behind selection is `docs/adr/0006-solver-based-candidate-selection.md`.
+The decisions behind selection are `docs/adr/0006-solver-based-candidate-selection.md` and ADR-0052.
 
 ---
 
@@ -173,7 +174,7 @@ Record measured numbers in the PR body, not in this file (`docs/adr/0032-agents-
 
 ### 5.1 Selection
 
-A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Easy 1.60, Medium 1.35, Hard 1.15). Winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves.
+A solved branch can use at most `level.moves`, so the relative move count is capped near 1 + slack (Medium 1.35, Hard 1.10). With `last`, winners sit close to that cap: the selection favours levels whose best branch nearly ran out of moves. With `first`, most winners have no solved branch; the witness still proves them solvable.
 
 Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs and many categories, and at 30% half the first attempts missed the band. Easy's mixing averages above its target, inside the band; this is a known limitation in `docs/architecture.md` §3.
 

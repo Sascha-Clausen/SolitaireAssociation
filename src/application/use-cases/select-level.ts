@@ -1,10 +1,12 @@
 import type { GameAction } from '../../domain/models/game-action';
 import type { LevelDefinition } from '../../domain/models/level-definition';
+import type { GeneratedMode } from '../../domain/generation/generated-level-id';
 import { measureLevel } from '../../domain/generation/generate-level';
 import { selectMostInterestingLevel } from '../../domain/generation/level-selection';
 import {
   BRANCH_LIMIT,
   CANDIDATE_LIMIT,
+  MODE_SELECTION,
   type UnsolvedRank,
 } from '../../domain/generation/selection-config';
 import { solveLevel, type SolverResult } from '../../domain/generation/solver';
@@ -13,6 +15,7 @@ import { solveLevel, type SolverResult } from '../../domain/generation/solver';
 export type SelectionSettings = {
   readonly candidates?: number;
   readonly branches?: number;
+  /** Without it, the mode's own rank applies (`MODE_SELECTION`). */
   readonly unsolvedRank?: UnsolvedRank;
 };
 
@@ -23,8 +26,12 @@ export type SolvedCandidate = {
   readonly solver: SolverResult;
 };
 
-export function candidateLimit(selection: SelectionSettings | undefined): number {
-  return selection?.candidates ?? CANDIDATE_LIMIT;
+/** The candidates to make for one request, never more than the mode compares. */
+export function candidateLimit(
+  mode: GeneratedMode,
+  selection: SelectionSettings | undefined,
+): number {
+  return Math.min(selection?.candidates ?? CANDIDATE_LIMIT, MODE_SELECTION[mode].maxCandidates);
 }
 
 /** Solves a generated level, seeding the solver with the level's own seed. */
@@ -49,8 +56,11 @@ export function solveCandidate(
 
 /** The most interesting candidate (`docs/generation.md` §4.2). */
 export function bestCandidate(
+  mode: GeneratedMode,
   candidates: readonly SolvedCandidate[],
   selection: SelectionSettings | undefined,
 ): SolvedCandidate {
-  return selectMostInterestingLevel(candidates, { unsolvedRank: selection?.unsolvedRank }).best;
+  return selectMostInterestingLevel(candidates, {
+    unsolvedRank: selection?.unsolvedRank ?? MODE_SELECTION[mode].unsolvedRank,
+  }).best;
 }

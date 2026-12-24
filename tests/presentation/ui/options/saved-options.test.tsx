@@ -49,8 +49,13 @@ const SAVED = {
   soundLose: 'marimba',
 };
 
-/** What it reads as: the word-break limit came later, so it takes its default. */
-const READ = { ...SAVED, cardSplitScale: 0.8 };
+const { unsolvedRank: _renamed, ...KEPT } = SAVED;
+
+/**
+ * What it reads as: the word-break limit came later, so it takes its default. The unsolved rank was
+ * renamed on purpose, so an earlier value gives way to each difficulty's own rank (ADR-0052).
+ */
+const READ = { ...KEPT, cardSplitScale: 0.8, unsolvedRanking: 'preset' };
 
 async function renderSaved(data: object) {
   const services = makeServices([]);
@@ -65,7 +70,7 @@ async function renderSaved(data: object) {
 }
 
 describe('advanced settings saved by an earlier build', () => {
-  it('all still apply', async () => {
+  it('still apply, except the renamed unsolved rank', async () => {
     const { result } = await renderSaved(SAVED);
 
     expect(result.current.options).toEqual(READ);

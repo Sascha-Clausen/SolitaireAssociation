@@ -15,7 +15,7 @@ describe('DIFFICULTY_CONFIG', () => {
     expect(DIFFICULTY_CONFIG.easy).toMatchObject({
       name: 'Easy',
       columns: 4,
-      drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
+      drawPile: { min: 40, max: Number.POSITIVE_INFINITY },
       recycles: { min: 0, max: 1 },
       mixing: 0.45,
       slack: 0.6,
@@ -32,9 +32,9 @@ describe('DIFFICULTY_CONFIG', () => {
       name: 'Hard',
       columns: 6,
       drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
-      recycles: { min: 1, max: Number.POSITIVE_INFINITY },
+      recycles: { min: 1, max: 1 },
       mixing: 0.8,
-      slack: 0.15,
+      slack: 0.1,
     });
   });
 
@@ -87,8 +87,8 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('has the generator version that came with the word rating limit', () => {
-    expect(GENERATOR_VERSION).toBe(7);
+  it('has the generator version that came with the per-difficulty retuning', () => {
+    expect(GENERATOR_VERSION).toBe(8);
   });
 
   it('matches the lock rows of docs/level-format.md section 9.2', () => {
@@ -116,6 +116,7 @@ describe('DIFFICULTY_CONFIG', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(Object.keys(DIFFICULTY_CONFIG[difficulty].steering)).toEqual(['draw']);
     }
+    expect(DIFFICULTIES.map((d) => DIFFICULTY_CONFIG[d].steering.draw)).toEqual([0.6, 0.2, 0.1]);
   });
 });
 

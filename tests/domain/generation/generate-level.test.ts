@@ -160,13 +160,13 @@ describe('findOutOfBand', () => {
   });
 
   it('rejects a draw pile below its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 49 }, DIFFICULTY_CONFIG.easy)).toEqual([
+    expect(findOutOfBand({ ...inBand, drawPile: 39 }, DIFFICULTY_CONFIG.easy)).toEqual([
       'drawPile',
     ]);
   });
 
   it('accepts a draw pile at the bottom of its band', () => {
-    expect(findOutOfBand({ ...inBand, drawPile: 50 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
+    expect(findOutOfBand({ ...inBand, drawPile: 40 }, DIFFICULTY_CONFIG.easy)).toEqual([]);
   });
 
   it('rejects a face-down count that is not the staircase', () => {
@@ -227,7 +227,7 @@ describe('generateLevel', () => {
       const { level } = generated(7, difficulty);
       const required = level.categories.map((category) => category.requiredCount);
 
-      const target = tableauSize(config) + 50;
+      const target = tableauSize(config) + config.drawPile.min;
 
       expect(level.foundationSlots).toBe(3);
       expect(required.every((count) => count >= 3 && count <= 9)).toBe(true);
@@ -501,7 +501,7 @@ describe('generateLevel', () => {
           const tableauCards = level.tableau.reduce((total, column) => total + column.length, 0);
 
           expect(level.drawPile).toHaveLength(level.cards.length - tableauSize(config));
-          expect(level.drawPile.length).toBeGreaterThanOrEqual(50);
+          expect(level.drawPile.length).toBeGreaterThanOrEqual(config.drawPile.min);
           expect(tableauCards).toBe(tableauSize(config));
         }),
         runs,

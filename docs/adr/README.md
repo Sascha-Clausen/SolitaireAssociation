@@ -55,7 +55,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0003](0003-quick-play-and-dormant-levels.md) | Superseded by ADR-0026 | Level generation | Quick play generates every level; shipped levels stay dormant |
 | [0004](0004-deterministic-generation-proven-by-replay.md) | Accepted | Level generation | Generated levels are deterministic, versioned and proven by replay |
 | [0005](0005-save-the-full-level-definition.md) | Accepted | Persistence | The game save holds the full level definition |
-| [0006](0006-solver-based-candidate-selection.md) | Accepted | Level generation | Candidate levels are scored by a progress-only solver |
+| [0006](0006-solver-based-candidate-selection.md) | Amended by ADR-0052 | Level generation | Candidate levels are scored by a progress-only solver |
 | [0007](0007-incorrect-association-costs-a-move.md) | Accepted | Game play | An incorrect association is a valid attempt that costs a move |
 | [0008](0008-undo-as-snapshot-stack.md) | Accepted | Game play | Undo is an in-memory stack of card-movement snapshots |
 | [0009](0009-category-cards-cap-their-column.md) | Accepted | Game play | A category card caps its tableau column |
@@ -100,6 +100,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0049](0049-a-card-word-splits-before-it-shrinks-too-far.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below an adjustable limit, 80% by default, when that draws it larger |
 | [0050](0050-the-greeting-is-german-in-every-language.md) | Amended by ADR-0051 | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
 | [0051](0051-the-greeting-stands-on-the-settings-screen.md) | Accepted | Presentation | The greeting stands on the Settings screen, above the title, not on the start screen |
+| [0052](0052-each-difficulty-picks-its-level-its-own-way.md) | Accepted | Level generation | Easy plays the first level made; Medium and Hard prefer levels the near-random solver cannot solve |
 | [0053](0053-rated-words-keep-easy-games-familiar.md) | Accepted | Level generation | Words are rated 1 to 3 per language during development; Easy uses 1, Medium up to 2, Hard and Custom all |
 | [0054](0054-ci-spends-few-actions-minutes.md) | Accepted | Delivery workflow | CI is one job per pull request push; sweeps run when level generation changes; master is checked by hand |
 | [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |

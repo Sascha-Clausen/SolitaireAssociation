@@ -169,7 +169,7 @@ export const en = {
       seedsPerRequest: 'Seeds per request',
       candidateLimit: 'Candidate levels',
       branchLimit: 'Solver branches',
-      unsolvedRank: 'Unsolved levels rank',
+      unsolvedRanking: 'Unsolved levels rank',
       associationCost: 'Wrong association',
       undoMode: 'Undo',
       undoDepth: 'Undo depth',
@@ -203,7 +203,7 @@ export const en = {
       soundLose: 'Lose',
     },
     choices: {
-      unsolvedRank: { first: 'First', last: 'Last' },
+      unsolvedRanking: { preset: 'By difficulty', first: 'First', last: 'Last' },
       associationCost: { charge: 'Costs 1 move', free: 'Free' },
       undoMode: { charge: 'Charge (move stays spent)', refund: 'Refund (move comes back)' },
       joinAnimation: { dip: 'Dip and pop', glow: 'Gold glow' },

@@ -107,7 +107,7 @@ export async function createCustomGame(
   if (candidates.length === 0) {
     throw new CustomGenerationTimedOutError(tally.attempts(), tally.mostMissed(), timeLimitMs);
   }
-  const { seed, level } = bestCandidate(candidates, dependencies.selection);
+  const { seed, level } = bestCandidate('custom', candidates, dependencies.selection);
 
   throwIfCancelled(signal);
   return startNewGame(dependencies, freshGeneratedGame(level, seed, 'custom'));

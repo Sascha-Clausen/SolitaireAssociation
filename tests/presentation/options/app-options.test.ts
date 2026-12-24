@@ -56,7 +56,7 @@ describe('app options', () => {
       seedsPerRequest: 50,
       candidateLimit: 10,
       branchLimit: 10,
-      unsolvedRank: 'last',
+      unsolvedRanking: 'preset',
       associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
@@ -90,7 +90,7 @@ describe('app options', () => {
         seedsPerRequest: 100,
         candidateLimit: 3,
         branchLimit: 25,
-        unsolvedRank: 'first',
+        unsolvedRanking: 'first',
         associationCost: 'free',
         undoMode: 'refund',
         undoDepth: 5,
@@ -129,14 +129,14 @@ describe('app options', () => {
           soundTap: 'kalimba',
           soundDraw: true,
           soundWin: 'marimba',
-          unsolvedRank: 'first',
+          unsolvedRanking: 'first',
           wordBank: 'german',
           extra: true,
         }),
       ).toEqual({
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
-        unsolvedRank: 'first',
+        unsolvedRanking: 'first',
         soundWin: 'marimba',
       });
     });
@@ -185,8 +185,12 @@ describe('app options', () => {
       expect(refund.undoMode).toBe('refund');
       expect(stepAppOption(refund, 'undoMode', 1).undoMode).toBe('refund');
       expect(stepAppOption(refund, 'undoMode', -1).undoMode).toBe('charge');
-      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', 1).unsolvedRank).toBe('last');
-      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRank', -1).unsolvedRank).toBe('first');
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRanking', 1).unsolvedRanking).toBe(
+        'first',
+      );
+      expect(stepAppOption(DEFAULT_APP_OPTIONS, 'unsolvedRanking', -1).unsolvedRanking).toBe(
+        'preset',
+      );
       const free = stepAppOption(DEFAULT_APP_OPTIONS, 'associationCost', 1);
       expect(free.associationCost).toBe('free');
       expect(stepAppOption(free, 'associationCost', -1).associationCost).toBe('charge');

@@ -118,7 +118,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
     const selection: SelectionSettings = {
       candidates: current.candidateLimit,
       branches: current.branchLimit,
-      unsolvedRank: current.unsolvedRank,
+      unsolvedRank: current.unsolvedRanking === 'preset' ? undefined : current.unsolvedRanking,
     };
     return { selection, current };
   };

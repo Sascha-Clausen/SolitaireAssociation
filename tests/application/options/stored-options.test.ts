@@ -8,7 +8,7 @@ describe('stored options', () => {
       seedsPerRequest: 50,
       candidateLimit: 10,
       branchLimit: 10,
-      unsolvedRank: 'last',
+      unsolvedRanking: 'preset',
       associationCost: 'charge',
       undoMode: 'charge',
       undoDepth: 50,
