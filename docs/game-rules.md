@@ -308,17 +308,14 @@ Execution:
 3. Clear the waste pile.
 4. Deduct one move.
 
-The reversal is intentional. The waste pile is ordered oldest to newest, while the draw pile is ordered bottom to next drawable. Reversing the waste array preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
+The reversal preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
 
 #### Recycle example
 
 Initial draw pile, bottom to top: `[A, B, C]`.
 
-1. Draw C, then B, then A.
-2. Waste pile, oldest to newest: `[C, B, A]`.
-3. Recycle.
-4. Draw pile becomes `[A, B, C]`, all face-down.
-5. The next draws are C, B, A again.
+1. Draw C, then B, then A. Waste pile, oldest to newest: `[C, B, A]`.
+2. Recycle. The draw pile is `[A, B, C]` again, all face-down, and the next draws are C, B, A.
 
 ### 7.4 Empty piles
 
