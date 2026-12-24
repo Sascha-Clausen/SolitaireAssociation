@@ -31,7 +31,7 @@ The root layout (`src/app/_layout.tsx`):
 
 Screens in `src/presentation/screens/`:
 
-- `difficulty-picker-screen.tsx` — the title (`components/app-title.tsx`), Continue, a `GameRow` each for Easy, Medium, Hard and Custom game, the small Settings button (every build), with the sizes from `layout/picker-layout.ts`; error and replace-confirm states.
+- `difficulty-picker-screen.tsx` — the title (`components/app-title.tsx`), Continue, a `GameRow` each for Easy, Medium, Hard and Custom game, the small Settings button (every build), `components/greeting.tsx`, with the sizes from `layout/picker-layout.ts`; error and replace-confirm states.
 - `custom-settings-screen.tsx` — the Custom game screen, in every build: twelve scrolling `StepperRow`s (`components/stepper-row.tsx`, shared with Advanced settings) in two sections, the second with a help line per row, Reset to defaults (`components/reset-button.tsx`, shared with Advanced settings) with a confirm dialog, a pinned footer (`custom-footer`) below the list with the error box and Start game, and the replace-confirm dialog (`docs/game-rules.md` §12.3).
 - `settings-screen.tsx` — every player setting in every build: a round Back button, title and a scrolling list: Sound and Drag help switches on the same panels as the `StepperRow`s, a `ChoiceGroup` each for Language, Word bank (shown with one bank too) and Theme, the word bank notice and the Advanced settings row (`docs/game-rules.md` §12.7).
 - `options-screen.tsx` — Advanced settings (`options` in the code): option stepper rows in seven sections (no player setting), the last of them the sound menu, Reset to defaults with a confirm dialog, the latest sound failure (`docs/game-rules.md` §12.4).
@@ -136,7 +136,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
 
 - **Themes** (`src/presentation/themes/`, ADR-0024): a `Theme` holds every visual:
   - `colors` by role (`ThemeColors`: card faces, header pill, icon buttons, moves badge, count badge, empty slots, action pill, panels, dialogs, banners...).
-  - `fonts` (regular, medium, bold, heavy as text styles; `fontAssets` to load and `fallbackFonts` until they load).
+  - `fonts` (regular, medium, bold, heavy, `greeting` as text styles; `fontAssets` to load and `fallbackFonts` until they load).
   - `cardLabelWidths` (the letter widths of its card fonts, §7).
   - `radii` (with `cardRatio`; `cardRadius(width, theme)`).
   - `shadows` (the eight roles `card`, `cardBack`, `categoryCard` (face-up category cards; the same as `card` except in Neon Horizon, where it is pink), `floating`, `button`, `headerPill`, `movesBadge`, `movesBadgeLow` (laid over `movesBadge` at 5 moves or fewer); a glow is a `boxShadow` without `elevation`, and `cardBack` glows inward because the tableau clips at its edge).
@@ -183,7 +183,7 @@ A new UI need usually means: add a field to the view model (unit-tested), render
   - Whatever uncovers or covers a card, its word turns between strip and face in 180 ms (the snap-back time if that is shorter): `useWordTurn` drives it, `components/word-turn-views.tsx` draws it and `wordTurnGeometry` (`layout/word-turn.ts`) sizes it. The strip word and the face word are two texts, mounted together only during a turn, where they share centre and angle and crossfade, so they read as one; a category card's kicker, count and stack mark fade with them.
   - The fan is at most about two card widths wide (tested to fit beside the draw pile), so it never scrolls.
 - Start screen title (`layout/app-title.ts`, `appTitleSizes(windowWidth)`): the nine letter cards and their gaps fit between the side paddings, with cards at most 44 points wide, and the word under them is a seventh of that width, at most 60 points, shrinking further if a font is wider. Both ignore the phone's font size.
-- Start screen sizes (`layout/picker-layout.ts`, `pickerSizes(windowWidth, availableHeight)`): the regular sizes (64 point buttons) if the whole screen fits, otherwise the compact ones (games 52, Continue 60, tighter spacing). The height is the safe area's (`useSafeAreaFrame` less the `useSafeAreaInsets`), because `useWindowDimensions` does not say what the system bars take. Continue always counts, even when hidden, so the buttons do not shrink when the save is read. 36 points are kept free under the title for a greeting.
+- Start screen sizes (`layout/picker-layout.ts`, `pickerSizes(windowWidth, availableHeight)`): the regular sizes (64 point buttons) if the whole screen fits, otherwise the compact ones (games 52, Continue 60, tighter spacing). The height is the safe area's (`useSafeAreaFrame` less the `useSafeAreaInsets`), because `useWindowDimensions` does not say what the system bars take. Continue always counts, even when hidden, so the buttons do not shrink when the save is read. The greeting is a 30-point line under Settings.
 - Screens use `SafeAreaView` with `edges={['top', 'bottom']}`. Tests fake a 390 × 844 frame with 47/34 insets.
 - No local emulator: layout changes need a check on the physical Android phone in Expo Go.
 
