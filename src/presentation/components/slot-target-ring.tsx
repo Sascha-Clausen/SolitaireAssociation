@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
-import { SELECTED_CARD_BORDER } from '../layout/card-layout';
+import { SELECTION_RING_WIDTH } from '../layout/card-layout';
 import { useTheme } from '../themes';
 
 export type SlotTargetRingProps = {
@@ -48,6 +48,6 @@ export function SlotTargetRing({ radius, testID }: SlotTargetRingProps) {
 
 const styles = StyleSheet.create({
   ring: {
-    borderWidth: SELECTED_CARD_BORDER,
+    borderWidth: SELECTION_RING_WIDTH,
   },
 });

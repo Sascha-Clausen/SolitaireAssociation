@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { CARD_BORDER, SELECTED_CARD_BORDER } from '../layout/card-layout';
+import { CARD_BORDER, SELECTION_RING_WIDTH } from '../layout/card-layout';
 
 export type SelectionRingProps = {
   /** The radius of the card it lies on. */
@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
     right: -CARD_BORDER,
     bottom: -CARD_BORDER,
     left: -CARD_BORDER,
-    borderWidth: SELECTED_CARD_BORDER,
+    borderWidth: SELECTION_RING_WIDTH,
   },
 });

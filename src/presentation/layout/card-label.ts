@@ -1,4 +1,4 @@
-import { cardLabelPadding, SELECTED_CARD_BORDER } from './card-layout';
+import { cardLabelPadding, SELECTION_RING_WIDTH } from './card-layout';
 import { splitPointOf } from './word-splits';
 
 /**
@@ -102,7 +102,7 @@ export type FittedCardLabel = {
 
 /** The width of a centred label: the card width less the padding and the selection ring on each side. */
 export function cardLabelWidth(cardWidth: number): number {
-  return cardWidth - (cardLabelPadding(cardWidth) + SELECTED_CARD_BORDER) * 2;
+  return cardWidth - (cardLabelPadding(cardWidth) + SELECTION_RING_WIDTH) * 2;
 }
 
 /** The width of `text` in em, the unit of the letter table. */
@@ -126,7 +126,7 @@ export function textWidth(
 /** The width of the word in a tableau strip: the card width less the padding and the selection ring. */
 export function stripLabelWidth(cardWidth: number): number {
   // The ring is always reserved, so it never covers the word.
-  return cardWidth - (STRIP_LABEL_PADDING + SELECTED_CARD_BORDER) * 2;
+  return cardWidth - (STRIP_LABEL_PADDING + SELECTION_RING_WIDTH) * 2;
 }
 
 /**

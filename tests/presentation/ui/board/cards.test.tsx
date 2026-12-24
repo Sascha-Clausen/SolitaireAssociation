@@ -109,11 +109,17 @@ describe('card views', () => {
       expect(layoutOf()).toEqual(atRest);
     });
 
-    it('draws the ring over the card, out of its layout and its touches', async () => {
+    it('draws the ring over the card up to its outer edge, out of its layout and touches', async () => {
       await render(<Card label="Eingänge" width={66} height={92} testID="card" selected />);
 
       const ring = screen.getByTestId('card-selection');
       expect(ring).toHaveStyle({ position: 'absolute', borderWidth: 3 });
+      // It starts inside the card's 1-point border, so it reaches out over it on every side.
+      expect(screen.getByTestId('card')).toHaveStyle({ borderWidth: 1 });
+      expect(ring).toHaveStyle({ top: -1, right: -1, bottom: -1, left: -1 });
+      expect(flattenedStyle('card-selection').borderRadius).toBe(
+        flattenedStyle('card').borderRadius,
+      );
       expect(ring.props.pointerEvents).toBe('none');
     });
   });
