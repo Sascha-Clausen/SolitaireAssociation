@@ -19,7 +19,7 @@ Source of truth, in this order:
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a rule doc (`AGENTS.md`, `README.md` and the files directly under `docs/`). An ADR is the exception only for its own `Decided:` date and origin. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces word budgets, links and section references for the docs and the ADRs.
+Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a rule doc (`AGENTS.md`, `README.md` and the files directly under `docs/`). An ADR is the exception only for its own `Decided:` date and origin. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces links and section references for the docs and the ADRs.
 
 Plans and changes:
 
@@ -137,7 +137,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Do not add tests retrospectively to hit a coverage number. `jest.config.js` enforces per-layer thresholds (domain 95, application 90, infrastructure 85, presentation 80, global 85).
 - Jest 30 + `jest-expo` 58 (maps the `@/` alias). Application tests use the in-memory fakes; infrastructure uses the AsyncStorage mock. Use `fast-check` for property tests.
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
-- Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also keeps the documentation within budget.
+- Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also checks the documentation.
 - Level quality: every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and a draw pile of the cards left after the tableau.
 
 ### Test suites
