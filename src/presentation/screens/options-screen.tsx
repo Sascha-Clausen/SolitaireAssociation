@@ -5,6 +5,7 @@ import type { AppOptionKey } from '@/presentation/options/app-options';
 import { ConfirmModal } from '../components/confirm-modal';
 import { ResetButton } from '../components/reset-button';
 import { RoundIconButton } from '../components/round-icon-button';
+import { SoundPressable } from '../components/sound-pressable';
 import { StepperRow } from '../components/stepper-row';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import type { OptionsViewModel } from '../selectors/options-view-model';
@@ -18,6 +19,8 @@ export type OptionsScreenProps = {
   readonly onStep: (key: AppOptionKey, direction: 1 | -1) => void;
   readonly onReset: () => void;
   readonly onBack: () => void;
+  /** Opens the Throw lab, from the end of the Drag section. */
+  readonly onThrowLab: () => void;
 };
 
 /**
@@ -25,8 +28,14 @@ export type OptionsScreenProps = {
  * stepper row per option, grouped in sections, and Reset to defaults. The last line
  * shows the latest sound failure, as it was when the screen opened.
  */
-export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScreenProps) {
-  const strings = useStrings().advancedSettings;
+export function OptionsScreen({
+  viewModel,
+  onStep,
+  onReset,
+  onBack,
+  onThrowLab,
+}: OptionsScreenProps) {
+  const { advancedSettings: strings, throwLab } = useStrings();
   const styles = useThemedStyles(makeStyles);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [soundError] = useState(lastSoundError);
@@ -66,6 +75,16 @@ export function OptionsScreen({ viewModel, onStep, onReset, onBack }: OptionsScr
                 testID={`option-${row.key}`}
               />
             ))}
+            {section.id === 'drag' ? (
+              <SoundPressable
+                onPress={onThrowLab}
+                testID="options-throw-lab"
+                style={({ pressed }) => [styles.linkRow, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.linkLabel}>{throwLab.title}</Text>
+                <Text style={styles.chevron}>›</Text>
+              </SoundPressable>
+            ) : null}
           </View>
         ))}
 
@@ -125,6 +144,34 @@ const makeStyles = (theme: Theme) =>
     },
     list: {
       gap: spacing.sm,
+    },
+    linkRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+      minHeight: 64,
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors.panel,
+      borderWidth: 1,
+      borderColor: theme.colors.panelBorder,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    linkLabel: {
+      flex: 1,
+      minWidth: 0,
+      color: theme.colors.textOnBackground,
+      fontSize: 16,
+      ...theme.fonts.bold,
+    },
+    chevron: {
+      color: theme.colors.textOnBackgroundFaint,
+      fontSize: 26,
+      lineHeight: 28,
+    },
+    pressed: {
+      opacity: 0.82,
     },
     sectionTitle: {
       color: theme.colors.accentOnBackground,

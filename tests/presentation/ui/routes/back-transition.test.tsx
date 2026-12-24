@@ -16,6 +16,7 @@ const routes = {
   settings: require('@/app/settings'),
   custom: require('@/app/custom'),
   options: require('@/app/options'),
+  'throw-lab': require('@/app/throw-lab'),
   'game/[levelId]': require('@/app/game/[levelId]'),
 };
 
@@ -227,7 +228,7 @@ describe('The hardware back button plays the sound of the Back button', () => {
     });
   }
 
-  it.each(['/settings', '/custom', '/options'])('plays Tap once on %s', async (href) => {
+  it.each(['/settings', '/custom', '/options', '/throw-lab'])('plays Tap once on %s', async (href) => {
     await startScreen();
     await open(href);
 
@@ -301,6 +302,26 @@ describe('The hardware back button plays the sound of the Back button', () => {
     expect(play).not.toHaveBeenCalled();
     await advance(PAN_DURATION_MS * 2);
     expect(currentRouter.getPathname()).toBe('/');
+  });
+});
+
+describe('The Throw lab', () => {
+  it('opens from the Drag section of the Advanced settings and goes back there', async () => {
+    await startScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await open('/settings');
+    await open('/options');
+
+    await user.press(screen.getByTestId('options-throw-lab'));
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/throw-lab');
+    expect(screen.getByText('Übungstisch')).toBeOnTheScreen();
+
+    await act(async () => {
+      pressHardwareBack();
+    });
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/options');
   });
 });
 

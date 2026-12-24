@@ -77,7 +77,7 @@ export const OPTION_SECTIONS: readonly {
 ];
 
 /** The unit each number is written in. */
-const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value']> = {
+export const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value']> = {
   quickPlayTimeLimitMs: 'secondsTenths',
   customTimeLimitMs: 'seconds',
   seedsPerRequest: 'seeds',

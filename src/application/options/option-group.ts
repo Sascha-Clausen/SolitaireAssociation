@@ -103,3 +103,16 @@ export function stepOption<G extends OptionGroup>(
   );
   return { ...options, [key]: clamp(next, option.min, option.max) };
 }
+
+/** A number option set to `value`, snapped to its step counted from the minimum and clamped. */
+export function setNumberOption<G extends OptionGroup>(
+  group: G,
+  options: OptionsOf<G>,
+  key: keyof G,
+  value: number,
+): OptionsOf<G> {
+  const option = group[key] as NumberOption;
+  const steps = Math.round((value - option.min) / option.step);
+  const snapped = Number((option.min + steps * option.step).toFixed(decimalsOf(option.step)));
+  return { ...options, [key]: clamp(snapped, option.min, option.max) };
+}

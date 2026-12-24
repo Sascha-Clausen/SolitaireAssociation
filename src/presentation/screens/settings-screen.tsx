@@ -5,6 +5,7 @@ import type { Language } from '@/domain/generation/word-bank';
 import { Greeting } from '../components/greeting';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
+import { SwitchRow } from '../components/switch-row';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { SymbolIcon } from '../icons/symbol-icon';
 import type { PlayerSettingRow, SettingChoice } from '../selectors/options-view-model';
@@ -66,12 +67,17 @@ export function SettingsScreen({
         </Text>
 
         <SwitchRow
-          row={sound}
+          label={sound.label}
+          valueText={sound.valueText}
+          // The switch is on while it can still be turned off.
+          on={sound.canDecrement}
           testID="settings-sound-switch"
           onPress={() => onSoundChange(!sound.canDecrement)}
         />
         <SwitchRow
-          row={dragHelp}
+          label={dragHelp.label}
+          valueText={dragHelp.valueText}
+          on={dragHelp.canDecrement}
           testID="settings-drag-help-switch"
           onPress={() => onDragHelpChange(!dragHelp.canDecrement)}
         />
@@ -194,27 +200,6 @@ const makeStyles = (theme: Theme) =>
       ...theme.fonts.bold,
       ...theme.backgroundTextShadow,
     },
-    switch: {
-      minWidth: 72,
-      minHeight: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radii.pill,
-      backgroundColor: theme.colors.buttonSecondary,
-      borderWidth: 1,
-      borderColor: theme.colors.buttonSecondaryBorder,
-    },
-    switchOn: {
-      backgroundColor: theme.colors.buttonPrimary,
-    },
-    switchText: {
-      color: theme.colors.buttonSecondaryText,
-      fontSize: 15,
-      ...theme.fonts.bold,
-    },
-    switchTextOn: {
-      color: theme.colors.buttonPrimaryText,
-    },
     choiceGroup: {
       gap: spacing.md,
     },
@@ -242,31 +227,6 @@ const makeStyles = (theme: Theme) =>
       ...theme.fonts.bold,
     },
   });
-
-type SwitchRowProps = {
-  readonly row: PlayerSettingRow;
-  readonly testID: string;
-  readonly onPress: () => void;
-};
-
-/** An On/Off setting on a panel like `StepperRow`'s: its label and a pill that flips it. */
-function SwitchRow({ row, testID, onPress }: SwitchRowProps) {
-  const styles = useThemedStyles(makeStyles);
-  // The switch is on while it can still be turned off.
-  const on = row.canDecrement;
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{row.label}</Text>
-      <SoundPressable
-        testID={testID}
-        onPress={onPress}
-        style={[styles.switch, on ? styles.switchOn : null]}
-      >
-        <Text style={[styles.switchText, on ? styles.switchTextOn : null]}>{row.valueText}</Text>
-      </SoundPressable>
-    </View>
-  );
-}
 
 type ChoiceGroupProps<Id extends string> = {
   readonly label: string;

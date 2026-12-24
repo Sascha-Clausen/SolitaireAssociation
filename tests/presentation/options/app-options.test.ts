@@ -5,6 +5,7 @@ import {
   APP_OPTIONS,
   DEFAULT_APP_OPTIONS,
   readAppOptions,
+  setAppOption,
   stepAppOption,
   type AppOptionKey,
   type AppOptions,
@@ -151,6 +152,25 @@ describe('app options', () => {
           return isWithinRange(readAppOptions(raw)) && isWithinRange(readAppOptions(record));
         }),
       );
+    });
+  });
+
+  describe('setAppOption', () => {
+    it.each([
+      ['dragThrowSpeed', 1234, 1200],
+      ['dragThrowSpeed', 5000, 3000],
+      ['dragThrowSpeed', 1, 200],
+      ['dragGhostScale', 1.12345, 1.12],
+      ['dragLandingBounce', 0.1000000001, 0.1],
+      ['dragThrowFlightMs', 275, 280],
+    ] as const)('snaps %s set to %d to %d', (key, value, expected) => {
+      expect(setAppOption(DEFAULT_APP_OPTIONS, key, value)[key]).toBe(expected);
+    });
+
+    it('keeps every other option', () => {
+      const changed = setAppOption(DEFAULT_APP_OPTIONS, 'dragThrowSpin', 30);
+
+      expect(changed).toEqual({ ...DEFAULT_APP_OPTIONS, dragThrowSpin: 30 });
     });
   });
 

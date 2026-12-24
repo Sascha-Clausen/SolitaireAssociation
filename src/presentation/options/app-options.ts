@@ -2,6 +2,7 @@ import {
   defaultsOf,
   isChoice,
   readOptions,
+  setNumberOption,
   stepOption,
   type ChoiceOption,
   type OptionsOf,
@@ -37,4 +38,12 @@ export function stepAppOption(
   direction: 1 | -1,
 ): AppOptions {
   return stepOption(APP_OPTIONS, options, key, direction);
+}
+
+export function setAppOption(
+  options: AppOptions,
+  key: NumericOptionKey,
+  value: number,
+): AppOptions {
+  return setNumberOption(APP_OPTIONS, options, key, value);
 }

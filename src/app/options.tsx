@@ -1,13 +1,25 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useHardwareBackSound } from '@/presentation/hooks/use-hardware-back-sound';
 import { useOptions } from '@/presentation/hooks/use-options';
 import { goBack } from '@/presentation/navigation/go-back';
 import { OptionsScreen } from '@/presentation/screens/options-screen';
+
+function openThrowLab() {
+  router.push('/throw-lab');
+}
 
 /** The Advanced settings: a route in every build, opened from the last row of Settings. */
 export default function OptionsRoute() {
   const { viewModel, step, reset } = useOptions();
   useHardwareBackSound(useIsFocused());
 
-  return <OptionsScreen viewModel={viewModel} onStep={step} onReset={reset} onBack={goBack} />;
+  return (
+    <OptionsScreen
+      viewModel={viewModel}
+      onStep={step}
+      onReset={reset}
+      onBack={goBack}
+      onThrowLab={openThrowLab}
+    />
+  );
 }
