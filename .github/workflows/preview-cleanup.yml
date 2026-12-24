@@ -20,12 +20,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
       - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
         with:
           token: ${{ secrets.EXPO_TOKEN }}
           eas-version: 28.5.0
+      # The EAS CLI loads the config plugins from node_modules. Deleting a branch needs only the project
+      # ID, so without the plugins this job needs no install (ADR-0054).
+      - name: Drop the config plugins
+        run: |
+          jq 'del(.expo.plugins)' app.json > /tmp/app.json
+          mv /tmp/app.json app.json
       - name: Delete the preview branch of this pull request
         env:
           BRANCH: pr-${{ github.event.pull_request.number }}

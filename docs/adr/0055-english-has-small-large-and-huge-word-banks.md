@@ -1,4 +1,4 @@
-# ADR-0051: English has a small, a large and a huge word bank
+# ADR-0055: English has a small, a large and a huge word bank
 
 - **Status:** Accepted
 - **Decided:** 2026-12-23, by Erik

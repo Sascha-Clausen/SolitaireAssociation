@@ -92,11 +92,13 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
 | [0042](0042-the-game-screen-opens-before-its-level.md) | Amended by ADR-0048 | Presentation | A new game opens the game screen at once; the level is searched for there, behind a shuffle |
 | [0043](0043-vibration-strength-is-an-advanced-setting.md) | Accepted | Presentation | The vibration strength is an advanced setting with four presets; Light is the default |
-| [0044](0044-ci-runs-every-check-with-pinned-tools.md) | Accepted | Delivery workflow | CI runs every check and only reports outdated Expo patches; actions and CLIs are pinned |
+| [0044](0044-ci-runs-every-check-with-pinned-tools.md) | Amended by ADR-0054 | Delivery workflow | CI runs every check and only reports outdated Expo patches; actions and CLIs are pinned |
 | [0045](0045-the-3d-board-is-removed.md) | Accepted | Presentation, Persistence, Platform | The 3D board is removed; the game has one board and no **Board** setting |
 | [0046](0046-visual-options-belong-to-the-presentation.md) | Accepted | Presentation, Persistence | The application defines the generation and gameplay options; drag, motion, haptics and sound options belong to the presentation, in the same store and saved entry |
 | [0047](0047-moves-apply-at-once-and-save-in-the-background.md) | Accepted | Persistence | A move is applied in memory and never waits for storage; each entry has one ordered write queue |
 | [0048](0048-a-new-game-opens-from-memory.md) | Accepted | Persistence | A new game is held in memory until the first session opens it, and is handed out once |
 | [0049](0049-a-card-word-splits-before-it-shrinks-too-far.md) | Accepted | Presentation | A card word splits at its hand-picked point once it would shrink below an adjustable limit, 80% by default, when that draws it larger |
-| [0050](0050-the-greeting-is-german-in-every-language.md) | Accepted | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
-| [0051](0051-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |
+| [0050](0050-the-greeting-is-german-in-every-language.md) | Amended by ADR-0051 | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
+| [0051](0051-the-greeting-stands-on-the-settings-screen.md) | Accepted | Presentation | The greeting stands on the Settings screen, above the title, not on the start screen |
+| [0054](0054-ci-spends-few-actions-minutes.md) | Accepted | Delivery workflow | CI is one job per pull request push; sweeps run when level generation changes; master is checked by hand |
+| [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |

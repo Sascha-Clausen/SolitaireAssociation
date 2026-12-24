@@ -106,6 +106,7 @@ export const neonHorizonTheme: Theme = {
     accent: palette.electricCyan,
     accentOnBackground: '#8CE6FF',
     titleOnBackground: palette.white,
+    greetingOnBackground: palette.white,
     backgroundButton: withAlpha(palette.deepInk, 0.88),
     banner: withAlpha(palette.midnightIndigo, 0.92),
     bannerText: palette.white,
@@ -136,6 +137,11 @@ export const neonHorizonTheme: Theme = {
     movesBadgeLow: glow('rgba(255, 45, 135, 1)', 10),
   },
   backgroundTextShadow: {
+    textShadowColor: 'rgba(5, 11, 58, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  greetingTextShadow: {
     textShadowColor: 'rgba(5, 11, 58, 0.9)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
