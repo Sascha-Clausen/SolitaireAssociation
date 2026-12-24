@@ -93,8 +93,7 @@ describe('Custom settings screen', () => {
     };
     const { services } = setup(saved);
 
-    const user = await renderReadyCustom(services);
-    await user.press(screen.getByTestId('custom-fold-finishing'));
+    await renderReadyCustom(services);
 
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('7 columns');
     expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('75 cards');
@@ -512,9 +511,8 @@ describe('Custom settings sections', () => {
     'shows both headings and explains every setting (%s)',
     async (language, mainTitle, finishingTitle) => {
       const { services } = setup(null);
-      const user = await renderReadyCustom(withUiLanguage(services, language));
 
-      await user.press(screen.getByText(finishingTitle));
+      await renderReadyCustom(withUiLanguage(services, language));
 
       const main = within(screen.getByTestId('custom-section-main'));
       expect(main.getByText(mainTitle)).toBeVisible();
@@ -522,48 +520,12 @@ describe('Custom settings sections', () => {
         expect(main.getByTestId(`custom-${key}-help`)).toBeVisible();
       }
       const finishing = within(screen.getByTestId('custom-section-finishing'));
+      expect(finishing.getByText(finishingTitle)).toBeVisible();
       for (const key of FINISHING) {
         expect(finishing.getByTestId(`custom-${key}-help`)).toBeVisible();
       }
     },
   );
-
-  it('opens with the finishing touches folded, and a tap on the heading unfolds and folds', async () => {
-    const { services } = setup(null);
-    const user = await renderReadyCustom(services);
-    const heading = () => screen.getByTestId('custom-fold-finishing');
-    expect(screen.queryByTestId('custom-recycles')).toBeNull();
-
-    await user.press(heading());
-    expect(screen.getByTestId('custom-recycles')).toBeVisible();
-
-    await user.press(heading());
-    expect(screen.queryByTestId('custom-recycles')).toBeNull();
-  });
-
-  it.each([
-    ['en', 'changed'],
-    ['de', 'geändert'],
-  ] as const)(
-    'marks the folded heading when a value in it is changed (%s)',
-    async (language, text) => {
-      const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, recycles: 2 });
-      const user = await renderReadyCustom(withUiLanguage(services, language));
-      expect(screen.getByText(text)).toBeVisible();
-
-      await user.press(screen.getByTestId('custom-fold-finishing'));
-
-      expect(screen.queryByText(text)).toBeNull();
-    },
-  );
-
-  it('does not mark the folded heading for a change in the other section', async () => {
-    const { services } = setup({ ...DEFAULT_CUSTOM_SETTINGS, columns: 6 });
-
-    await renderReadyCustom(services);
-
-    expect(screen.queryByText('changed')).toBeNull();
-  });
 
   it('greys out keys per lock until there is a lock, and keeps its value', async () => {
     const { services } = setup(null);

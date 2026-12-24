@@ -60,8 +60,6 @@ export const en = {
     },
     mainTitle: 'Your level',
     finishingTitle: 'Finishing touches',
-    /** On the folded heading, when a setting below it has left its default. */
-    changed: 'changed',
     help: {
       foundationSlots: 'How many categories you can have open at once.',
       columns: 'More columns put more cards on the table.',

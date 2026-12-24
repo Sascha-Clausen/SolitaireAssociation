@@ -29,10 +29,6 @@ export type CustomSettingSectionId = 'main' | 'finishing';
 export type CustomSettingSection = {
   readonly id: CustomSettingSectionId;
   readonly title: string;
-  /** True when the player can fold the section; it starts folded. */
-  readonly foldable: boolean;
-  /** True when a setting in the section has left its starting value. */
-  readonly changed: boolean;
   readonly rows: readonly CustomSettingRow[];
 };
 
@@ -107,26 +103,22 @@ export function selectCustomSettingsViewModel(
   options: { readonly inProgressName: string | null },
   strings: Strings,
 ): CustomSettingsViewModel {
-  const isChanged = (key: CustomSettingKey) => settings[key] !== DEFAULT_CUSTOM_SETTINGS[key];
-  const sections: readonly CustomSettingSection[] = [
-    {
-      id: 'main',
-      title: strings.custom.mainTitle,
-      foldable: false,
-      changed: MAIN_KEYS.some(isChanged),
-      rows: MAIN_KEYS.map((key) => rowFor(settings, key, strings)),
-    },
-    {
-      id: 'finishing',
-      title: strings.custom.finishingTitle,
-      foldable: true,
-      changed: FINISHING_KEYS.some(isChanged),
-      rows: FINISHING_KEYS.map((key) => rowFor(settings, key, strings)),
-    },
-  ];
   return {
-    sections,
-    canReset: sections.some((section) => section.changed),
+    sections: [
+      {
+        id: 'main',
+        title: strings.custom.mainTitle,
+        rows: MAIN_KEYS.map((key) => rowFor(settings, key, strings)),
+      },
+      {
+        id: 'finishing',
+        title: strings.custom.finishingTitle,
+        rows: FINISHING_KEYS.map((key) => rowFor(settings, key, strings)),
+      },
+    ],
+    canReset: [...MAIN_KEYS, ...FINISHING_KEYS].some(
+      (key) => settings[key] !== DEFAULT_CUSTOM_SETTINGS[key],
+    ),
     inProgressName: options.inProgressName,
   };
 }

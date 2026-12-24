@@ -114,26 +114,6 @@ describe('selectCustomSettingsViewModel', () => {
     expect(new Set(rows.map((row) => row.help)).size).toBe(KEYS.length);
   });
 
-  it('folds only the finishing touches', () => {
-    expect(sectionsOf(en).map((section) => [section.id, section.foldable])).toEqual([
-      ['main', false],
-      ['finishing', true],
-    ]);
-  });
-
-  it('says which section holds a setting that left its starting value', () => {
-    const changedIn = (key: CustomSettingKey) =>
-      selectCustomSettingsViewModel(
-        stepCustomSetting(DEFAULT_CUSTOM_SETTINGS, key, 1),
-        { inProgressName: null },
-        en,
-      ).sections.map((section) => section.changed);
-
-    expect(sectionsOf(en).map((section) => section.changed)).toEqual([false, false]);
-    expect(changedIn('columns')).toEqual([true, false]);
-    expect(changedIn('recycles')).toEqual([false, true]);
-  });
-
   it('offers keys per lock only when there are locks, and keeps its value', () => {
     const withLocks = { ...DEFAULT_CUSTOM_SETTINGS, locks: 1, maxKeysPerLock: 3 };
 

@@ -591,7 +591,6 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 - The `/custom` screen, reached from the **Custom game** button on the start screen, in every build (ADR-0038). Its text follows the Language setting.
 - **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
 - Twelve settings, each a stepper with value, unit and explanation, in two sections. **Your level** ("Dein Level"): category slots, columns, draw pile, moves to solve, spare moves, mixing, locks, keys per lock, draw and place in turn. **Finishing touches** ("Feinschliff"): face-down cards in the first column, pile pick-ups, mixing difference. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
-- Finishing touches opens folded; a tap on its heading toggles it. Folded, it says "changed" if a setting in it is off its starting value.
 - With 0 locks, keys per lock is greyed out but keeps its value.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Every step is saved at once, so the values are still there after leaving the screen or restarting the app.

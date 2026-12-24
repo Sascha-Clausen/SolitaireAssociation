@@ -58,8 +58,6 @@ export const de: Strings = {
     },
     mainTitle: 'Dein Level',
     finishingTitle: 'Feinschliff',
-    /** On the folded heading, when a setting below it has left its default. */
-    changed: 'geändert',
     help: {
       foundationSlots: 'So viele Kategorien kannst du gleichzeitig offen haben.',
       columns: 'Mehr Spalten bringen mehr Karten auf den Tisch.',

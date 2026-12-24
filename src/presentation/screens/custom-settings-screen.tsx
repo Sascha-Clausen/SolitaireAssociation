@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CustomSettingKey } from '@/domain/generation/custom-settings';
 import { ConfirmModal } from '../components/confirm-modal';
-import { FoldHeading } from '../components/fold-heading';
 import { ResetButton } from '../components/reset-button';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
@@ -30,7 +29,7 @@ export type CustomSettingsScreenProps = {
 
 /**
  * The Custom game screen. It renders the view model: one stepper row per setting, showing its value
- * with its unit and an explanation, in two sections (the second folds) with Reset to defaults below them, and below the scrolling list the
+ * with its unit and an explanation, in two sections with Reset to defaults below them, and below the scrolling list the
  * pinned Start game button with its search status. It holds no settings of its own.
  */
 export function CustomSettingsScreen({
@@ -44,11 +43,9 @@ export function CustomSettingsScreen({
 }: CustomSettingsScreenProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
-  // The two dialogs and the fold are the only state the screen keeps. Only a game in progress asks
-  // before Start, and the foldable section is folded again on every open.
+  // The two dialogs are the only state the screen keeps. Only a game in progress asks before Start.
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [resetVisible, setResetVisible] = useState(false);
-  const [unfolded, setUnfolded] = useState(false);
   const locked = loading;
 
   const requestGenerate = () => {
@@ -84,40 +81,25 @@ export function CustomSettingsScreen({
           <Text style={styles.subtitle}>{strings.custom.subtitle}</Text>
         </View>
 
-        {viewModel.sections.map((section) => {
-          const folded = section.foldable && !unfolded;
-          return (
-            <View key={section.id} style={styles.list} testID={`custom-section-${section.id}`}>
-              {section.foldable ? (
-                <FoldHeading
-                  title={section.title}
-                  folded={folded}
-                  note={folded && section.changed ? strings.custom.changed : null}
-                  onToggle={() => setUnfolded(folded)}
-                  testID={`custom-fold-${section.id}`}
-                />
-              ) : (
-                <Text style={styles.sectionTitle}>{section.title}</Text>
-              )}
-              {folded
-                ? null
-                : section.rows.map((row) => (
-                    <StepperRow
-                      key={row.key}
-                      label={row.label}
-                      valueText={row.valueText}
-                      help={row.help}
-                      canDecrement={row.canDecrement}
-                      canIncrement={row.canIncrement}
-                      disabled={locked}
-                      inactive={!row.available}
-                      onStep={(direction) => onStep(row.key, direction)}
-                      testID={`custom-${row.key}`}
-                    />
-                  ))}
-            </View>
-          );
-        })}
+        {viewModel.sections.map((section) => (
+          <View key={section.id} style={styles.list} testID={`custom-section-${section.id}`}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            {section.rows.map((row) => (
+              <StepperRow
+                key={row.key}
+                label={row.label}
+                valueText={row.valueText}
+                help={row.help}
+                canDecrement={row.canDecrement}
+                canIncrement={row.canIncrement}
+                disabled={locked}
+                inactive={!row.available}
+                onStep={(direction) => onStep(row.key, direction)}
+                testID={`custom-${row.key}`}
+              />
+            ))}
+          </View>
+        ))}
 
         <ResetButton
           label={strings.custom.reset}
