@@ -46,3 +46,7 @@ export function flashOpacity(progress: number): number {
   'worklet';
   return progress >= 1 ? 0 : Math.sin(Math.PI * progress);
 }
+
+/** How far the selected card, and every card it would carry, lifts. */
+export const CARD_LIFT = 5;
+export const LIFT_MS = 120;

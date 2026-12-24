@@ -82,6 +82,17 @@ export type GameViewMotion = {
 
 const NO_TRAVELS: GameCuesView['travels'] = [];
 
+/** The selected card and every card it would carry. */
+function liftedCardIdsOf({ tableauColumns, wastePile }: GameViewModel): ReadonlySet<CardId> {
+  const selected = [...tableauColumns.flatMap((column) => column.cards), ...wastePile.cards].find(
+    (card) => card.selected,
+  );
+  if (selected === undefined) {
+    return new Set();
+  }
+  return new Set(selected.dragStackCardIds.length > 0 ? selected.dragStackCardIds : [selected.id]);
+}
+
 const AT_REST: GameViewMotion = { phase: 'rest', onDealt: () => undefined };
 
 export type GameViewProps = {
@@ -282,8 +293,9 @@ function BoardSurface({
       ),
       pileWaiting,
       refusal,
+      liftedCardIds: liftedCardIdsOf(viewModel),
     }),
-    [travels, pileWaiting, refusal],
+    [travels, pileWaiting, refusal, viewModel],
   );
 
   const shield =

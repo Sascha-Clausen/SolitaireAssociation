@@ -11,6 +11,8 @@ export type BoardEffects = {
   /** True while cards fly onto an empty draw pile, which shows its empty place until one lands. */
   readonly pileWaiting: boolean;
   readonly refusal: Refusal | null;
+  /** The selected card and every card it would carry. */
+  readonly liftedCardIds: ReadonlySet<CardId>;
 };
 
 export const NO_BOARD_EFFECTS: BoardEffects = {
@@ -18,6 +20,7 @@ export const NO_BOARD_EFFECTS: BoardEffects = {
   hiddenSlots: new Set(),
   pileWaiting: false,
   refusal: null,
+  liftedCardIds: new Set(),
 };
 
 export const BoardEffectsContext = createContext<BoardEffects>(NO_BOARD_EFFECTS);

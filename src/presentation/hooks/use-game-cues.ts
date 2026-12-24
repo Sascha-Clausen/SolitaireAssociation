@@ -13,6 +13,7 @@ import type { Refusal } from '../models/refusal';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
 import { readAppOptions } from '../options/app-options';
+import { CARD_LIFT } from '../layout/card-motion-pose';
 import { FLIGHT_HOLD_MAX_MS } from '../layout/card-travel-timing';
 import { landingMs, planCardTravel } from '../models/card-travel';
 import {
@@ -109,6 +110,16 @@ function delayed(delayMs: number): { delayMs?: number } {
   return delayMs > 0 ? { delayMs } : {};
 }
 
+/** The card an action moves with the cards on it, bottom to top. */
+function movedStack(before: GameState, intent: OperationIntent): readonly CardId[] {
+  const moved = intent.movesWaste ? before.wastePile.at(-1) : intent.movedCardId;
+  if (moved === undefined || moved === null) {
+    return [];
+  }
+  const column = before.tableau.find((candidate) => candidate.includes(moved));
+  return column === undefined ? [moved] : column.slice(column.indexOf(moved));
+}
+
 /**
  * The flights of one operation, each with its origin measured now: the views still stand where the
  * cards were, because React has not rendered the new state yet. A flight without an origin is left
@@ -122,8 +133,14 @@ function measuredTravels(
   nextId: () => number,
 ): readonly ActiveTravel[] {
   const planned = planCardTravel(before, after, intent.completionSlot, intent.draws);
+  // A tapped card starts from where it was lifted to by the selection.
+  const lifted = movedStack(before, intent);
   return planned.flatMap((travel) => {
-    const fromRect = rects.measureNow(travel.from);
+    const rect = rects.measureNow(travel.from);
+    const fromRect =
+      rect !== null && lifted.includes(travel.cardIds[0])
+        ? { ...rect, y: rect.y - CARD_LIFT }
+        : rect;
     const cards = travel.cardIds.flatMap((cardId) => {
       const card = selectTravelCard(travel.turn === 'toFace' ? after : before, cardId);
       return card ? [card] : [];
@@ -140,16 +157,6 @@ function isBuried(state: GameState, cardId: CardId): boolean {
     const index = column.indexOf(cardId);
     return index >= 0 && index < column.length - 1;
   });
-}
-
-/** The card an action moves with the cards on it, bottom to top. */
-function movedStack(before: GameState, intent: OperationIntent): readonly CardId[] {
-  const moved = intent.movesWaste ? before.wastePile.at(-1) : intent.movedCardId;
-  if (moved === undefined || moved === null) {
-    return [];
-  }
-  const column = before.tableau.find((candidate) => candidate.includes(moved));
-  return column === undefined ? [moved] : column.slice(column.indexOf(moved));
 }
 
 /** What a refused move points at: nothing shakes under a dragged card, which snaps back. */
