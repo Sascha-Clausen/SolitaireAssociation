@@ -8,6 +8,8 @@ export type CountUp = {
   readonly from: number;
   /** When the counting starts, for the landing of a flight. */
   readonly delayMs?: number;
+  /** The time of one step, when the usual one would take too long. */
+  readonly stepMs?: number;
 };
 
 /** `current`, reached one step at a time from `countUp.from`, also on mount. */
@@ -15,6 +17,7 @@ export function useCountUp(current: number, countUp: CountUp | null): number {
   const key = countUp?.key ?? null;
   const from = countUp?.from ?? current;
   const delayMs = countUp?.delayMs ?? 0;
+  const stepMs = countUp?.stepMs ?? COUNT_STEP_MS;
   const [count, setCount] = useState({ key, shown: from });
   // Set during render, so the first frame already shows the starting count.
   if (count.key !== key) {
@@ -28,10 +31,10 @@ export function useCountUp(current: number, countUp: CountUp | null): number {
     }
     const timer = setTimeout(
       () => setCount((now) => ({ ...now, shown: now.shown + 1 })),
-      count.shown === from ? delayMs : COUNT_STEP_MS,
+      count.shown === from ? delayMs : stepMs,
     );
     return () => clearTimeout(timer);
-  }, [counting, count.shown, from, delayMs]);
+  }, [counting, count.shown, from, delayMs, stepMs]);
 
   return counting ? count.shown : current;
 }

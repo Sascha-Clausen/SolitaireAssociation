@@ -1,5 +1,5 @@
 /**
- * The poses of the small card effects (`docs/game-rules.md` §13). Every number to tune lives here.
+ * The poses of the small card effects (`docs/game-rules.md` §5.6, §8 and §12.2). Every number to tune lives here.
  * Each pose starts and ends exactly at rest.
  */
 
@@ -9,6 +9,13 @@ const SETTLE_FROM = 0.86;
 
 /** One step of a word count counting up. */
 export const COUNT_STEP_MS = 60;
+/** The longest a completing category counts: half of the shortest completion animation. */
+const COMPLETION_COUNT_MS = 150;
+
+/** The step of a completing category that counts `words` up, so its full count is seen. */
+export function completionStepMs(words: number): number {
+  return Math.min(COUNT_STEP_MS, COMPLETION_COUNT_MS / Math.max(1, words - 1));
+}
 
 /** The scale at `progress` of a category card settling: it grows and never passes its size. */
 export function settleScale(progress: number): number {

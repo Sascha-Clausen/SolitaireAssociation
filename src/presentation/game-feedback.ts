@@ -196,7 +196,7 @@ export type OperationIntent = {
   readonly newDeal?: boolean;
   /** A dragged card was already carried there, so it does not fly. */
   readonly origin: 'tap' | 'drag';
-  /** Cards that change their place fly there (`docs/game-rules.md` §13). */
+  /** Cards that change their place fly there (`docs/game-rules.md` §5.6). */
   readonly travels: boolean;
   /** Set for a draw, so the drawn card turns over from the draw pile. */
   readonly draws?: boolean;

@@ -184,7 +184,13 @@ describe('planCardTravel', () => {
       }),
     ]);
     expect(planCardTravel(sentBack, active, null)).toEqual([
-      expect.objectContaining({ from: PILE, to: slot(0), turn: 'toFace', hidesSlot: 0 }),
+      expect.objectContaining({
+        from: PILE,
+        to: slot(0),
+        turn: 'toFace',
+        hidesSlot: 0,
+        under: true,
+      }),
     ]);
   });
 

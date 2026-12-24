@@ -70,7 +70,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       key: result.current.cues.completing?.id,
       categoryName: 'Flowers',
       requiredCount: 2,
-      countUp: { key: expect.any(Number), from: expect.any(Number) },
+      countUp: { key: expect.any(Number), from: expect.any(Number), stepMs: 60 },
     });
     expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
 

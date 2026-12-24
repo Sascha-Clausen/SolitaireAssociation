@@ -91,7 +91,7 @@ export type GameCues = {
   readonly onWinDone: (id: number) => void;
   /** Ends the win effects at once, so the dialog opens. */
   readonly skipWin: () => void;
-  /** The cards flying across the board (`docs/game-rules.md` §13). */
+  /** The cards flying across the board (`docs/game-rules.md` §5.6). */
   readonly travels: readonly ActiveTravel[];
   /** True until the first card of a flight onto an empty draw pile has landed. */
   readonly pileWaiting: boolean;
@@ -166,9 +166,11 @@ function measuredTravels(
       const card = selectTravelCard(travel.turn === 'toFace' ? after : before, cardId);
       return card ? [card] : [];
     });
+    // Without the card that leaves it, when the flight starts there.
+    const pile = travel.from.kind === 'drawPile' ? after.drawPile : before.drawPile;
     return fromRect === null
       ? []
-      : [{ ...travel, id: nextId(), cards, fromRect, pileWasEmpty: before.drawPile.length === 0 }];
+      : [{ ...travel, id: nextId(), cards, fromRect, pileWasEmpty: pile.length === 0 }];
   });
 }
 

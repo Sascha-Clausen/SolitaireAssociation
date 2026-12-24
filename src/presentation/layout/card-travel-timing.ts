@@ -1,4 +1,4 @@
-/** The flights of cards across the board (`docs/game-rules.md` §13). Every number to tune lives here. */
+/** The flights of cards across the board (`docs/game-rules.md` §5.6). Every number to tune lives here. */
 
 /** A tapped move, an undo or Send back. */
 export const FLIGHT_MS = 200;

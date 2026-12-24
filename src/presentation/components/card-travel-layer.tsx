@@ -12,7 +12,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
-import { stackCardStep } from '../layout/card-layout';
+import { stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { SLOT_FADE_SHARE } from '../layout/card-travel-timing';
 import type { CardTravel } from '../models/card-travel';
 import type { CardViewModel } from '../selectors/game-view-model';
@@ -27,7 +27,7 @@ export type ActiveTravel = CardTravel & {
   readonly cards: readonly CardViewModel[];
   /** Where the bottom card was, measured before the board moved it. */
   readonly fromRect: Rect;
-  /** The draw pile held no card when the flight began. */
+  /** The draw pile holds no card besides the flying ones. */
   readonly pileWasEmpty: boolean;
 };
 
@@ -145,6 +145,7 @@ function Flight({
 
   // A column spreads a stack over its strips; a slot and the draw pile hold it as one card.
   const spreadOf = (kind: ActiveTravel['to']['kind']) => (kind === 'card' ? 1 : 0);
+  const pile = travel.to.kind === 'drawPile' ? to : from;
   return (
     <>
       <Animated.View
@@ -155,6 +156,7 @@ function Flight({
           <StackedCard
             key={card.id}
             card={card}
+            covered={index < travel.cards.length - 1}
             turn={travel.turn}
             offset={index * stackCardStep(cardWidth)}
             fromSpread={spreadOf(travel.from.kind)}
@@ -166,10 +168,10 @@ function Flight({
         ))}
       </Animated.View>
       {travel.under && !travel.pileWasEmpty ? (
-        // The pile's top card again, above the flying card, so that slides underneath.
+        // The pile's top card again, above the flying card, so that slides underneath it.
         <View
           testID="card-travel-pile-cover"
-          style={[styles.flight, { transform: [{ translateX: to.x }, { translateY: to.y }] }]}
+          style={[styles.flight, { transform: [{ translateX: pile.x }, { translateY: pile.y }] }]}
         >
           <CardBack width={cardWidth} height={cardHeight} />
         </View>
@@ -180,6 +182,8 @@ function Flight({
 
 type StackedCardProps = {
   readonly card: CardViewModel;
+  /** Another card of the stack lies on top, so the word is in the strip, as in a column. */
+  readonly covered: boolean;
   readonly turn: ActiveTravel['turn'];
   /** How far down the card lies in a column. */
   readonly offset: number;
@@ -192,6 +196,7 @@ type StackedCardProps = {
 
 function StackedCard({
   card,
+  covered,
   turn,
   offset,
   fromSpread,
@@ -209,6 +214,7 @@ function StackedCard({
       width={cardWidth}
       height={cardHeight}
       disabled
+      topStripHeight={covered ? tableauStripHeight(cardWidth) : undefined}
       testID={`travel-card-${card.id}`}
     />
   );

@@ -28,6 +28,7 @@ export type PulseOptions = {
  * By default it never runs on mount, so a remounted view does not replay an old pulse;
  * `playOnMount` also runs it for the key it mounts with. A new
  * key during a run restarts it from the start. `onDone` is called when a run finishes.
+ * A key that goes back to `null` drops a run that still waits for its delay; a started run ends.
  */
 export function usePulse(
   pulseKey: number | null,
@@ -36,6 +37,8 @@ export function usePulse(
 ): Animated.Value {
   const [progress] = useState(() => new Animated.Value(1));
   const lastKey = useRef<number | null | undefined>(playOnMount ? undefined : pulseKey);
+  // Until then a run only waits, and taking its key back drops it.
+  const startsAt = useRef(0);
   const onDoneRef = useRef(onDone);
   // Read when a run starts: a delay that changes alone never restarts it.
   const delayRef = useRef(delayMs);
@@ -52,10 +55,15 @@ export function usePulse(
     }
     lastKey.current = pulseKey;
     if (pulseKey === null) {
+      if (Date.now() < startsAt.current) {
+        progress.stopAnimation();
+        progress.setValue(1);
+      }
       return;
     }
     progress.stopAnimation();
     progress.setValue(0);
+    startsAt.current = Date.now() + delayRef.current;
     Animated.timing(progress, {
       toValue: 1,
       duration,

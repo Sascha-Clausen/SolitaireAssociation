@@ -68,6 +68,36 @@ describe('CardTravelLayer', () => {
     ]);
   });
 
+  it('slides a card out from under the pile', async () => {
+    const out: ActiveTravel = {
+      ...travel,
+      from: { kind: 'drawPile' },
+      to: { kind: 'slot', slotIndex: 0 },
+      turn: 'toFace',
+      fromRect: { x: 30, y: 40, width: 60, height: 84 },
+    };
+    await renderLayer(fakeBoardRects(), out);
+
+    expect(screen.getByTestId('card-travel-pile-cover')).toHaveStyle({
+      transform: [{ translateX: 30 }, { translateY: 40 }],
+    });
+  });
+
+  it('writes the word of a covered card in its strip, as in a column', async () => {
+    const top = { ...travel.cards[0], id: cardId('top'), label: 'Tulip' };
+    await renderLayer(fakeBoardRects(), {
+      ...travel,
+      cardIds: [cardId('card'), cardId('top')],
+      cards: [travel.cards[0], top],
+      to: { kind: 'card', cardId: cardId('card') },
+      turn: 'none',
+      under: false,
+    });
+
+    expect(screen.getByTestId('travel-card-card-strip')).toBeTruthy();
+    expect(screen.queryByTestId('travel-card-top-strip')).toBeNull();
+  });
+
   it('leaves the pile copy out when the pile was empty', async () => {
     await renderLayer(fakeBoardRects(), { ...travel, pileWasEmpty: true });
 

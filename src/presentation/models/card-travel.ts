@@ -13,7 +13,7 @@ export type CardTravel = {
   readonly turn: 'none' | 'toFace' | 'toBack';
   readonly delayMs: number;
   readonly durationMs: number;
-  /** Send back: the card ends below the draw pile. */
+  /** Send back and its undo: the card slides under the draw pile, or out from under it. */
   readonly under?: boolean;
   /** The slot whose category card is on its way, or whose completion shows at the landing. */
   readonly hidesSlot?: number;
@@ -154,7 +154,9 @@ function travelOf(state: GameState, moves: readonly Move[], delayMs: number): Pl
     turn: toPile ? 'toBack' : fromPile ? 'toFace' : 'none',
     delayMs,
     durationMs: recycles ? RECYCLE_FLIGHT_MS : FLIGHT_MS,
-    ...(from.kind === 'slot' && toPile ? { under: true } : {}),
+    ...((from.kind === 'slot' && toPile) || (fromPile && to.kind === 'slot')
+      ? { under: true }
+      : {}),
     ...(hidesSlot === undefined ? {} : { hidesSlot }),
   };
 }

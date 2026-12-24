@@ -11,6 +11,7 @@ import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
 import type { CountUp } from '../hooks/use-count-up';
+import { completionStepMs } from '../layout/card-motion-pose';
 import type { Selection } from '../models/selection';
 import { levelDisplayName } from '../i18n/level-name';
 import { en } from '../i18n/strings-en';
@@ -301,11 +302,15 @@ function cardToViewModel(
 
 /**
  * The face of a card that flies across the board, whether or not it is on a pile the board shows.
- * A category card keeps the word count it had in its column.
+ * A category card keeps the word count it has in its column or slot.
  */
 export function selectTravelCard(state: GameState, cardId: CardId): CardViewModel | null {
   const column = state.tableau.find((candidate) => candidate.includes(cardId));
-  const under = column === undefined ? 0 : wordsBelow(state, column, column.indexOf(cardId));
+  const slot = state.foundation.find((candidate) => candidate.categoryCardId === cardId);
+  const under =
+    column === undefined
+      ? (slot?.assignedWordIds.length ?? 0)
+      : wordsBelow(state, column, column.indexOf(cardId));
   const card = state.cards[cardId];
   return card ? cardToViewModel(state, { ...card, faceUp: true }, null, NO_IDS, under) : null;
 }
@@ -389,6 +394,7 @@ function selectCompleting(
               countUp: {
                 key: completing.id,
                 from: completing.fromCount,
+                stepMs: completionStepMs(category.requiredCount - completing.fromCount),
                 ...(completing.delayMs ? { delayMs: completing.delayMs } : {}),
               },
             }),
