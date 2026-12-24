@@ -1,5 +1,9 @@
 import germanBank from '@/infrastructure/data/word-bank-de.json';
+import germanHugeBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanLargeBank from '@/infrastructure/data/word-bank-de-large.json';
 import englishBank from '@/infrastructure/data/word-bank.json';
+import hugeBank from '@/infrastructure/data/word-bank-huge.json';
+import largeBank from '@/infrastructure/data/word-bank-large.json';
 import * as wordBankModule from '@/domain/generation/word-bank';
 import {
   InvalidWordBankError,
@@ -60,8 +64,75 @@ describe('JsonWordBankRepository', () => {
       expect((await new JsonWordBankRepository(germanBank).load()).language).toBe('de');
     });
 
-    it('the German bank is valid German with the umlaut rule', async () => {
-      const wordBank = await new JsonWordBankRepository(germanBank).load();
+    it.each([
+      ['large', largeBank],
+      ['huge', hugeBank],
+    ])(
+      'the %s English bank is valid and holds every category of the small one',
+      async (_, file) => {
+        const wordBank = await new JsonWordBankRepository(file).load();
+        const ids = new Set(wordBank.categories.map((category) => category.id));
+
+        expect(wordBank.language).toBe('en');
+        expect(englishBank.categories.filter((category) => !ids.has(category.id))).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['large', largeBank],
+      ['huge', hugeBank],
+    ])('every category of the %s English bank has at least 5 words', (_, file) => {
+      expect(file.categories.filter(({ words }) => words.length < 5)).toEqual([]);
+    });
+
+    it.each([
+      ['English', largeBank, hugeBank],
+      ['German', germanLargeBank, germanHugeBank],
+    ])(
+      'the large %s bank is a part of the huge one: same categories, words and never-together pairs',
+      (_, large, huge) => {
+        const ids = new Set(large.categories.map((category) => category.id));
+
+        expect(large.categories).toEqual(huge.categories.filter(({ id }) => ids.has(id)));
+        expect(large.neverTogether).toEqual(
+          huge.neverTogether.filter((pair) => pair.every((id) => ids.has(id))),
+        );
+      },
+    );
+
+    it.each([
+      ['English', hugeBank],
+      ['German', germanHugeBank],
+    ])(
+      'a huge %s bank category is never together with one that has its name as a word',
+      (_, bank) => {
+        const owners = new Map(
+          bank.categories.flatMap(({ id, words }) =>
+            words.map((word) => [word.toLowerCase(), id] as const),
+          ),
+        );
+        const neverTogether = bank.neverTogether as [string, string][];
+        const unmarked = bank.categories.filter(({ id, name }) => {
+          const owner = owners.get(name.toLowerCase());
+          return (
+            owner !== undefined &&
+            owner !== id &&
+            !wordBankModule.isNeverTogether(neverTogether, owner, id)
+          );
+        });
+
+        expect(unmarked).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['small', germanBank],
+      ['large', germanLargeBank],
+      ['huge', germanHugeBank],
+    ])('the %s German bank is valid German with the umlaut rule', async (_, file) => {
+      const wordBank = await new JsonWordBankRepository(file).load();
+
+      expect(wordBank.language).toBe('de');
 
       expect(wordBankModule.validateWordBank(wordBank)).toEqual({ ok: true, wordBank });
     });
@@ -74,12 +145,19 @@ describe('JsonWordBankRepository', () => {
       );
     });
 
-    it('the German bank mirrors the English bank: same category IDs, word counts and never-together pairs', () => {
-      const shape = (bank: typeof englishBank) =>
-        bank.categories.map((category) => [category.id, category.words.length]);
+    it.each([
+      ['small', germanBank, englishBank],
+      ['large', germanLargeBank, largeBank],
+      ['huge', germanHugeBank, hugeBank],
+    ])(
+      'the %s German bank mirrors the English one: same category IDs, word counts and never-together pairs',
+      (_, german, english) => {
+        const shape = (bank: typeof englishBank) =>
+          bank.categories.map((category) => [category.id, category.words.length]);
 
-      expect(shape(germanBank)).toEqual(shape(englishBank));
-      expect(germanBank.neverTogether).toEqual(englishBank.neverTogether);
-    });
+        expect(shape(german)).toEqual(shape(english));
+        expect(german.neverTogether).toEqual(english.neverTogether);
+      },
+    );
   });
 });

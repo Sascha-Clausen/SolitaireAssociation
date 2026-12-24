@@ -18,11 +18,11 @@ const ADR_BUDGET = 700;
 const WORD_BUDGETS: Record<string, number> = {
   'AGENTS.md': 2800,
   'README.md': 550,
-  [ADR_INDEX]: 1600,
+  [ADR_INDEX]: 1700,
   'docs/architecture.md': 850,
   'docs/game-rules.md': 10000,
   'docs/level-format.md': 3700,
-  'docs/generation.md': 3400,
+  'docs/generation.md': 3800,
   'docs/ui.md': 6000,
 };
 

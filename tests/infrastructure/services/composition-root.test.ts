@@ -267,7 +267,11 @@ describe('composition root', () => {
       storage: new MemoryStorage(),
       wordBanks: {
         german: new InMemoryWordBankRepository(german),
+        'german-large': new InMemoryWordBankRepository(german),
+        'german-huge': new InMemoryWordBankRepository(german),
         english: new InMemoryWordBankRepository(TEST_WORD_BANK),
+        'english-large': new InMemoryWordBankRepository(TEST_WORD_BANK),
+        'english-huge': new InMemoryWordBankRepository(TEST_WORD_BANK),
       },
     });
 

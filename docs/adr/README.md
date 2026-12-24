@@ -101,3 +101,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0050](0050-the-greeting-is-german-in-every-language.md) | Amended by ADR-0051 | Presentation | The start screen greets in German under the Settings button, in Dancing Script, in every language and theme |
 | [0051](0051-the-greeting-stands-on-the-settings-screen.md) | Accepted | Presentation | The greeting stands on the Settings screen, above the title, not on the start screen |
 | [0054](0054-ci-spends-few-actions-minutes.md) | Accepted | Delivery workflow | CI is one job per pull request push; sweeps run when level generation changes; master is checked by hand |
+| [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |

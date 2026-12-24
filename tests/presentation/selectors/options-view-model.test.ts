@@ -270,12 +270,16 @@ describe('selectLanguageChoices', () => {
 });
 
 describe('selectWordBankChoices', () => {
-  it('lists the only bank of a language, selected', () => {
+  it('lists the banks of a language, the current one selected', () => {
     expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, de)).toEqual([
       { id: 'german', name: 'Deutsch (klein)', selected: true },
+      { id: 'german-large', name: 'Deutsch (groß)', selected: false },
+      { id: 'german-huge', name: 'Deutsch (riesig)', selected: false },
     ]);
     expect(selectWordBankChoices(ENGLISH, en)).toEqual([
       { id: 'english', name: 'English (small)', selected: true },
+      { id: 'english-large', name: 'English (large)', selected: false },
+      { id: 'english-huge', name: 'English (huge)', selected: false },
     ]);
   });
 

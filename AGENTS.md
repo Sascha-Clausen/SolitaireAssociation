@@ -55,6 +55,7 @@ npm run test:generation     # 500-seed sweep and selection sweep per difficulty;
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
 npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a; needs ffmpeg (-- --cue place)
 npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
+npm run import:word-bank -- <levels.txt> [--write]  # merge a levels file into the word bank; dry run by default
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
