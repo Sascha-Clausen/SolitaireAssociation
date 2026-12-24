@@ -29,6 +29,8 @@ export type WastePileProps = {
   readonly onCardPress?: (cardId: CardId) => void;
   /** The card just drawn: it turns over from the draw pile when it appears. */
   readonly drawnCardId?: CardId | null;
+  /** The card flying back to the draw pile: the older cards close up again. */
+  readonly undrawnCardId?: CardId | null;
   readonly testID?: string;
 };
 
@@ -44,14 +46,18 @@ export function WastePile({
   cardHeight,
   onCardPress,
   drawnCardId = null,
+  undrawnCardId = null,
   testID,
 }: WastePileProps) {
   const styles = useThemedStyles(makeStyles);
-  const { leaving, slide } = useWasteFan(wastePile, drawnCardId);
-  const makingRoom = slide?.interpolate({
+  const { leaving, slide, returned } = useWasteFan(wastePile, drawnCardId, undrawnCardId);
+  // Making room comes from the left, closing up from the right.
+  const sliding = slide?.interpolate({
     inputRange: [0, 1],
-    outputRange: [-wasteStripWidth(cardWidth), 0],
+    outputRange: [(returned === null ? -1 : 1) * wasteStripWidth(cardWidth), 0],
   });
+  const stays = (card: WasteCardViewModel) =>
+    returned === null ? card === leaving || card.isTop : card.id === returned;
   const cards = leaving === null ? wastePile.cards : [leaving, ...wastePile.cards];
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
@@ -73,7 +79,7 @@ export function WastePile({
                 leaving={card === leaving}
                 overEmptyPlace={index === 0}
                 drawn={card.id === drawnCardId}
-                slideX={card === leaving || card.isTop ? undefined : makingRoom}
+                slideX={stays(card) ? undefined : sliding}
                 cardWidth={cardWidth}
                 cardHeight={cardHeight}
                 onCardPress={onCardPress}

@@ -114,3 +114,37 @@ describe('flights of a game (docs/game-rules.md §13)', () => {
     expect(result.current.cues.travels).toEqual([]);
   });
 });
+
+describe('recycle and draw flights', () => {
+  const PILE = { kind: 'drawPile' } as const;
+
+  it('keeps an emptied draw pile waiting until the first recycled card lands', async () => {
+    const { result } = await renderGame();
+    await act(async () => result.current.commands.draw());
+    expect(result.current.cues.travels).toEqual([]);
+
+    await act(async () => result.current.commands.recycle());
+
+    expect(result.current.cues.travels).toEqual([expect.objectContaining({ to: PILE })]);
+    expect(result.current.cues.pileWaiting).toBe(true);
+    const id = result.current.cues.travels[0].id;
+    await act(async () => result.current.cues.onTravelDone(id));
+    expect(result.current.cues.pileWaiting).toBe(false);
+  });
+
+  it('flies an undone draw back to the pile, and an undone recycle back to the waste', async () => {
+    const { result } = await renderGame();
+    await act(async () => result.current.commands.draw());
+    await act(async () => result.current.commands.undo());
+    expect(result.current.cues.travels).toEqual([
+      expect.objectContaining({ to: PILE, turn: 'toBack' }),
+    ]);
+
+    await act(async () => result.current.commands.draw());
+    await act(async () => result.current.commands.recycle());
+    await act(async () => result.current.commands.undo());
+    expect(result.current.cues.travels).toEqual([
+      expect.objectContaining({ from: PILE, turn: 'toFace' }),
+    ]);
+  });
+});

@@ -62,6 +62,7 @@ export type GameViewCues = Partial<
     | 'onCompletionDone'
     | 'travels'
     | 'onTravelDone'
+    | 'pileWaiting'
     | 'keyFlights'
     | 'onKeyFlightDone'
     | 'drawnCardId'
@@ -205,6 +206,7 @@ function BoardSurface({
     onCompletionDone,
     travels = NO_TRAVELS,
     onTravelDone,
+    pileWaiting = false,
     keyFlights = [],
     onKeyFlightDone,
     drawnCardId,
@@ -236,6 +238,11 @@ function BoardSurface({
     }
   }, [covered, boardClipRef]);
 
+  // The top waste card on its way back under the draw pile, after a draw is undone.
+  const undrawnCardId = travels.find(
+    (travel) => travel.to.kind === 'drawPile' && travel.from.kind === 'card',
+  )?.cardIds[0];
+
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>
       {/* First, so a drawn card starts its turn on top of it. A zIndex on the waste pile would
@@ -258,6 +265,7 @@ function BoardSurface({
           cardHeight={cardSize.height}
           onCardPress={onCardPress}
           drawnCardId={drawnCardId}
+          undrawnCardId={undrawnCardId}
         />
       </View>
     </View>
@@ -270,8 +278,9 @@ function BoardSurface({
       hiddenSlots: new Set(
         travels.flatMap(({ hidesSlot }) => (hidesSlot === undefined ? [] : [hidesSlot])),
       ),
+      pileWaiting,
     }),
-    [travels],
+    [travels, pileWaiting],
   );
 
   const shield =

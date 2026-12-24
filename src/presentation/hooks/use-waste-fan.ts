@@ -9,6 +9,8 @@ export type WasteFan = {
   readonly leaving: WasteCardViewModel | null;
   /** 0 to 1 while the older cards slide to make room, else `null`. */
   readonly slide: Animated.Value | null;
+  /** The card that came back into the fan after a draw was undone; the others slide back. */
+  readonly returned: CardId | null;
 };
 
 type FanState = WasteFan & { readonly pile: WastePileViewModel };
@@ -23,13 +25,26 @@ function pushedOut(before: WastePileViewModel, after: WastePileViewModel, drawnC
     : null;
 }
 
-/** How the older waste cards make room for a card drawn onto a full fan. */
-export function useWasteFan(pile: WastePileViewModel, drawnCardId: CardId | null): WasteFan {
-  const [fan, setFan] = useState<FanState>({ pile, leaving: null, slide: null });
+/** The card that shows again when the top card of a full fan goes back to the draw pile. */
+function cameBack(before: WastePileViewModel, after: WastePileViewModel, undrawn: CardId) {
+  return before.topCardId === undrawn
+    ? (after.cards.find((card) => before.cards.every((old) => old.id !== card.id))?.id ?? null)
+    : null;
+}
+
+/** How the older waste cards make room for a card drawn onto a full fan, and close up again. */
+export function useWasteFan(
+  pile: WastePileViewModel,
+  drawnCardId: CardId | null,
+  undrawnCardId: CardId | null = null,
+): WasteFan {
+  const [fan, setFan] = useState<FanState>({ pile, leaving: null, slide: null, returned: null });
   // Set during render, so the first frame already shows the cards where they come from.
   if (fan.pile.topCardId !== pile.topCardId) {
     const leaving = drawnCardId === null ? null : pushedOut(fan.pile, pile, drawnCardId);
-    setFan({ pile, leaving, slide: leaving === null ? null : new Animated.Value(0) });
+    const returned = undrawnCardId === null ? null : cameBack(fan.pile, pile, undrawnCardId);
+    const slides = leaving !== null || returned !== null;
+    setFan({ pile, leaving, returned, slide: slides ? new Animated.Value(0) : null });
   }
 
   const { slide } = fan;
@@ -45,7 +60,9 @@ export function useWasteFan(pile: WastePileViewModel, drawnCardId: CardId | null
     });
     animation.start(({ finished }) => {
       if (finished) {
-        setFan((now) => (now.slide === slide ? { ...now, leaving: null, slide: null } : now));
+        setFan((now) =>
+          now.slide === slide ? { ...now, leaving: null, returned: null, slide: null } : now,
+        );
       }
     });
     return () => animation.stop();

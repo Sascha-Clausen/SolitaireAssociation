@@ -60,6 +60,8 @@ export type GameCues = {
   readonly drawnCardId: CardId | null;
   /** The cards flying across the board (`docs/game-rules.md` §13). */
   readonly travels: readonly ActiveTravel[];
+  /** True until the first card of a flight onto an empty draw pile has landed. */
+  readonly pileWaiting: boolean;
   /** A flight ended or could not start. */
   readonly onTravelDone: (id: number) => void;
   /** Ends every flight at once, so the real cards show in their places. */
@@ -174,6 +176,9 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const [dealKey, setDealKey] = useState(0);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
+  const [pileLanded, setPileLanded] = useState(false);
+  const pileWaiting =
+    !pileLanded && travels.some((travel) => travel.to.kind === 'drawPile' && travel.pileWasEmpty);
 
   // A new session starts without cues.
   useResetOnChange(sessionKey, () => {
@@ -265,6 +270,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
             )
           : [];
       setTravels(flights);
+      setPileLanded(false);
       const landsOnSlot = (slotIndex: number | null) =>
         landingMs(flights, ({ to }) => to.kind === 'slot' && to.slotIndex === slotIndex);
       const cue = pickCue(
@@ -341,7 +347,12 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setKeyFlights((current) => current.filter((flight) => flight.id !== id));
   }, []);
   const onTravelDone = useCallback((id: number) => {
-    setTravels((current) => current.filter((travel) => travel.id !== id));
+    setTravels((current) => {
+      if (current.some((travel) => travel.id === id && travel.to.kind === 'drawPile')) {
+        setPileLanded(true);
+      }
+      return current.filter((travel) => travel.id !== id);
+    });
   }, []);
   const endTravels = useCallback(
     () => setTravels((current) => (current.length ? [] : current)),
@@ -370,6 +381,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     drawnCardId,
     dealKey,
     travels,
+    pileWaiting,
     onTravelDone,
     endTravels,
     showFeedback,

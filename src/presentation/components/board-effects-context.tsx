@@ -7,11 +7,14 @@ export type BoardEffects = {
   readonly flyingCardIds: ReadonlySet<CardId>;
   /** Slots whose card or completion shows at the landing. */
   readonly hiddenSlots: ReadonlySet<number>;
+  /** True while cards fly onto an empty draw pile, which shows its empty place until one lands. */
+  readonly pileWaiting: boolean;
 };
 
 export const NO_BOARD_EFFECTS: BoardEffects = {
   flyingCardIds: new Set(),
   hiddenSlots: new Set(),
+  pileWaiting: false,
 };
 
 export const BoardEffectsContext = createContext<BoardEffects>(NO_BOARD_EFFECTS);
