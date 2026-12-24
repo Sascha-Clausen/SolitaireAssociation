@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBoardRects } from '../components/card-rects';
 import { CardSplitProvider } from '../components/card-split-context';
 import { GameView } from '../components/game-view';
 import { ResetButton } from '../components/reset-button';
@@ -68,7 +69,8 @@ function ThrowLabTable({ onBack, dragMeasure }: ThrowLabScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { height } = useWindowDimensions();
-  const { board, commands, cues } = useGame('practice');
+  const boardRects = useBoardRects();
+  const { board, commands, cues } = useGame('practice', boardRects);
   const { phase, viewModel, error } = board;
   const lab = useThrowLab();
   const options = useAppOptions();
@@ -108,14 +110,16 @@ function ThrowLabTable({ onBack, dragMeasure }: ThrowLabScreenProps) {
     [beginDrag],
   );
 
+  const clearReport = useCallback(() => setReport(null), []);
+
   const resetTable = () => {
-    setReport(null);
+    clearReport();
     restart();
   };
 
   const togglePanel = () => {
     // The table changes size, so the piles of the last release have moved.
-    setReport(null);
+    clearReport();
     setPanelOpen((open) => !open);
   };
 
@@ -144,6 +148,7 @@ function ThrowLabTable({ onBack, dragMeasure }: ThrowLabScreenProps) {
         <View style={styles.table}>
           <GameView
             viewModel={viewModel}
+            boardRects={boardRects}
             cues={{ ...cues, hint: cues.feedback }}
             commands={commands}
             joinAnimation={options.joinAnimation}
@@ -169,6 +174,7 @@ function ThrowLabTable({ onBack, dragMeasure }: ThrowLabScreenProps) {
               onDrop: commands.dropCard,
               onCancel: commands.cancelDrag,
               onAim: setReport,
+              onScroll: clearReport,
               measure: dragMeasure,
               config: dragConfig,
             }}

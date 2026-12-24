@@ -11,6 +11,7 @@ import type { ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { ThrowLabScreen } from '@/presentation/screens/throw-lab-screen';
 import { createValidLevel } from '@tests/support/fixtures/levels';
+import { measureEveryView } from '@tests/support/ui/board-rects';
 import { makeServices, makeWrapper, withUiLanguage } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -171,6 +172,23 @@ describe('Throw lab', () => {
     expect(await services.storage.getItem(STORAGE_KEYS.game)).toBe(before);
   });
 
+  it('flies a tapped card as the game does', async () => {
+    jest.useFakeTimers();
+    const unmeasure = measureEveryView();
+    try {
+      await renderLab();
+
+      await fireEvent.press(screen.getByTestId('tableau-card-practice-a2'));
+      await fireEvent.press(screen.getByTestId('tableau-card-practice-a3'));
+
+      expect(within(screen.getByTestId('tableau-column-1')).getByText('Pear')).toBeTruthy();
+      // Both fruit cards fly as one stack.
+      expect(screen.getByTestId('card-travel-practice-a1')).toBeTruthy();
+    } finally {
+      unmeasure();
+    }
+  });
+
   it('redeals the table', async () => {
     await renderLab();
     await release('practice-a2', 100, 65);
@@ -246,6 +264,16 @@ describe('Throw lab', () => {
 
     await user.press(screen.getByTestId('throw-lab-sliders'));
     expect(screen.getByTestId('throw-lab-panel')).toBeTruthy();
+  });
+
+  it('clears the picture when the board scrolls, because the piles move', async () => {
+    await renderLab();
+    await release('practice-a2', 0, 600);
+    expect(screen.getByTestId('throw-overlay')).toBeTruthy();
+
+    await fireEvent(screen.getByTestId('board-scroll'), 'scrollBeginDrag');
+
+    expect(screen.queryByTestId('throw-overlay')).toBeNull();
   });
 
   it.each([

@@ -29,7 +29,7 @@ const CATEGORIES: readonly PracticeCategory[] = [
   },
   {
     key: 'c',
-    names: { en: 'Colours', de: 'Farben' },
+    names: { en: 'Colors', de: 'Farben' },
     words: { en: ['Red', 'Blue', 'Gold', 'Pink'], de: ['Rot', 'Blau', 'Gold', 'Rosa'] },
   },
   {

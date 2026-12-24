@@ -46,6 +46,8 @@ export type GameViewDrag = {
   readonly onCancel?: () => void;
   /** Hears how each release was aimed (the Throw lab). */
   readonly onAim?: (report: AimReport) => void;
+  /** The player starts to scroll the board, so the piles move (the Throw lab). */
+  readonly onScroll?: () => void;
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly resetKey?: string;
   /** Start distance, snap-back time and ghost scale. */
@@ -205,18 +207,20 @@ export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps)
       resetKey={drag.resetKey}
       config={drag.config}
     >
-      <BoardSurface {...props} withDragLayer />
+      <BoardSurface {...props} onScroll={drag.onScroll} withDragLayer />
     </DragProvider>
   );
 }
 
 type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked'> & {
   readonly withDragLayer: boolean;
+  readonly onScroll?: () => void;
 };
 
 /** All sizing is derived from the current window and the level's column and slot counts. */
 function BoardSurface({
   withDragLayer,
+  onScroll,
   joinAnimation = 'dip',
   completeAnimation = 'dip',
   commands = {},
@@ -378,6 +382,7 @@ function BoardSurface({
               ref={boardClipRef}
               testID="board-scroll"
               scrollEnabled={!isDragging}
+              onScrollBeginDrag={onScroll}
               style={styles.board}
               contentContainerStyle={styles.boardContent}
               showsVerticalScrollIndicator={false}
