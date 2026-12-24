@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
@@ -103,6 +103,45 @@ describe('a column whose cards are dragged away', () => {
       drag.endReturn();
     });
     expect(marker()).toBeNull();
+  });
+
+  it('keeps the marker in an empty column until a card thrown at it lands', async () => {
+    function ThrowBoard() {
+      const [column, setColumn] = useState({ ...columnOf(), validDestination: true });
+      return (
+        <DragProvider
+          onDragStart={() => [apple.id]}
+          onDrop={async () => {
+            setColumn({ ...columnOf(apple), validDestination: true });
+            return 'moved';
+          }}
+          // The card starts well to the left of the column.
+          measure={async (ref) => ({ x: ref === sourceRef ? 0 : 300, y: 0, width: W, height: H })}
+        >
+          <Probe />
+          <TableauColumnView column={column} cardWidth={W} cardHeight={H} />
+        </DragProvider>
+      );
+    }
+    await render(
+      <TestSafeArea>
+        <ThrowBoard />
+      </TestSafeArea>,
+    );
+    await act(async () => {
+      drag.startDrag({ cards: [apple], sourceRef, cardWidth: W, cardHeight: H });
+    });
+    await act(async () => {
+      await drag.finishDrag({ x: 50, y: 0 }, { x: 5000, y: 0 });
+    });
+    expect(drag.activeDrag?.phase).toBe('flying');
+    expect(marker()).toBeOnTheScreen();
+
+    await act(async () => {
+      drag.endReturn();
+    });
+    expect(marker()).toBeNull();
+    expect(screen.getByTestId(`tableau-card-${apple.id}`)).toBeOnTheScreen();
   });
 
   it('keeps the marker out of the layout and out of the way of touches', async () => {
