@@ -26,6 +26,22 @@ export function cardLabelPadding(cardWidth: number): number {
   return cardWidth < NARROW_CARD_WIDTH ? 1 : 4;
 }
 
+/**
+ * The side spacing of a centred card label. The negative margin takes back what the selected border
+ * adds, so the label keeps the same width at rest, selected and dragged. The label fit reserves the
+ * selected border, so this leaves the label a little spare width: Android rounds a font size up to
+ * whole pixels, and a label with none to spare wraps its last letter.
+ */
+export function cardLabelSpacing(
+  cardWidth: number,
+  selected: boolean,
+): { readonly paddingHorizontal: number; readonly marginHorizontal: number } {
+  return {
+    paddingHorizontal: cardLabelPadding(cardWidth),
+    marginHorizontal: selected ? CARD_BORDER - SELECTED_CARD_BORDER : 0,
+  };
+}
+
 /** The font size and side padding of the `2 / 5` pill, in points: smaller on a narrow card. */
 export function wordCountPillSize(cardWidth: number): {
   readonly fontSize: number;

@@ -332,6 +332,28 @@ describe('card views', () => {
   });
 
   describe('centred label', () => {
+    // Android rounds a font size up to whole pixels, so a label fitted exactly inside the thicker
+    // selected border would wrap its last letter (`Eingäng` over `e` on a dragged card).
+    it.each([
+      ['word', WordCardView, 85],
+      ['category', CategoryCardView, 85],
+      ['narrow word', WordCardView, 40],
+      ['narrow category', CategoryCardView, 40],
+    ])('gives the label of a selected %s card the width it has at rest', async (_, Card, width) => {
+      const labelBoxWidth = () => {
+        const card = flattenedStyle('card') as { borderWidth: number };
+        const box = StyleSheet.flatten(screen.getByText('Eingänge').parent?.props.style);
+        return width - 2 * (card.borderWidth + box.paddingHorizontal + (box.marginHorizontal ?? 0));
+      };
+      const face = { label: 'Eingänge', width, height: width * 1.4, testID: 'card' };
+      const { rerender } = await render(<Card {...face} />);
+      const atRest = labelBoxWidth();
+      await rerender(<Card {...face} selected />);
+
+      expect(flattenedStyle('card').borderWidth).toBe(3);
+      expect(labelBoxWidth()).toBe(atRest);
+    });
+
     it('splits a word card label at its split point at the fitted size', async () => {
       const fitted = fitCardLabel(
         'Screwdriver',

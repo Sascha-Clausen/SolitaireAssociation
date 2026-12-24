@@ -9,8 +9,9 @@ import {
   stripLabelWidth,
 } from '../layout/card-label';
 import {
+  CARD_BORDER,
   SELECTED_CARD_BORDER,
-  cardLabelPadding,
+  cardLabelSpacing,
   categoryCardFontSize,
   categoryKickerFontSize,
 } from '../layout/card-layout';
@@ -117,7 +118,7 @@ export function CategoryCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? theme.colors.categorySelection : theme.colors.categoryCardBorder,
-          borderWidth: selected ? SELECTED_CARD_BORDER : 1,
+          borderWidth: selected ? SELECTED_CARD_BORDER : CARD_BORDER,
           zIndex: selected ? 1 : 0,
         },
         selected ? styles.selected : null,
@@ -143,7 +144,7 @@ export function CategoryCardView({
         style={[
           styles.content,
           wordCount ? styles.contentAboveCount : null,
-          { paddingHorizontal: cardLabelPadding(width) },
+          cardLabelSpacing(width, selected),
         ]}
       >
         {labelHidden || topStripHeight !== undefined ? null : (

@@ -9,7 +9,7 @@ import {
 } from '../layout/card-label';
 import {
   CARD_BORDER,
-  cardLabelPadding,
+  cardLabelSpacing,
   SELECTED_CARD_BORDER,
   wordCardFontSize,
 } from '../layout/card-layout';
@@ -125,7 +125,7 @@ export function WordCardView({
           opacity={stripOpacity}
         />
       )}
-      <View style={[styles.content, { paddingHorizontal: cardLabelPadding(width) }]}>
+      <View style={[styles.content, cardLabelSpacing(width, selected)]}>
         {labelHidden || (topStripHeight !== undefined && !wordTurn) ? null : (
           <CardLabelText
             turn={wordTurn}
