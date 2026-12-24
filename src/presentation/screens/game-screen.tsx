@@ -6,6 +6,7 @@ import { useTheme, useThemedStyles, type Theme } from '../themes';
 import { CONTROL_ICONS } from '../icons/control-icons';
 import { errorText } from '../i18n/error-text';
 import { useStrings } from '../i18n/strings-context';
+import { useBoardRects } from '../components/card-rects';
 import { CardSplitProvider } from '../components/card-split-context';
 import { ConfirmModal } from '../components/confirm-modal';
 import { SoundPressable } from '../components/sound-pressable';
@@ -64,7 +65,8 @@ export function GameScreen({
   const [openLevelId, setOpenLevelId] = useState(levelId);
   // What the empty table is laid out for while a level is searched for.
   const [tableRequest, setTableRequest] = useState(request);
-  const { board, commands, cues, newLevel } = useGame(openLevelId);
+  const boardRects = useBoardRects();
+  const { board, commands, cues, newLevel } = useGame(openLevelId, boardRects);
   const { phase, viewModel, error, canUndo } = board;
   const search = useNewGameSearch();
   // The new game was cancelled or failed; the screen only slides out now.
@@ -281,18 +283,22 @@ export function GameScreen({
     shown.isLevelCompleted ||
     shown.isOutOfMoves;
 
-  // Menu is disabled while the old cards fade, and finishes a deal before it opens.
+  // The dialog of a won level waits for the burst.
+  const winning = atRest && cues.win !== null;
+  // Menu is disabled while the old cards fade, and finishes a deal before it opens. It stays
+  // disabled until the dialog of a win opens, because two modals must not open together.
   const openMenu = () => {
     motion.finish();
     setMenuVisible(true);
   };
-  const menuAvailable = atRest || motion.phase === 'dealing';
+  const menuAvailable = (atRest || motion.phase === 'dealing') && !winning;
 
   return (
     <CardSplitProvider scale={options.cardSplitScale}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <GameView
           viewModel={shown}
+          boardRects={boardRects}
           cues={atRest ? cues : { ...cues, hint: null, celebration: null }}
           commands={commands}
           pending={emptyTable !== null}
@@ -334,7 +340,13 @@ export function GameScreen({
           }}
         />
         <GameOverlays
-          viewModel={atRest ? shown : { ...shown, isLevelCompleted: false, isOutOfMoves: false }}
+          viewModel={
+            !atRest
+              ? { ...shown, isLevelCompleted: false, isOutOfMoves: false }
+              : winning
+                ? { ...shown, isLevelCompleted: false }
+                : shown
+          }
           menuVisible={menuVisible}
           rulesVisible={rulesVisible}
           associationCost={options.associationCost}

@@ -64,11 +64,13 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
     expect(completingSlot(result)).toEqual({
       key: result.current.cues.completing?.id,
       categoryName: 'Flowers',
       requiredCount: 2,
+      countUp: { key: expect.any(Number), from: expect.any(Number), stepMs: 60 },
     });
     expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
 
@@ -119,6 +121,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
   });
 
@@ -144,11 +147,12 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
     expect(result.current.cues.pulse).toBeNull();
   });
 
-  it('does not hold when the word also completes the level', async () => {
+  it('holds the last category too, when the word completes the level', async () => {
     const { level } = createFixture({
       categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
       tableau: [[categoryCardId('flowers')], [wordCardId('flowers', 'Tulip')]],
@@ -161,7 +165,8 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     expect(result.current.board.viewModel?.isLevelCompleted).toBe(true);
     expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
-    expect(result.current.cues.completing).toBeNull();
+    expect(result.current.cues.completing).toMatchObject({ slotIndex: 0 });
+    expect(result.current.cues.win).toMatchObject({ slotIndex: 0, delayMs: 300 });
   });
 
   it('ends the hold on the next action, so a new category in the slot shows at once', async () => {

@@ -31,6 +31,7 @@ export const sunnyMeadowTheme: Theme = {
   id: 'sunny-meadow',
   colors: {
     screen: '#56B044',
+    burst: [sun, blue, '#D9472F', white],
     cardFace: cream,
     cardFaceBorder: '#E6DCC6',
     cardText: ink,

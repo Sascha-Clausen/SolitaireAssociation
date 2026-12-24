@@ -47,7 +47,11 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
 
     await tapMove(result, TULIP, 0);
 
-    expect(result.current.cues.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
+    expect(result.current.cues.pulse).toEqual({
+      id: expect.any(Number),
+      slotIndex: 0,
+      fromCount: 0,
+    });
     expect(pulseKeys(result)).toEqual([result.current.cues.pulse?.id, null]);
   });
 
@@ -64,7 +68,11 @@ describe('useGame foundation pulse (docs/game-rules.md §8.2)', () => {
     });
 
     expect(drop).toBe('moved');
-    expect(result.current.cues.pulse).toEqual({ id: expect.any(Number), slotIndex: 0 });
+    expect(result.current.cues.pulse).toEqual({
+      id: expect.any(Number),
+      slotIndex: 0,
+      fromCount: 0,
+    });
   });
 
   it('gives every new assignment a new pulse id', async () => {
