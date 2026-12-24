@@ -63,6 +63,8 @@ export type GameViewCues = Partial<
     | 'travels'
     | 'onTravelDone'
     | 'pileWaiting'
+    | 'movesPulse'
+    | 'movesCountUp'
     | 'refusal'
     | 'keyFlights'
     | 'onKeyFlightDone'
@@ -147,7 +149,7 @@ function GameChrome({
   children,
 }: ChromeProps) {
   const styles = useThemedStyles(makeStyles);
-  const { hint = null, celebration = null } = cues;
+  const { hint = null, celebration = null, movesPulse = null, movesCountUp = null } = cues;
   return (
     <View style={styles.root}>
       <GameHeader
@@ -158,6 +160,8 @@ function GameChrome({
         onMenuPress={onMenuPress}
         onBackPress={onExit}
         pending={pending}
+        movesPulseKey={movesPulse}
+        movesCountUp={movesCountUp}
       />
       <View style={styles.table}>
         {pileRow}

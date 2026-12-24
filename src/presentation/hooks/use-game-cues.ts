@@ -8,6 +8,7 @@ import type { CategoryCelebrationViewModel } from '../components/category-celebr
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { BoardRects } from '../components/card-rects';
 import type { ActiveTravel } from '../components/card-travel-layer';
+import type { CountUp } from './use-count-up';
 import type { KeyFlight } from '../components/key-flight-layer';
 import type { Refusal } from '../models/refusal';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
@@ -39,6 +40,9 @@ const COLUMN_PULSE_MS = 900;
 const ACTIVATION_MS = 1500;
 /** Longer than a shake, rattle and flash. */
 const REFUSAL_MS = 500;
+/** Longer than the count of granted moves. */
+const GRANT_MS = 1000;
+const LOW_MOVES = 5;
 /** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
 const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
@@ -70,6 +74,10 @@ export type GameCues = {
   readonly activation: SlotActivation | null;
   /** What a refused move or tap points at; cleared after 0.5 s or by any later result. */
   readonly refusal: Refusal | null;
+  /** Set when a move costs a move and few are left: the badge pulses on a new value. */
+  readonly movesPulse: number | null;
+  /** Set when moves are granted, so the badge counts up; cleared after 1 s. */
+  readonly movesCountUp: CountUp | null;
   /** The cards flying across the board (`docs/game-rules.md` §13). */
   readonly travels: readonly ActiveTravel[];
   /** True until the first card of a flight onto an empty draw pile has landed. */
@@ -225,6 +233,8 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const [activation, setActivation] = useState<SlotActivation | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const refusalIdRef = useRef(0);
+  const [movesPulse, setMovesPulse] = useState<number | null>(null);
+  const [movesCountUp, setMovesCountUp] = useState<CountUp | null>(null);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
   const [pileLanded, setPileLanded] = useState(false);
@@ -243,7 +253,17 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setTravels([]);
     setActivation(null);
     setRefusal(null);
+    setMovesPulse(null);
+    setMovesCountUp(null);
   });
+
+  useEffect(() => {
+    if (movesCountUp === null) {
+      return;
+    }
+    const timer = setTimeout(() => setMovesCountUp(null), GRANT_MS);
+    return () => clearTimeout(timer);
+  }, [movesCountUp]);
 
   useEffect(() => {
     if (refusal === null) {
@@ -379,6 +399,20 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
         }
       }
       setFeedback(toFeedback(result, strings));
+      const movesLeft = result.state.movesRemaining;
+      // Only a move of the player pulses: not an undo, restart or grant.
+      if (
+        intent.appliedCue !== null &&
+        movesLeft < before.movesRemaining &&
+        movesLeft <= LOW_MOVES
+      ) {
+        setMovesPulse((pulseIdRef.current += 1));
+      }
+      setMovesCountUp(
+        outcome?.kind === 'MOVES_GRANTED'
+          ? { key: (pulseIdRef.current += 1), from: before.movesRemaining }
+          : null,
+      );
       const refused = refusalOf(result, before, intent);
       setRefusal(refused === null ? null : { ...refused, id: (refusalIdRef.current += 1) });
 
@@ -469,6 +503,8 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     drawnCardId,
     dealKey,
     activation,
+    movesPulse,
+    movesCountUp,
     refusal,
     refuseLock,
     travels,

@@ -50,3 +50,12 @@ export function flashOpacity(progress: number): number {
 /** How far the selected card, and every card it would carry, lifts. */
 export const CARD_LIFT = 5;
 export const LIFT_MS = 120;
+
+/** The moves badge pulses when few moves are left. */
+export const MOVES_PULSE_MS = 250;
+const MOVES_PULSE_PEAK = 1.15;
+
+export function movesPulseScale(progress: number): number {
+  'worklet';
+  return 1 + (MOVES_PULSE_PEAK - 1) * flashOpacity(progress);
+}
