@@ -13,6 +13,7 @@ import {
 } from '../drag/drag-context';
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
+import type { AimReport } from '../drag/throw-aim';
 import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { TablePhase } from '../models/table-motion';
@@ -40,6 +41,8 @@ export type GameViewDrag = {
   readonly onStart: (cardId: CardId) => readonly CardId[] | null;
   readonly onDrop: (destination: Destination | null) => Promise<DropResult>;
   readonly onCancel?: () => void;
+  /** Hears how each release was aimed (the Throw lab). */
+  readonly onAim?: (report: AimReport) => void;
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly resetKey?: string;
   /** Start distance, snap-back time and ghost scale. */
@@ -167,6 +170,7 @@ export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps)
       onDragStart={drag.onStart}
       onDrop={drag.onDrop}
       onDragCancel={drag.onCancel}
+      onAim={drag.onAim}
       measure={drag.measure}
       blocked={dragBlocked}
       resetKey={drag.resetKey}

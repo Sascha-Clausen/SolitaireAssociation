@@ -49,8 +49,8 @@ const SAVED = {
   soundLose: 'marimba',
 };
 
-/** What it reads as: the word-break limit came later, so it takes its default. */
-const READ = { ...SAVED, cardSplitScale: 0.8 };
+/** What it reads as: options that came later take their defaults. */
+const READ = { ...SAVED, cardSplitScale: 0.8, dragThrowSpin: 15, dragLandingBounce: 0.08 };
 
 async function renderSaved(data: object) {
   const services = makeServices([]);

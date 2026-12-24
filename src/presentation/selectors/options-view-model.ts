@@ -66,6 +66,8 @@ export const OPTION_SECTIONS: readonly {
       'dragNearMiss',
       'dragThrowFlightMs',
       'dragTiltDegrees',
+      'dragThrowSpin',
+      'dragLandingBounce',
       'dragRunSpacing',
     ],
   },
@@ -91,6 +93,8 @@ const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value
   dragNearMiss: 'cardWidths',
   dragThrowFlightMs: 'milliseconds',
   dragTiltDegrees: 'degrees',
+  dragThrowSpin: 'degrees',
+  dragLandingBounce: 'scale',
   dragRunSpacing: 'scale',
 };
 

@@ -10,6 +10,7 @@ import {
   type DragConfig,
 } from '@/presentation/drag/drag-config';
 import type { Rect } from '@/presentation/drag/drop-zones';
+import type { AimReport } from '@/presentation/drag/throw-aim';
 import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
@@ -41,7 +42,12 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   const onDrop = jest.fn(async (_d: Destination | null) => options?.dropResult ?? 'moved');
   const onDragCancel = jest.fn();
   const measure = jest.fn(async (ref: ViewRef) => rects.get(ref) ?? null);
-  const providerProps: { blocked?: boolean; resetKey?: string; config?: DragConfig } = {};
+  const providerProps: {
+    blocked?: boolean;
+    resetKey?: string;
+    config?: DragConfig;
+    onAim?: (report: AimReport) => void;
+  } = {};
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TestSafeArea>
       <DragProvider
@@ -78,6 +84,9 @@ describe('drag config', () => {
       nearMiss: 1,
       throwFlightMs: 260,
       tiltDegrees: 10,
+      spinDegrees: 15,
+      landingBounce: 0.08,
+      slowdown: 1,
       runSpacing: 0.25,
       help: true,
     });
@@ -175,6 +184,49 @@ describe('DragProvider', () => {
 
     expect(t.onDrop).toHaveBeenCalledWith(COL_1);
     expect(outcome).toBe('moved');
+  });
+
+  it('reports a release once, before the drop', async () => {
+    const t = setup();
+    const calls: string[] = [];
+    const reports: AimReport[] = [];
+    t.providerProps.onAim = (report) => {
+      calls.push('aim');
+      reports.push(report);
+    };
+    t.onDrop.mockImplementation(async () => {
+      calls.push('drop');
+      return 'moved';
+    });
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    await act(async () => {
+      await result.current.finishDrag({ x: 100, y: 0 }, { x: 2000, y: 0 });
+    });
+
+    expect(calls).toEqual(['aim', 'drop']);
+    expect(reports[0]).toMatchObject({
+      point: { x: 225, y: 135 },
+      velocity: { x: 2000, y: 0 },
+      fast: true,
+    });
+  });
+
+  it('reports nothing for a cancelled drag', async () => {
+    const t = setup();
+    const onAim = jest.fn();
+    t.providerProps.onAim = onAim;
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    await act(async () => result.current.cancelDrag());
+
+    expect(onAim).not.toHaveBeenCalled();
   });
 
   it('stops hit-testing a zone after it unregisters', async () => {

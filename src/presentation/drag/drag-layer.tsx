@@ -34,6 +34,10 @@ export function DragLayer() {
   const { activeDrag, translationX, translationY, velocityX, measure, endReturn, config } =
     useDrag();
   const { snapBackMs, ghostScale, tiltDegrees, throwFlightMs, runSpacing } = config;
+  const { spinDegrees, landingBounce, slowdown } = config;
+  // Everything after a release runs this long.
+  const flightMs = throwFlightMs * slowdown;
+  const returnMs = snapBackMs * slowdown;
   // How far a dragged run is closed: 0 at full column spacing, 1 closed.
   const fold = useSharedValue(0);
   const lift = useSharedValue(1);
@@ -71,25 +75,25 @@ export function DragLayer() {
       lift.set(withSpring(ghostScale, { damping: 14, stiffness: 260 }));
       return;
     }
-    velocityX.set(withTiming(0, { duration: 120 }));
+    velocityX.set(withTiming(0, { duration: 120 * slowdown }));
     if (phase === 'flying' && flight) {
       const sign = flight.x < 0 ? -1 : 1;
-      spin.set(sign * tiltDegrees * 1.5);
-      spin.set(withTiming(0, { duration: throwFlightMs, easing: Easing.out(Easing.cubic) }));
+      spin.set(sign * spinDegrees);
+      spin.set(withTiming(0, { duration: flightMs, easing: Easing.out(Easing.cubic) }));
       translationX.set(
-        withTiming(flight.x, { duration: throwFlightMs, easing: Easing.out(Easing.cubic) }),
+        withTiming(flight.x, { duration: flightMs, easing: Easing.out(Easing.cubic) }),
       );
       translationY.set(
         withTiming(
           flight.y,
-          { duration: throwFlightMs, easing: Easing.out(Easing.cubic) },
+          { duration: flightMs, easing: Easing.out(Easing.cubic) },
           (finished) => {
             'worklet';
             if (!finished) return;
             bounce.set(
               withSequence(
-                withTiming(0.92, { duration: 70 }),
-                withTiming(1, { duration: 110 }, (done) => {
+                withTiming(1 - landingBounce, { duration: 70 * slowdown }),
+                withTiming(1, { duration: 110 * slowdown }, (done) => {
                   'worklet';
                   if (done) scheduleOnRN(endReturn);
                 }),
@@ -102,9 +106,9 @@ export function DragLayer() {
     }
     if (phase !== 'returning') return;
     const easing = Easing.out(Easing.back(1.6));
-    translationX.set(withTiming(0, { duration: snapBackMs, easing }));
+    translationX.set(withTiming(0, { duration: returnMs, easing }));
     translationY.set(
-      withTiming(0, { duration: snapBackMs, easing }, (finished) => {
+      withTiming(0, { duration: returnMs, easing }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(endReturn);
       }),
@@ -120,10 +124,12 @@ export function DragLayer() {
     bounce,
     spin,
     endReturn,
-    snapBackMs,
+    returnMs,
     ghostScale,
-    tiltDegrees,
-    throwFlightMs,
+    flightMs,
+    spinDegrees,
+    landingBounce,
+    slowdown,
   ]);
 
   // The run has a ghost to animate only once its origin is measured.
@@ -140,8 +146,8 @@ export function DragLayer() {
       return;
     }
     // Opens together with the flight or the snap-back, without their overshoot.
-    fold.set(withTiming(0, { duration: phase === 'flying' ? throwFlightMs : snapBackMs, easing }));
-  }, [isShown, phase, fold, snapBackMs, throwFlightMs]);
+    fold.set(withTiming(0, { duration: phase === 'flying' ? flightMs : returnMs, easing }));
+  }, [isShown, phase, fold, flightMs, returnMs]);
 
   const ghostStyle = useAnimatedStyle(() => {
     const tilt =

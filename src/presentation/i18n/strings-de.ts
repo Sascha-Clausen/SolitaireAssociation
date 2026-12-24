@@ -191,6 +191,8 @@ export const de: Strings = {
       dragNearMiss: 'Fangbereich neben dem Ziel',
       dragThrowFlightMs: 'Flugdauer beim Wurf',
       dragTiltDegrees: 'Neigung beim Ziehen',
+      dragThrowSpin: 'Drehung beim Wurf',
+      dragLandingBounce: 'Federn beim Landen',
       dragRunSpacing: 'Abstand im gezogenen Stapel',
       joinAnimation: 'Wort kommt zur Kategorie',
       completeAnimation: 'Kategorie abgeschlossen',

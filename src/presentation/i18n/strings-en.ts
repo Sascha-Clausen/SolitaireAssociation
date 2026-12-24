@@ -193,6 +193,8 @@ export const en = {
       dragNearMiss: 'Near-miss reach',
       dragThrowFlightMs: 'Throw flight time',
       dragTiltDegrees: 'Drag tilt',
+      dragThrowSpin: 'Throw spin',
+      dragLandingBounce: 'Landing bounce',
       dragRunSpacing: 'Dragged run spacing',
       joinAnimation: 'Word joins category',
       completeAnimation: 'Category completes',
