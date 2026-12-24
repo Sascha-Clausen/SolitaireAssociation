@@ -152,7 +152,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
     expect(result.current.cues.pulse).toBeNull();
   });
 
-  it('does not hold when the word also completes the level', async () => {
+  it('holds the last category too, when the word completes the level', async () => {
     const { level } = createFixture({
       categories: [{ id: 'flowers', name: 'Flowers', words: ['Tulip', 'Rose'] }],
       tableau: [[categoryCardId('flowers')], [wordCardId('flowers', 'Tulip')]],
@@ -165,7 +165,8 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
 
     expect(result.current.board.viewModel?.isLevelCompleted).toBe(true);
     expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
-    expect(result.current.cues.completing).toBeNull();
+    expect(result.current.cues.completing).toMatchObject({ slotIndex: 0 });
+    expect(result.current.cues.win).toMatchObject({ slotIndex: 0, delayMs: 300 });
   });
 
   it('ends the hold on the next action, so a new category in the slot shows at once', async () => {

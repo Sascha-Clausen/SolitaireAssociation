@@ -283,12 +283,15 @@ export function GameScreen({
     shown.isLevelCompleted ||
     shown.isOutOfMoves;
 
-  // Menu is disabled while the old cards fade, and finishes a deal before it opens.
+  // The dialog of a won level waits for the burst.
+  const winning = atRest && cues.win !== null;
+  // Menu is disabled while the old cards fade, and finishes a deal before it opens. It stays
+  // disabled until the dialog of a win opens, because two modals must not open together.
   const openMenu = () => {
     motion.finish();
     setMenuVisible(true);
   };
-  const menuAvailable = atRest || motion.phase === 'dealing';
+  const menuAvailable = (atRest || motion.phase === 'dealing') && !winning;
 
   return (
     <CardSplitProvider scale={options.cardSplitScale}>
@@ -337,7 +340,13 @@ export function GameScreen({
           }}
         />
         <GameOverlays
-          viewModel={atRest ? shown : { ...shown, isLevelCompleted: false, isOutOfMoves: false }}
+          viewModel={
+            !atRest
+              ? { ...shown, isLevelCompleted: false, isOutOfMoves: false }
+              : winning
+                ? { ...shown, isLevelCompleted: false }
+                : shown
+          }
           menuVisible={menuVisible}
           rulesVisible={rulesVisible}
           associationCost={options.associationCost}

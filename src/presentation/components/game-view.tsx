@@ -36,6 +36,7 @@ import { ShuffleLayer } from './shuffle-layer';
 import { Tableau } from './tableau';
 import { TableMotionContext } from './table-motion-context';
 import { WastePile } from './waste-pile';
+import { WinBurst } from './win-burst';
 
 /** Dragging a card onto a destination. Without it the board is tap-only. */
 export type GameViewDrag = {
@@ -63,6 +64,9 @@ export type GameViewCues = Partial<
     | 'travels'
     | 'onTravelDone'
     | 'pileWaiting'
+    | 'win'
+    | 'onWinDone'
+    | 'skipWin'
     | 'movesPulse'
     | 'movesCountUp'
     | 'refusal'
@@ -224,6 +228,9 @@ function BoardSurface({
     onTravelDone,
     pileWaiting = false,
     refusal = null,
+    win = null,
+    onWinDone,
+    skipWin,
     keyFlights = [],
     onKeyFlightDone,
     drawnCardId,
@@ -302,14 +309,17 @@ function BoardSurface({
     [travels, pileWaiting, refusal, viewModel],
   );
 
+  // A won level is covered until the dialog opens; a tap on it opens the dialog at once.
   const shield =
-    phase === 'rest' ? null : (
+    phase !== 'rest' ? (
       <Pressable
         testID="table-shield"
         onPress={dealing ? onDealt : undefined}
         style={StyleSheet.absoluteFill}
       />
-    );
+    ) : win !== null ? (
+      <Pressable testID="win-shield" onPress={skipWin} style={StyleSheet.absoluteFill} />
+    ) : null;
 
   const overlay = (
     <>
@@ -339,6 +349,9 @@ function BoardSurface({
           cardHeight={cardSize.height}
           onTravelDone={onTravelDone}
         />
+      ) : null}
+      {win !== null && onWinDone ? (
+        <WinBurst key={win.id} win={win} cardWidth={cardSize.width} onDone={onWinDone} />
       ) : null}
       {keyFlights.length > 0 && onKeyFlightDone ? (
         <KeyFlightLayer flights={keyFlights} onFlightDone={onKeyFlightDone} />

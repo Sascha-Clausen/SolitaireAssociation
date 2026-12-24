@@ -9,6 +9,8 @@ import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { BoardRects } from '../components/card-rects';
 import type { ActiveTravel } from '../components/card-travel-layer';
 import type { CountUp } from './use-count-up';
+import { DIP_MS, GLOW_MS } from '../components/foundation-motion/pulse';
+import type { Win } from '../models/win';
 import type { KeyFlight } from '../components/key-flight-layer';
 import type { Refusal } from '../models/refusal';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
@@ -43,6 +45,8 @@ const REFUSAL_MS = 500;
 /** Longer than the count of granted moves. */
 const GRANT_MS = 1000;
 const LOW_MOVES = 5;
+/** The longest the dialog waits if the burst never reports back. */
+const WIN_HOLD_MAX_MS = 2500;
 /** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
 const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
@@ -56,8 +60,8 @@ export type GameCues = {
   readonly pulse: SlotPulse | null;
   /**
    * The category that just completed, still shown in its slot while its completion animation
-   * plays (`docs/game-rules.md` §8.3). Never set on a level win; the next
-   * operation, a reload or a 1.5 s cap ends it.
+   * plays (`docs/game-rules.md` §8.3); the next operation, a reload or a 1.5 s cap
+   * ends it.
    */
   readonly completing: SlotCompletion | null;
   /** The completion animation with this id has ended; a stale id is ignored. */
@@ -78,6 +82,12 @@ export type GameCues = {
   readonly movesPulse: number | null;
   /** Set when moves are granted, so the badge counts up; cleared after 1 s. */
   readonly movesCountUp: CountUp | null;
+  /** Set when a move wins the level; the dialog waits until it ends. */
+  readonly win: Win | null;
+  /** The burst of the win with this id has ended; a stale id is ignored. */
+  readonly onWinDone: (id: number) => void;
+  /** Ends the win effects at once, so the dialog opens. */
+  readonly skipWin: () => void;
   /** The cards flying across the board (`docs/game-rules.md` §13). */
   readonly travels: readonly ActiveTravel[];
   /** True until the first card of a flight onto an empty draw pile has landed. */
@@ -234,6 +244,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const refusalIdRef = useRef(0);
   const [movesPulse, setMovesPulse] = useState<number | null>(null);
+  const [win, setWin] = useState<Win | null>(null);
   const [movesCountUp, setMovesCountUp] = useState<CountUp | null>(null);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
@@ -255,7 +266,17 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setRefusal(null);
     setMovesPulse(null);
     setMovesCountUp(null);
+    setWin(null);
   });
+
+  // The dialog can never be lost.
+  useEffect(() => {
+    if (win === null) {
+      return;
+    }
+    const timer = setTimeout(() => setWin(null), WIN_HOLD_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [win]);
 
   useEffect(() => {
     if (movesCountUp === null) {
@@ -381,13 +402,14 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
         setActivation(null);
       }
 
+      let won: Win | null = null;
       if (outcome?.kind === 'CATEGORY_COMPLETED') {
         celebrationIdRef.current += 1;
         const categoryName =
           result.state.categories.find((category) => category.id === outcome.categoryId)?.name ??
           strings.game.categoryCard;
         setCelebration({ id: celebrationIdRef.current, categoryName });
-        if (intent.completionSlot !== null && !outcome.levelCompleted) {
+        if (intent.completionSlot !== null) {
           completingIdRef.current += 1;
           setCompleting({
             id: completingIdRef.current,
@@ -396,8 +418,17 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
             ...delayed(landsOnSlot(intent.completionSlot)),
             fromCount: before.foundation[intent.completionSlot]?.assignedWordIds.length ?? 0,
           });
+          if (outcome.levelCompleted) {
+            const style = readAppOptions(services.options.get()).completeAnimation;
+            won = {
+              id: completingIdRef.current,
+              slotIndex: intent.completionSlot,
+              delayMs: landsOnSlot(intent.completionSlot) + (style === 'glow' ? GLOW_MS : DIP_MS),
+            };
+          }
         }
       }
+      setWin(won);
       setFeedback(toFeedback(result, strings));
       const movesLeft = result.state.movesRemaining;
       // Only a move of the player pulses: not an undo, restart or grant.
@@ -484,8 +515,17 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setFeedback(null);
     setCompleting(null);
     setTravels([]);
+    setWin(null);
   }, []);
   const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
+  const onWinDone = useCallback((id: number) => {
+    setWin((current) => (current?.id === id ? null : current));
+  }, []);
+  const skipWin = useCallback(() => {
+    setWin(null);
+    setCompleting(null);
+    setTravels([]);
+  }, []);
   const refuseLock = useCallback((lockCardId: CardId) => {
     setRefusal({ id: (refusalIdRef.current += 1), cardIds: [], lockCardId, slotIndex: null });
   }, []);
@@ -505,6 +545,9 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     activation,
     movesPulse,
     movesCountUp,
+    win,
+    onWinDone,
+    skipWin,
     refusal,
     refuseLock,
     travels,
