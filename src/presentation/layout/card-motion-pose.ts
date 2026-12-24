@@ -7,6 +7,24 @@
 export const SETTLE_MS = 220;
 const SETTLE_FROM = 0.86;
 
+/**
+ * How a flying card ends: a placed category shrinks to where its settle starts, a word fades into
+ * the slot it joins, and any other card stays as it is.
+ */
+export type FlightLanding = 'settle' | 'fade' | 'stay';
+
+/** The share of the flight in which a landing shows. */
+const LANDING_SHARE = 0.2;
+
+export function flightPose(progress: number, landing: FlightLanding) {
+  'worklet';
+  const left = Math.min(1, (1 - progress) / LANDING_SHARE);
+  return {
+    opacity: landing === 'fade' ? left : 1,
+    scale: landing === 'settle' ? SETTLE_FROM + (1 - SETTLE_FROM) * left : 1,
+  };
+}
+
 /** One step of a word count counting up. */
 export const COUNT_STEP_MS = 60;
 /** The longest a completing category counts: half of the shortest completion animation. */

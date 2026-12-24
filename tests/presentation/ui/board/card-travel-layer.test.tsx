@@ -23,6 +23,7 @@ const travel: ActiveTravel = {
   turn: 'toBack',
   delayMs: 0,
   durationMs: 200,
+  landing: 'stay',
   under: true,
   fromRect: { x: 0, y: 0, width: 60, height: 84 },
   pileWasEmpty: false,
@@ -65,6 +66,7 @@ describe('CardTravelLayer', () => {
     expect(styles.find((style) => style?.transform)?.transform).toEqual([
       { translateX: 30 },
       { translateY: 40 },
+      { scale: 1 },
     ]);
   });
 

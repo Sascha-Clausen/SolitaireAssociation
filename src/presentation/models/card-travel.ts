@@ -1,6 +1,7 @@
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { FLIGHT_MS, RECYCLE_FLIGHT_MS, RECYCLE_STAGGER_MS } from '../layout/card-travel-timing';
+import type { FlightLanding } from '../layout/card-motion-pose';
 import { WASTE_VISIBLE_CARDS } from '../selectors/game-view-model';
 import type { BoardPlace } from '../components/card-rects';
 
@@ -17,6 +18,7 @@ export type CardTravel = {
   readonly under?: boolean;
   /** The slot whose category card is on its way, or whose completion shows at the landing. */
   readonly hidesSlot?: number;
+  readonly landing: FlightLanding;
 };
 
 export type PlannedTravel = Omit<CardTravel, 'id'>;
@@ -153,12 +155,26 @@ function travelOf(state: GameState, moves: readonly Move[], delayMs: number): Pl
     to: placeOf(to, first.cardId),
     turn: toPile ? 'toBack' : fromPile ? 'toFace' : 'none',
     delayMs,
+    landing: landingOf(state, from, to, hidesSlot),
     durationMs: recycles ? RECYCLE_FLIGHT_MS : FLIGHT_MS,
     ...((from.kind === 'slot' && toPile) || (fromPile && to.kind === 'slot')
       ? { under: true }
       : {}),
     ...(hidesSlot === undefined ? {} : { hidesSlot }),
   };
+}
+
+/** How the cards end: a category the slot shows afterwards must not be gone before that. */
+function landingOf(state: GameState, from: Area, to: Area, hidesSlot?: number): FlightLanding {
+  if (to.kind !== 'slot') {
+    return 'stay';
+  }
+  if (hidesSlot === undefined) {
+    return 'fade';
+  }
+  // A category that completes at once, or comes back from the draw pile, does not settle.
+  const placed = from.kind !== 'drawPile' && state.foundation[hidesSlot]?.categoryCardId != null;
+  return placed ? 'settle' : 'stay';
 }
 
 /**

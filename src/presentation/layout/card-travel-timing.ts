@@ -10,5 +10,3 @@ export const RECYCLE_STAGGER_MS = 40;
 export const FLIGHT_HOLD_MAX_MS = 1000;
 /** A card turning over when it is uncovered, and back on an undo. */
 export const CARD_FLIP_MS = 220;
-/** The share of a flight into a slot during which the cards fade out. */
-export const SLOT_FADE_SHARE = 0.2;

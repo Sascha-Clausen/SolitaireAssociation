@@ -13,7 +13,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { stackCardStep, tableauStripHeight } from '../layout/card-layout';
-import { SLOT_FADE_SHARE } from '../layout/card-travel-timing';
+import { flightPose } from '../layout/card-motion-pose';
 import type { CardTravel } from '../models/card-travel';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
@@ -130,15 +130,16 @@ function Flight({
     );
   }, [travel, progress]);
 
-  const intoSlot = travel.to.kind === 'slot';
+  const { landing } = travel;
   const flightStyle = useAnimatedStyle(() => {
     const p = progress.get();
-    const fadeFrom = 1 - SLOT_FADE_SHARE;
+    const { opacity, scale } = flightPose(p, landing);
     return {
-      opacity: intoSlot && p > fadeFrom ? (1 - p) / SLOT_FADE_SHARE : 1,
+      opacity,
       transform: [
         { translateX: from.x + (to.x - from.x) * p },
         { translateY: from.y + (to.y - from.y) * p },
+        { scale },
       ],
     };
   });

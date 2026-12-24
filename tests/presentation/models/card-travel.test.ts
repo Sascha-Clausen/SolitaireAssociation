@@ -51,6 +51,7 @@ describe('planCardTravel', () => {
         to: slot(0),
         turn: 'none',
         hidesSlot: 0,
+        landing: 'settle',
       }),
     ]);
     expect(planCardTravel(states[1], states[0], null)).toEqual([
@@ -63,6 +64,7 @@ describe('planCardTravel', () => {
     expect(rest).toEqual([]);
     expect(travel).toMatchObject({ cardIds: [TULIP], from: card(TULIP), to: slot(0) });
     expect(travel.hidesSlot).toBeUndefined();
+    expect(travel.landing).toBe('fade');
   });
 
   it('plans nothing for a draw, and flies an undone draw back under its back', () => {
@@ -129,6 +131,7 @@ describe('planCardTravel', () => {
         cardIds: [cardId(wordCardId('a', 'One')), cardId(categoryCardId('a'))],
         to: slot(1),
         hidesSlot: 1,
+        landing: 'stay',
       }),
     ]);
     // Undone, no slot is known.
@@ -183,6 +186,7 @@ describe('planCardTravel', () => {
         under: true,
       }),
     ]);
+    expect(planCardTravel(sentBack, active, null)[0].landing).toBe('stay');
     expect(planCardTravel(sentBack, active, null)).toEqual([
       expect.objectContaining({
         from: PILE,

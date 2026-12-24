@@ -1,9 +1,23 @@
 import {
   flashOpacity,
+  flightPose,
   rattleAngle,
   settleScale,
   shakeOffset,
 } from '@/presentation/layout/card-motion-pose';
+
+describe('flightPose', () => {
+  it('hands a placed category over to its settle at the same size, without fading', () => {
+    expect(flightPose(0, 'settle')).toEqual({ opacity: 1, scale: 1 });
+    expect(flightPose(1, 'settle')).toEqual({ opacity: 1, scale: settleScale(0) });
+  });
+
+  it('keeps a category that does not settle at full size, and fades a word out', () => {
+    expect(flightPose(1, 'stay')).toEqual({ opacity: 1, scale: 1 });
+    expect(flightPose(0.75, 'fade')).toEqual({ opacity: 1, scale: 1 });
+    expect(flightPose(1, 'fade')).toEqual({ opacity: 0, scale: 1 });
+  });
+});
 
 describe('card motion poses', () => {
   it.each([
