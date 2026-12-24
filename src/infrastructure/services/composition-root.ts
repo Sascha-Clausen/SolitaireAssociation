@@ -31,6 +31,8 @@ import englishLargeWordBank from '../data/word-bank-large.json';
 import germanWordBank from '../data/word-bank-de.json';
 import germanHugeWordBank from '../data/word-bank-de-huge.json';
 import germanLargeWordBank from '../data/word-bank-de-large.json';
+import germanWordRatings from '../data/word-ratings-de.json';
+import englishWordRatings from '../data/word-ratings-en.json';
 
 /**
  * The services plus the raw repositories they are built from. Only the composition shell and
@@ -76,12 +78,12 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   const newGames = createNewGameHolder();
   // One repository per bank in the catalog (`WORD_BANKS`); the file names its own language.
   const wordBanks: Readonly<Record<WordBankId, WordBankRepository>> = options.wordBanks ?? {
-    german: new JsonWordBankRepository(germanWordBank),
-    'german-large': new JsonWordBankRepository(germanLargeWordBank),
-    'german-huge': new JsonWordBankRepository(germanHugeWordBank),
-    english: new JsonWordBankRepository(englishWordBank),
-    'english-large': new JsonWordBankRepository(englishLargeWordBank),
-    'english-huge': new JsonWordBankRepository(englishHugeWordBank),
+    german: new JsonWordBankRepository(germanWordBank, germanWordRatings),
+    'german-large': new JsonWordBankRepository(germanLargeWordBank, germanWordRatings),
+    'german-huge': new JsonWordBankRepository(germanHugeWordBank, germanWordRatings),
+    english: new JsonWordBankRepository(englishWordBank, englishWordRatings),
+    'english-large': new JsonWordBankRepository(englishLargeWordBank, englishWordRatings),
+    'english-huge': new JsonWordBankRepository(englishHugeWordBank, englishWordRatings),
   };
   const seedSource = options.seedSource ?? randomSeed;
   const customSettings = new AsyncStorageCustomSettingsRepository(storage);

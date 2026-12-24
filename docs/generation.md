@@ -23,6 +23,7 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 - `tableauLayout(config)` returns the face-down count of each column: `firstColumnFaceDown` for the first, then one more per column to the right. Every preset uses 2, so its columns hold `[2, 3, …, columns + 1]`.
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
+- `maxWordRating` is the rarest word rating a level may use (`docs/level-format.md` §10.4): Easy 1, Medium 2, Hard and Custom 3, which is every word.
 - `drawPile` is a band, `{ min: 50 }` with no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 68, Medium 75, Hard 83.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
 - `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
@@ -58,9 +59,9 @@ Words per category stay 3 to 9 and `maxExtraMoves` stays 0. A combination that m
 ### 3.1 Pick the words
 
 1. Shuffle the bank's categories with the seeded generator. Start from that order minus the `avoid` set.
-2. Take categories one at a time, skipping any marked `neverTogether` with one already taken. For each, draw a count from the `wordsPerCategory` band and cap it at the category's word count; that is its `requiredCount`. Stop once the cards (`Σ (1 + requiredCount)`) reach the card target.
+2. Take categories one at a time, skipping any marked `neverTogether` with one already taken, and any whose name is rated above `maxWordRating` or that has fewer than 3 words within it. For each, draw a count from the `wordsPerCategory` band and cap it at the number of words within the limit; that is its `requiredCount`. Stop once the cards (`Σ (1 + requiredCount)`) reach the card target.
 3. If the order runs out first, drop `avoid` and take again over the whole order; then fail with `NO_COMPATIBLE_CATEGORIES`.
-4. Pick `requiredCount` words from each taken category.
+4. Pick `requiredCount` words within the limit from each taken category.
 5. Build cards with the ID conventions in `docs/level-format.md` §6.
 
 ### 3.2 Reverse construction
@@ -212,4 +213,4 @@ Easy's mixing target is 45%, not 30%. Its 4-column tableau has 14 adjacent pairs
 
 **Report.** New and extended categories with the words added; skipped words with the reason and, for a duplicate, the category that owns it; categories left out for too few words; and, for skipped duplicates, each pair of categories involved once, as a suggested `neverTogether` pair. A category left out names no pair. Pairs are only suggested, never added.
 
-The merged bank must pass `validateWordBank`; otherwise nothing is written. Running the same file twice changes nothing. The import changes one bank; each German bank must mirror the English one of its size (`docs/level-format.md` §10), so add the same categories and as many words to the other by hand. After a `--write`, run `npm run test:infrastructure` and `npm run test:generation`.
+The merged bank must pass `validateWordBank`; otherwise nothing is written. Running the same file twice changes nothing. The import changes one bank; each German bank must mirror the English one of its size (`docs/level-format.md` §10), so add the same categories and as many words to the other by hand. Rate every new name and word in the ratings file of its language (`docs/level-format.md` §10.4). After a `--write`, run `npm run test:infrastructure` and `npm run test:generation`.

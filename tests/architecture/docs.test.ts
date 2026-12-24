@@ -21,8 +21,8 @@ const WORD_BUDGETS: Record<string, number> = {
   [ADR_INDEX]: 1700,
   'docs/architecture.md': 850,
   'docs/game-rules.md': 10000,
-  'docs/level-format.md': 3700,
-  'docs/generation.md': 3800,
+  'docs/level-format.md': 3950,
+  'docs/generation.md': 3900,
   'docs/ui.md': 6000,
 };
 
