@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
+import { useBoardEffects } from './board-effects-context';
 import { CardBack } from './card-back';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
@@ -36,6 +37,8 @@ export function DrawPile({
   const showBack = remainingCount > 0;
   const recycles = !showBack && canRecycle;
   const enabled = showBack ? canDraw : canRecycle;
+  // The flying cards are still on their way; the pile takes taps as usual.
+  const { pileWaiting } = useBoardEffects();
 
   return (
     <View testID={testID ?? 'draw-pile'} style={styles.container}>
@@ -53,7 +56,9 @@ export function DrawPile({
           region="draw"
           placeholder={<EmptyCardPlace width={cardWidth} height={cardHeight} />}
         >
-          {showBack ? (
+          {pileWaiting ? (
+            <EmptyCardPlace width={cardWidth} height={cardHeight} />
+          ) : showBack ? (
             <>
               <View style={[styles.shadowCard, { width: cardWidth, height: cardHeight }]} />
               <View

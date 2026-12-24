@@ -3,6 +3,8 @@ import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
 import { CONTROL_ICONS } from '../icons/control-icons';
+import type { CountUp } from '../hooks/use-count-up';
+import { MovesBadge } from './moves-badge';
 import { RoundIconButton } from './round-icon-button';
 
 export type GameHeaderProps = {
@@ -12,6 +14,10 @@ export type GameHeaderProps = {
   readonly totalCategories: number;
   readonly onMenuPress?: () => void;
   readonly onBackPress?: () => void;
+  /** A new value pulses the moves badge. */
+  readonly movesPulseKey?: number | null;
+  /** Moves were granted: the badge counts up to them. */
+  readonly movesCountUp?: CountUp | null;
   /** True while the level does not exist yet: its counts are blank, in their usual places. */
   readonly pending?: boolean;
 };
@@ -28,11 +34,11 @@ export function GameHeader({
   onMenuPress,
   onBackPress,
   pending = false,
+  movesPulseKey = null,
+  movesCountUp = null,
 }: GameHeaderProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
-  const lowMoves = movesRemaining <= 5;
-
   return (
     <View style={styles.container}>
       <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBackPress} testID="game-back-button" />
@@ -47,21 +53,12 @@ export function GameHeader({
           </Text>
         </View>
 
-        <View
-          testID="moves-pill"
-          style={[
-            styles.movesPill,
-            lowMoves && !pending ? styles.movesPillLow : null,
-            pending ? styles.blank : null,
-          ]}
-        >
-          <Text style={[styles.movesValue, lowMoves ? styles.movesValueLow : null]}>
-            {movesRemaining}
-          </Text>
-          <Text style={[styles.movesLabel, lowMoves ? styles.movesLabelLow : null]}>
-            {strings.game.movesLeft}
-          </Text>
-        </View>
+        <MovesBadge
+          movesRemaining={movesRemaining}
+          pending={pending}
+          pulseKey={movesPulseKey}
+          countUp={movesCountUp}
+        />
       </View>
 
       <RoundIconButton icon={CONTROL_ICONS.menu} onPress={onMenuPress} testID="game-menu-button" />
@@ -113,41 +110,5 @@ const makeStyles = (theme: Theme) =>
     },
     blank: {
       opacity: 0,
-    },
-    movesPill: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radii.pill,
-      backgroundColor: theme.colors.movesBadge,
-      borderWidth: 2,
-      borderColor: theme.colors.movesBadgeBorder,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 3,
-      minWidth: 64,
-      ...theme.shadows.movesBadge,
-    },
-    movesPillLow: {
-      backgroundColor: theme.colors.movesBadgeLow,
-      borderColor: theme.colors.movesBadgeLowBorder,
-      ...theme.shadows.movesBadgeLow,
-    },
-    movesValue: {
-      color: theme.colors.movesBadgeText,
-      fontSize: 18,
-      lineHeight: 21,
-      ...theme.fonts.heavy,
-    },
-    movesValueLow: {
-      color: theme.colors.movesBadgeLowText,
-    },
-    movesLabel: {
-      color: theme.colors.movesBadgeLabel,
-      fontSize: 8,
-      textTransform: 'uppercase',
-      letterSpacing: 0.4,
-      ...theme.fonts.bold,
-    },
-    movesLabelLow: {
-      color: theme.colors.movesBadgeLowLabel,
     },
   });

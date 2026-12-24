@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
+import type { CountUp } from '../hooks/use-count-up';
 import { useStrings } from '../i18n/strings-context';
 import {
   CARD_LABEL_MIN_SCALE,
@@ -45,6 +46,8 @@ export type CategoryCardViewProps = {
   readonly wordCount?: WordCount | null;
   /** A new value pops the word-count pill (`docs/game-rules.md` §8.2). */
   readonly wordCountPopKey?: number | null;
+  /** The pill counts up (`docs/game-rules.md` §8.2). */
+  readonly wordCountUp?: CountUp | null;
   /** A thin card edge behind the card, for saved words; drawn only while the full face shows. */
   readonly stackMark?: boolean;
   /** Set while the word of a waste card turns between its strip and its face. */
@@ -72,6 +75,7 @@ export function CategoryCardView({
   lockMark = null,
   wordCount,
   wordCountPopKey,
+  wordCountUp,
   stackMark = false,
   wordTurn,
 }: CategoryCardViewProps) {
@@ -177,6 +181,7 @@ export function CategoryCardView({
             wordCount={wordCount}
             cardWidth={width}
             popKey={wordCountPopKey}
+            countUp={wordCountUp}
             testID={testID ? `${testID}-word-count` : undefined}
           />
         </TurnFade>

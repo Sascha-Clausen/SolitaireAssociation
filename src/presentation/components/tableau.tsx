@@ -37,7 +37,7 @@ export function Tableau({
   const styles = useThemedStyles(makeStyles);
   const { isDragging } = useDrag();
   return (
-    <View>
+    <View style={styles.frame}>
       <ScrollView
         ref={scrollRef}
         testID="tableau-scroll"
@@ -64,9 +64,19 @@ export function Tableau({
   );
 }
 
+/** Room for a lifted card and its ring above and beside the outer columns. */
+const LIFT_ROOM = 6;
+
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    // The scroll view clips its content, so it has room for the lifted selection around it.
+    frame: {
+      marginHorizontal: -LIFT_ROOM,
+      marginTop: -LIFT_ROOM,
+    },
     row: {
+      paddingHorizontal: LIFT_ROOM,
+      paddingTop: LIFT_ROOM,
       flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'center',

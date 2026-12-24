@@ -170,10 +170,15 @@ Whenever one or more cards leave the top of a tableau column — by a tableau mo
 
 The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment. A lock that still misses a key does not flip (section 13).
 
+On the board the flipped card turns over in 220 ms, together with the card that left it, and turns back when an undo covers it again. The turn never blocks input. A restarted, dealt or loaded game shows every card at rest.
+
 ### 5.6 Input
 
 Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, the category card animation (section 8.2), celebration, and autosave are identical.
 
+- **Selection:** the selected card, and every card it would carry, lifts by 5 points in 120 ms. Only the tapped card is ringed. A dragged card is not lifted.
+- **Flights:** a card moved by tapping flies from its place to its target in 200 ms, a stack as one piece; into a foundation slot the stack closes. There a word fades at the end; a category card stays visible and shrinks to the size its settle starts from (section 8.1). A dropped card does not fly, because the player has carried it. The state and the save do not wait, and nothing is blocked: the next action, a selection or a drag ends a flight at once. What happens on a landing (the pulse, the settle, the completion animation, the word count) waits for it. A card whose place cannot be measured appears without a flight.
+- **Refused tap:** a move the engine rejects shakes the card or stack that was tapped, 4 points to each side. A dragged card snaps back instead (section 8.2, section 13).
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Dragged run:** a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected.
@@ -270,7 +275,7 @@ Execution:
 3. Append it to `wastePile`.
 4. Deduct one move.
 
-Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it.
+Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it. An undone draw flies the card back face-down, and the older cards slide back into the fan.
 
 ### 7.2 Moving a waste card
 
@@ -308,6 +313,8 @@ Execution:
 2. Set every recycled card face-down.
 3. Clear the waste pile.
 4. Deduct one move.
+
+On the board the visible waste cards turn face-down on their way to the draw pile, 260 ms each and 40 ms apart, newest first; an empty draw pile shows its empty place until the first one lands. An undo flies them back. The pile takes taps meanwhile.
 
 The reversal preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
 
@@ -348,6 +355,8 @@ Execution:
 6. Deduct one move, also for a category stack.
 7. Check for category completion (section 8.3).
 
+A placed category card settles into its slot, growing from 86% in 220 ms, and its word count counts up from 0 over its saved and stacked words, 60 ms a step.
+
 A category card cannot be placed in an occupied slot. A word card cannot be activated. A category card that is already in a foundation slot cannot be activated again.
 
 ### 8.2 Assigning a word
@@ -373,7 +382,7 @@ If the word's category matches the slot's category:
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
-When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none.
+When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none; the next action before the word has landed drops its animation. The word count counts up only once the word has landed.
 
 If the word's category does **not** match the slot's category:
 
@@ -382,6 +391,7 @@ If the word's category does **not** match the slot's category:
 - Leave the word card exactly where it was. For a word stack, the whole stack stays.
 - Return a structured result so the UI can show feedback such as "Tulip does not belong to Pets."
 - Check the out-of-moves status.
+- On the board the slot flashes a red ring. A tapped word or stack also shakes; a dragged one snaps back.
 
 If the target slot is empty, or the word is not accessible, or the card is not a word card, the action is invalid and costs zero moves.
 
@@ -397,7 +407,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level (the win overlay appears at once), the card leaves at once.
+The state changes at once; only the look waits. The slot keeps showing the category card while its word count reaches the full count and the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level, the last category plays the animation too (section 12.2).
 
 If every category is complete, the level is complete.
 
@@ -431,7 +441,7 @@ The player is **stuck** when all of these hold. The game checks it from the stat
 
 While stuck, **Send back** empties one occupied slot (section 12.2 describes how the screen shows it):
 
-- Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty.
+- Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty. It turns face-down and slides under the pile in 200 ms; an undo brings it back the same way.
 - The slot's words stay with the card as its **saved words**. They are not removed and do not count as completed.
 - It costs one move (Lose plays if it is the last). There is no limit, but each Send back needs a stuck game. When the game is not stuck the engine rejects it with `NOT_STUCK`, at no cost. An empty slot is rejected with `SLOT_EMPTY`.
 - Activating a card with saved words puts them in the slot first (section 8.1). If that reaches `requiredCount`, the category completes at once (section 8.3).
@@ -523,6 +533,7 @@ Undo takes back the last **card movement**. It is an application-level operation
 
 - Undo is unavailable at `LEVEL_COMPLETED` and with an empty history.
 - The history holds at most the **Undo depth** option's snapshots (default 50; the oldest is dropped), is never saved, and is cleared by a restart or a load. After a relaunch it is empty.
+- The cards fly back the way they came (section 5.6), and a card that is covered again turns back over (section 5.5).
 - Undo saves the restored state like any applied action. A rejected or unavailable undo saves nothing.
 
 ---
@@ -572,12 +583,14 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 - The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation. A tap outside the menu card, system bar strips included, closes the menu like **Resume**, without a sound; a tap on the card outside its buttons does nothing. The other dialogs and overlays do not close this way.
+- Win: the flight of a tapped last card, then the completion animation of the last category, then 24 small cards and confetti pieces burst from its slot and fall (700 ms), then the win overlay opens and its star pops. The sound, haptic and banner come at once. A tap on the board meanwhile opens the overlay at once; **Back** leaves as usual and **Menu** is disabled. A saved game that is already complete opens the overlay without a burst.
 - Win overlay: **New level**, **Play again** (restarts at once, section 12.9) and **Home screen**.
+- The moves badge pulses when a move leaves 5 moves or fewer. Granted moves count up.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - While the player is stuck (section 8.6) with an occupied slot, the hint "Stuck? Send a category back. Its words are kept." stays on. With no occupied slot it is "No useful moves left.", because there is nothing to send back. A brief hint can cover it; it returns afterwards.
-- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. It fades in and out in 200 ms while Undo slides over. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old cards are gone behind the shuffle (section 12.9) and the old game accepts no action and saves nothing, so it cannot overwrite the new save. **Menu** is disabled.
@@ -714,5 +727,6 @@ A level can have up to four **locks** (`docs/level-format.md` §4.4). Easy has n
 - **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
 - **On the board.** The board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a dark slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
 - **Hint.** A tap on a locked top lock, or a move that the engine rejects as `CARD_LOCKED` or `DESTINATION_LOCKED`, shows "Needs N more keys." (N is the number of keys not collected). A tap costs no move and keeps the selection.
-- **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens flips to its face with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
+- **Refused.** A tap on a locked top lock, or a move rejected because of it, rattles the lock 8 degrees to each side.
+- **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens turns over to its face (section 5.5) with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
 - **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).

@@ -8,12 +8,16 @@ import { DraggableCard } from '../drag/draggable-card';
 import { useDrag, type ViewRef } from '../drag/drag-context';
 import { useLandingSpread } from '../drag/use-landing-spread';
 import { useDropZone } from '../drag/use-drop-zone';
+import { useCardFlip } from '../hooks/use-card-flip';
 import { useWordTurn } from '../hooks/use-word-turn';
 import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { useTheme } from '../themes';
 import { CardEnter } from './card-enter';
+import { CardFlip } from './card-flip';
+import { useBoardEffects } from './board-effects-context';
+import { CardMotion } from './card-motion';
 import { useCardRects } from './card-rects';
 import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
@@ -52,7 +56,10 @@ export function TableauColumnView({
   joinAnimation = 'dip',
   dealKey = 0,
 }: TableauColumnViewProps) {
-  const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS);
+  const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS, {
+    delayMs: column.pulseDelayMs,
+  });
+  const { flyingCardIds } = useBoardEffects();
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
     {
@@ -88,8 +95,9 @@ export function TableauColumnView({
       testID={testID ?? `tableau-column-${column.columnIndex}`}
       style={{ width: cardWidth }}
     >
-      {/* A drag carries a card with everything above it, so a carried bottom card leaves none. */}
-      {isCarried(column.cards[0].id) ? (
+      {/* A drag carries a card with everything above it, so a carried bottom card leaves none. A
+          bottom card that is still flying here has not filled the column yet. */}
+      {isCarried(column.cards[0].id) || flyingCardIds.has(column.cards[0].id) ? (
         <View
           testID={`tableau-emptied-${column.columnIndex}`}
           pointerEvents="none"
@@ -167,6 +175,7 @@ function TableauCard({
   const splitScale = useCardSplitScale();
   const { isCarried, isLanded, activeDrag } = useDrag();
   const cardRects = useCardRects();
+  const { flyingCardIds } = useBoardEffects();
   const carried = isCarried(card.id);
   const spreadStyle = useLandingSpread(card.id, cardWidth);
   // The card above is still in the player's hand: not landed, not flying, not snapping back. A
@@ -175,6 +184,7 @@ function TableauCard({
     above !== undefined && !carried && isCarried(above.id) && activeDrag?.phase === 'dragging';
   const onFace = !card.faceUp || above === undefined || aboveInHand;
   const { progress: turnProgress, turning } = useWordTurn(onFace, WORD_TURN_MS, dealKey);
+  const flip = useCardFlip(card, dealKey);
   // Nothing can be placed on a category card, so only a word card slides its word.
   const wordTurn =
     turning && card.faceUp && card.kind === 'word'
@@ -199,18 +209,52 @@ function TableauCard({
         runOffset={runOffset}
         radius={theme.radii.md}
       >
-        <CardEnter animate={!isLanded(card.id)}>
-          <CardView
-            card={card}
-            width={cardWidth}
-            height={cardHeight}
-            disabled={!card.faceUp && !card.locked}
-            onPress={onCardPress}
-            testID={`tableau-card-${card.id}`}
-            hidden={carried}
-            topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
-            wordTurn={wordTurn}
-          />
+        <CardEnter animate={!isLanded(card.id) && !flyingCardIds.has(card.id) && !flip.flipping}>
+          <CardMotion cardId={card.id}>
+            <CardView
+              card={card}
+              width={cardWidth}
+              height={cardHeight}
+              disabled={!card.faceUp && !card.locked}
+              onPress={onCardPress}
+              testID={`tableau-card-${card.id}`}
+              hidden={carried || flip.flipping}
+              topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
+              wordTurn={wordTurn}
+            />
+            {flip.flipping && !carried ? (
+              // The card itself waits invisibly and keeps taking taps.
+              <View
+                testID={`card-flip-${card.id}`}
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+              >
+                <CardFlip
+                  progress={flip.progress}
+                  cardWidth={cardWidth}
+                  back={
+                    <CardView
+                      card={flip.back}
+                      width={cardWidth}
+                      height={cardHeight}
+                      disabled
+                      testID={`card-flip-back-${card.id}`}
+                    />
+                  }
+                  face={
+                    <CardView
+                      card={flip.face}
+                      width={cardWidth}
+                      height={cardHeight}
+                      disabled
+                      testID={`card-flip-face-${card.id}`}
+                      topStripHeight={onFace ? undefined : tableauStripHeight(cardWidth)}
+                    />
+                  }
+                />
+              </View>
+            ) : null}
+          </CardMotion>
         </CardEnter>
       </LandedCardPulse>
     </Animated.View>
