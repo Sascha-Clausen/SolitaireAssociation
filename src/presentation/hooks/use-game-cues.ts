@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import type { GameState } from '@/domain/models/game-state';
 import type { CardId } from '@/domain/value-objects/card-id';
+import { isMoveRejection } from '@/domain/models/game-action';
 import { findLockOfKey } from '@/domain/rules/locks';
 import type { CategoryCelebrationViewModel } from '../components/category-celebration';
 import type { FeedbackViewModel } from '../components/feedback-banner';
 import type { BoardRects } from '../components/card-rects';
 import type { ActiveTravel } from '../components/card-travel-layer';
 import type { KeyFlight } from '../components/key-flight-layer';
+import type { Refusal } from '../models/refusal';
 import { hapticsOf, soundCuesOf, toFeedback, type OperationIntent } from '../game-feedback';
 import { haptics } from '../haptics';
 import { readAppOptions } from '../options/app-options';
@@ -34,6 +36,8 @@ const COMPLETION_HOLD_MAX_MS = 1500;
 const COLUMN_PULSE_MS = 900;
 /** Longer than the landing, the settle and the count of a placed category. */
 const ACTIVATION_MS = 1500;
+/** Longer than a shake, rattle and flash. */
+const REFUSAL_MS = 500;
 /** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
 const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
@@ -63,6 +67,8 @@ export type GameCues = {
   readonly drawnCardId: CardId | null;
   /** Set when a category card is placed and stays open; cleared after 1.5 s. */
   readonly activation: SlotActivation | null;
+  /** What a refused move or tap points at; cleared after 0.5 s or by any later result. */
+  readonly refusal: Refusal | null;
   /** The cards flying across the board (`docs/game-rules.md` §13). */
   readonly travels: readonly ActiveTravel[];
   /** True until the first card of a flight onto an empty draw pile has landed. */
@@ -80,6 +86,8 @@ export type GameCuesHandle = GameCues & {
   /** An operation starts: drops the hint and ends a held completion. */
   readonly begin: () => void;
   readonly showFeedback: (message: string) => void;
+  /** A tap on a locked card rattles its lock. */
+  readonly refuseLock: (lockCardId: CardId) => void;
   readonly clearCelebration: () => void;
   /** Shows, plays and vibrates what one operation's result calls for. */
   readonly applyResult: (
@@ -134,6 +142,34 @@ function isBuried(state: GameState, cardId: CardId): boolean {
   });
 }
 
+/** The card an action moves with the cards on it, bottom to top. */
+function movedStack(before: GameState, intent: OperationIntent): readonly CardId[] {
+  const moved = intent.movesWaste ? before.wastePile.at(-1) : intent.movedCardId;
+  if (moved === undefined || moved === null) {
+    return [];
+  }
+  const column = before.tableau.find((candidate) => candidate.includes(moved));
+  return column === undefined ? [moved] : column.slice(column.indexOf(moved));
+}
+
+/** What a refused move points at: nothing shakes under a dragged card, which snaps back. */
+function refusalOf(
+  result: GameSessionActionResult,
+  before: GameState,
+  intent: OperationIntent,
+): Omit<Refusal, 'id'> | null {
+  const rejected = result.rejection !== null && isMoveRejection(result.rejection.code);
+  const wrong = result.outcome?.kind === 'INCORRECT_ASSOCIATION';
+  if (!rejected && !wrong) {
+    return null;
+  }
+  return {
+    cardIds: intent.origin === 'tap' ? movedStack(before, intent) : [],
+    lockCardId: result.rejection?.lockedCardId ?? null,
+    slotIndex: wrong ? intent.completionSlot : null,
+  };
+}
+
 /** The keys an operation collected, each with the lock it opens. */
 function collectedKeyFlights(
   before: GameState,
@@ -180,6 +216,8 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const [drawnCardId, setDrawnCardId] = useState<CardId | null>(null);
   const [dealKey, setDealKey] = useState(0);
   const [activation, setActivation] = useState<SlotActivation | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const refusalIdRef = useRef(0);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
   const [pileLanded, setPileLanded] = useState(false);
@@ -197,7 +235,16 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setDrawnCardId(null);
     setTravels([]);
     setActivation(null);
+    setRefusal(null);
   });
+
+  useEffect(() => {
+    if (refusal === null) {
+      return;
+    }
+    const timer = setTimeout(() => setRefusal(null), REFUSAL_MS);
+    return () => clearTimeout(timer);
+  }, [refusal]);
 
   useEffect(() => {
     if (activation === null) {
@@ -325,6 +372,8 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
         }
       }
       setFeedback(toFeedback(result, strings));
+      const refused = refusalOf(result, before, intent);
+      setRefusal(refused === null ? null : { ...refused, id: (refusalIdRef.current += 1) });
 
       if (intent.pulseSlot !== null && result.rejection === null && outcome?.kind === 'APPLIED') {
         pulseIdRef.current += 1;
@@ -396,6 +445,9 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setTravels([]);
   }, []);
   const showFeedback = useCallback((message: string) => setFeedback({ message }), []);
+  const refuseLock = useCallback((lockCardId: CardId) => {
+    setRefusal({ id: (refusalIdRef.current += 1), cardIds: [], lockCardId, slotIndex: null });
+  }, []);
   const clearCelebration = useCallback(() => setCelebration(null), []);
   return {
     feedback,
@@ -410,6 +462,8 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     drawnCardId,
     dealKey,
     activation,
+    refusal,
+    refuseLock,
     travels,
     pileWaiting,
     onTravelDone,

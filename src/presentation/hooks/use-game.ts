@@ -60,7 +60,7 @@ export type UseGameResult = {
 export function useGame(levelId: string | null, boardRects?: BoardRects): UseGameResult {
   const strings = useStrings();
   const { sessionKey, reload } = useSessionKey(levelId);
-  const { begin, applyResult, showFeedback, clearCelebration, ...cues } = useGameCues(
+  const { begin, applyResult, showFeedback, refuseLock, clearCelebration, ...cues } = useGameCues(
     sessionKey,
     boardRects,
   );
@@ -71,7 +71,11 @@ export function useGame(levelId: string | null, boardRects?: BoardRects): UseGam
     onResult: applyResult,
     onSettled: clearPick,
   });
-  const interaction = useGameInteraction(session, boardPick, showFeedback, cues.endTravels);
+  const interaction = useGameInteraction(session, boardPick, {
+    showFeedback,
+    refuseLock,
+    endTravels: cues.endTravels,
+  });
   const buttons = useGameButtons(session, boardPick, { showFeedback, clearCelebration });
   const newLevel = useNewLevel(sessionKey, session, endSendBack);
 

@@ -2,6 +2,7 @@ import type { AssociationCost } from '@/application/association-cost';
 import type { GameSessionActionResult } from '@/application/game-session-types';
 import { isMoveRejection, type GameAction } from '@/domain/models/game-action';
 import type { GameState } from '@/domain/models/game-state';
+import type { CardId } from '@/domain/value-objects/card-id';
 import { missingKeyCount } from '@/domain/rules/locks';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import type { FeedbackViewModel } from './components/feedback-banner';
@@ -185,6 +186,9 @@ export type OperationIntent = {
   readonly successSound: SoundCue | null;
   readonly pulseSlot: number | null;
   readonly completionSlot: number | null;
+  /** The card the action moves, and whether it moves the top waste card. */
+  readonly movedCardId: CardId | null;
+  readonly movesWaste: boolean;
   /** The slot an activation places a category card in. */
   readonly activationSlot: number | null;
   readonly pulseColumn: number | null;
@@ -208,6 +212,8 @@ export function silentIntent(successSound: SoundCue | null): OperationIntent {
     pulseSlot: null,
     completionSlot: null,
     activationSlot: null,
+    movedCardId: null,
+    movesWaste: false,
     pulseColumn: null,
   };
 }
@@ -221,6 +227,8 @@ export function intentOf(action: GameAction, origin: 'tap' | 'drag' = 'tap'): Op
     successSound: soundCueOf(action),
     pulseSlot: pulseSlotOf(action),
     completionSlot: completionSlotOf(action),
+    movedCardId: 'cardId' in action ? action.cardId : null,
+    movesWaste: action.type === 'MOVE_WASTE_TO_TABLEAU',
     activationSlot: action.type === 'ACTIVATE_CATEGORY' ? action.slotIndex : null,
     pulseColumn: pulseColumnOf(action),
     draws: action.type === 'DRAW_CARD',

@@ -15,3 +15,34 @@ export function settleScale(progress: number): number {
   'worklet';
   return SETTLE_FROM + (1 - SETTLE_FROM) * Math.min(1, Math.max(0, progress));
 }
+
+/** A refused card shakes to each side. */
+export const SHAKE_MS = 280;
+const SHAKE_POINTS = 4;
+/** A refused lock rattles to each side. */
+export const RATTLE_MS = 300;
+const RATTLE_DEGREES = 8;
+/** The ring that flashes on a slot that refused a word. */
+export const FLASH_MS = 350;
+/** Swings of a shake or rattle. */
+const SWINGS = 3;
+
+function swing(progress: number): number {
+  'worklet';
+  return progress >= 1 ? 0 : Math.sin(SWINGS * Math.PI * progress);
+}
+
+export function shakeOffset(progress: number): number {
+  'worklet';
+  return SHAKE_POINTS * swing(progress);
+}
+
+export function rattleAngle(progress: number): number {
+  'worklet';
+  return RATTLE_DEGREES * swing(progress);
+}
+
+export function flashOpacity(progress: number): number {
+  'worklet';
+  return progress >= 1 ? 0 : Math.sin(Math.PI * progress);
+}

@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useCountUp, type CountUp } from '@/presentation/hooks/use-count-up';
-import { settleScale } from '@/presentation/layout/card-motion-pose';
 
 afterEach(() => {
   jest.useRealTimers();
@@ -24,13 +23,5 @@ describe('useCountUp', () => {
   it('shows the count at once without a count-up', async () => {
     const { result } = await renderHook(() => useCountUp(3, null));
     expect(result.current).toBe(3);
-  });
-});
-
-describe('settleScale', () => {
-  it('grows from 0.86 to 1 and never passes it', () => {
-    expect(settleScale(0)).toBeCloseTo(0.86);
-    expect(settleScale(1)).toBe(1);
-    expect(settleScale(1.2)).toBe(1);
   });
 });

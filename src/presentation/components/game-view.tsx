@@ -63,6 +63,7 @@ export type GameViewCues = Partial<
     | 'travels'
     | 'onTravelDone'
     | 'pileWaiting'
+    | 'refusal'
     | 'keyFlights'
     | 'onKeyFlightDone'
     | 'drawnCardId'
@@ -207,6 +208,7 @@ function BoardSurface({
     travels = NO_TRAVELS,
     onTravelDone,
     pileWaiting = false,
+    refusal = null,
     keyFlights = [],
     onKeyFlightDone,
     drawnCardId,
@@ -279,8 +281,9 @@ function BoardSurface({
         travels.flatMap(({ hidesSlot }) => (hidesSlot === undefined ? [] : [hidesSlot])),
       ),
       pileWaiting,
+      refusal,
     }),
-    [travels, pileWaiting],
+    [travels, pileWaiting, refusal],
   );
 
   const shield =

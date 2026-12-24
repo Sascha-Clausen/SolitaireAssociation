@@ -12,6 +12,7 @@ import { useBoardEffects } from './board-effects-context';
 import { useBoardPlaces, useJoinedRef } from './card-rects';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
 import { Settle } from './foundation-motion/settle';
+import { SlotFlash } from './slot-flash';
 import { SlotTargetRing } from './slot-target-ring';
 
 export type FoundationSlotViewProps = {
@@ -61,7 +62,9 @@ export function FoundationSlotView({
   );
   const cardSize = { width: cardWidth, height: cardHeight };
   // The card on its way shows at the landing; until then the slot shows its empty place.
-  const waiting = useBoardEffects().hiddenSlots.has(slot.slotIndex);
+  const { hiddenSlots, refusal } = useBoardEffects();
+  const waiting = hiddenSlots.has(slot.slotIndex);
+  const flashKey = refusal?.slotIndex === slot.slotIndex ? refusal.id : null;
   const emptyPlace = (
     <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
   );
@@ -138,6 +141,11 @@ export function FoundationSlotView({
           </Settle>
         </FadingCards>
       </LandingPlace>
+      <SlotFlash
+        playKey={flashKey}
+        radius={cardRadius(cardWidth, theme)}
+        testID={`foundation-slot-${slot.slotIndex}-flash`}
+      />
       {slot.sendBackTarget ? (
         <SlotTargetRing
           radius={cardRadius(cardWidth, theme)}

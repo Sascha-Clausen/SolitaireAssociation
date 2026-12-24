@@ -63,8 +63,15 @@ function dropResultOf(result: GameSessionActionResult | null): DropResult {
 export function useGameInteraction(
   { getSession, runAction }: GameSessionHandle,
   { getPick, selectCard, clearPick, endSendBack }: BoardPickHandle,
-  showFeedback: (message: string) => void,
-  endTravels: () => void,
+  {
+    showFeedback,
+    refuseLock,
+    endTravels,
+  }: {
+    readonly showFeedback: (message: string) => void;
+    readonly refuseLock: (lockCardId: CardId) => void;
+    readonly endTravels: () => void;
+  },
 ): GameInteraction {
   const playSound = useSound();
   const { lockNeedsKeys } = useStrings().feedback;
@@ -90,6 +97,7 @@ export function useGameInteraction(
       // A locked lock on top of a column answers with a hint; it costs no move and keeps the selection.
       if (card && !card.faceUp && isLocked(state, cardId)) {
         showFeedback(lockNeedsKeys(missingKeyCount(state, cardId)));
+        refuseLock(cardId);
         return;
       }
       if (!card || !card.faceUp) {
@@ -143,6 +151,7 @@ export function useGameInteraction(
       lockNeedsKeys,
       hapticStrength,
       endTravels,
+      refuseLock,
     ],
   );
 

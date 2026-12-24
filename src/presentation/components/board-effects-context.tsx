@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { CardId } from '@/domain/value-objects/card-id';
+import type { Refusal } from '../models/refusal';
 
 /** What the running effects ask of the real cards and slots. */
 export type BoardEffects = {
@@ -9,12 +10,14 @@ export type BoardEffects = {
   readonly hiddenSlots: ReadonlySet<number>;
   /** True while cards fly onto an empty draw pile, which shows its empty place until one lands. */
   readonly pileWaiting: boolean;
+  readonly refusal: Refusal | null;
 };
 
 export const NO_BOARD_EFFECTS: BoardEffects = {
   flyingCardIds: new Set(),
   hiddenSlots: new Set(),
   pileWaiting: false,
+  refusal: null,
 };
 
 export const BoardEffectsContext = createContext<BoardEffects>(NO_BOARD_EFFECTS);

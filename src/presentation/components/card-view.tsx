@@ -1,6 +1,7 @@
 import type { SharedValue } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { CardViewModel } from '../selectors/game-view-model';
+import { useBoardEffects } from './board-effects-context';
 import { CategoryCardView } from './category-card-view';
 import { LockedCardView } from './locked-card-view';
 import { WordCardView } from './word-card-view';
@@ -44,6 +45,7 @@ export function CardView({
   wordTurn,
 }: CardViewProps) {
   const style = hidden ? hiddenStyle : undefined;
+  const { refusal } = useBoardEffects();
   const handlePress = onPress ? () => onPress(card.id) : undefined;
 
   if (card.locked && card.lockMark) {
@@ -56,6 +58,7 @@ export function CardView({
         onPress={handlePress}
         testID={testID ?? `card-${card.id}`}
         style={style}
+        rattleKey={refusal?.lockCardId === card.id ? refusal.id : null}
       />
     );
   }
