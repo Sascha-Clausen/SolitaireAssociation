@@ -34,8 +34,8 @@ describe('English strings', () => {
     expect(value.columns(5)).toBe('5 columns');
     expect(value.cards(0)).toBe('0 cards');
     expect(value.cards(1)).toBe('1 card');
-    expect(value.recycles(1)).toBe('1 recycle');
-    expect(value.recycles(4)).toBe('4 recycles');
+    expect(value.recycles(1)).toBe('1 time');
+    expect(value.recycles(4)).toBe('4 times');
     expect(value.percent(55)).toBe('55%');
     expect(value.plusMinusPercent(15)).toBe('±15%');
     expect(value.moves(0)).toBe('0 moves');
@@ -73,20 +73,20 @@ describe('English strings', () => {
   it('names each Custom check the way a player reads it', () => {
     expect(strings.custom.checks).toEqual({
       categories: 'Enough categories',
-      columns: 'Column count',
-      layout: 'Face-down layout',
-      drawPile: 'Draw pile size',
-      recycles: 'Recycle count',
-      mixing: 'Category mixing',
+      columns: 'Columns',
+      layout: 'Face-down cards',
+      drawPile: 'Draw pile',
+      recycles: 'Pile pick-ups',
+      mixing: 'Mixing',
       extraMoves: 'Extra moves',
-      solutionLength: 'Solution length',
-      locks: 'Lock count',
+      solutionLength: 'Moves to solve',
+      locks: 'Locks',
     });
   });
 
   it('words a Custom timeout with and without the most common problem', () => {
-    expect(strings.custom.timedOut(1, 'Category mixing')).toBe(
-      'No level was found with these settings within 1 second. Most common problem: Category mixing.',
+    expect(strings.custom.timedOut(1, 'Mixing')).toBe(
+      'No level was found with these settings within 1 second. Most common problem: Mixing.',
     );
     expect(strings.custom.timedOutNoCheck(1)).toBe(
       'No level was found with these settings within 1 second.',
