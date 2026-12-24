@@ -224,15 +224,8 @@ function BoardSurface({
 
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>
-      <View style={styles.wasteSlot}>
-        <WastePile
-          wastePile={viewModel.wastePile}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onCardPress={onCardPress}
-          drawnCardId={drawnCardId}
-        />
-      </View>
+      {/* First, so a drawn card starts its turn on top of it. A zIndex on the waste pile would
+          reach out of this row, over the dragged card. */}
       <View ref={pileRef} collapsable={false}>
         <DrawPile
           remainingCount={viewModel.drawPile.remainingCount}
@@ -242,6 +235,15 @@ function BoardSurface({
           cardHeight={cardSize.height}
           onDraw={commands.draw}
           onRecycle={commands.recycle}
+        />
+      </View>
+      <View style={styles.wasteSlot}>
+        <WastePile
+          wastePile={viewModel.wastePile}
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          onCardPress={onCardPress}
+          drawnCardId={drawnCardId}
         />
       </View>
     </View>
@@ -353,8 +355,7 @@ const makeStyles = (theme: Theme) =>
       gap: spacing.md,
     },
     pileRow: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
+      flexDirection: 'row-reverse',
       alignItems: 'flex-start',
       gap: PILE_GAP,
       paddingHorizontal: cardLayout.boardPadding,
@@ -365,8 +366,6 @@ const makeStyles = (theme: Theme) =>
       borderBottomColor: theme.colors.headerBarBorder,
     },
     wasteSlot: {
-      // A drawn card starts its turn on top of the draw pile.
-      zIndex: 1,
       flex: 1,
       minWidth: 0,
     },
