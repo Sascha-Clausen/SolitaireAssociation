@@ -251,6 +251,21 @@ describe('The hardware back button plays the sound of the Back button', () => {
     expect(tapCount()).toBe(1);
   });
 
+  it('plays Tap for a second press while the first screen still slides out', async () => {
+    await startScreen();
+    await open('/settings');
+    await open('/options');
+
+    await hardwareBack();
+    await advance(HALF_SLIDE_MS);
+    expect(mounted('options-back')).toBe(true);
+    await hardwareBack();
+
+    expect(tapCount()).toBe(1);
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+
   it('plays Tap once on the game screen', async () => {
     await startScreen();
     await startEasyGame(userEvent.setup({ advanceTimers: jest.advanceTimersByTime }));
