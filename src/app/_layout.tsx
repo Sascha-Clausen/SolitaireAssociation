@@ -3,6 +3,7 @@ import {
   DarkTheme,
   router,
   ThemeProvider as NavigationThemeProvider,
+  useIsFocused,
   usePathname,
   type ErrorBoundaryProps,
 } from 'expo-router';
@@ -14,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { consoleLogger, createAppServices } from '@/infrastructure/services/composition-root';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { useHardwareBackSound } from '@/presentation/hooks/use-hardware-back-sound';
 import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
 import {
   STRINGS,
@@ -72,6 +74,8 @@ function logRenderError(error: unknown) {
 function ScreenRecovery({ error, retry }: ErrorBoundaryProps) {
   const pathname = usePathname();
   useEffect(() => logRenderError(error), [error]);
+  // The failed route took its own hook with it.
+  useHardwareBackSound(useIsFocused());
 
   const backToStart = () => {
     // The start screen itself failed: there is nowhere to go back to, so draw it again.

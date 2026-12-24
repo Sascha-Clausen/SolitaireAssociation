@@ -269,6 +269,8 @@ Execution:
 3. Append it to `wastePile`.
 4. Deduct one move.
 
+Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it.
+
 ### 7.2 Moving a waste card
 
 Only the top waste card is accessible.
@@ -306,22 +308,19 @@ Execution:
 3. Clear the waste pile.
 4. Deduct one move.
 
-The reversal is intentional. The waste pile is ordered oldest to newest, while the draw pile is ordered bottom to next drawable. Reversing the waste array preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
+The reversal preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
 
 #### Recycle example
 
 Initial draw pile, bottom to top: `[A, B, C]`.
 
-1. Draw C, then B, then A.
-2. Waste pile, oldest to newest: `[C, B, A]`.
-3. Recycle.
-4. Draw pile becomes `[A, B, C]`, all face-down.
-5. The next draws are C, B, A again.
+1. Draw C, then B, then A. Waste pile, oldest to newest: `[C, B, A]`.
+2. Recycle. The draw pile is `[A, B, C]` again, all face-down, and the next draws are C, B, A.
 
 ### 7.4 Empty piles
 
-- If the draw pile is empty and the waste pile is empty, neither drawing nor recycling is possible.
-- If the draw pile is not empty, recycling is invalid. The player must draw until the draw pile is exhausted.
+- If both piles are empty, neither drawing nor recycling is possible.
+- If the draw pile is not empty, recycling is invalid.
 - A draw or recycle that is invalid costs zero moves.
 
 ---
@@ -560,8 +559,8 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 ### 12.1 Difficulty picker (start screen)
 
-- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
-- Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high. Under it stands the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script), in every language and theme (ADR-0050).
+- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
+- Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high.
 - On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
 - With such a game in progress, picking a difficulty first asks to confirm replacing it.
@@ -655,7 +654,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 | 3 | Place | a tableau move, category activation or word assignment is applied |
 | 3 | Error / Thud | an incorrect association that costs a move / one that is free (section 9), a rejected move, or a drag released over no target (section 5.6) |
 | 4 | Draw, Recycle, Send back, Undo, Restart, Grant | the action succeeds |
-| 5 | Select, Tap | the first selection of a card or the start of a drag / a press of any button that is not a card |
+| 5 | Select, Tap | the first selection of a card or the start of a drag / any non-card button; Android Back closing a screen, search or dialog, not the app |
 
 - Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4).
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
@@ -667,11 +666,11 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 
 ### 12.7 Settings and themes
 
-- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
+- The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script) in every language and theme, black in Sunny Meadow and white in the others (ADR-0050, ADR-0051), the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
   - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. A message box below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
-  - **Word bank**: the banks of the chosen language as buttons below Language, the one in use marked. Each language has one bank today, "Deutsch (klein)" ("German (small)") or "Englisch (klein)" ("English (small)"), so its only button is marked and a tap on it changes nothing. A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
+  - **Word bank**: the banks of the chosen language as buttons below Language, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.

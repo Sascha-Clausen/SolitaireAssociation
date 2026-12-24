@@ -8,7 +8,7 @@ import {
 } from '@/presentation/layout/card-label';
 
 // A 51-point card leaves 37 points for a centred label: 51 less 4 points of padding and the
-// 3-point selected border on each side.
+// 3-point selection ring on each side.
 const CARD_WIDTH = 51;
 const LABEL_WIDTH = 37;
 const FONT = 11;

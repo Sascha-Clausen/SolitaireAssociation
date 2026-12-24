@@ -98,10 +98,11 @@ describe('isValidCustomSettings', () => {
 });
 
 describe('customConfig', () => {
-  it('names the config Custom, with the fixed word counts and no extra moves', () => {
+  it('names the config Custom, with the fixed word counts, every word and no extra moves', () => {
     expect(customConfig(DEFAULT_CUSTOM_SETTINGS)).toMatchObject({
       name: 'Custom',
       wordsPerCategory: { min: 3, max: 9 },
+      maxWordRating: 3,
       maxExtraMoves: 0,
     });
   });

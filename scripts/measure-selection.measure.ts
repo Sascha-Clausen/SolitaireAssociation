@@ -28,6 +28,8 @@ import {
 } from '@/domain/generation/selection-config';
 import { solveLevel, type SolverOutcome, type SolverResult } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
+import englishWordBank from '@/infrastructure/data/word-bank.json';
+import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 type Stats = { readonly mean: number; readonly p90: number; readonly max: number };
@@ -195,7 +197,7 @@ test('measure level selection', async () => {
     requested.length === 0
       ? DIFFICULTIES
       : GENERATED_MODES.filter((mode) => requested.includes(mode));
-  const bank = await new JsonWordBankRepository().load();
+  const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
 
   const reports = modes.map((mode) => measure(mode, requests, bank));
 

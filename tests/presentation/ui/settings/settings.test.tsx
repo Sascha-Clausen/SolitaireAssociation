@@ -17,6 +17,7 @@ const mockPush = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   router: {
     push: (href: unknown) => mockPush(href),
     replace: (href: unknown) => mockReplace(href),
@@ -59,6 +60,15 @@ describe('Settings screen', () => {
       within(screen.getByTestId('settings-word-bank')).getByText('Word bank'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
+  });
+
+  it('greets above the title, under the Back button', async () => {
+    await renderSettings();
+
+    const ids = screen
+      .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound-switch)$/)
+      .map((item) => item.props.testID);
+    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound-switch']);
   });
 
   it('is a screen, not a dialog, and has no Done button', async () => {
@@ -201,7 +211,7 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('shows only the word bank of the language, marked, and a tap on it changes nothing', async () => {
+  it('shows only the word banks of the language, the one in use marked', async () => {
     const { user, services } = await renderSettings();
     expect(
       within(screen.getByTestId('settings-word-bank-english')).getByText('✓ English (small)'),
@@ -213,12 +223,22 @@ describe('Settings screen', () => {
     expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
+    await user.press(screen.getByTestId('settings-word-bank-english-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'english-huge' });
+    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
+
     await user.press(screen.getByTestId('settings-language-de'));
 
     expect(
       within(screen.getByTestId('settings-word-bank-german')).getByText('✓ Deutsch (klein)'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-word-bank-english')).toBeNull();
+
+    await user.press(screen.getByTestId('settings-word-bank-german-huge'));
+
+    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'german-huge' });
+    expect(screen.getByText('✓ Deutsch (riesig)')).toBeOnTheScreen();
   });
 
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {
@@ -251,7 +271,7 @@ describe('Settings screen', () => {
     expect(screen.getByText('English words start with your next new game.')).toBeVisible();
   });
 
-  it('fills the choice buttons and the notice like outlined buttons on the background', async () => {
+  it('fills the choice buttons like outlined buttons on the background', async () => {
     const { user } = await renderSettings();
 
     await user.press(screen.getByTestId('settings-language-de'));
@@ -262,7 +282,6 @@ describe('Settings screen', () => {
       'settings-theme-neon-horizon',
       'settings-language-de',
       'settings-language-en',
-      'settings-word-bank-notice',
     ]) {
       expect(screen.getByTestId(testID)).toHaveStyle({
         backgroundColor: DEFAULT_THEME.colors.backgroundButton,
@@ -270,15 +289,22 @@ describe('Settings screen', () => {
     }
   });
 
-  it('gives the notice no border, so it does not look like a third language button', async () => {
+  it('draws the notice as plain text with an info icon, so it does not look like a button', async () => {
     const { user } = await renderSettings();
 
     await user.press(screen.getByTestId('settings-language-de'));
 
-    const { borderWidth } = StyleSheet.flatten(
-      screen.getByTestId('settings-word-bank-notice').props.style,
-    );
-    expect(borderWidth ?? 0).toBe(0);
+    const notice = screen.getByTestId('settings-word-bank-notice');
+    const { backgroundColor, borderWidth } = StyleSheet.flatten(notice.props.style);
+    expect(backgroundColor).toBeUndefined();
+    expect(borderWidth).toBeUndefined();
+    expect(within(notice).getByTestId('settings-word-bank-notice-icon')).toBeOnTheScreen();
+    expect(
+      within(notice).getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.'),
+    ).toHaveStyle({
+      color: DEFAULT_THEME.colors.textOnBackground,
+      ...DEFAULT_THEME.backgroundTextShadow,
+    });
   });
 
   it('forgets the notice when the screen is left', async () => {

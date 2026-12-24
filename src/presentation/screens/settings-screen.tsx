@@ -2,13 +2,15 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WordBankId } from '@/application/player-settings/word-banks';
 import type { Language } from '@/domain/generation/word-bank';
+import { Greeting } from '../components/greeting';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
 import { CONTROL_ICONS } from '../icons/control-icons';
+import { SymbolIcon } from '../icons/symbol-icon';
 import type { PlayerSettingRow, SettingChoice } from '../selectors/options-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { spacing, typography } from '../theme';
-import { useThemedStyles, type Theme } from '../themes';
+import { useTheme, useThemedStyles, type Theme } from '../themes';
 
 export type SettingsScreenProps = {
   readonly onBack: () => void;
@@ -29,7 +31,7 @@ export type SettingsScreenProps = {
 
 /**
  * The player's Settings screen: every player setting (`docs/game-rules.md` §12.7), in the shell of
- * the Advanced settings (round Back button, title, scrolling rows).
+ * the Advanced settings (round Back button, title, scrolling rows), with the greeting above the title.
  */
 export function SettingsScreen({
   onBack,
@@ -47,6 +49,7 @@ export function SettingsScreen({
   onAdvanced,
 }: SettingsScreenProps) {
   const strings = useStrings();
+  const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -57,7 +60,10 @@ export function SettingsScreen({
       >
         <RoundIconButton icon={CONTROL_ICONS.back} onPress={onBack} testID="settings-back" />
 
-        <Text style={styles.title}>{strings.settings.title}</Text>
+        <Greeting />
+        <Text style={styles.title} testID="settings-title">
+          {strings.settings.title}
+        </Text>
 
         <SwitchRow
           row={sound}
@@ -83,8 +89,18 @@ export function SettingsScreen({
           testID="settings-word-bank"
         />
         {wordBankNoticeVisible ? (
-          <View style={styles.noticeBox} testID="settings-word-bank-notice">
-            <Text style={styles.notice}>{strings.settings.wordBankNotice}</Text>
+          <View style={styles.noticeRow} testID="settings-word-bank-notice">
+            <SymbolIcon
+              testID="settings-word-bank-notice-icon"
+              android={CONTROL_ICONS.info.android}
+              ios={CONTROL_ICONS.info.ios}
+              size={20}
+              color={theme.colors.textOnBackground}
+              fallback={<Text style={styles.notice}>{CONTROL_ICONS.info.text}</Text>}
+            />
+            <Text style={[styles.notice, styles.noticeText]}>
+              {strings.settings.wordBankNotice}
+            </Text>
           </View>
         ) : null}
 
@@ -126,17 +142,20 @@ const makeStyles = (theme: Theme) =>
     pressed: {
       opacity: 0.82,
     },
-    noticeBox: {
-      borderRadius: theme.radii.md,
-      backgroundColor: theme.colors.backgroundButton,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+    noticeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
     notice: {
       color: theme.colors.textOnBackground,
       fontSize: 14,
-      textAlign: 'center',
       ...theme.fonts.bold,
+      ...theme.backgroundTextShadow,
+    },
+    noticeText: {
+      flex: 1,
+      minWidth: 0,
     },
     title: {
       color: theme.colors.textOnBackground,

@@ -22,6 +22,8 @@ const CELEBRATION_MS = 1200;
 const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
 const COLUMN_PULSE_MS = 600;
+/** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
+const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
 const KEY_FLIGHT_HOLD_MAX_MS = 1500;
 
@@ -45,6 +47,8 @@ export type GameCues = {
   readonly keyFlights: readonly KeyFlight[];
   /** A key flight ended or could not start. */
   readonly onKeyFlightDone: (id: number) => void;
+  /** The card just drawn, which turns over; cleared after 0.6 s or by any later result. */
+  readonly drawnCardId: CardId | null;
   /** Counts restarts; a new session leaves it, so it never goes back to an earlier value. */
   readonly dealKey: number;
 };
@@ -121,6 +125,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
   const [columnPulse, setColumnPulse] = useState<ColumnPulse | null>(null);
   const [keyFlights, setKeyFlights] = useState<readonly KeyFlight[]>([]);
   const keyFlightIdRef = useRef(0);
+  const [drawnCardId, setDrawnCardId] = useState<CardId | null>(null);
   const [dealKey, setDealKey] = useState(0);
 
   // A new session starts without cues.
@@ -131,6 +136,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
     setCompleting(null);
     setColumnPulse(null);
     setKeyFlights([]);
+    setDrawnCardId(null);
   });
 
   useEffect(() => {
@@ -172,6 +178,14 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
     const timer = setTimeout(() => setKeyFlights([]), KEY_FLIGHT_HOLD_MAX_MS);
     return () => clearTimeout(timer);
   }, [keyFlights]);
+
+  useEffect(() => {
+    if (drawnCardId === null) {
+      return;
+    }
+    const timer = setTimeout(() => setDrawnCardId(null), DRAWN_CARD_MS);
+    return () => clearTimeout(timer);
+  }, [drawnCardId]);
 
   const applyResult = useCallback(
     (result: GameSessionActionResult, before: GameState, intent: OperationIntent) => {
@@ -226,6 +240,10 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
         setColumnPulse(null);
       }
 
+      setDrawnCardId(
+        intent.draws && result.rejection === null ? (result.state.wastePile.at(-1) ?? null) : null,
+      );
+
       // Only a forward move collects keys; an undo or a restart takes them back and shows nothing.
       setKeyFlights(
         result.rejection === null
@@ -262,6 +280,7 @@ export function useGameCues(sessionKey: string): GameCuesHandle {
     columnPulse,
     keyFlights,
     onKeyFlightDone,
+    drawnCardId,
     dealKey,
     showFeedback,
     clearCelebration,

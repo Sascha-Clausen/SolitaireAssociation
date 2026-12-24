@@ -31,14 +31,12 @@ import {
   calculateCardWidth,
   cardLabelPadding,
   categoryCardFontSize,
-  SELECTED_CARD_BORDER,
+  CARD_BORDER,
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
 
 import metrics from './roboto-metrics.json';
 
-/** The card views' unselected border, each side (`word-card-view.tsx`). */
-const UNSELECTED_BORDER = 1;
 /** Android's shrink step for `adjustsFontSizeToFit`, in points. */
 const SHRINK_STEP = 1;
 /**
@@ -170,13 +168,11 @@ function check(
   label: string,
   kind: Kind,
   cardWidth: number,
-  selected: boolean,
   fontScale: number,
 ): Problem | undefined {
   const card = CARD[kind];
   const fitted = fitCardLabel(label, cardWidth, card.baseSize(cardWidth), undefined, card.maxLines);
-  const border = selected ? SELECTED_CARD_BORDER : UNSELECTED_BORDER;
-  const width = cardWidth - 2 * (border + cardLabelPadding(cardWidth));
+  const width = cardWidth - 2 * (CARD_BORDER + cardLabelPadding(cardWidth));
   const planned = fitted.fontSize * fontScale;
   const smallest = Math.max(planned * CARD_LABEL_MIN_SCALE, 4);
   let size = planned;
@@ -197,7 +193,7 @@ function check(
   return undefined;
 }
 
-type Condition = { readonly columns: number; readonly phone: number; readonly selected: boolean };
+type Condition = { readonly columns: number; readonly phone: number };
 type Finding = {
   readonly label: string;
   readonly kind: Kind;
@@ -244,30 +240,28 @@ function findProblems(options: Options, fontScale: number): Finding[] {
     for (const columns of options.columns) {
       for (let phone = options.phones.from; phone <= options.phones.to; phone++) {
         const cardWidth = calculateCardWidth(phone, columns);
-        for (const selected of [false, true]) {
-          const problem = check(label, kind, cardWidth, selected, fontScale);
-          if (!problem) continue;
-          const text = describe(problem);
-          const key = `${kind}|${label}|${text}`;
-          const finding = findings.get(key) ?? {
-            label,
-            kind,
-            problem: text,
-            severity: severityOf(problem),
-            fullest: 0,
-            conditions: [],
-          };
-          finding.conditions.push({ columns, phone, selected });
-          if (problem.type === 'tight') finding.fullest = Math.max(finding.fullest, problem.share);
-          findings.set(key, finding);
-        }
+        const problem = check(label, kind, cardWidth, fontScale);
+        if (!problem) continue;
+        const text = describe(problem);
+        const key = `${kind}|${label}|${text}`;
+        const finding = findings.get(key) ?? {
+          label,
+          kind,
+          problem: text,
+          severity: severityOf(problem),
+          fullest: 0,
+          conditions: [],
+        };
+        finding.conditions.push({ columns, phone });
+        if (problem.type === 'tight') finding.fullest = Math.max(finding.fullest, problem.share);
+        findings.set(key, finding);
       }
     }
   }
   return [...findings.values()];
 }
 
-/** "6 columns: 360–365 pt (selected only)", one part per column count. */
+/** "6 columns: 360–365 pt", one part per column count. */
 function where(conditions: readonly Condition[]): string {
   const parts: string[] = [];
   for (const columns of [...new Set(conditions.map((c) => c.columns))].sort((a, b) => a - b)) {
@@ -281,10 +275,7 @@ function where(conditions: readonly Condition[]): string {
         start = phones[i];
       }
     }
-    const states = new Set(here.map((c) => c.selected));
-    const state =
-      states.size === 2 ? '' : states.has(true) ? ' (selected only)' : ' (unselected only)';
-    parts.push(`${columns} columns: ${ranges.join(', ')} pt${state}`);
+    parts.push(`${columns} columns: ${ranges.join(', ')} pt`);
   }
   return parts.join('; ');
 }
@@ -300,7 +291,7 @@ function report(options: Options): { readonly text: string; readonly findings: F
 
   const lines = [
     'Card label report: how Android draws the fitted card words and category names',
-    `Phones ${options.phones.from}–${options.phones.to} pt wide, ${options.columns.join(', ')} columns, selected and unselected cards, ${all.length} bank labels.`,
+    `Phones ${options.phones.from}–${options.phones.to} pt wide, ${options.columns.join(', ')} columns, ${all.length} bank labels.`,
     'Widths: Roboto SemiBold (words) and Bold (category names) with kerning. Height is not checked.',
     '',
     'Labels broken, by font size setting:',

@@ -64,7 +64,7 @@ describe('GameView', () => {
 
     await render(<GameView viewModel={viewModel} />);
 
-    expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
+    expect(screen.getByTestId(`tableau-card-${selected}-selection`)).toHaveStyle({
       borderColor: colors.selection,
       borderWidth: 3,
     });
@@ -152,7 +152,7 @@ describe('GameView', () => {
   });
 
   describe('pile row', () => {
-    it('places the waste pile before the draw pile in a row above the board scroll', async () => {
+    it('places the waste pile left of the draw pile in a row above the board scroll', async () => {
       const { level, state } = await loadLevel();
       const viewModel = selectGameViewModel(state, level);
 
@@ -162,7 +162,8 @@ describe('GameView', () => {
       const pileIds = within(pileRow)
         .getAllByTestId(/^(waste|draw)-pile$/)
         .map((node) => node.props.testID);
-      expect(pileIds).toEqual(['waste-pile', 'draw-pile']);
+      expect(pileRow).toHaveStyle({ flexDirection: 'row-reverse' });
+      expect(pileIds).toEqual(['draw-pile', 'waste-pile']);
     });
 
     it('right-aligns the pile row', async () => {
@@ -171,7 +172,22 @@ describe('GameView', () => {
 
       await render(<GameView viewModel={viewModel} />);
 
-      expect(screen.getByTestId('pile-row')).toHaveStyle({ justifyContent: 'flex-end' });
+      expect(screen.getByTestId('pile-row')).toHaveStyle({ flexDirection: 'row-reverse' });
+    });
+
+    it('draws the waste pile over the draw pile by order, never by zIndex', async () => {
+      const { level, state } = createBloomFixture();
+      await render(<GameView viewModel={selectGameViewModel(state, level, { strings: en })} />);
+
+      // Android lifts a zIndex out of the row, over the dragged card.
+      const [first, second] = screen.getByTestId('pile-row').children as ReturnType<
+        typeof screen.getByTestId
+      >[];
+      expect(within(first).getByTestId('draw-pile')).toBeTruthy();
+      expect(within(second).getByTestId('waste-pile')).toBeTruthy();
+      for (const slot of [first, second]) {
+        expect(StyleSheet.flatten(slot.props.style)?.zIndex).toBeUndefined();
+      }
     });
 
     it('keeps the pile row outside the scrolling board', async () => {

@@ -38,10 +38,10 @@ describe('card views', () => {
     await render(<WordCardView label="Tulip" width={60} height={84} selected testID="word-card" />);
 
     expect(screen.getByText('Tulip')).toBeTruthy();
-    expect(screen.getByTestId('word-card')).toHaveStyle({
+    expect(screen.getByTestId('word-card')).toHaveStyle({ backgroundColor: colors.cardFace });
+    expect(screen.getByTestId('word-card-selection')).toHaveStyle({
       borderColor: colors.selection,
       borderWidth: 3,
-      backgroundColor: colors.cardFace,
     });
   });
 
@@ -91,7 +91,40 @@ describe('card views', () => {
     });
   });
 
-  it('clears the selection transform of a word card without leaving undefined styles', async () => {
+  describe.each([
+    ['word', WordCardView],
+    ['category', CategoryCardView],
+  ])('selecting a %s card', (_kind, Card) => {
+    it('changes nothing but colour and stacking, so its size and text area stay the same', async () => {
+      const layoutOf = () => {
+        const { borderColor, zIndex, ...layout } = flattenedStyle('card');
+        return { layout, label: screen.getByText('Eingänge').props };
+      };
+      const view = await render(<Card label="Eingänge" width={66} height={92} testID="card" />);
+      const atRest = layoutOf();
+      expect(screen.queryByTestId('card-selection')).toBeNull();
+
+      await view.rerender(<Card label="Eingänge" width={66} height={92} testID="card" selected />);
+
+      expect(layoutOf()).toEqual(atRest);
+    });
+
+    it('draws the ring over the card up to its outer edge, out of its layout and touches', async () => {
+      await render(<Card label="Eingänge" width={66} height={92} testID="card" selected />);
+
+      const ring = screen.getByTestId('card-selection');
+      expect(ring).toHaveStyle({ position: 'absolute', borderWidth: 3 });
+      // It starts inside the card's 1-point border, so it reaches out over it on every side.
+      expect(screen.getByTestId('card')).toHaveStyle({ borderWidth: 1 });
+      expect(ring).toHaveStyle({ top: -1, right: -1, bottom: -1, left: -1 });
+      expect(flattenedStyle('card-selection').borderRadius).toBe(
+        flattenedStyle('card').borderRadius,
+      );
+      expect(ring.props.pointerEvents).toBe('none');
+    });
+  });
+
+  it('clears the selection of a word card without leaving undefined styles', async () => {
     const { rerender } = await render(
       <WordCardView label="Rose" width={60} height={84} selected testID="word-card" />,
     );
@@ -120,6 +153,15 @@ describe('card views', () => {
     expect(screen.getByText('CATEGORY')).toBeTruthy();
     expect(screen.getByTestId('category-card')).toHaveStyle({
       backgroundColor: colors.categoryCard,
+    });
+  });
+
+  it('keeps the CATEGORY kicker on one line, shrinking it when it does not fit', async () => {
+    await render(<CategoryCardView label="Flowers" width={65} height={91} />);
+
+    expect(screen.getByText('CATEGORY').props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
     });
   });
 
@@ -153,7 +195,7 @@ describe('card views', () => {
     expect(mark).not.toBeVisible();
   });
 
-  it('clears the selection transform of a category card without leaving undefined styles', async () => {
+  it('clears the selection of a category card without leaving undefined styles', async () => {
     const { rerender } = await render(
       <CategoryCardView label="Flowers" width={60} height={84} selected testID="category-card" />,
     );
@@ -385,18 +427,19 @@ describe('card views', () => {
     });
 
     it('shrinks a long category name, keeping the CATEGORY kicker at the base size', async () => {
+      // No bank has this word, so it has no split point and stays whole.
       const fitted = fitCardLabel(
-        'Mathematics',
+        'Mathematica',
         70,
         categoryCardFontSize(70),
         DEFAULT_THEME.cardLabelWidths.category,
       );
 
       await render(
-        <CategoryCardView label="Mathematics" width={70} height={98} testID="category-card" />,
+        <CategoryCardView label="Mathematica" width={70} height={98} testID="category-card" />,
       );
 
-      expect(screen.getByText('Mathematics')).toHaveStyle({ fontSize: fitted.fontSize });
+      expect(screen.getByText('Mathematica')).toHaveStyle({ fontSize: fitted.fontSize });
       expect(screen.getByText('CATEGORY')).toHaveStyle({ fontSize: 8 });
     });
   });

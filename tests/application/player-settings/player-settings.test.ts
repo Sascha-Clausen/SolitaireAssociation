@@ -139,14 +139,21 @@ describe('player settings language', () => {
 
 describe('the word bank catalog', () => {
   it('lists the banks of one language, the first being its default', () => {
-    expect(banksFor('de')).toEqual(['german']);
-    expect(banksFor('en')).toEqual(['english']);
+    expect(banksFor('de')).toEqual(['german', 'german-large', 'german-huge']);
+    expect(banksFor('en')).toEqual(['english', 'english-large', 'english-huge']);
     expect(defaultBankFor('de')).toBe('german');
     expect(defaultBankFor('en')).toBe('english');
   });
 
   it('gives every bank a language and every language a bank', () => {
-    expect(WORD_BANKS.map((bank) => languageOfBank(bank.id))).toEqual(['de', 'en']);
+    expect(WORD_BANKS.map((bank) => languageOfBank(bank.id))).toEqual([
+      'de',
+      'de',
+      'de',
+      'en',
+      'en',
+      'en',
+    ]);
     expect(banksFor('de').length).toBeGreaterThan(0);
     expect(banksFor('en').length).toBeGreaterThan(0);
   });

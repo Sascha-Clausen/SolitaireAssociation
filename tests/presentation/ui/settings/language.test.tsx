@@ -15,6 +15,7 @@ jest.setTimeout(20000);
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
+    useIsFocused: () => true,
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };

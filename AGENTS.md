@@ -19,7 +19,7 @@ Source of truth, in this order:
 
 Read the section that covers the change, not the whole file. Workflow: update the relevant doc when behavior changes, then the tests, then the code. Do not silently diverge from the docs.
 
-Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a rule doc (`AGENTS.md`, `README.md` and the files directly under `docs/`). An ADR is the exception only for its own `Decided:` date and origin. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces word budgets, links and section references for the docs and the ADRs.
+Docs record the current state. Never add "as built" notes, dates, phase numbers or test counts to a rule doc (`AGENTS.md`, `README.md` and the files directly under `docs/`). An ADR is the exception only for its own `Decided:` date and origin. A decision and its reason go in an ADR; git history and the PR body hold the rest. `tests/architecture/docs.test.ts` enforces links and section references for the docs and the ADRs.
 
 Plans and changes:
 
@@ -55,6 +55,7 @@ npm run test:generation     # 500-seed sweep and selection sweep per difficulty;
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
 npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a; needs ffmpeg (-- --cue place)
 npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
+npm run import:word-bank -- <levels.txt> [--write]  # merge a levels file into the word bank; dry run by default
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
 npm run test:watch          # full watch; scope it: npm run test:domain -- --watch
@@ -136,7 +137,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Do not add tests retrospectively to hit a coverage number. `jest.config.js` enforces per-layer thresholds (domain 95, application 90, infrastructure 85, presentation 80, global 85).
 - Jest 30 + `jest-expo` 58 (maps the `@/` alias). Application tests use the in-memory fakes; infrastructure uses the AsyncStorage mock. Use `fast-check` for property tests.
 - Components: RNTL 14 with `await render(...)` and `userEvent`. **Do not install `react-test-renderer`.**
-- Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also keeps the documentation within budget.
+- Keep the architecture tests passing: they ban React Native, Expo, AsyncStorage, and outer-layer imports in `src/domain`, and UI/storage imports in `src/application`. `docs.test.ts` also checks the documentation.
 - Level quality: every generated level validates and replays its own solution within its budget, covered by a 50-seed property test and a 500-seed sweep per difficulty; the word bank validates, and generated levels show the fixed layout and a draw pile of the cards left after the tableau.
 
 ### Test suites
@@ -168,6 +169,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Run EAS CLI as `npx eas-cli@latest <command>` (not bare `eas`). EAS builds and store submission are deferred. Docs: https://docs.expo.dev/eas/index.md
 - Each pull request push gets an Android preview: `.github/workflows/preview.yml` publishes an EAS Update to the branch `pr-<number>` and comments a QR code and an **Open in Expo Go** link on the pull request. Each master push publishes an Android preview to the branch `master` (`.github/workflows/preview-master-and-on-demand.yml`). iOS publishes on demand: run that workflow by hand on master or a pull request branch. `.github/workflows/preview-cleanup.yml` deletes `pr-<number>` when the pull request closes (`docs/adr/0020-android-previews-automatic-ios-on-demand.md`).
+- `.github/workflows/ci.yml` checks each pull request push in one job, and runs the sweeps only when level generation can change. A merge to master is not checked again; run the workflow by hand when parallel merges could clash (`docs/adr/0054-ci-spends-few-actions-minutes.md`).
 - The workflows pin every action to a commit and the EAS CLI to a version. To update an action, change the hash and its version comment together (`docs/adr/0044-ci-runs-every-check-with-pinned-tools.md`).
 - The preview workflows need the `EXPO_TOKEN` repository secret, an Expo access token of the `r4v3r-apps` account. Expo Go opens a preview only when it is signed in to that account. Never put the token in a file, a commit or a chat.
 - Keep `runtimeVersion` on the `sdkVersion` policy in `app.json`, so Expo Go can load the previews.

@@ -129,7 +129,14 @@ export function makeServices(
     seedSource: () => 1,
     // Each yield moves the clock past the limit, so a Custom search that finds no level times out.
     clock: new FakeGenerationClock(CUSTOM_TIME_LIMIT_MS),
-    wordBanks: { english: wordBank, german: wordBank },
+    wordBanks: {
+      english: wordBank,
+      'english-large': wordBank,
+      'english-huge': wordBank,
+      german: wordBank,
+      'german-large': wordBank,
+      'german-huge': wordBank,
+    },
     options: undoMode === undefined ? {} : { undoMode },
   });
   withTestPlayerSettings(services);

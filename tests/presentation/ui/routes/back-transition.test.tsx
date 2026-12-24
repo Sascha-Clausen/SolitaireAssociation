@@ -4,6 +4,7 @@ import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { userEvent } from '@testing-library/react-native';
 import { DEAL_CAP_MS } from '@/presentation/layout/deal-timing';
 import { PAN_DURATION_MS } from '@/presentation/navigation/screen-transition';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { router } from 'expo-router';
 
 // The real root layout and the real routes, so the real stack runs. Jest has no Android renderer,
@@ -38,6 +39,11 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   soundPlayer: { preload: jest.fn(), setBanks: jest.fn(), play: jest.fn() },
   configureAudio: jest.fn(),
 }));
+
+const play = soundPlayer.play as jest.Mock;
+
+/** How often the Tap sound has played since the last `mockClear`. */
+const tapCount = () => play.mock.calls.filter(([cue]) => cue === 'tap').length;
 
 const HALF_SLIDE_MS = PAN_DURATION_MS / 2;
 
@@ -209,6 +215,91 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
 
     await advance(PAN_DURATION_MS);
     expect(boardCards()).toHaveLength(0);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+});
+
+describe('The hardware back button plays the sound of the Back button', () => {
+  async function hardwareBack() {
+    play.mockClear();
+    await act(async () => {
+      pressHardwareBack();
+    });
+  }
+
+  it.each(['/settings', '/custom', '/options'])('plays Tap once on %s', async (href) => {
+    await startScreen();
+    await open(href);
+
+    await hardwareBack();
+
+    expect(tapCount()).toBe(1);
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+
+  it('plays Tap once per press with another screen below', async () => {
+    await startScreen();
+    await open('/settings');
+    await open('/options');
+
+    await hardwareBack();
+    expect(tapCount()).toBe(1);
+    await advance(PAN_DURATION_MS * 2);
+
+    await hardwareBack();
+    expect(tapCount()).toBe(1);
+  });
+
+  it('plays Tap for a second press while the first screen still slides out', async () => {
+    await startScreen();
+    await open('/settings');
+    await open('/options');
+
+    await hardwareBack();
+    await advance(HALF_SLIDE_MS);
+    expect(mounted('options-back')).toBe(true);
+    await hardwareBack();
+
+    expect(tapCount()).toBe(1);
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+
+  it('plays Tap once on the game screen', async () => {
+    await startScreen();
+    await startEasyGame(userEvent.setup({ advanceTimers: jest.advanceTimersByTime }));
+
+    await hardwareBack();
+
+    expect(tapCount()).toBe(1);
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/');
+  });
+
+  it('plays nothing on the start screen, also while the last screen slides out', async () => {
+    await startScreen();
+    await hardwareBack();
+    expect(play).not.toHaveBeenCalled();
+
+    await open('/settings');
+    await hardwareBack();
+    await advance(HALF_SLIDE_MS);
+    expect(mounted('settings-back')).toBe(true);
+    await hardwareBack();
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('plays nothing while Sound is off', async () => {
+    await startScreen();
+    await open('/settings');
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId('settings-sound-switch'));
+
+    await hardwareBack();
+
+    expect(play).not.toHaveBeenCalled();
+    await advance(PAN_DURATION_MS * 2);
     expect(currentRouter.getPathname()).toBe('/');
   });
 });

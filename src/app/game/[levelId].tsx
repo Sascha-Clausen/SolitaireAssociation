@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@/presentation/theme';
@@ -17,6 +17,7 @@ export default function GameRoute() {
   const params = useLocalSearchParams<{ levelId?: string | string[] }>();
   const levelId = Array.isArray(params.levelId) ? params.levelId[0] : params.levelId;
   const entered = useScreenEntered();
+  const focused = useIsFocused();
   const { request: nextRequest, fail } = useNewGame();
   // The request of this screen; a later one opens another screen.
   const [request] = useState(nextRequest);
@@ -57,6 +58,7 @@ export default function GameRoute() {
       levelId={isNewGame ? null : levelId}
       request={isNewGame ? request : null}
       entered={entered}
+      focused={focused}
       onExit={goBack}
       onStartCancelled={leaveNewGame}
       onStartFailed={failNewGame}

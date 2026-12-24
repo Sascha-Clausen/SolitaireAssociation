@@ -1,3 +1,5 @@
+import type { WordRating } from './word-ratings';
+
 /**
  * The generator's knobs per difficulty. `docs/level-format.md` section 9.2 mirrors this table:
  * change both together.
@@ -15,6 +17,8 @@ export type DifficultyConfig = {
   readonly name: string;
   /** Each category draws its word count (`requiredCount`) from this band. */
   readonly wordsPerCategory: Band;
+  /** The rarest words and category names a level may use (`docs/level-format.md` §10.4). */
+  readonly maxWordRating: WordRating;
   readonly foundationSlots: number;
   /** Tableau columns. Their face-down counts are `tableauLayout(config)`. */
   readonly columns: number;
@@ -61,7 +65,7 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 6;
+export const GENERATOR_VERSION = 7;
 
 /** No locks: Easy's bands. */
 const NO_LOCKS: Band = { min: 0, max: 0 };
@@ -70,6 +74,7 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
   easy: {
     name: 'Easy',
     wordsPerCategory: { min: 3, max: 9 },
+    maxWordRating: 1,
     foundationSlots: 3,
     columns: 4,
     firstColumnFaceDown: 2,
@@ -87,6 +92,7 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
   medium: {
     name: 'Medium',
     wordsPerCategory: { min: 3, max: 9 },
+    maxWordRating: 2,
     foundationSlots: 3,
     columns: 5,
     firstColumnFaceDown: 2,
@@ -104,6 +110,7 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
   hard: {
     name: 'Hard',
     wordsPerCategory: { min: 3, max: 9 },
+    maxWordRating: 3,
     foundationSlots: 3,
     columns: 6,
     firstColumnFaceDown: 2,

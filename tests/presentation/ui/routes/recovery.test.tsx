@@ -3,10 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { BackHandler } from 'react-native';
 import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-storage-game-repository';
 import { asyncStorageAdapter } from '@/infrastructure/storage/key-value-storage';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { freshSave } from '@tests/support/fixtures/generation';
 
 // The real layout, routes and storage: a part that cannot be drawn must leave a way back to the
@@ -145,6 +147,31 @@ describe('a screen that cannot be drawn', () => {
     await screen.findByTestId('continue-button');
     expect(currentRouter.getPathname()).toBe('/');
     expect(router.canGoBack()).toBe(false);
+  });
+
+  it('plays Tap once on the hardware back button, which returns to the start screen', async () => {
+    const handlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+    const listen = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        handlers.push(handler);
+        return { remove: () => handlers.splice(handlers.indexOf(handler), 1) };
+      });
+    mockBroken.add('game');
+    await open('/');
+    await press('continue-button');
+    await screen.findByTestId('recovery-screen');
+    const play = soundPlayer.play as jest.Mock;
+    play.mockClear();
+
+    // The newest handler that takes the press wins, as on Android.
+    await act(async () => {
+      [...handlers].reverse().some((handler) => handler(undefined as never));
+    });
+
+    expect(play.mock.calls).toEqual([['tap']]);
+    await waitFor(() => expect(currentRouter.getPathname()).toBe('/'));
+    listen.mockRestore();
   });
 
   it("speaks the player's language", async () => {

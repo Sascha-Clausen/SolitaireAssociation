@@ -6,12 +6,20 @@ import {
 import { findOutOfBand, generateLevel, measureLevel } from '@/domain/generation/generate-level';
 import { replaySolution } from '@/domain/generation/replay-solution';
 import type { WordBank } from '@/domain/generation/word-bank';
-import type { WordBankId } from '@/application/player-settings/word-banks';
+import { wordsWithin } from '@/domain/generation/word-ratings';
+import { WORD_BANK_IDS, type WordBankId } from '@/application/player-settings/word-banks';
 import type { GameAction } from '@/domain/models/game-action';
 import type { LevelDefinition } from '@/domain/models/level-definition';
 import { validateLevelDefinition } from '@/domain/services/level-validator';
 import { GAME_STATUS } from '@/domain/value-objects/game-status';
 import germanWordBank from '@/infrastructure/data/word-bank-de.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanLargeWordBank from '@/infrastructure/data/word-bank-de-large.json';
+import englishWordBank from '@/infrastructure/data/word-bank.json';
+import hugeWordBank from '@/infrastructure/data/word-bank-huge.json';
+import largeWordBank from '@/infrastructure/data/word-bank-large.json';
+import germanWordRatings from '@/infrastructure/data/word-ratings-de.json';
+import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 /**
@@ -81,17 +89,21 @@ function problemsFor(accepted: AcceptedLevel, difficulty: Difficulty): string[] 
   return problems;
 }
 
-const LANGUAGES: readonly WordBankId[] = ['english', 'german'];
+const BANK_FILES: Readonly<Record<WordBankId, unknown>> = {
+  english: englishWordBank,
+  'english-large': largeWordBank,
+  'english-huge': hugeWordBank,
+  german: germanWordBank,
+  'german-large': germanLargeWordBank,
+  'german-huge': germanHugeWordBank,
+};
 
-describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
+describe.each(WORD_BANK_IDS)('generation sweep, %s word bank', (id) => {
   let bank: WordBank;
 
   beforeAll(async () => {
-    bank = await (
-      language === 'german'
-        ? new JsonWordBankRepository(germanWordBank)
-        : new JsonWordBankRepository()
-    ).load();
+    const ratings = id.startsWith('german') ? germanWordRatings : englishWordRatings;
+    bank = await new JsonWordBankRepository(BANK_FILES[id], ratings).load();
   });
 
   describe.each(DIFFICULTIES)('%s', (difficulty) => {
@@ -125,6 +137,25 @@ describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
         count: 0,
         first: [],
       });
+    });
+
+    it('every accepted level uses only names and words within the word rating limit', () => {
+      const { maxWordRating } = DIFFICULTY_CONFIG[difficulty];
+      const allowed = new Map(
+        bank.categories.map((category) => [
+          category.id,
+          new Set(wordsWithin(category, maxWordRating)),
+        ]),
+      );
+      const rare = accepted.flatMap(({ seed, level }) =>
+        level.cards.flatMap((card) => {
+          const words = allowed.get(card.categoryId);
+          const fits = card.type === 'word' ? words?.has(card.text) : (words?.size ?? 0) > 0;
+          return fits ? [] : [`seed ${seed}: ${card.id}`];
+        }),
+      );
+
+      expect({ count: rare.length, first: rare.slice(0, 10) }).toEqual({ count: 0, first: [] });
     });
 
     it('every accepted level has its lock and key count in band, with no key face-up at the deal and every key in the tableau outside the column of its lock', () => {
@@ -164,9 +195,17 @@ describe.each(LANGUAGES)('generation sweep, %s word bank', (language) => {
     });
 
     it(`every accepted level generates in under ${MAX_GENERATION_MS} ms`, () => {
+      // A slow call is timed a second time: the same seed does the same work, so only a pause of
+      // the test machine (other suites run beside this one) can make the two differ.
       const slow = accepted
         .filter((level) => level.generationMs >= MAX_GENERATION_MS)
-        .map((level) => `seed ${level.seed}: ${level.generationMs.toFixed(1)} ms`);
+        .map(({ seed, generationMs }) => {
+          const started = performance.now();
+          generateLevel(seed, difficulty, bank);
+          return { seed, ms: Math.min(generationMs, performance.now() - started) };
+        })
+        .filter(({ ms }) => ms >= MAX_GENERATION_MS)
+        .map(({ seed, ms }) => `seed ${seed}: ${ms.toFixed(1)} ms`);
 
       expect(slow).toEqual([]);
     });

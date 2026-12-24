@@ -142,7 +142,14 @@ export const de: Strings = {
     },
     wordBank: {
       label: 'Wortbank',
-      choices: { english: 'Englisch (klein)', german: 'Deutsch (klein)' },
+      choices: {
+        english: 'Englisch (klein)',
+        'english-large': 'Englisch (groß)',
+        'english-huge': 'Englisch (riesig)',
+        german: 'Deutsch (klein)',
+        'german-large': 'Deutsch (groß)',
+        'german-huge': 'Deutsch (riesig)',
+      },
     },
     theme: 'Thema',
     themes: {

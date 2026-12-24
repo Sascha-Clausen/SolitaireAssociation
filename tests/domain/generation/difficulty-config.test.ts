@@ -75,14 +75,20 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
+  it('allows everyday words on Easy, less common ones on Medium and every word on Hard', () => {
+    expect(DIFFICULTIES.map((difficulty) => DIFFICULTY_CONFIG[difficulty].maxWordRating)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
   it('allows no extra moves on any difficulty', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty].maxExtraMoves).toBe(0);
     }
   });
 
-  it('has the generator version that came with locks on Medium and Hard', () => {
-    expect(GENERATOR_VERSION).toBe(6);
+  it('has the generator version that came with the word rating limit', () => {
+    expect(GENERATOR_VERSION).toBe(7);
   });
 
   it('matches the lock rows of docs/level-format.md section 9.2', () => {

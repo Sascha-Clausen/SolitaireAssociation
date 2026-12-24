@@ -17,6 +17,7 @@ import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { TablePhase } from '../models/table-motion';
 import { calculateCardSize, cardLayout } from '../layout/card-layout';
+import { PILE_GAP } from '../layout/draw-turn';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
@@ -54,7 +55,13 @@ export type GameViewCommands = Partial<
 export type GameViewCues = Partial<
   Pick<
     GameCuesView,
-    'hint' | 'celebration' | 'onCompletionDone' | 'keyFlights' | 'onKeyFlightDone' | 'dealKey'
+    | 'hint'
+    | 'celebration'
+    | 'onCompletionDone'
+    | 'keyFlights'
+    | 'onKeyFlightDone'
+    | 'drawnCardId'
+    | 'dealKey'
   >
 >;
 
@@ -185,7 +192,13 @@ function BoardSurface({
 }: BoardSurfaceProps) {
   const styles = useThemedStyles(makeStyles);
   const { viewModel } = props;
-  const { onCompletionDone, keyFlights = [], onKeyFlightDone, dealKey } = props.cues ?? {};
+  const {
+    onCompletionDone,
+    keyFlights = [],
+    onKeyFlightDone,
+    drawnCardId,
+    dealKey,
+  } = props.cues ?? {};
   const onCardPress = commands.pressCard;
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
@@ -211,14 +224,8 @@ function BoardSurface({
 
   const pileRow = (
     <View testID="pile-row" style={styles.pileRow}>
-      <View style={styles.wasteSlot}>
-        <WastePile
-          wastePile={viewModel.wastePile}
-          cardWidth={cardSize.width}
-          cardHeight={cardSize.height}
-          onCardPress={onCardPress}
-        />
-      </View>
+      {/* First, so a drawn card starts its turn on top of it. A zIndex on the waste pile would
+          reach out of this row, over the dragged card. */}
       <View ref={pileRef} collapsable={false}>
         <DrawPile
           remainingCount={viewModel.drawPile.remainingCount}
@@ -228,6 +235,15 @@ function BoardSurface({
           cardHeight={cardSize.height}
           onDraw={commands.draw}
           onRecycle={commands.recycle}
+        />
+      </View>
+      <View style={styles.wasteSlot}>
+        <WastePile
+          wastePile={viewModel.wastePile}
+          cardWidth={cardSize.width}
+          cardHeight={cardSize.height}
+          onCardPress={onCardPress}
+          drawnCardId={drawnCardId}
         />
       </View>
     </View>
@@ -339,10 +355,9 @@ const makeStyles = (theme: Theme) =>
       gap: spacing.md,
     },
     pileRow: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
+      flexDirection: 'row-reverse',
       alignItems: 'flex-start',
-      gap: spacing.md,
+      gap: PILE_GAP,
       paddingHorizontal: cardLayout.boardPadding,
       paddingTop: spacing.sm,
       paddingBottom: spacing.sm,

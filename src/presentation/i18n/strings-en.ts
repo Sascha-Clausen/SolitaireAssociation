@@ -144,7 +144,14 @@ export const en = {
     },
     wordBank: {
       label: 'Word bank',
-      choices: { english: 'English (small)', german: 'German (small)' },
+      choices: {
+        english: 'English (small)',
+        'english-large': 'English (large)',
+        'english-huge': 'English (huge)',
+        german: 'German (small)',
+        'german-large': 'German (large)',
+        'german-huge': 'German (huge)',
+      },
     },
     theme: 'Theme',
     themes: {
