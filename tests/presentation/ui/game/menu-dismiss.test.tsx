@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import { ConfirmModal } from '@/presentation/components/confirm-modal';
 import { RulesModal } from '@/presentation/components/rules-modal';
@@ -35,6 +35,18 @@ async function openMenu() {
   play.mockClear();
   return { user, storage };
 }
+
+describe('Closing the game menu with the hardware back button', () => {
+  it('closes the menu with the Tap sound of Resume', async () => {
+    await openMenu();
+
+    // The backdrop's parent is the Modal itself.
+    await fireEvent(screen.getByTestId('menu-modal-backdrop').parent!, 'requestClose');
+
+    expect(screen.queryByTestId('menu-modal')).toBeNull();
+    expect(play.mock.calls).toEqual([['tap']]);
+  });
+});
 
 describe('Closing the game menu with a background tap', () => {
   it('closes the menu silently and leaves the game unchanged', async () => {

@@ -21,6 +21,7 @@ jest.mock('@/presentation/sound/sound-player', () => ({
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
+    useIsFocused: () => true,
     router: {
       push: jest.fn(),
       replace: jest.fn(),

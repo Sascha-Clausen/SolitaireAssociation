@@ -5,6 +5,7 @@ import { userEvent } from '@testing-library/react-native';
 import { AsyncStorageGameRepository } from '@/infrastructure/repositories/async-storage-game-repository';
 import { asyncStorageAdapter } from '@/infrastructure/storage/key-value-storage';
 import { PAN_DURATION_MS } from '@/presentation/navigation/screen-transition';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { freshSave } from '@tests/support/fixtures/generation';
 
 // The real layout, routes and stack: a level search must end when the player leaves the game
@@ -38,6 +39,11 @@ jest.mock('@/presentation/sound/sound-player', () => ({
   soundPlayer: { preload: jest.fn(), setBanks: jest.fn(), play: jest.fn() },
   configureAudio: jest.fn(),
 }));
+
+const play = soundPlayer.play as jest.Mock;
+
+/** How often the Tap sound has played since the last `mockClear`. */
+const tapCount = () => play.mock.calls.filter(([cue]) => cue === 'tap').length;
 
 async function advance(ms: number) {
   await act(async () => {
@@ -141,11 +147,13 @@ describe('Leaving the game screen while its level is searched for', () => {
     await advance(PAN_DURATION_MS * 2);
     expect(mockGate.waiting).toHaveLength(1);
 
+    play.mockClear();
     if (button === 'in-app') {
       await user.press(screen.getByTestId('game-back-button'));
     } else {
       await act(async () => pressHardwareBack());
     }
+    expect(tapCount()).toBe(1);
     await advance(PAN_DURATION_MS / 4);
     expect(mounted('shuffle-layer')).toBe(true);
     await releaseSearch();
