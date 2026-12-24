@@ -41,11 +41,10 @@ export type CardTravelLayerProps = {
 
 /** An overlay above the board that draws the flying cards. It takes no touches. */
 export function CardTravelLayer({ travels, ...props }: CardTravelLayerProps) {
-  const layerRef: ViewRef = useRef(null);
   return (
-    <View ref={layerRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {travels.map((travel) => (
-        <TravelView key={travel.id} travel={travel} layerRef={layerRef} {...props} />
+        <TravelView key={travel.id} travel={travel} {...props} />
       ))}
     </View>
   );
@@ -56,13 +55,14 @@ type Path = { readonly from: Point; readonly to: Point };
 
 type TravelViewProps = Omit<CardTravelLayerProps, 'travels'> & {
   readonly travel: ActiveTravel;
-  readonly layerRef: ViewRef;
 };
 
-function TravelView({ travel, layerRef, cardWidth, cardHeight, onTravelDone }: TravelViewProps) {
+/** Measures where a flight goes, and draws it once that is known. */
+function TravelView({ travel, onTravelDone, ...size }: TravelViewProps) {
   const places = useBoardPlaces();
+  // Its own view, not the layer's: React attaches a parent's ref only after this layout effect.
+  const layerRef: ViewRef = useRef(null);
   const [path, setPath] = useState<Path | null>(null);
-  const progress = useSharedValue(0);
   const done = useRef(onTravelDone);
   useEffect(() => {
     done.current = onTravelDone;
@@ -78,15 +78,36 @@ function TravelView({ travel, layerRef, cardWidth, cardHeight, onTravelDone }: T
     }
     const inLayer = (rect: Rect) => ({ x: rect.x - layer.x, y: rect.y - layer.y });
     // Measuring before the paint is what layout effects are for.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPath({ from: inLayer(travel.fromRect), to: inLayer(target) });
-  }, [travel, places, layerRef]);
+  }, [travel, places]);
 
-  const moving = path !== null;
+  return (
+    <View ref={layerRef} collapsable={false} style={StyleSheet.absoluteFill}>
+      {path === null ? null : (
+        <Flight travel={travel} path={path} onTravelDone={onTravelDone} {...size} />
+      )}
+    </View>
+  );
+}
+
+/**
+ * The flying cards. It mounts with its path, because Reanimated draws the first frame with the
+ * style of the first render.
+ */
+function Flight({
+  travel,
+  path: { from, to },
+  cardWidth,
+  cardHeight,
+  onTravelDone,
+}: TravelViewProps & { readonly path: Path }) {
+  const progress = useSharedValue(0);
+  const done = useRef(onTravelDone);
   useEffect(() => {
-    if (!moving) {
-      return;
-    }
+    done.current = onTravelDone;
+  }, [onTravelDone]);
+
+  useEffect(() => {
     const finish = () => done.current(travel.id);
     progress.set(
       withDelay(
@@ -107,10 +128,8 @@ function TravelView({ travel, layerRef, cardWidth, cardHeight, onTravelDone }: T
         ReduceMotion.Never,
       ),
     );
-  }, [moving, travel, progress]);
+  }, [travel, progress]);
 
-  const from = path?.from ?? { x: 0, y: 0 };
-  const to = path?.to ?? { x: 0, y: 0 };
   const intoSlot = travel.to.kind === 'slot';
   const flightStyle = useAnimatedStyle(() => {
     const p = progress.get();
@@ -123,10 +142,6 @@ function TravelView({ travel, layerRef, cardWidth, cardHeight, onTravelDone }: T
       ],
     };
   });
-
-  if (path === null) {
-    return null;
-  }
 
   // A column spreads a stack over its strips; a slot and the draw pile hold it as one card.
   const spreadOf = (kind: ActiveTravel['to']['kind']) => (kind === 'card' ? 1 : 0);

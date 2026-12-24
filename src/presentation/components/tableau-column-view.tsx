@@ -59,6 +59,7 @@ export function TableauColumnView({
   const progress = usePulse(column.pulseKey, joinAnimation === 'glow' ? GLOW_MS : DIP_MS, {
     delayMs: column.pulseDelayMs,
   });
+  const { flyingCardIds } = useBoardEffects();
   const dropRef = useDropZone(
     { kind: 'tableau', columnIndex: column.columnIndex },
     {
@@ -89,6 +90,12 @@ export function TableauColumnView({
       testID={testID ?? `tableau-column-${column.columnIndex}`}
       style={{ width: cardWidth }}
     >
+      {flyingCardIds.has(column.cards[0].id) ? (
+        // The column was empty until this flight, and still looks so until it lands.
+        <View testID={`column-waiting-${column.columnIndex}`} style={StyleSheet.absoluteFill}>
+          <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+        </View>
+      ) : null}
       <FadingCards
         region="tableau"
         placeholder={
@@ -172,8 +179,8 @@ function TableauCard({
     above !== undefined && !carried && isCarried(above.id) && activeDrag?.phase === 'dragging';
   const onFace = !card.faceUp || above === undefined || aboveInHand;
   const { progress: turnProgress, turning } = useWordTurn(onFace, WORD_TURN_MS, dealKey);
-  // Nothing can be placed on a category card, so only a word card slides its word.
   const flip = useCardFlip(card, dealKey);
+  // Nothing can be placed on a category card, so only a word card slides its word.
   const wordTurn =
     turning && card.faceUp && card.kind === 'word'
       ? {

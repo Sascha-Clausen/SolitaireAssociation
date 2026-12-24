@@ -4,7 +4,7 @@ import { BURST_PIECES, burstPose, starScale } from '@/presentation/layout/win-bu
 import { GameScreen } from '@/presentation/screens/game-screen';
 import { cardId, categoryCardId, createFixture, wordCardId } from '@tests/support/fixtures/engine';
 import { savedGame, solveFixtureLevel } from '@tests/support/fixtures/generation';
-import { fakeBoardRects } from '@tests/support/ui/board-rects';
+import { fakeBoardRects, measureEveryView } from '@tests/support/ui/board-rects';
 import { makeServices, makeWrapper } from '@tests/support/ui/test-services';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
@@ -70,6 +70,17 @@ describe('winning a level (docs/game-rules.md §12.2)', () => {
     expect(dialog()).toBeTruthy();
     expect(screen.getByTestId('completion-star')).toBeTruthy();
     expect(screen.queryByTestId('win-shield')).toBeNull();
+  });
+
+  it('bursts from the slot as the board itself measures it', async () => {
+    jest.restoreAllMocks();
+    const stopMeasuring = measureEveryView();
+    const user = await renderGame();
+
+    await win(user);
+
+    expect(screen.getAllByTestId('win-burst-piece')).toHaveLength(24);
+    stopMeasuring();
   });
 
   it('opens the dialog at once on a tap', async () => {

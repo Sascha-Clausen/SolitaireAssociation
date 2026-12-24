@@ -52,6 +52,22 @@ describe('CardTravelLayer', () => {
     await waitFor(() => expect(onTravelDone).toHaveBeenCalledWith(7));
   });
 
+  it('starts at the origin in the very first frame', async () => {
+    await renderLayer(fakeBoardRects(), {
+      ...travel,
+      fromRect: { x: 30, y: 40, width: 60, height: 84 },
+    });
+
+    // What Reanimated mounts the view with, before its first update on the UI thread.
+    const styles = [screen.getByTestId('card-travel-card').props.style].flat(5) as {
+      transform?: unknown;
+    }[];
+    expect(styles.find((style) => style?.transform)?.transform).toEqual([
+      { translateX: 30 },
+      { translateY: 40 },
+    ]);
+  });
+
   it('leaves the pile copy out when the pile was empty', async () => {
     await renderLayer(fakeBoardRects(), { ...travel, pileWasEmpty: true });
 

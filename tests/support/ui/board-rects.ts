@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import type { BoardPlace, BoardRects } from '@/presentation/components/card-rects';
 import type { Rect } from '@/presentation/drag/drop-zones';
 
@@ -17,5 +18,17 @@ export function fakeBoardRects(missing: (place: BoardPlace) => boolean = () => f
     measureView: () => Promise.resolve(null),
     measureNow: (place) => (missing(place) ? null : rectOf(place)),
     measureViewNow: () => ({ x: 0, y: 0, width: 390, height: 800 }),
+  };
+}
+
+/**
+ * Gives every mounted view a rectangle, so the board measures through its real refs. Returns the
+ * call that takes it away again.
+ */
+export function measureEveryView(): () => void {
+  const views = View.prototype as unknown as { getBoundingClientRect?: () => Rect };
+  views.getBoundingClientRect = () => ({ x: 10, y: 20, width: 60, height: 84 });
+  return () => {
+    delete views.getBoundingClientRect;
   };
 }

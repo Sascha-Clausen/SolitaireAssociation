@@ -207,7 +207,7 @@ function WasteCard({
         { transform: [{ translateX: slideX ?? 0 }] },
       ]}
     >
-      {turning && overEmptyPlace ? (
+      {(turning || flying) && overEmptyPlace ? (
         <EmptyCardPlace width={cardWidth} height={cardHeight} style={styles.emptyPlace} />
       ) : null}
       <View
