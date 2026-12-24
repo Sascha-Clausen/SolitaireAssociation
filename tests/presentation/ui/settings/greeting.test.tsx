@@ -14,12 +14,12 @@ describe('Greeting', () => {
     expect(screen.getByTestId('greeting')).toHaveTextContent('Hab dich lieb 🫶 — Sascha');
   });
 
-  it('is written in the script font, in the color of text on the background', async () => {
+  it('is written in the script font, in the greeting color of the theme', async () => {
     await render(<Greeting />);
 
     expect(screen.getByTestId('greeting')).toHaveStyle({
       ...sunnyMeadowTheme.fonts.greeting,
-      color: sunnyMeadowTheme.colors.textOnBackground,
+      color: sunnyMeadowTheme.colors.greetingOnBackground,
     });
   });
 

@@ -106,6 +106,7 @@ export const sunnyMeadowTheme: Theme = {
     accent: sun,
     accentOnBackground: '#FFF1BF',
     titleOnBackground: '#0A2240',
+    greetingOnBackground: '#000000',
     backgroundButton: deep(0.88),
     banner: deep(0.82),
     bannerText: white,
@@ -146,6 +147,7 @@ export const sunnyMeadowTheme: Theme = {
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
+  greetingTextShadow: {},
   titleTextShadow: {
     textShadowColor: glass(0.6),
     textShadowOffset: { width: 0, height: 1 },
