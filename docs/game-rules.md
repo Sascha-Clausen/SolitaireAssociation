@@ -674,7 +674,7 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a violet header pill and round buttons with softly glowing cyan edges, a lavender moves badge that turns into a near-black sign with a glowing pink edge at 5 moves or fewer, icy lavender word cards, saturated orchid category cards with a soft pink edge and count pill, violet diamond card backs with cyan lines and a faint pink inner glow, cyan dashed empty places, cyan main buttons and a magenta ring on a selected word card and a white one on a selected category card, in Nunito.
-- At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme.
+- At launch the splash screen stays up until the saved theme is read, so the opening (section 12.11) and the first screen already have the chosen look. A saved theme the app no longer ships shows the default theme.
 
 ### 12.8 Screen transitions
 
@@ -696,6 +696,12 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 - A screen that cannot be drawn is replaced by a short message and **Back to start**, in the player's theme and language; if the start screen itself failed, the button draws it again.
 - If the whole app around the screens failed, the message uses the default theme and German. If only the theme's background art failed, the app carries on over the plain screen color.
 - A failure deletes no save and no setting; a new game from the start screen replaces a save that keeps failing.
+
+### 12.11 Splash screen and opening
+
+- The system splash screen shows a fan of three cards (a card back, a category card and a word card) on Sunny Meadow's sky blue. It is fixed when the app is built, so it looks the same in every theme. Expo Go shows the app icon instead.
+- The opening follows once per app start, in the player's theme: the same fan in the middle of the theme's background closes and opens again while the title rises in under it, then both fade out and the first screen fades in. It takes 1.2 s, and the first screen loads meanwhile.
+- A tap ends the opening at once and presses nothing below it. The opening has no sound and no setting, and it always plays (ADR-0025).
 
 ---
 

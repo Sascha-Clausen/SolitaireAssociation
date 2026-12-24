@@ -15,7 +15,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 
 | Route file | Renders | Navigation |
 |---|---|---|
-| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` > `StringsProvider` > `NewGameProvider` > the theme's status bar and one `PanningBackground` behind a transparent `Stack` (details below) | — |
+| `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` > `StringsProvider` > `NewGameProvider` > the theme's status bar and one `PanningBackground` behind an `AppOpening` around a transparent `Stack` (details below) | — |
 | `src/app/index.tsx` | `DifficultyPickerScreen`, from `useDifficultyPicker(openLevel)` | Continue: `router.push('/game/[levelId]')`; a difficulty: the same with `new` (`NEW_GAME_ID`); Custom game button: `router.push('/custom')`; Settings button: `router.push('/settings')`; reloads the save on refocus |
 | `src/app/settings.tsx` | `SettingsScreen`, from `useSettingsScreen()`; in every build | Advanced settings row: `router.push('/options')`; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/custom.tsx` | `CustomSettingsScreen`, from `useCustomSettings(openLevel)`; in every build | Start game: `router.replace` with `new`, so Back returns to the start screen; `animationTypeForReplace: 'pop'`, so a failed game returns like Back; leaving clears the failure; Back: `router.back()`, or `replace('/')` with no history |
@@ -26,6 +26,7 @@ The root layout (`src/app/_layout.tsx`):
 
 - `AppThemeProvider` draws nothing, with the splash screen up, until the saved theme is read. `StringsProvider` gives the Language setting's text table. `NewGameProvider` (`new-game/`) holds the next game's request and the last failure.
 - The `Stack` comes from `expo-router/js-stack`: no headers, and the custom full-width slide of `screen-transition.ts` (`slideInterpolator` and `slideTransitionSpec`, 400 ms both ways). Its cards are transparent with no overlay or shadow, and `detachPreviousScreen: false` keeps the leaving screen mounted until its slide ends (ADR-0033).
+- `AppOpening` (`components/app-opening.tsx`, poses in `layout/opening-pose.ts`) plays the opening over the `Stack`, which is mounted but transparent until the end (`docs/game-rules.md` §12.11). Its wrapper stays, so the screens never remount. `assets/images/splash-icon.png`, the system splash of `app.json`, draws the same fan at the same size (192 points square, inside the circle Android 12 cuts out); change the two together.
 - `PanningBackground` draws the theme's background. `usePathname()` gives the depth (`backgroundDepth`: `/` is 0, any other route 1), and the background scrolls a third of a screen per depth step over 400 ms (`docs/game-rules.md` §12.8, ADR-0028).
 - Failures (`docs/game-rules.md` §12.10): `BackgroundBoundary` draws nothing when the art fails, `unstable_screenErrorBoundary` on the `Stack` replaces one failed screen and the exported `ErrorBoundary` the whole app, both with `RecoveryScreen`.
 
@@ -200,7 +201,7 @@ Run `npm run test:presentation` while working (`test:components` for UI only); s
 - Mocks: `expo-router` (push, replace, `useFocusEffect`) per test file; `expo-haptics`, `expo-audio`, AsyncStorage and Worklets are mocked in `tests/support/setup.ts`.
 - Drag: pass a fake `drag.measure` to `GameView` (`dragMeasure` to `GameScreen`) that returns rects by test ID, then drive gestures with `fireGestureHandler(getByGestureTestId('drag-card-<id>'), ...)`.
 - Query by test IDs (`tableau-column-N`, `tableau-card-<id>`, `foundation-slot-N`, `game-loading`, `game-error`, `confirm-modal-confirm`). Give new interactive elements a `testID`.
-- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `settings/`; `routes/` the real root layout and routes on a fake clock (Back keeps the leaving screen mounted until its slide ends). A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
+- Folders under `tests/presentation/ui/`: `game/` flows, celebration, haptics and New level; `board/` cards, destinations and motion; `drag/`; `difficulty-picker/`; `custom-settings/`; `options/`; `settings/`; `opening/`; `routes/` the real root layout and routes on a fake clock (Back keeps the leaving screen mounted until its slide ends). A new feature gets a file in the matching folder; a new folder goes in the AGENTS.md suite table.
 
 ## 9. 3D board (removed)
 

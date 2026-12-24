@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { consoleLogger, createAppServices } from '@/infrastructure/services/composition-root';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { AppOpening } from '@/presentation/components/app-opening';
 import { useHardwareBackSound } from '@/presentation/hooks/use-hardware-back-sound';
 import { useSoundBanks } from '@/presentation/hooks/use-sound-banks';
 import {
@@ -146,30 +147,32 @@ function ThemedStack() {
       <BackgroundBoundary key={theme.id} onError={logRenderError}>
         <PanningBackground depth={depth} />
       </BackgroundBoundary>
-      <NavigationThemeProvider value={NAVIGATION_THEME}>
-        <Stack
-          unstable_screenErrorBoundary={ScreenRecovery}
-          screenOptions={{
-            headerShown: false,
-            // A card draws no fill, overlay or shadow, and the one below stays rendered, so the
-            // shared background shows through and the screens slide full width over it.
-            cardStyle: { backgroundColor: 'transparent' },
-            cardOverlayEnabled: false,
-            cardShadowEnabled: false,
-            detachPreviousScreen: false,
-            animation: 'default',
-            transitionSpec: slideTransitionSpec,
-            cardStyleInterpolator: slideInterpolator,
-          }}
-        >
-          {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
-          <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
-          <Stack.Screen name="custom" options={{ animationTypeForReplace: 'pop' }} />
-          <Stack.Screen name="options" />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="game/[levelId]" />
-        </Stack>
-      </NavigationThemeProvider>
+      <AppOpening>
+        <NavigationThemeProvider value={NAVIGATION_THEME}>
+          <Stack
+            unstable_screenErrorBoundary={ScreenRecovery}
+            screenOptions={{
+              headerShown: false,
+              // A card draws no fill, overlay or shadow, and the one below stays rendered, so the
+              // shared background shows through and the screens slide full width over it.
+              cardStyle: { backgroundColor: 'transparent' },
+              cardOverlayEnabled: false,
+              cardShadowEnabled: false,
+              detachPreviousScreen: false,
+              animation: 'default',
+              transitionSpec: slideTransitionSpec,
+              cardStyleInterpolator: slideInterpolator,
+            }}
+          >
+            {/* Back with no history replaces a screen with the start screen: it slides like Back. */}
+            <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
+            <Stack.Screen name="custom" options={{ animationTypeForReplace: 'pop' }} />
+            <Stack.Screen name="options" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="game/[levelId]" />
+          </Stack>
+        </NavigationThemeProvider>
+      </AppOpening>
     </View>
   );
 }
