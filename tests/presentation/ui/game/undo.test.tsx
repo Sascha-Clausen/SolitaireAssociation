@@ -1,5 +1,4 @@
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
 import { GameScreen } from '@/presentation/screens/game-screen';
 import {
   categoryCardId,
@@ -46,8 +45,7 @@ async function renderGame() {
 
 const undoButton = () => screen.getByTestId('undo-button');
 
-const isSelected = (testID: string) =>
-  (StyleSheet.flatten(screen.getByTestId(testID).props.style)?.borderWidth ?? 0) > 1;
+const isSelected = (testID: string) => screen.queryByTestId(`${testID}-selection`) !== null;
 
 describe('GameScreen undo', () => {
   it('shows a disabled Undo button in the bar under the board after loading', async () => {

@@ -64,7 +64,7 @@ describe('GameView', () => {
 
     await render(<GameView viewModel={viewModel} />);
 
-    expect(screen.getByTestId(`tableau-card-${selected}`)).toHaveStyle({
+    expect(screen.getByTestId(`tableau-card-${selected}-selection`)).toHaveStyle({
       borderColor: colors.selection,
       borderWidth: 3,
     });
