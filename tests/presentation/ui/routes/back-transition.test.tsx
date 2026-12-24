@@ -228,16 +228,19 @@ describe('The hardware back button plays the sound of the Back button', () => {
     });
   }
 
-  it.each(['/settings', '/custom', '/options', '/throw-lab'])('plays Tap once on %s', async (href) => {
-    await startScreen();
-    await open(href);
+  it.each(['/settings', '/custom', '/options', '/throw-lab'])(
+    'plays Tap once on %s',
+    async (href) => {
+      await startScreen();
+      await open(href);
 
-    await hardwareBack();
+      await hardwareBack();
 
-    expect(tapCount()).toBe(1);
-    await advance(PAN_DURATION_MS * 2);
-    expect(currentRouter.getPathname()).toBe('/');
-  });
+      expect(tapCount()).toBe(1);
+      await advance(PAN_DURATION_MS * 2);
+      expect(currentRouter.getPathname()).toBe('/');
+    },
+  );
 
   it('plays Tap once per press with another screen below', async () => {
     await startScreen();

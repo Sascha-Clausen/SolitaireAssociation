@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
+import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import type { AppServices } from '@/application/app-services';
 import type { GameSession } from '@/application/game-session';
@@ -48,8 +49,8 @@ async function renderLab(services: AppServices = makeServices([])) {
 }
 
 const gestureStart = [
-  { oldState: 0, state: 2 },
-  { oldState: 2, state: 4 },
+  { oldState: State.UNDETERMINED, state: State.BEGAN },
+  { oldState: State.BEGAN, state: State.ACTIVE },
 ];
 
 /** Drags a card from its source centre (25, 335) and lets go. */
@@ -64,8 +65,8 @@ async function release(
   await act(async () => {
     fireGestureHandler(getByGestureTestId(`drag-card-${id}`), [
       ...gestureStart,
-      { oldState: 4, state: 4, ...event },
-      { oldState: 4, state: 5, ...event },
+      { oldState: State.ACTIVE, state: State.ACTIVE, ...event },
+      { oldState: State.ACTIVE, state: State.END, ...event },
     ]);
   });
 }
@@ -212,7 +213,7 @@ describe('Throw lab', () => {
       // Picked up and cancelled, so nothing new is released.
       fireGestureHandler(getByGestureTestId('drag-card-practice-b1'), [
         ...gestureStart,
-        { oldState: 4, state: 3 },
+        { oldState: State.ACTIVE, state: State.CANCELLED },
       ]);
     });
     await advance(20);
