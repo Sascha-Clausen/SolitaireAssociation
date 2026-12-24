@@ -7,17 +7,13 @@ import {
   stripLabelWidth,
   WORD_LABEL_MAX_LINES,
 } from '../layout/card-label';
-import {
-  CARD_BORDER,
-  cardLabelPadding,
-  SELECTED_CARD_BORDER,
-  wordCardFontSize,
-} from '../layout/card-layout';
+import { CARD_BORDER, cardLabelPadding, wordCardFontSize } from '../layout/card-layout';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
 import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
+import { SelectionRing } from './selection-ring';
 import { CardLabelText, type CardWordTurn } from './word-turn-views';
 
 export type WordCardViewProps = {
@@ -102,10 +98,9 @@ export function WordCardView({
           height,
           borderRadius: radius,
           borderColor: selected ? theme.colors.selection : theme.colors.cardFaceBorder,
-          borderWidth: selected ? SELECTED_CARD_BORDER : CARD_BORDER,
+          borderWidth: CARD_BORDER,
           zIndex: selected ? 1 : 0,
         },
-        selected ? styles.selected : null,
         style,
       ]}
     >
@@ -138,6 +133,13 @@ export function WordCardView({
           </CardLabelText>
         )}
       </View>
+      {selected ? (
+        <SelectionRing
+          radius={radius}
+          color={theme.colors.selection}
+          testID={testID ? `${testID}-selection` : undefined}
+        />
+      ) : null}
     </Pressable>
   );
 }
@@ -146,9 +148,6 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     card: {
       backgroundColor: theme.colors.cardFace,
-    },
-    selected: {
-      transform: [{ scale: 1.04 }],
     },
     content: {
       flex: 1,

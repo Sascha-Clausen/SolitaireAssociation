@@ -7,12 +7,12 @@ export const cardLayout = {
 } as const;
 
 /**
- * The border of a selected card, in points. The label fit reserves it on each side, so a word
- * does not change size when its card is selected.
+ * The ring of a selected card, in points. It is drawn over the card, not as its border. The label
+ * fit reserves it on each side of every card, so the ring never covers a word.
  */
 export const SELECTED_CARD_BORDER = 3;
 
-/** The border of a card face at rest, in points. */
+/** The border of a card face, selected or not, in points. */
 export const CARD_BORDER = 1;
 
 /**

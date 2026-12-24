@@ -100,7 +100,7 @@ export type FittedCardLabel = {
   readonly fontSize: number;
 };
 
-/** The width of a centred label: the card width less the padding and border on each side. */
+/** The width of a centred label: the card width less the padding and the selection ring on each side. */
 export function cardLabelWidth(cardWidth: number): number {
   return cardWidth - (cardLabelPadding(cardWidth) + SELECTED_CARD_BORDER) * 2;
 }
@@ -123,9 +123,9 @@ export function textWidth(
   return emWidth(text, widths) * fontSize;
 }
 
-/** The width of the word in a tableau strip: the card width less the padding and border. */
+/** The width of the word in a tableau strip: the card width less the padding and the selection ring. */
 export function stripLabelWidth(cardWidth: number): number {
-  // The border of a selected card is always reserved, so selecting a card keeps the word's size.
+  // The ring is always reserved, so it never covers the word.
   return cardWidth - (STRIP_LABEL_PADDING + SELECTED_CARD_BORDER) * 2;
 }
 
