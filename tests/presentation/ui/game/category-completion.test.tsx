@@ -64,11 +64,13 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
     expect(completingSlot(result)).toEqual({
       key: result.current.cues.completing?.id,
       categoryName: 'Flowers',
       requiredCount: 2,
+      countUp: { key: expect.any(Number), from: expect.any(Number) },
     });
     expect(result.current.cues.celebration?.categoryName).toBe('Flowers');
 
@@ -119,6 +121,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
   });
 
@@ -144,6 +147,7 @@ describe('useGame category completion hold (docs/game-rules.md §8.3)', () => {
       id: expect.any(Number),
       slotIndex: 0,
       categoryId: flowersId(level),
+      fromCount: expect.any(Number),
     });
     expect(result.current.cues.pulse).toBeNull();
   });

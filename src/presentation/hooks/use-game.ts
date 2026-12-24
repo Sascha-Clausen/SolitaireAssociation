@@ -86,7 +86,7 @@ export function useGame(levelId: string | null, boardRects?: BoardRects): UseGam
   const state = session.loaded?.state ?? null;
   const selection = pick?.kind === 'card' ? pick.selection : null;
   const picking = pick?.kind === 'send-back';
-  const { pulse, completing, columnPulse } = cues;
+  const { pulse, completing, columnPulse, activation } = cues;
 
   const viewModel = useMemo(
     () =>
@@ -96,11 +96,12 @@ export function useGame(levelId: string | null, boardRects?: BoardRects): UseGam
             pulse,
             completing,
             columnPulse,
+            activation,
             sendBackPicking: picking,
             strings,
           })
         : null,
-    [level, state, selection, pulse, completing, columnPulse, picking, strings],
+    [level, state, selection, pulse, completing, columnPulse, activation, picking, strings],
   );
 
   // A pick never outlives the stuck state it was started in.

@@ -16,6 +16,7 @@ import { landingMs, planCardTravel } from '../models/card-travel';
 import {
   selectTravelCard,
   type ColumnPulse,
+  type SlotActivation,
   type SlotCompletion,
   type SlotPulse,
 } from '../selectors/game-view-model';
@@ -31,6 +32,8 @@ const CELEBRATION_MS = 1200;
 const COMPLETION_HOLD_MAX_MS = 1500;
 /** Longer than the longest pulse, so a rebuilt board never replays an old landing. */
 const COLUMN_PULSE_MS = 900;
+/** Longer than the landing, the settle and the count of a placed category. */
+const ACTIVATION_MS = 1500;
 /** Longer than the turn of a drawn card, so a rebuilt board never replays it. */
 const DRAWN_CARD_MS = 600;
 /** The longest a key flight stays if its animation never reports back. */
@@ -58,6 +61,8 @@ export type GameCues = {
   readonly onKeyFlightDone: (id: number) => void;
   /** The card just drawn, which turns over; cleared after 0.6 s or by any later result. */
   readonly drawnCardId: CardId | null;
+  /** Set when a category card is placed and stays open; cleared after 1.5 s. */
+  readonly activation: SlotActivation | null;
   /** The cards flying across the board (`docs/game-rules.md` §13). */
   readonly travels: readonly ActiveTravel[];
   /** True until the first card of a flight onto an empty draw pile has landed. */
@@ -174,6 +179,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
   const keyFlightIdRef = useRef(0);
   const [drawnCardId, setDrawnCardId] = useState<CardId | null>(null);
   const [dealKey, setDealKey] = useState(0);
+  const [activation, setActivation] = useState<SlotActivation | null>(null);
   const [travels, setTravels] = useState<readonly ActiveTravel[]>([]);
   const travelIdRef = useRef(0);
   const [pileLanded, setPileLanded] = useState(false);
@@ -190,7 +196,16 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     setKeyFlights([]);
     setDrawnCardId(null);
     setTravels([]);
+    setActivation(null);
   });
+
+  useEffect(() => {
+    if (activation === null) {
+      return;
+    }
+    const timer = setTimeout(() => setActivation(null), ACTIVATION_MS);
+    return () => clearTimeout(timer);
+  }, [activation]);
 
   useEffect(() => {
     if (travels.length === 0) {
@@ -280,6 +295,18 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
         playSound(cue);
       }
 
+      const stays = result.rejection === null && outcome?.kind === 'APPLIED';
+      if (intent.activationSlot !== null && stays) {
+        pulseIdRef.current += 1;
+        setActivation({
+          id: pulseIdRef.current,
+          slotIndex: intent.activationSlot,
+          ...delayed(landsOnSlot(intent.activationSlot)),
+        });
+      } else {
+        setActivation(null);
+      }
+
       if (outcome?.kind === 'CATEGORY_COMPLETED') {
         celebrationIdRef.current += 1;
         const categoryName =
@@ -293,6 +320,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
             slotIndex: intent.completionSlot,
             categoryId: outcome.categoryId,
             ...delayed(landsOnSlot(intent.completionSlot)),
+            fromCount: before.foundation[intent.completionSlot]?.assignedWordIds.length ?? 0,
           });
         }
       }
@@ -304,6 +332,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
           id: pulseIdRef.current,
           slotIndex: intent.pulseSlot,
           ...delayed(landsOnSlot(intent.pulseSlot)),
+          fromCount: before.foundation[intent.pulseSlot]?.assignedWordIds.length ?? 0,
         });
       } else {
         setPulse(null);
@@ -380,6 +409,7 @@ export function useGameCues(sessionKey: string, boardRects?: BoardRects): GameCu
     onKeyFlightDone,
     drawnCardId,
     dealKey,
+    activation,
     travels,
     pileWaiting,
     onTravelDone,

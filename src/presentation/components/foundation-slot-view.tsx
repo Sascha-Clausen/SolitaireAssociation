@@ -11,6 +11,7 @@ import { FadingCards } from './fading-cards';
 import { useBoardEffects } from './board-effects-context';
 import { useBoardPlaces, useJoinedRef } from './card-rects';
 import { COMPLETE_ANIMATIONS, JOIN_ANIMATIONS } from './foundation-motion';
+import { Settle } from './foundation-motion/settle';
 import { SlotTargetRing } from './slot-target-ring';
 
 export type FoundationSlotViewProps = {
@@ -97,6 +98,7 @@ export function FoundationSlotView({
                   height={cardHeight}
                   disabled
                   wordCount={{ current: completing.requiredCount, total: completing.requiredCount }}
+                  wordCountUp={completing.countUp}
                 />
               </CompleteAnimationView>
             </FadingCards>
@@ -116,21 +118,24 @@ export function FoundationSlotView({
     >
       <LandingPlace waiting={waiting} placeholder={emptyPlace}>
         <FadingCards region="other" placeholder={emptyPlace}>
-          <JoinAnimationView
-            delayMs={slot.pulseDelayMs}
-            playKey={slot.pulseKey}
-            radius={cardRadius(cardWidth, theme)}
-          >
-            <CategoryCardView
-              testID={`foundation-category-${slot.slotIndex}`}
-              label={slot.categoryName ?? ''}
-              width={cardWidth}
-              height={cardHeight}
-              disabled
-              wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
-              wordCountPopKey={slot.pulseKey}
-            />
-          </JoinAnimationView>
+          <Settle playKey={slot.settle?.key ?? null} delayMs={slot.settle?.delayMs}>
+            <JoinAnimationView
+              delayMs={slot.pulseDelayMs}
+              playKey={slot.pulseKey}
+              radius={cardRadius(cardWidth, theme)}
+            >
+              <CategoryCardView
+                testID={`foundation-category-${slot.slotIndex}`}
+                label={slot.categoryName ?? ''}
+                width={cardWidth}
+                height={cardHeight}
+                disabled
+                wordCount={{ current: slot.assignedCount, total: slot.requiredCount }}
+                wordCountPopKey={slot.pulseKey}
+                wordCountUp={slot.countUp}
+              />
+            </JoinAnimationView>
+          </Settle>
         </FadingCards>
       </LandingPlace>
       {slot.sendBackTarget ? (

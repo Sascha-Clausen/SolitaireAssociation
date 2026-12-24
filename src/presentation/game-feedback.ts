@@ -185,6 +185,8 @@ export type OperationIntent = {
   readonly successSound: SoundCue | null;
   readonly pulseSlot: number | null;
   readonly completionSlot: number | null;
+  /** The slot an activation places a category card in. */
+  readonly activationSlot: number | null;
   readonly pulseColumn: number | null;
   /** Set for a restart, so the board shows the fresh deal at rest. */
   readonly newDeal?: boolean;
@@ -205,6 +207,7 @@ export function silentIntent(successSound: SoundCue | null): OperationIntent {
     travels: false,
     pulseSlot: null,
     completionSlot: null,
+    activationSlot: null,
     pulseColumn: null,
   };
 }
@@ -218,6 +221,7 @@ export function intentOf(action: GameAction, origin: 'tap' | 'drag' = 'tap'): Op
     successSound: soundCueOf(action),
     pulseSlot: pulseSlotOf(action),
     completionSlot: completionSlotOf(action),
+    activationSlot: action.type === 'ACTIVATE_CATEGORY' ? action.slotIndex : null,
     pulseColumn: pulseColumnOf(action),
     draws: action.type === 'DRAW_CARD',
   };

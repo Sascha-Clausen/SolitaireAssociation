@@ -148,3 +148,39 @@ describe('recycle and draw flights', () => {
     ]);
   });
 });
+
+describe('a placed category (docs/game-rules.md §8.1)', () => {
+  it('settles and counts up once the card has landed', async () => {
+    const { result } = await renderGame();
+
+    await activate(result);
+
+    const slot = result.current.board.viewModel?.foundationSlots[0];
+    const id = result.current.cues.activation?.id;
+    expect(slot?.settle).toEqual({ key: id, delayMs: 200 });
+    expect(slot?.countUp).toEqual({ key: id, from: 0, delayMs: 200 });
+  });
+
+  it('forgets the placement after a moment, so a rebuilt board shows the card at rest', async () => {
+    const { result } = await renderGame();
+    jest.useFakeTimers();
+    await activate(result);
+
+    await act(async () => jest.advanceTimersByTime(1500));
+
+    expect(result.current.cues.activation).toBeNull();
+  });
+
+  it('keeps the count of a joining word until the word lands', async () => {
+    const { result } = await renderGame();
+    await activate(result);
+
+    await act(async () => result.current.commands.pressCard(TULIP));
+    await act(async () => result.current.commands.pressFoundationSlot(0));
+
+    expect(result.current.board.viewModel?.foundationSlots[0].countUp).toMatchObject({
+      from: 0,
+      delayMs: 200,
+    });
+  });
+});
