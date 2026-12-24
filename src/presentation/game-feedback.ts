@@ -188,6 +188,8 @@ export type OperationIntent = {
   readonly pulseColumn: number | null;
   /** Set for a restart, so the board shows the fresh deal at rest. */
   readonly newDeal?: boolean;
+  /** Set for a draw, so the drawn card turns over from the draw pile. */
+  readonly draws?: boolean;
 };
 
 /** The intent of an operation that is not a player action (undo, restart, a move grant). */
@@ -209,5 +211,6 @@ export function intentOf(action: GameAction): OperationIntent {
     pulseSlot: pulseSlotOf(action),
     completionSlot: completionSlotOf(action),
     pulseColumn: pulseColumnOf(action),
+    draws: action.type === 'DRAW_CARD',
   };
 }

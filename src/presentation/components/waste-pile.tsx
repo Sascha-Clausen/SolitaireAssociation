@@ -1,13 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { WasteCardViewModel, WastePileViewModel } from '../selectors/game-view-model';
 import { DraggableCard } from '../drag/draggable-card';
 import { useDrag } from '../drag/drag-context';
+import { useWasteFan } from '../hooks/use-waste-fan';
 import { useWordTurn } from '../hooks/use-word-turn';
 import { fitStripLabel } from '../layout/card-label';
 import { wasteFanOffset, wasteStripFontSize, wasteStripWidth } from '../layout/card-layout';
+import { drawTurnDistance } from '../layout/draw-turn';
 import { WORD_TURN_MS, wordTurnGeometry } from '../layout/word-turn';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
+import { CardDrawTurn } from './card-draw-turn';
 import { CardEnter } from './card-enter';
 import { useCardSplitScale } from './card-split-context';
 import { CardView } from './card-view';
@@ -20,6 +24,8 @@ export type WastePileProps = {
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onCardPress?: (cardId: CardId) => void;
+  /** The card just drawn: it turns over from the draw pile when it appears. */
+  readonly drawnCardId?: CardId | null;
   readonly testID?: string;
 };
 
@@ -34,9 +40,16 @@ export function WastePile({
   cardWidth,
   cardHeight,
   onCardPress,
+  drawnCardId = null,
   testID,
 }: WastePileProps) {
   const styles = useThemedStyles(makeStyles);
+  const { leaving, slide } = useWasteFan(wastePile, drawnCardId);
+  const makingRoom = slide?.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-wasteStripWidth(cardWidth), 0],
+  });
+  const cards = leaving === null ? wastePile.cards : [leaving, ...wastePile.cards];
   return (
     <View testID={testID ?? 'waste-pile'} style={styles.container}>
       {wastePile.isEmpty ? (
@@ -48,12 +61,16 @@ export function WastePile({
           placeholder={<EmptyCardPlace width={cardWidth} height={cardHeight} />}
         >
           <View testID="waste-row" style={styles.row}>
-            {wastePile.cards.map((card, index, cards) => (
+            {cards.map((card, index) => (
               <WasteCard
                 key={card.id}
                 card={card}
                 above={cards[index + 1]}
-                marginRight={index === 0 ? 0 : -wasteFanOffset(cardWidth)}
+                place={wastePile.cards.indexOf(card)}
+                leaving={card === leaving}
+                overEmptyPlace={index === 0}
+                drawn={card.id === drawnCardId}
+                slideX={card === leaving || card.isTop ? undefined : makingRoom}
                 cardWidth={cardWidth}
                 cardHeight={cardHeight}
                 onCardPress={onCardPress}
@@ -70,7 +87,16 @@ type WasteCardProps = {
   readonly card: WasteCardViewModel;
   /** The next newer card, which overlaps this one. */
   readonly above?: WasteCardViewModel;
-  readonly marginRight: number;
+  /** Where it lies in the fan: 0 is beside the draw pile. */
+  readonly place: number;
+  /** It was pushed out of the fan and only waits to be covered. */
+  readonly leaving: boolean;
+  /** No other card lies under it. */
+  readonly overEmptyPlace: boolean;
+  /** It was just drawn. Read once, at mount. */
+  readonly drawn: boolean;
+  /** How far left of its place it still is while it makes room. */
+  readonly slideX?: Animated.AnimatedInterpolation<number>;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onCardPress?: (cardId: CardId) => void;
@@ -78,20 +104,31 @@ type WasteCardProps = {
 
 /**
  * One card of the fan. It holds the turn of its word above `CardEnter` and `DraggableCard`: the
- * drag wrapper comes and goes with the top position, which remounts everything inside it.
+ * drag wrapper comes and goes with the top position, which remounts everything inside it. While a
+ * drawn card turns over, the card itself waits invisibly at its place, so it can already be tapped
+ * and dragged, and a copy turns.
  */
 function WasteCard({
   card,
   above,
-  marginRight,
+  place,
+  leaving,
+  overEmptyPlace,
+  drawn,
+  slideX,
   cardWidth,
   cardHeight,
   onCardPress,
 }: WasteCardProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const splitScale = useCardSplitScale();
   const { isCarried, activeDrag, config } = useDrag();
   const carried = isCarried(card.id);
+  const [turning, setTurning] = useState(drawn);
+  if (turning && carried) {
+    setTurning(false);
+  }
   // The card above uncovers this one while it is dragged, until it snaps back.
   const aboveCarried = above !== undefined && isCarried(above.id);
   const aboveReturning = aboveCarried && activeDrag?.phase === 'returning';
@@ -105,11 +142,11 @@ function WasteCard({
     wasteStripFontSize(wasteStripWidth(cardWidth)),
     theme.cardLabelWidths.word,
   );
-  const { progress, turning } = useWordTurn(
+  const { progress, turning: wordTurning } = useWordTurn(
     onFace,
     aboveReturning ? Math.min(WORD_TURN_MS, config.snapBackMs) : WORD_TURN_MS,
   );
-  const wordTurn = turning
+  const wordTurn = wordTurning
     ? {
         progress,
         ...wordTurnGeometry({
@@ -123,7 +160,7 @@ function WasteCard({
       }
     : undefined;
   // A carried card takes its word with it, also when it is grabbed in the middle of a turn.
-  const showStrip = !carried && (!onFace || turning);
+  const showStrip = !carried && (!onFace || wordTurning);
   const content = (
     <CardView
       card={card}
@@ -133,45 +170,82 @@ function WasteCard({
       onPress={card.isTop ? onCardPress : undefined}
       testID={`waste-card-${card.id}`}
       hidden={carried}
-      labelHidden={!onFace && !turning}
+      labelHidden={!onFace && !wordTurning}
       wordTurn={wordTurn}
     />
   );
+  const strip = (testID: string) =>
+    showStrip ? (
+      <WasteStrip
+        testID={testID}
+        label={card.label}
+        cardWidth={cardWidth}
+        cardHeight={cardHeight}
+        length={stripLength}
+        fontSize={stripFont}
+        turn={wordTurn}
+      />
+    ) : null;
   return (
-    <View style={{ marginRight }}>
-      {/* CardEnter sits outside the drag wrapper: the card under a taken top card turns
-          draggable, and that must not remount it and replay its entrance. */}
-      <CardEnter animate={card.isTop}>
-        {card.draggable ? (
-          <DraggableCard
-            card={card}
-            stackCards={[card]}
-            cardWidth={cardWidth}
-            cardHeight={cardHeight}
-          >
-            {content}
-          </DraggableCard>
-        ) : (
-          content
-        )}
-      </CardEnter>
-      {showStrip ? (
-        <WasteStrip
+    <Animated.View
+      testID={`waste-place-${card.id}`}
+      style={[
+        leaving ? styles.leaving : { marginRight: place === 0 ? 0 : -wasteFanOffset(cardWidth) },
+        { transform: [{ translateX: slideX ?? 0 }] },
+      ]}
+    >
+      {turning && overEmptyPlace ? (
+        <EmptyCardPlace width={cardWidth} height={cardHeight} style={styles.emptyPlace} />
+      ) : null}
+      <View
+        testID={`waste-seat-${card.id}`}
+        collapsable={false}
+        style={turning ? styles.waiting : undefined}
+      >
+        {/* CardEnter sits outside the drag wrapper: the card under a taken top card turns
+            draggable, and that must not remount it and replay its entrance. */}
+        <CardEnter animate={card.isTop && !drawn}>
+          {card.draggable ? (
+            <DraggableCard
+              card={card}
+              stackCards={[card]}
+              cardWidth={cardWidth}
+              cardHeight={cardHeight}
+            >
+              {content}
+            </DraggableCard>
+          ) : (
+            content
+          )}
+        </CardEnter>
+        {strip(`waste-strip-${card.id}`)}
+      </View>
+      {turning ? (
+        <CardDrawTurn
           cardId={card.id}
-          label={card.label}
           cardWidth={cardWidth}
           cardHeight={cardHeight}
-          length={stripLength}
-          fontSize={stripFont}
-          turn={wordTurn}
-        />
+          distance={drawTurnDistance(cardWidth, place)}
+          onEnd={() => setTurning(false)}
+        >
+          <CardView
+            card={card}
+            width={cardWidth}
+            height={cardHeight}
+            disabled
+            testID={`draw-turn-card-${card.id}`}
+            labelHidden={!onFace && !wordTurning}
+            wordTurn={wordTurn}
+          />
+          {strip(`draw-turn-strip-${card.id}`)}
+        </CardDrawTurn>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
 type WasteStripProps = {
-  readonly cardId: CardId;
+  readonly testID: string;
   readonly label: string;
   readonly cardWidth: number;
   readonly cardHeight: number;
@@ -187,7 +261,7 @@ type WasteStripProps = {
  * its centre. The covered face below it leaves its word out.
  */
 function WasteStrip({
-  cardId,
+  testID,
   label,
   cardWidth,
   cardHeight,
@@ -198,7 +272,6 @@ function WasteStrip({
   const styles = useThemedStyles(makeStyles);
   const stripWidth = wasteStripWidth(cardWidth);
   const thickness = stripWidth - 2;
-  const testID = `waste-strip-${cardId}`;
   const bandStyle = [
     styles.strip,
     {
@@ -249,6 +322,16 @@ const makeStyles = (theme: Theme) =>
     },
     container: {
       flexShrink: 1,
+    },
+    leaving: {
+      position: 'absolute',
+      right: 0,
+    },
+    emptyPlace: {
+      position: 'absolute',
+    },
+    waiting: {
+      opacity: 0,
     },
     empty: {
       alignSelf: 'flex-end',

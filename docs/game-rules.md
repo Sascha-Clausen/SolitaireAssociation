@@ -269,6 +269,8 @@ Execution:
 3. Append it to `wastePile`.
 4. Deduct one move.
 
+Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it.
+
 ### 7.2 Moving a waste card
 
 Only the top waste card is accessible.
@@ -306,22 +308,19 @@ Execution:
 3. Clear the waste pile.
 4. Deduct one move.
 
-The reversal is intentional. The waste pile is ordered oldest to newest, while the draw pile is ordered bottom to next drawable. Reversing the waste array preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
+The reversal preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
 
 #### Recycle example
 
 Initial draw pile, bottom to top: `[A, B, C]`.
 
-1. Draw C, then B, then A.
-2. Waste pile, oldest to newest: `[C, B, A]`.
-3. Recycle.
-4. Draw pile becomes `[A, B, C]`, all face-down.
-5. The next draws are C, B, A again.
+1. Draw C, then B, then A. Waste pile, oldest to newest: `[C, B, A]`.
+2. Recycle. The draw pile is `[A, B, C]` again, all face-down, and the next draws are C, B, A.
 
 ### 7.4 Empty piles
 
-- If the draw pile is empty and the waste pile is empty, neither drawing nor recycling is possible.
-- If the draw pile is not empty, recycling is invalid. The player must draw until the draw pile is exhausted.
+- If both piles are empty, neither drawing nor recycling is possible.
+- If the draw pile is not empty, recycling is invalid.
 - A draw or recycle that is invalid costs zero moves.
 
 ---
@@ -560,7 +559,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 ### 12.1 Difficulty picker (start screen)
 
-- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it; a screen reader reads the whole name as one heading. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
+- The title is the app's name: "Solitaire" as nine tilted word cards and "Associations" as large text under it. There is no subtitle and no How to play button; How to play is in the game menu (section 12.2).
 - Below it, three levels. **Continue (difficulty)** is highlighted and first, only for a saved generated game that is `PLAYING` or `OUT_OF_MOVES`; without one, nothing else is highlighted. Then **Easy**, **Medium**, **Hard** and **Custom game**, in that order, as one group of identical full-width buttons showing only their name. After a wider gap follows **Settings**, a small, centred, rounded button with a gear and its label, 44 points high.
 - On a short screen the buttons and spacing shrink, so that everything fits a 360 × 640 phone with both system bars at the normal font size. With a larger font or the error box the screen scrolls.
 - **Custom game** opens the Custom game screen (section 12.3) and **Settings** the Settings screen (section 12.7), both in every build. Neither asks about a game in progress here.
