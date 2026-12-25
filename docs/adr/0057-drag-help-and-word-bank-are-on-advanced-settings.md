@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-25, by Erik
-- **Origin:** the PR "Move Drag help and Word bank to Advanced settings"; amends ADR-0027 and ADR-0040
+- **Origin:** the PR "Move Drag help and Word bank to Advanced settings"; amends ADR-0027, ADR-0030 and ADR-0040
 - **Bounded context:** Presentation, Persistence
 
 ## Context
