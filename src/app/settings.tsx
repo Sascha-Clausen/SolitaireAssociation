@@ -18,12 +18,8 @@ export default function SettingsRoute() {
       onBack={goBack}
       sound={settings.sound}
       onSoundChange={settings.setSoundEnabled}
-      dragHelp={settings.dragHelp}
-      onDragHelpChange={settings.setDragHelpEnabled}
       languages={settings.languages}
       onLanguageChoose={settings.chooseLanguage}
-      wordBanks={settings.wordBanks}
-      onWordBankChoose={settings.chooseWordBank}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}
       themes={settings.themes}
       onThemeChoose={settings.chooseTheme}

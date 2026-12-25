@@ -18,7 +18,7 @@ export type PlayerSettings = {
   /** The language of the UI text (`docs/game-rules.md` §12.7). */
   readonly language: Language;
   /**
-   * The bank the next new game draws its words from (`docs/game-rules.md` §12.7). It is always a
+   * The bank the next new game draws its words from (`docs/game-rules.md` §12.4). It is always a
    * bank of `language`: `readPlayerSettings` and the `with…` helpers keep it so.
    */
   readonly wordBank: WordBankId;
@@ -83,4 +83,17 @@ export function withLanguage(settings: PlayerSettings, language: Language): Play
 /** The settings with this bank; a bank of another language leaves them unchanged. */
 export function withWordBank(settings: PlayerSettings, bank: WordBankId): PlayerSettings {
   return banksFor(settings.language).includes(bank) ? { ...settings, wordBank: bank } : settings;
+}
+
+/**
+ * The settings after Reset to defaults on the Advanced settings screen (`docs/game-rules.md`
+ * §12.4): the two settings that screen shows go back to their defaults, the bank to the default of
+ * the current language. The others stay.
+ */
+export function withAdvancedDefaults(settings: PlayerSettings): PlayerSettings {
+  return {
+    ...settings,
+    dragHelpEnabled: DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
+    wordBank: defaultBankFor(settings.language),
+  };
 }

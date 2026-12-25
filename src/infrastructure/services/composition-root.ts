@@ -103,7 +103,7 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
   // Read now too, so the first screen already follows them.
   void playerSettings.load();
 
-  /** The bank the Word bank player setting names, read at each load (`docs/game-rules.md` §12.7). */
+  /** The bank the Word bank player setting names, read at each load (`docs/game-rules.md` §12.4). */
   const wordBank: WordBankRepository = {
     load: async () => {
       // The saved setting is read first, so a cold start never loads the wrong bank.

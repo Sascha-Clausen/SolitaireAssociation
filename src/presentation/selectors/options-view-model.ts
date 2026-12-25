@@ -136,14 +136,14 @@ export function selectOptionsViewModel(options: AppOptions, strings: Strings): O
   };
 }
 
-/** One button of a choice setting of the Settings screen (Language, Word bank, Theme). */
+/** One button of a choice setting (Language, Word bank, Theme). */
 export type SettingChoice<Id extends string = string> = {
   readonly id: Id;
   readonly name: string;
   readonly selected: boolean;
 };
 
-/** An On/Off row of the Settings screen (Sound, Drag help): outside the advanced settings. */
+/** An On/Off row of a player setting (Sound, Drag help), which is not an `AppOptions` value. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -186,7 +186,7 @@ export function selectLanguageChoices(
 }
 
 /**
- * The word banks of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
+ * The word banks of the Advanced settings (`docs/game-rules.md` §12.4): the banks of the chosen
  * language only. A single bank is listed too, so the screen says which words the game uses.
  */
 export function selectWordBankChoices(

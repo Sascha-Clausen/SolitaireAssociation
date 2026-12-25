@@ -75,10 +75,10 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
 | [0026](0026-generated-levels-are-the-only-levels.md) | Amended by ADR-0048 and ADR-0056 | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
-| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030 and ADR-0031 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
+| [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030, ADR-0031 and ADR-0057 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
 | [0028](0028-one-meadow-pans-behind-the-screens.md) | Amended by ADR-0033 and ADR-0042 | Presentation | One background pans behind transparent screens; its position follows the stack depth |
 | [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
-| [0030](0030-settings-is-a-route-that-slides-in.md) | Accepted | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
+| [0030](0030-settings-is-a-route-that-slides-in.md) | Amended by ADR-0057 | Presentation | Settings is the `/settings` route that slides in from the right like Developer options; the modal sheet is gone |
 | [0031](0031-german-is-the-default-language.md) | Amended by ADR-0038 and ADR-0040 | Presentation, Persistence, Level generation | German is the default language; Language is a player setting that switches at once, and a word bank belongs to one language |
 | [0032](0032-agents-create-tickets-only-when-asked.md) | Accepted | Delivery workflow | Agents create SOL tickets only when the user explicitly asks; without a ticket the plan stays in the conversation |
 | [0033](0033-js-stack-keeps-the-leaving-screen-mounted.md) | Amended by ADR-0042 | Presentation | The JavaScript stack slides the screens, so the leaving screen stays on screen until its slide ends; Back is the exact reverse |
@@ -88,7 +88,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
 | [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
-| [0040](0040-advanced-settings-are-for-every-player.md) | Amended by ADR-0045 and ADR-0046 | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
+| [0040](0040-advanced-settings-are-for-every-player.md) | Amended by ADR-0045, ADR-0046 and ADR-0057 | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
 | [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
 | [0042](0042-the-game-screen-opens-before-its-level.md) | Amended by ADR-0048 | Presentation | A new game opens the game screen at once; the level is searched for there, behind a shuffle |
 | [0043](0043-vibration-strength-is-an-advanced-setting.md) | Accepted | Presentation | The vibration strength is an advanced setting with four presets; Light is the default |
@@ -104,3 +104,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0054](0054-ci-spends-few-actions-minutes.md) | Accepted | Delivery workflow | CI is one job per pull request push; sweeps run when level generation changes; master is checked by hand |
 | [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |
 | [0056](0056-the-throw-lab-plays-a-fixed-practice-level.md) | Accepted | Presentation | The Throw lab, in every build, plays one hand-made practice table that only its own session loads and that is never saved |
+| [0057](0057-drag-help-and-word-bank-are-on-advanced-settings.md) | Accepted | Presentation, Persistence | Drag help and Word bank are shown, and reset, on the Advanced settings screen but stay player settings |

@@ -189,7 +189,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
 - **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
 - **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce; the turn as it leaves the finger is **Throw spin** and the depth of the bounce is **Landing bounce** (section 12.4). On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
-- **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
+- **Drag help:** a player setting on the Advanced settings screen (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
 ---
@@ -621,6 +621,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
+| Generation | Word bank | the language's small bank | the banks of the chosen language | — |
 | Generation | Quick play time limit | 3.0 s | 0.5 – 15 s | 0.5 s |
 | Generation | Custom time limit | 5 s | 1 – 30 s | 1 s |
 | Generation | Seeds per request | 50 | 5 – 200 | 5 |
@@ -631,6 +632,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
 | Cards | Break words below | 80% | 70 – 100% | 5% |
+| Drag | Drag help | On | On / Off | — |
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
@@ -651,13 +653,15 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
+- **Word bank**: the banks of the chosen language (section 12.7) as buttons, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027). While the bank differs from the one this screen opened with, the text of section 12.7 below the buttons says when the new words start.
+- **Drag help**: a switch for the throws and near misses of section 5.6.
 - The **Drag** section ends with the **Throw lab** row, which opens the Throw lab (below).
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Break words below**: a long word on a card breaks into two lines, at its hand-picked point, once one line would need less than this share of its normal size. A word without a split point stays whole. A change shows in the next game opened.
 - **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
-- **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
+- **Reset to defaults** asks first, then restores and saves the default of every setting on this screen: Drag help goes On and Word bank to the small bank of the chosen language. It leaves Sound, Language and Theme (section 12.7) alone and does not cancel the game in progress.
 - The last line shows the latest sound playback failure since the app started, or none.
-- The player settings (Sound, Drag help, Language, Word bank, Theme) are not advanced settings: they live on the Settings screen (section 12.7).
+- Drag help and Word bank are saved as player settings, with Sound, Language and Theme of the Settings screen (section 12.7, ADR-0057).
 
 #### Throw lab
 
@@ -696,9 +700,7 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 
 - The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script) in every language and theme, black in Sunny Meadow and white in the others (ADR-0050, ADR-0051), the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
-  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
-  - **Word bank**: the banks of the chosen language as buttons below Language, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. A change also picks the new language's small word bank (section 12.4). The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
