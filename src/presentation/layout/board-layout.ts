@@ -35,10 +35,10 @@ export type BoardLayoutInput = {
 const TABLET_MIN_SIDE = 600;
 
 export const tabletLayout = {
-  /** The widest board, as a share of the window width. */
+  /** The widest board, as a share of the window width; more if its cards would be under phone size. */
   boardShare: 0.875,
-  /** Between the columns, and as between the piles, so that both share one grid. */
-  columnGap: PILE_GAP,
+  /** Between the columns, and as between the piles; less when the cards need the width. */
+  maxColumnGap: PILE_GAP,
   maxCardWidth: 200,
   /** The height never makes cards narrower than this: in a low window the board scrolls instead. */
   minHeightLimitedWidth: 64,
@@ -70,7 +70,7 @@ function heightForStrips(availableHeight: number, cardWidth: number): number {
 function tabletBoard(input: BoardLayoutInput): BoardLayout {
   const {
     boardShare,
-    columnGap,
+    maxColumnGap,
     maxCardWidth,
     minHeightLimitedWidth,
     fittedCards,
@@ -82,8 +82,11 @@ function tabletBoard(input: BoardLayoutInput): BoardLayout {
   const places = Math.max(1, input.columnCount, slotCount);
   const availableHeight = input.windowHeight - input.reservedHeight - BARS_HEIGHT - BOARD_SPACING;
 
-  const gaps = (places - 1) * columnGap;
-  let width = Math.floor(Math.min(maxCardWidth, (windowWidth * boardShare - gaps) / places));
+  const sharedWidth = (windowWidth * boardShare - (places - 1) * maxColumnGap) / places;
+  let width = Math.max(
+    Math.floor(Math.min(maxCardWidth, sharedWidth)),
+    calculateCardSize(windowWidth, places).width,
+  );
   while (
     width > minHeightLimitedWidth &&
     heightForStrips(availableHeight, width) < (fittedCards - 1) * tableauStripHeight(width)
@@ -98,7 +101,10 @@ function tabletBoard(input: BoardLayoutInput): BoardLayout {
     Math.min(roomyStrip, Math.round(regularStrip * maxStripStretch)),
   );
 
-  const boardWidth = places * width + gaps;
+  // Cards as wide as a phone board's leave at least the phone's gap.
+  const freeWidth = windowWidth - 2 * cardLayout.boardPadding - places * width;
+  const columnGap = Math.min(maxColumnGap, Math.floor(freeWidth / Math.max(1, places - 1)));
+  const boardWidth = places * width + (places - 1) * columnGap;
   const sidePadding = (windowWidth - boardWidth) / 2;
   // The outer slots line up with the outer columns; a single slot stands in the middle.
   const foundation =

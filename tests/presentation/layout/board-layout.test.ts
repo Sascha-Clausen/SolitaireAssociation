@@ -2,6 +2,7 @@ import { calculateBoardLayout, tabletLayout } from '@/presentation/layout/board-
 import {
   calculateCardSize,
   calculateFoundationSpacing,
+  cardLayout,
   tableauStripHeight,
   wasteStripWidth,
 } from '@/presentation/layout/card-layout';
@@ -50,6 +51,21 @@ describe('the board on a tablet', () => {
     expect(cardSize.width).toBeGreaterThan(150);
     expect((800 - 2 * sidePadding) / 800).toBeGreaterThanOrEqual(0.85);
     expect((800 - 2 * sidePadding) / 800).toBeLessThanOrEqual(0.9);
+  });
+
+  it.each([
+    [600, 1024],
+    [768, 1024],
+    [800, 1280],
+    [820, 1180],
+  ])('never has smaller cards than a phone board at %i × %i', (width, height) => {
+    for (let places = 5; places <= 8; places += 1) {
+      const { cardSize, columnGap, sidePadding } = boardOf(width, height, places);
+
+      expect(cardSize.width).toBeGreaterThanOrEqual(calculateCardSize(width, places, 3).width);
+      expect(columnGap).toBeGreaterThanOrEqual(cardLayout.columnGap);
+      expect(sidePadding).toBeGreaterThanOrEqual(cardLayout.boardPadding);
+    }
   });
 
   it('lets the height limit the cards when the tablet lies on its side', () => {
@@ -117,7 +133,13 @@ describe('the board on a tablet', () => {
           (WASTE_VISIBLE_CARDS - 1) * wasteStripWidth(cardSize.width);
         const column = cardSize.height + (tabletLayout.fittedCards - 1) * stripHeight;
 
-        expect(inner).toBeLessThanOrEqual(width * tabletLayout.boardShare);
+        // Wider only to keep the cards as large as on a phone board.
+        const phoneWidth = calculateCardSize(width, columns, slots).width;
+        expect(inner).toBeLessThanOrEqual(
+          cardSize.width > phoneWidth
+            ? width * tabletLayout.boardShare
+            : width - 2 * cardLayout.boardPadding,
+        );
         expect(tableau).toBeLessThanOrEqual(inner);
         expect(piles).toBeLessThanOrEqual(inner);
         expect(row).toBeCloseTo(width);
