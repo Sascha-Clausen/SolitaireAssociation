@@ -40,8 +40,8 @@ export type OptionsScreenProps = {
 /**
  * The Advanced settings (`docs/game-rules.md` §12.4), styled like the Custom settings: one
  * stepper row per option, grouped in sections, with Word bank first in Generation and Drag help first
- * in Drag, and Reset to defaults. The last line
- * shows the latest sound failure, as it was when the screen opened.
+ * in Drag, and Reset to defaults. The last line shows the latest sound failure, as it was when the
+ * screen opened.
  */
 export function OptionsScreen({
   viewModel,

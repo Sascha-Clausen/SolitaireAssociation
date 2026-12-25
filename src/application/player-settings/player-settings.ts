@@ -18,7 +18,7 @@ export type PlayerSettings = {
   /** The language of the UI text (`docs/game-rules.md` §12.7). */
   readonly language: Language;
   /**
-   * The bank the next new game draws its words from (`docs/game-rules.md` §12.7). It is always a
+   * The bank the next new game draws its words from (`docs/game-rules.md` §12.4). It is always a
    * bank of `language`: `readPlayerSettings` and the `with…` helpers keep it so.
    */
   readonly wordBank: WordBankId;
