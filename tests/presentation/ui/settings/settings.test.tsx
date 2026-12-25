@@ -91,7 +91,7 @@ describe('Settings screen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('has Advanced settings as its last row, below the themes, which opens /options', async () => {
+  it('has Advanced settings as its last item, below the themes, which opens /options', async () => {
     const { user } = await renderSettings();
 
     const ids = screen
@@ -106,7 +106,21 @@ describe('Settings screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/options');
   });
 
-  it('names the Advanced settings row in German', async () => {
+  it('shows Advanced settings as a small outlined button with no panel behind it', async () => {
+    await renderSettings();
+
+    const button = screen.getByTestId('settings-advanced-button');
+    expect(button).toHaveStyle({
+      alignSelf: 'center',
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: DEFAULT_THEME.colors.textOnBackgroundFaint,
+      borderRadius: DEFAULT_THEME.radii.pill,
+    });
+    expect(StyleSheet.flatten(button.props.style).backgroundColor).toBeUndefined();
+  });
+
+  it('names the Advanced settings button in German', async () => {
     await renderSettings(await withUiLanguage(makeServices([]), 'de'));
 
     const row = screen.getByTestId('settings-advanced-button');

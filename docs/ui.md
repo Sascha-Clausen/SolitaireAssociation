@@ -17,7 +17,7 @@ A map of `src/app/` and `src/presentation/` for GUI work, so a change can start 
 |---|---|---|
 | `src/app/_layout.tsx` | `GestureHandlerRootView` > `SafeAreaProvider` > `ServicesProvider` > `AppThemeProvider` > `StringsProvider` > `NewGameProvider` > the theme's status bar and one `PanningBackground` behind a transparent `Stack` (details below) | — |
 | `src/app/index.tsx` | `DifficultyPickerScreen`, from `useDifficultyPicker(openLevel)` | Continue: `router.push('/game/[levelId]')`; a difficulty: the same with `new` (`NEW_GAME_ID`); Custom game button: `router.push('/custom')`; Settings button: `router.push('/settings')`; reloads the save on refocus |
-| `src/app/settings.tsx` | `SettingsScreen`, from `useSettingsScreen()`; in every build | Advanced settings row: `router.push('/options')`; Back: `router.back()`, or `replace('/')` with no history |
+| `src/app/settings.tsx` | `SettingsScreen`, from `useSettingsScreen()`; in every build | Advanced settings button, a small outlined pill: `router.push('/options')`; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/custom.tsx` | `CustomSettingsScreen`, from `useCustomSettings(openLevel)`; in every build | Start game: `router.replace` with `new`, so Back returns to the start screen; `animationTypeForReplace: 'pop'`, so a failed game returns like Back; leaving clears the failure; Back: `router.back()`, or `replace('/')` with no history |
 | `src/app/options.tsx` | `OptionsScreen` (Advanced settings), from `useOptions()` and `useAdvancedPlayerSettings()`; in every build | Back: as Custom |
 | `src/app/throw-lab.tsx` | `ThrowLabScreen`; in every build, opened from the Drag section of Advanced settings | Back: as Custom |

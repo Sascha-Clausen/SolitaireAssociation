@@ -9,7 +9,7 @@ function openThrowLab() {
   router.push('/throw-lab');
 }
 
-/** The Advanced settings: a route in every build, opened from the last row of Settings. */
+/** The Advanced settings: a route in every build, opened from the last button of Settings. */
 export default function OptionsRoute() {
   const { viewModel, step, reset } = useOptions();
   const playerSettings = useAdvancedPlayerSettings();
