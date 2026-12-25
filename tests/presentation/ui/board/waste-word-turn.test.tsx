@@ -13,7 +13,7 @@ import type {
   WastePileViewModel,
 } from '@/presentation/selectors/game-view-model';
 import type { DropResult } from '@/presentation/hooks/use-game';
-import { wasteStripFontSize, wasteStripWidth } from '@/presentation/layout/card-layout';
+import { wasteStripFontSize } from '@/presentation/layout/card-layout';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const W = 70;
@@ -246,7 +246,7 @@ describe('the word of a waste card under a dragged card', () => {
     const face = faceWord(label)!;
     const faceFont = StyleSheet.flatten(face.props.style).fontSize as number;
 
-    expect(stripWord.fontSize).toBeLessThan(wasteStripFontSize(wasteStripWidth(W)));
+    expect(stripWord.fontSize).toBeLessThan(wasteStripFontSize(W));
     expect(Number(transformOf(face, 'scale')) * faceFont).toBeCloseTo(stripWord.fontSize);
   });
 

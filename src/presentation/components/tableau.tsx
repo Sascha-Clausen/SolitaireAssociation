@@ -3,7 +3,6 @@ import type { JoinAnimation } from '@/presentation/options/presentation-options'
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
-import { cardLayout } from '../layout/card-layout';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { TableauColumnView } from './tableau-column-view';
@@ -12,6 +11,7 @@ export type TableauProps = {
   readonly columns: readonly TableauColumnViewModel[];
   readonly cardWidth: number;
   readonly cardHeight: number;
+  readonly columnGap: number;
   readonly onCardPress?: (cardId: CardId) => void;
   readonly onColumnPress?: (columnIndex: number) => void;
   readonly scrollRef?: ScrollRef;
@@ -28,6 +28,7 @@ export function Tableau({
   columns,
   cardWidth,
   cardHeight,
+  columnGap,
   onCardPress,
   onColumnPress,
   scrollRef,
@@ -44,7 +45,7 @@ export function Tableau({
         scrollEnabled={!isDragging}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={[styles.row, { gap: columnGap }]}
       >
         {columns.map((column) => (
           <TableauColumnView
@@ -80,7 +81,6 @@ const makeStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'center',
-      gap: cardLayout.columnGap,
       paddingBottom: spacing.sm,
       minWidth: '100%',
     },

@@ -11,7 +11,6 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
-import { tableauStripHeight } from '../layout/card-layout';
 import {
   DEAL_MS,
   DECK_MOVE_MS,
@@ -22,6 +21,7 @@ import {
 import { SHUFFLE_CARDS, shufflePose } from '../layout/shuffle-pose';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
+import { useTableauStrip } from './tableau-strip-context';
 import { useCardRects } from './card-rects';
 import { CardView } from './card-view';
 
@@ -250,6 +250,7 @@ function DealGhost({
   readonly cardHeight: number;
 }) {
   const { card, to, startMs, isTop } = ghost;
+  const stripHeight = useTableauStrip(cardWidth);
   const flightStyle = useAnimatedStyle(() => {
     const progress = flightProgress(clock.get(), startMs);
     return {
@@ -275,7 +276,7 @@ function DealGhost({
       height={cardHeight}
       disabled
       testID={`deal-face-${card.id}`}
-      topStripHeight={card.faceUp && !isTop ? tableauStripHeight(cardWidth) : undefined}
+      topStripHeight={card.faceUp && !isTop ? stripHeight : undefined}
     />
   );
 

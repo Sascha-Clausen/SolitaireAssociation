@@ -27,25 +27,35 @@ export function cardLabelPadding(cardWidth: number): number {
   return cardWidth < NARROW_CARD_WIDTH ? 1 : 4;
 }
 
-/** The font size and side padding of the `2 / 5` pill, in points: smaller on a narrow card. */
+/** The font size and side padding of the `2 / 5` pill, in points: smaller on a narrow card, larger on a tablet. */
 export function wordCountPillSize(cardWidth: number): {
   readonly fontSize: number;
   readonly paddingHorizontal: number;
 } {
-  return cardWidth < NARROW_CARD_WIDTH
-    ? { fontSize: 8, paddingHorizontal: 2 }
-    : { fontSize: 9, paddingHorizontal: 8 };
+  if (cardWidth < NARROW_CARD_WIDTH) {
+    return { fontSize: 8, paddingHorizontal: 2 };
+  }
+  const scale = largeCardScale(cardWidth);
+  return { fontSize: Math.round(9 * scale), paddingHorizontal: Math.round(8 * scale) };
 }
 
-type CardSize = {
+/**
+ * How much larger than the largest phone card a tablet card is, and 1 for every phone card. It
+ * scales the small parts of a card that have a fixed size on phones: pills, marks and margins.
+ */
+export function largeCardScale(cardWidth: number): number {
+  return Math.max(1, cardWidth / cardLayout.maxCardWidth);
+}
+
+export type CardSize = {
   readonly width: number;
   readonly height: number;
 };
 
 /**
  * Computes a card width that fits `columnCount` columns into the available board width.
- * There is no minimum: cards shrink as far as it takes to fit. The maximum keeps them from
- * becoming huge on tablets.
+ * There is no minimum: cards shrink as far as it takes to fit. Tablets have their own rule
+ * (`board-layout.ts`).
  */
 export function calculateCardWidth(
   windowWidth: number,
@@ -94,20 +104,11 @@ const STRIP_BORDER = 3;
 
 /**
  * The strip every covered tableau card shows along its top, face-up or face-down: one line of the
- * word font plus a small border above and below.
+ * word font plus a small border above and below. A tablet with height to spare shows more
+ * (`board-layout.ts`), so views read the strip of the board from `useTableauStrip`.
  */
 export function tableauStripHeight(cardWidth: number): number {
   return Math.round(wordCardFontSize(cardWidth) * STRIP_LINE_HEIGHT) + STRIP_BORDER * 2;
-}
-
-/** How far a tableau card is pulled up over the card below it: all but the strip. */
-export function stackCardOffset(cardWidth: number, cardHeight: number): number {
-  return cardHeight - tableauStripHeight(cardWidth);
-}
-
-/** The distance between the tops of two neighbouring cards in a tableau column: the strip. */
-export function stackCardStep(cardWidth: number): number {
-  return tableauStripHeight(cardWidth);
 }
 
 /** The size of every card: whichever of the tableau and the foundation row is wider must fit. */
@@ -163,10 +164,11 @@ export function wasteFanOffset(cardWidth: number): number {
   return cardWidth - wasteStripWidth(cardWidth);
 }
 
-/** The font size of the rotated word in a waste strip of `stripWidth` points. */
-export function wasteStripFontSize(stripWidth: number): number {
+/** The font size of the rotated word in the waste strip of a card `cardWidth` points wide. */
+export function wasteStripFontSize(cardWidth: number): number {
+  const fontSize = Math.round(wasteStripWidth(cardWidth) * 0.5);
   return Math.min(
-    MAX_WASTE_STRIP_FONT,
-    Math.max(MIN_WASTE_STRIP_FONT, Math.round(stripWidth * 0.5)),
+    Math.round(MAX_WASTE_STRIP_FONT * largeCardScale(cardWidth)),
+    Math.max(MIN_WASTE_STRIP_FONT, fontSize),
   );
 }

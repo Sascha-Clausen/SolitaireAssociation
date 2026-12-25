@@ -7,7 +7,12 @@ import {
   categoryCardFontSize,
   wordCardFontSize,
 } from '@/presentation/layout/card-layout';
-import { fitStripLabel, stripLabelWidth, textWidth } from '@/presentation/layout/card-label';
+import {
+  DEFAULT_CARD_SPLIT_SCALE,
+  fitStripLabel,
+  stripLabelWidth,
+  textWidth,
+} from '@/presentation/layout/card-label';
 import type { LetterWidths } from '@/presentation/layout/card-label';
 import { DEFAULT_THEME } from '@/presentation/themes';
 import { SPLIT_WORDS, splitPointOf } from '@/presentation/layout/word-splits';
@@ -28,6 +33,9 @@ const BANKS: readonly (readonly [string, Bank])[] = [
  * Words that stay on one line, however small: one syllable, or no split point that reads well.
  */
 const UNSPLIT_WORDS: readonly string[] = ['Cheeses', 'Schlucht', 'Schmuck', 'Schrank', 'Wrench'];
+
+/** From the smallest tablet cards (8 columns, or a tablet on its side) to the largest. */
+const TABLET_CARD_WIDTHS = Array.from({ length: 151 }, (_, index) => 50 + index);
 
 describe('splitPointOf', () => {
   it('returns the index where a listed word splits, and undefined for an unlisted word', () => {
@@ -50,6 +58,12 @@ describe.each(BANKS)('%s bank labels on the phone cards', (_name, wordBank) => {
       expect(labelsOverflowingACard(wordBank, widths)).toEqual([]);
     },
   );
+
+  it.each(CARD_FONTS)('fits them on every tablet card in the %s card fonts', (_font, widths) => {
+    expect(
+      labelsOverflowingACard(wordBank, widths, DEFAULT_CARD_SPLIT_SCALE, TABLET_CARD_WIDTHS),
+    ).toEqual([]);
+  });
 
   it.each([0.7, 1])('fits them with the Break words below option at %f too', (splitScale) => {
     const widths = DEFAULT_THEME.cardLabelWidths;

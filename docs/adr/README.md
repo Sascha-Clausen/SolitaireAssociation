@@ -105,3 +105,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |
 | [0056](0056-the-throw-lab-plays-a-fixed-practice-level.md) | Accepted | Presentation | The Throw lab, in every build, plays one hand-made practice table that only its own session loads and that is never saved |
 | [0057](0057-drag-help-and-word-bank-are-on-advanced-settings.md) | Accepted | Presentation, Persistence | Drag help and Word bank are shown, and reset, on the Advanced settings screen but stay player settings |
+| [0058](0058-tablets-scale-the-whole-board.md) | Accepted | Presentation | A tablet scales the whole board from its width and height; card words ignore the phone's font size |

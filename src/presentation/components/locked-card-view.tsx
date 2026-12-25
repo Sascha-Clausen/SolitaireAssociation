@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { usePlayOnChange } from '../hooks/use-play-on-change';
 import { RATTLE_MS, rattleAngle } from '../layout/card-motion-pose';
+import { largeCardScale } from '../layout/card-layout';
 import { LOCK_SHAPES } from '../layout/lock-mark';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark, WordCount } from '../selectors/game-view-model';
@@ -57,7 +58,7 @@ export function LockedCardView({
         style,
       ]}
     >
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingBottom: Math.round(12 * largeCardScale(width)) }]}>
         <Animated.View testID={testID ? `${testID}-lock` : undefined} style={rattleStyle}>
           <SymbolIcon
             android="lock"
@@ -95,7 +96,6 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingBottom: 12,
       gap: 2,
     },
     shape: {

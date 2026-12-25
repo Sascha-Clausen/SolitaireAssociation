@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { calculateFoundationSpacing, cardLayout } from '../layout/card-layout';
+import type { FoundationSpacing } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
@@ -7,7 +7,10 @@ import { FoundationSlotView } from './foundation-slot-view';
 
 export type FoundationProps = {
   readonly slots: readonly FoundationSlotViewModel[];
-  readonly screenWidth: number;
+  /** The space between the slots, and from the screen edges to the outer ones. */
+  readonly spacing: FoundationSpacing;
+  /** The side padding of the board, which the row breaks out of. */
+  readonly boardPadding: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly onSlotPress?: (slotIndex: number) => void;
@@ -18,12 +21,13 @@ export type FoundationProps = {
 };
 
 /**
- * The foundation row. Every slot is exactly one card in size. The slots are spread across the
- * full screen width, so the row breaks out of the board padding and reaches the screen edges.
+ * The foundation row. Every slot is exactly one card in size. The row breaks
+ * out of the board padding and reaches the screen edges; `spacing` places the slots in it.
  */
 export function Foundation({
   slots,
-  screenWidth,
+  spacing: { gap, edge },
+  boardPadding,
   cardWidth,
   cardHeight,
   onSlotPress,
@@ -33,10 +37,9 @@ export function Foundation({
   onCompletionDone,
 }: FoundationProps) {
   const { isDragging } = useDrag();
-  const { gap, edge } = calculateFoundationSpacing(screenWidth, slots.length, cardWidth);
 
   return (
-    <View testID="foundation" style={styles.wrapper}>
+    <View testID="foundation" style={{ marginHorizontal: -boardPadding }}>
       <ScrollView
         ref={scrollRef}
         testID="foundation-scroll"
@@ -64,9 +67,6 @@ export function Foundation({
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    marginHorizontal: -cardLayout.boardPadding,
-  },
   row: {
     flexDirection: 'row',
     justifyContent: 'center',

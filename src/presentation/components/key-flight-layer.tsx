@@ -8,6 +8,7 @@ import { SymbolIcon } from '../icons/symbol-icon';
 import { keyLandingPoint, LOCK_SHAPES } from '../layout/lock-mark';
 import { useTheme } from '../themes';
 import { useCardRects } from './card-rects';
+import { useTableauStripOf } from './tableau-strip-context';
 
 /** A key that was just collected, flying to its lock (`docs/game-rules.md` §13). */
 export type KeyFlight = {
@@ -50,8 +51,8 @@ const centerOf = (rect: Rect, layer: Rect) => ({
   y: rect.y + rect.height / 2 - layer.y,
 });
 
-const landingOf = (rect: Rect, buried: boolean, layer: Rect) => {
-  const point = keyLandingPoint(rect, buried);
+const landingOf = (rect: Rect, buried: boolean, layer: Rect, stripHeight: number) => {
+  const point = keyLandingPoint(rect, buried, stripHeight);
   return { x: point.x - layer.x, y: point.y - layer.y };
 };
 
@@ -66,6 +67,7 @@ function KeyFlightView({
 }) {
   const theme = useTheme();
   const rects = useCardRects();
+  const tableauStripOf = useTableauStripOf();
   const [path, setPath] = useState<Path | null>(null);
   const [progress] = useState(() => new Animated.Value(0));
 
@@ -85,7 +87,7 @@ function KeyFlightView({
       }
       setPath({
         from: centerOf(keyRect, layerRect),
-        to: landingOf(lockRect, flight.lockBuried, layerRect),
+        to: landingOf(lockRect, flight.lockBuried, layerRect, tableauStripOf(lockRect.width)),
       });
       Animated.timing(progress, {
         toValue: 1,
@@ -100,7 +102,7 @@ function KeyFlightView({
     return () => {
       current = false;
     };
-  }, [flight, layerRef, rects, progress, onDone]);
+  }, [flight, layerRef, rects, progress, onDone, tableauStripOf]);
 
   if (path === null) {
     return null;

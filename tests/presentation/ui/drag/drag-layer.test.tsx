@@ -7,11 +7,7 @@ import type { CardId } from '@/domain/value-objects/card-id';
 import { DragLayer } from '@/presentation/drag/drag-layer';
 import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-context';
 import type { Rect } from '@/presentation/drag/drop-zones';
-import {
-  stackCardOffset,
-  stackCardStep,
-  tableauStripHeight,
-} from '@/presentation/layout/card-layout';
+import { tableauStripHeight } from '@/presentation/layout/card-layout';
 import { closedCardStep, closedRunCenterY, RUN_FOLD_MS } from '@/presentation/layout/run-fold';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
@@ -92,7 +88,6 @@ describe('DragLayer', () => {
     await setup();
     await start();
     const strip = tableauStripHeight(W);
-    expect(stackCardOffset(W, H)).toBe(H - strip);
     const coveredStrip = screen.getByTestId(`card-${A}-strip`);
     expect(StyleSheet.flatten(coveredStrip.props.style).height).toBe(strip);
     expect(within(coveredStrip).getByText('Apple')).toBeTruthy();
@@ -101,7 +96,9 @@ describe('DragLayer', () => {
     while (node && StyleSheet.flatten(node.props.style)?.marginTop === undefined) {
       node = node.parent;
     }
-    expect(node && StyleSheet.flatten(node.props.style).marginTop).toBe(-stackCardOffset(W, H));
+    expect(node && StyleSheet.flatten(node.props.style).marginTop).toBe(
+      -(H - tableauStripHeight(W)),
+    );
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {
@@ -207,7 +204,7 @@ describe('DragLayer', () => {
 describe('DragLayer run fold', () => {
   const C = 'card-c' as CardId;
   const run = [makeCard(A, 'Apple'), makeCard(B, 'Banana'), makeCard(C, 'Cherry')];
-  const closing = stackCardStep(W) - closedCardStep(W, CONFIG.runSpacing);
+  const closing = tableauStripHeight(W) - closedCardStep(tableauStripHeight(W), CONFIG.runSpacing);
   const animated = getAnimatedStyle as unknown as (element: unknown) => Record<string, unknown>;
 
   const offsetOf = (id: CardId): number => {
@@ -272,7 +269,11 @@ describe('DragLayer run fold', () => {
   it('tilts and scales about the centre of the closed run', async () => {
     await startRun(1);
     const origin = StyleSheet.flatten(screen.getByTestId('drag-ghost').props.style).transformOrigin;
-    expect(origin).toEqual(['50%', closedRunCenterY(3, 1, W, H, CONFIG.runSpacing), 0]);
+    expect(origin).toEqual([
+      '50%',
+      closedRunCenterY(3, 1, tableauStripHeight(W), H, CONFIG.runSpacing),
+      0,
+    ]);
   });
 
   it('opens the run again while it snaps back', async () => {

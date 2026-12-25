@@ -149,6 +149,8 @@ function ThrowLabTable({ onBack, dragMeasure }: ThrowLabScreenProps) {
           <GameView
             viewModel={viewModel}
             boardRects={boardRects}
+            // Also while they are closed, so the cards keep their size.
+            reservedHeight={height * PANEL_SHARE}
             cues={{ ...cues, hint: cues.feedback }}
             commands={commands}
             joinAnimation={options.joinAnimation}
