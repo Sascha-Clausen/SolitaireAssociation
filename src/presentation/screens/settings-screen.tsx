@@ -120,9 +120,9 @@ export function SettingsScreen({
         <SoundPressable
           onPress={onAdvanced}
           testID="settings-advanced-button"
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+          style={({ pressed }) => [styles.advancedButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.rowLabel}>{strings.advancedSettings.title}</Text>
+          <Text style={styles.advancedLabel}>{strings.advancedSettings.title}</Text>
           <Text style={styles.chevron}>›</Text>
         </SoundPressable>
       </ScrollView>
@@ -169,30 +169,31 @@ const makeStyles = (theme: Theme) =>
       ...theme.fonts.heavy,
       ...theme.backgroundTextShadow,
     },
-    row: {
+    /** An outline with no fill, so it weighs less than the settings above it. */
+    advancedButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      alignSelf: 'center',
       gap: spacing.sm,
-      minHeight: 64,
-      borderRadius: theme.radii.lg,
-      backgroundColor: theme.colors.panel,
+      minHeight: 44,
+      marginTop: spacing.sm,
+      borderRadius: theme.radii.pill,
       borderWidth: 1,
-      borderColor: theme.colors.panelBorder,
+      borderColor: theme.colors.textOnBackgroundFaint,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
     },
-    rowLabel: {
-      flex: 1,
-      minWidth: 0,
+    advancedLabel: {
+      flexShrink: 1,
       color: theme.colors.textOnBackground,
-      fontSize: 16,
-      ...theme.fonts.bold,
+      fontSize: 14,
+      ...theme.fonts.medium,
+      ...theme.backgroundTextShadow,
     },
     chevron: {
-      color: theme.colors.textOnBackgroundFaint,
-      fontSize: 26,
-      lineHeight: 28,
+      color: theme.colors.textOnBackground,
+      fontSize: 18,
+      lineHeight: 20,
+      ...theme.backgroundTextShadow,
     },
     label: {
       color: theme.colors.textOnBackground,
