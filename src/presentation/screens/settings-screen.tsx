@@ -5,18 +5,17 @@ import { ChoiceGroup } from '../components/choice-group';
 import { Greeting } from '../components/greeting';
 import { RoundIconButton } from '../components/round-icon-button';
 import { SoundPressable } from '../components/sound-pressable';
-import { SwitchRow } from '../components/switch-row';
 import { WordBankNotice } from '../components/word-bank-notice';
 import { CONTROL_ICONS } from '../icons/control-icons';
-import type { PlayerSettingRow, SettingChoice } from '../selectors/options-view-model';
+import type { SettingChoice, SoundChoiceId } from '../selectors/options-view-model';
 import { useStrings } from '../i18n/strings-context';
 import { spacing, typography } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
 export type SettingsScreenProps = {
   readonly onBack: () => void;
-  readonly sound: PlayerSettingRow;
-  readonly onSoundChange: (enabled: boolean) => void;
+  readonly sounds: readonly SettingChoice<SoundChoiceId>[];
+  readonly onSoundChoose: (choice: SoundChoiceId) => void;
   readonly languages: readonly SettingChoice<Language>[];
   readonly onLanguageChoose: (language: Language) => void;
   readonly wordBankNoticeVisible: boolean;
@@ -32,8 +31,8 @@ export type SettingsScreenProps = {
  */
 export function SettingsScreen({
   onBack,
-  sound,
-  onSoundChange,
+  sounds,
+  onSoundChoose,
   languages,
   onLanguageChoose,
   wordBankNoticeVisible,
@@ -57,15 +56,12 @@ export function SettingsScreen({
           {strings.settings.title}
         </Text>
 
-        <SwitchRow
-          label={sound.label}
-          valueText={sound.valueText}
-          // The switch is on while it can still be turned off.
-          on={sound.canDecrement}
-          testID="settings-sound-switch"
-          onPress={() => onSoundChange(!sound.canDecrement)}
+        <ChoiceGroup
+          label={strings.settings.sound.label}
+          choices={sounds}
+          onChoose={onSoundChoose}
+          testID="settings-sound"
         />
-
         <ChoiceGroup
           label={strings.settings.language.label}
           choices={languages}

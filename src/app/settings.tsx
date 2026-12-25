@@ -16,8 +16,8 @@ export default function SettingsRoute() {
   return (
     <SettingsScreen
       onBack={goBack}
-      sound={settings.sound}
-      onSoundChange={settings.setSoundEnabled}
+      sounds={settings.sounds}
+      onSoundChoose={settings.chooseSound}
       languages={settings.languages}
       onLanguageChoose={settings.chooseLanguage}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}

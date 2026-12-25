@@ -303,7 +303,7 @@ describe('Options screen: player settings', () => {
     ]);
     expect(within(screen.getByTestId('options-word-bank')).getByText('Word bank')).toBeVisible();
     expect(screen.getByText('Drag help')).toBeVisible();
-    expect(screen.queryByTestId('settings-sound-switch')).toBeNull();
+    expect(screen.queryByTestId('settings-sound')).toBeNull();
   });
 
   it('turns Drag help off and on', async () => {

@@ -145,7 +145,7 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
     });
     await advance(HALF_SLIDE_MS);
     expect(mounted('settings-back')).toBe(true);
-    expect(mounted('settings-sound-switch')).toBe(true);
+    expect(mounted('settings-sound')).toBe(true);
 
     await advance(PAN_DURATION_MS);
     expect(mounted('settings-back')).toBe(false);
@@ -298,7 +298,7 @@ describe('The hardware back button plays the sound of the Back button', () => {
     await startScreen();
     await open('/settings');
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await user.press(screen.getByTestId('settings-sound-switch'));
+    await user.press(screen.getByTestId('settings-sound-off'));
 
     await hardwareBack();
 

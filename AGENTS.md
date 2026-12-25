@@ -116,7 +116,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
 - Advanced settings (time limits, selection knobs, undo rule, the word-break limit, drag, the vibration strength, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
-- Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone, except the two that screen shows, Drag help and the Word bank (`docs/level-format.md` §8, `docs/adr/0057-drag-help-and-word-bank-are-on-advanced-settings.md`).
+- Player settings (Sound, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone, except the two that screen shows, Drag help and the Word bank (`docs/level-format.md` §8, `docs/adr/0057-drag-help-and-word-bank-are-on-advanced-settings.md`).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 
