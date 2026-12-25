@@ -2,6 +2,7 @@ import {
   DEFAULT_PLAYER_SETTINGS,
   MAX_THEME_ID_LENGTH,
   readPlayerSettings,
+  withAdvancedDefaults,
   withLanguage,
   withWordBank,
 } from '@/application/player-settings/player-settings';
@@ -129,6 +130,13 @@ describe('player settings language', () => {
 
   it('withLanguage leaves the settings alone for the same language', () => {
     expect(withLanguage(DEFAULT_PLAYER_SETTINGS, 'de')).toBe(DEFAULT_PLAYER_SETTINGS);
+  });
+
+  it('withAdvancedDefaults resets Drag help and the bank within the language, and nothing else', () => {
+    const kept = { soundEnabled: false, language: 'en', themeId: 'classic-felt' } as const;
+    expect(
+      withAdvancedDefaults({ ...kept, dragHelpEnabled: false, wordBank: 'english-huge' }),
+    ).toEqual({ ...kept, dragHelpEnabled: true, wordBank: 'english' });
   });
 
   it('withWordBank takes a bank of the current language only', () => {

@@ -287,22 +287,79 @@ describe('Options screen', () => {
 });
 
 describe('Options screen: player settings', () => {
-  it('shows no player setting: no Sound switch, Drag help or Word bank row', async () => {
+  it('starts Generation with Word bank and Drag with Drag help, and has no Sound switch', async () => {
     await renderOptions();
 
-    expect(screen.queryByTestId('option-soundEnabled')).toBeNull();
-    expect(screen.queryByTestId('option-dragHelp')).toBeNull();
-    expect(screen.queryByTestId('option-wordBank')).toBeNull();
+    const ids = screen
+      .getAllByTestId(
+        /^(options-word-bank|option-quickPlayTimeLimitMs-value|options-drag-help-switch|option-dragMinDistance-value)$/,
+      )
+      .map((item) => item.props.testID);
+    expect(ids).toEqual([
+      'options-word-bank',
+      'option-quickPlayTimeLimitMs-value',
+      'options-drag-help-switch',
+      'option-dragMinDistance-value',
+    ]);
+    expect(within(screen.getByTestId('options-word-bank')).getByText('Word bank')).toBeVisible();
+    expect(screen.getByText('Drag help')).toBeVisible();
+    expect(screen.queryByTestId('settings-sound-switch')).toBeNull();
   });
 
-  it('resets the advanced settings and leaves every player setting and the game alone', async () => {
+  it('turns Drag help off and on', async () => {
+    const { user, services } = await renderOptions();
+    const dragHelp = () => screen.getByTestId('options-drag-help-switch');
+    expect(within(dragHelp()).getByText('On')).toBeVisible();
+
+    await user.press(dragHelp());
+    expect(services.playerSettings.get().dragHelpEnabled).toBe(false);
+    expect(within(dragHelp()).getByText('Off')).toBeVisible();
+
+    await user.press(dragHelp());
+    expect(services.playerSettings.get().dragHelpEnabled).toBe(true);
+  });
+
+  it('shows only the word banks of the language, the one in use marked', async () => {
+    await renderOptions(await withUiLanguage(makeServices([]), 'de'));
+
+    expect(
+      within(screen.getByTestId('options-word-bank-german')).getByText('✓ Deutsch (klein)'),
+    ).toBeVisible();
+    expect(screen.getByTestId('options-word-bank-german-huge')).toBeOnTheScreen();
+    expect(screen.queryByTestId('options-word-bank-english')).toBeNull();
+  });
+
+  it('changes the word bank, shows the notice while it differs and leaves the saved game alone', async () => {
     const level = createValidLevel();
     const services = makeServices([level]);
-    await services.playerSettings.set({
-      ...DEFAULT_PLAYER_SETTINGS,
+    const { user } = await renderOptions(services);
+
+    await user.press(screen.getByTestId('options-word-bank-english'));
+    expect(screen.queryByTestId('options-word-bank-notice')).toBeNull();
+
+    await user.press(screen.getByTestId('options-word-bank-english-huge'));
+    expect(services.playerSettings.get().wordBank).toBe('english-huge');
+    expect(screen.getByText('✓ English (huge)')).toBeVisible();
+    expect(screen.getByTestId('options-word-bank-notice')).toBeVisible();
+    expect(services.stored.game.saved).toEqual(savedGame(level));
+    expect(services.stored.game.writeCount).toBe(0);
+
+    await user.press(screen.getByTestId('options-word-bank-english'));
+    expect(screen.queryByTestId('options-word-bank-notice')).toBeNull();
+  });
+
+  it('resets Drag help and the word bank too, and leaves the other settings and the game alone', async () => {
+    const level = createValidLevel();
+    const services = makeServices([level]);
+    const kept = {
       soundEnabled: false,
+      language: 'en',
+      themeId: 'classic-felt',
+    } as const;
+    await services.playerSettings.set({
+      ...kept,
       dragHelpEnabled: false,
-      wordBank: 'german',
+      wordBank: 'english-huge',
     });
     const { user } = await renderOptions(services);
     await user.press(screen.getByTestId('option-candidateLimit-increment'));
@@ -312,10 +369,9 @@ describe('Options screen: player settings', () => {
 
     expect(services.options.get()).toEqual(DEFAULT_APP_OPTIONS);
     expect(services.playerSettings.get()).toEqual({
-      ...DEFAULT_PLAYER_SETTINGS,
-      soundEnabled: false,
-      dragHelpEnabled: false,
-      wordBank: 'german',
+      ...kept,
+      dragHelpEnabled: true,
+      wordBank: 'english',
     });
     expect(services.stored.game.saved).toEqual(savedGame(level));
     expect(services.stored.game.writeCount).toBe(0);

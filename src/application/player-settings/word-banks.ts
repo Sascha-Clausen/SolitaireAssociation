@@ -27,7 +27,7 @@ export const WORD_BANK_IDS: readonly WordBankId[] = WORD_BANKS.map((bank) => ban
 export const isWordBankId = (value: unknown): value is WordBankId =>
   (WORD_BANK_IDS as readonly unknown[]).includes(value);
 
-/** The banks of one language, in the order the Settings screen lists them. */
+/** The banks of one language, in the order the Advanced settings list them. */
 export function banksFor(language: Language): readonly WordBankId[] {
   return WORD_BANKS.filter((bank) => bank.language === language).map((bank) => bank.id);
 }

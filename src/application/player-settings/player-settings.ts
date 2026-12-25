@@ -84,3 +84,16 @@ export function withLanguage(settings: PlayerSettings, language: Language): Play
 export function withWordBank(settings: PlayerSettings, bank: WordBankId): PlayerSettings {
   return banksFor(settings.language).includes(bank) ? { ...settings, wordBank: bank } : settings;
 }
+
+/**
+ * The settings after Reset to defaults on the Advanced settings screen (`docs/game-rules.md`
+ * §12.4): the two settings that screen shows go back to their defaults, the bank to the default of
+ * the current language. The others stay.
+ */
+export function withAdvancedDefaults(settings: PlayerSettings): PlayerSettings {
+  return {
+    ...settings,
+    dragHelpEnabled: DEFAULT_PLAYER_SETTINGS.dragHelpEnabled,
+    wordBank: defaultBankFor(settings.language),
+  };
+}
