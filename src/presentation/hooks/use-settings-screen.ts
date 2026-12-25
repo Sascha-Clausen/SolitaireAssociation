@@ -6,17 +6,17 @@ import { soundPlayer } from '@/presentation/sound/sound-player';
 import { useStrings } from '../i18n/strings-context';
 import {
   selectLanguageChoices,
-  selectSoundRow,
-  type PlayerSettingRow,
+  selectSoundChoices,
   type SettingChoice,
+  type SoundChoiceId,
 } from '../selectors/options-view-model';
 import { resolveTheme, THEMES } from '../themes';
 import { usePlayerSettings } from './use-player-settings';
 import { useWordBankNotice } from './use-word-bank-notice';
 
 export type UseSettingsScreenResult = {
-  readonly sound: PlayerSettingRow;
-  readonly setSoundEnabled: (enabled: boolean) => void;
+  readonly sounds: readonly SettingChoice<SoundChoiceId>[];
+  readonly chooseSound: (choice: SoundChoiceId) => void;
   readonly languages: readonly SettingChoice<Language>[];
   /**
    * The text changes at once and the word bank switches to the new language's default
@@ -44,12 +44,18 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   const themeNames: Readonly<Record<string, string>> = strings.settings.themes;
   const wordBankNoticeVisible = useWordBankNotice();
 
-  const setSoundEnabled = useCallback(
-    (enabled: boolean) => {
-      if (enabled) {
+  const chooseSound = useCallback(
+    (choice: SoundChoiceId) => {
+      const before = playerSettings.get();
+      const soundEnabled = choice === 'on';
+      if (soundEnabled === before.soundEnabled) {
+        return;
+      }
+      // The button itself is silent while Sound is off, so turning it on plays its tap here.
+      if (soundEnabled) {
         soundPlayer.play('tap');
       }
-      void playerSettings.set({ ...playerSettings.get(), soundEnabled: enabled });
+      void playerSettings.set({ ...before, soundEnabled });
     },
     [playerSettings],
   );
@@ -73,8 +79,8 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   );
 
   return {
-    sound: selectSoundRow(settings, strings),
-    setSoundEnabled,
+    sounds: selectSoundChoices(settings, strings),
+    chooseSound,
     languages: selectLanguageChoices(settings, strings),
     chooseLanguage,
     wordBankNoticeVisible,

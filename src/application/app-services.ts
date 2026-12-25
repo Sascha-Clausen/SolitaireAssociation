@@ -14,7 +14,7 @@ import type { CreateGeneratedGameResult } from './use-cases/create-generated-gam
 export type AppServices = {
   /** The advanced settings (`docs/game-rules.md` §12.4), read when each request starts. */
   readonly options: OptionsStore;
-  /** The player settings (the Sound switch). Saved in every build (`docs/level-format.md` §8). */
+  /** The player settings. Saved in every build (`docs/level-format.md` §8). */
   readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
   /** The session of the Throw lab's practice table, which never saves. */

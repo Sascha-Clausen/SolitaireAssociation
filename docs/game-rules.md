@@ -676,7 +676,7 @@ A screen for tuning the throw on the phone, in every build. **Back** returns to 
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics do not depend on the Sound switch, and their strength is the setting of section 12.4. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
+- Every action plays at most one short sound; haptics do not depend on the Sound setting, and their strength is the setting of section 12.4. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
@@ -699,7 +699,7 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 ### 12.7 Settings and themes
 
 - The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script) in every language and theme, black in Sunny Meadow and white in the others (ADR-0050, ADR-0051), the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
-  - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
+  - **Sound**: On (default) / Off, as two buttons below each other like Language, the one in use marked. Turning it on plays the tap sound (section 12.5).
   - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. A change also picks the new language's small word bank (section 12.4). The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
   - **Theme**: the list below.
   - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.

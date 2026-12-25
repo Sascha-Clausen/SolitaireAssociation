@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { DEFAULT_THEME } from '@/presentation/themes';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { createValidLevel } from '@tests/support/fixtures/levels';
@@ -51,7 +52,7 @@ describe('Settings screen', () => {
     await renderSettings();
 
     expect(screen.getByText('Settings')).toBeOnTheScreen();
-    expect(screen.getByTestId('settings-sound-switch')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-sound')).toBeOnTheScreen();
     expect(screen.queryByText('Drag help')).toBeNull();
     expect(screen.queryByText('Word bank')).toBeNull();
     expect(screen.queryByTestId('settings-board')).toBeNull();
@@ -64,9 +65,9 @@ describe('Settings screen', () => {
     await renderSettings();
 
     const ids = screen
-      .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound-switch)$/)
+      .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound)$/)
       .map((item) => item.props.testID);
-    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound-switch']);
+    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound']);
   });
 
   it('is a screen, not a dialog, and has no Done button', async () => {
@@ -144,16 +145,36 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('turns Sound off and on', async () => {
+  it('offers Sound as On and Off buttons like Language, the one in use marked', async () => {
     const { user, services } = await renderSettings();
 
-    expect(within(screen.getByTestId('settings-sound-switch')).getByText('On')).toBeOnTheScreen();
-    await user.press(screen.getByTestId('settings-sound-switch'));
-    expect(services.playerSettings.get().soundEnabled).toBe(false);
-    expect(within(screen.getByTestId('settings-sound-switch')).getByText('Off')).toBeOnTheScreen();
+    const sound = screen.getByTestId('settings-sound');
+    expect(within(sound).getByText('Sound')).toBeOnTheScreen();
+    expect(within(sound).getByText('✓ On')).toBeOnTheScreen();
+    expect(within(sound).getByText('Off')).toBeOnTheScreen();
 
-    await user.press(screen.getByTestId('settings-sound-switch'));
+    await user.press(screen.getByTestId('settings-sound-off'));
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
+    expect(within(sound).getByText('On')).toBeOnTheScreen();
+    expect(within(sound).getByText('✓ Off')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId('settings-sound-on'));
     expect(services.playerSettings.get().soundEnabled).toBe(true);
+    expect(within(sound).getByText('✓ On')).toBeOnTheScreen();
+  });
+
+  it('plays one tap when Sound goes on, and one when On is tapped again', async () => {
+    const play = jest.spyOn(soundPlayer, 'play').mockImplementation(() => undefined);
+    const { user } = await renderSettings();
+    await user.press(screen.getByTestId('settings-sound-off'));
+    play.mockClear();
+
+    await user.press(screen.getByTestId('settings-sound-on'));
+    expect(play.mock.calls).toEqual([['tap']]);
+
+    await user.press(screen.getByTestId('settings-sound-on'));
+    expect(play.mock.calls).toEqual([['tap'], ['tap']]);
+    play.mockRestore();
   });
 
   it('shows both languages as choices and marks the one in use', async () => {
