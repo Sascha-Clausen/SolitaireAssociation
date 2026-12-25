@@ -40,6 +40,8 @@ export const tabletLayout = {
   /** Between the columns, and as between the piles, so that both share one grid. */
   columnGap: PILE_GAP,
   maxCardWidth: 200,
+  /** The height never makes cards narrower than this: in a low window the board scrolls instead. */
+  minHeightLimitedWidth: 64,
   /** The cards are as large as a column of this many cards fits the height. */
   fittedCards: 7,
   /** Spare height widens the strips as long as a column of this many cards still fits. */
@@ -62,11 +64,19 @@ function heightForStrips(availableHeight: number, cardWidth: number): number {
 
 /**
  * The board of a tablet: cards as large as the width and the height allow, whichever is smaller,
- * in the middle of the screen. The piles, the foundation and the tableau share the same edges.
+ * in the middle of the screen. In a window too low for readable cards, the board scrolls. The
+ * piles, the foundation and the tableau share the same edges.
  */
 function tabletBoard(input: BoardLayoutInput): BoardLayout {
-  const { boardShare, columnGap, maxCardWidth, fittedCards, fannedCards, maxStripStretch } =
-    tabletLayout;
+  const {
+    boardShare,
+    columnGap,
+    maxCardWidth,
+    minHeightLimitedWidth,
+    fittedCards,
+    fannedCards,
+    maxStripStretch,
+  } = tabletLayout;
   const { windowWidth } = input;
   const slotCount = Math.max(1, input.slotCount);
   const places = Math.max(1, input.columnCount, slotCount);
@@ -75,7 +85,7 @@ function tabletBoard(input: BoardLayoutInput): BoardLayout {
   const gaps = (places - 1) * columnGap;
   let width = Math.floor(Math.min(maxCardWidth, (windowWidth * boardShare - gaps) / places));
   while (
-    width > 1 &&
+    width > minHeightLimitedWidth &&
     heightForStrips(availableHeight, width) < (fittedCards - 1) * tableauStripHeight(width)
   ) {
     width -= 1;

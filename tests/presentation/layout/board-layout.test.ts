@@ -62,6 +62,18 @@ describe('the board on a tablet', () => {
     );
   });
 
+  it.each([
+    ['the Throw lab on a tablet on its side', 1280, 800, 392],
+    ['the Throw lab on a small tablet on its side', 960, 600, 312],
+    ['the Throw lab on a small tablet', 600, 960, 456],
+    ['a tablet window split in two', 800, 620, 72],
+  ])('keeps the cards readable in %s, and lets the board scroll', (_case, width, height, bars) => {
+    const { cardSize, stripHeight } = boardOf(width, height, 4, 3, bars);
+
+    expect(cardSize.width).toBe(tabletLayout.minHeightLimitedWidth);
+    expect(stripHeight).toBe(tableauStripHeight(cardSize.width));
+  });
+
   it('widens the strips when there is height to spare, up to a limit', () => {
     const { cardSize, stripHeight } = boardOf(800, 1280, 6);
     const regular = tableauStripHeight(cardSize.width);

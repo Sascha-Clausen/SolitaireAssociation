@@ -174,7 +174,7 @@ The sizes below are the phone's unless a bullet names tablets.
 - `layout/board-layout.ts` (`calculateBoardLayout`, read through `hooks/use-board-layout.ts`) gives every size of the board: the card, the column gap, the side padding, the foundation spacing and the tableau strip. A window whose shorter side is at least 600 points is a tablet; everything smaller has the phone board (ADR-0058).
 - Tablet board (`tabletLayout`): cards are as large as the smaller of two limits allows, at most 200 points wide.
   - Width: the larger of the column and slot counts, with 12-point gaps (the gap between the piles too), fills at most 87.5% of the window width.
-  - Height: the piles, the foundation and a column of 7 cards fit between the header and the action bar. The Throw lab passes its slider panel as `reservedHeight`. A longer column scrolls.
+  - Height: the piles, the foundation and a column of 7 cards fit between the header and the action bar. The Throw lab passes its slider panel as `reservedHeight`. A longer column scrolls. The height never makes a card narrower than 64 points: in a lower window (the Throw lab on a tablet on its side, a split screen) the board scrolls.
   - The board stands in the middle. The draw pile ends at the right edge of the board, and the outer foundation slots line up with its edges, with equal gaps between the slots; a single slot is centred.
   - Height to spare widens the tableau strips, up to 1.35 times, as long as a column of 10 cards still fits.
   - Pills, marks and margins with a fixed size on phone cards grow with a card wider than 104 points (`largeCardScale`).

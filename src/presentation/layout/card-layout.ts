@@ -124,14 +124,15 @@ export function calculateCardSize(
 export type FoundationSpacing = {
   /** Space between neighbouring foundation slots. */
   readonly gap: number;
-  /** Space before the first and after the last slot: half a gap, so the row is centred. */
+  /** Space before the first and after the last slot, the same on both sides. */
   readonly edge: number;
 };
 
 /**
  * Spreads `slotCount` cards across the full screen width with equal gaps. The gap is floored to
  * whole points, so the row never overshoots the screen edge, and it never drops below
- * `cardLayout.columnGap`. A card size from `calculateCardSize` leaves at least that much.
+ * `cardLayout.columnGap`. A card size from `calculateCardSize` leaves at least that much. Half a
+ * gap stays at each edge, so the row is centred.
  */
 export function calculateFoundationSpacing(
   screenWidth: number,

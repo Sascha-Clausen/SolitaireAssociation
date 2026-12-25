@@ -13,6 +13,7 @@ Cards were at most 104 points wide, so a tablet showed a phone-sized tableau wit
 
 - A window whose shorter side is at least 600 points gets the tablet board. Smaller windows keep the phone board unchanged.
 - The tablet board scales as one piece. The card takes the smaller of a width limit and a height limit and keeps its aspect ratio; gaps, strips, words and marks follow from it.
+- The height limit stops at 64-point cards. In a window too low for them the board scrolls, because smaller cards cannot be read or grabbed.
 - The board is capped at 87.5% of the window width and centred. The piles, the foundation and the tableau share its edges.
 - Card size depends on the window and on the column and slot counts only, never on how long the columns are, so cards never change size during a game.
 - Card words are drawn at the size the fitter chose, on every device. The phone's font size scales every other text.
