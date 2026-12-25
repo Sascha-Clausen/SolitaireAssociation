@@ -41,6 +41,28 @@ describe('composition root', () => {
     expect(restored.state.status).toBe(GAME_STATUS.LEVEL_COMPLETED);
   });
 
+  it('leaves the stored game save untouched while a practice table is played', async () => {
+    const storage = new MemoryStorage();
+    const services = createAppServices({ storage, seedSource: () => 7 });
+    const { levelId } = await services.createGeneratedGame('easy');
+    await services.createSession().load(levelId);
+    await services.loadActiveSave();
+    const before = storage.read(STORAGE_KEYS.game);
+    const writes = storage.writeCounts.get(STORAGE_KEYS.game);
+
+    const practice = services.createPracticeSession();
+    await practice.load('practice');
+    practice.dispatch({ type: 'DRAW_CARD' });
+    practice.restart();
+    practice.dispatch({ type: 'DRAW_CARD' });
+    await practice.flush();
+    await services.loadActiveSave();
+
+    expect(before).toBeDefined();
+    expect(storage.read(STORAGE_KEYS.game)).toBe(before);
+    expect(storage.writeCounts.get(STORAGE_KEYS.game)).toBe(writes);
+  });
+
   it('rebuilds a generated level from its ID when the game save is corrupt', async () => {
     const storage = new MemoryStorage();
     const services = createAppServices({ storage, seedSource: () => 7 });

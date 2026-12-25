@@ -74,7 +74,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0023](0023-selectable-word-banks.md) | Amended by ADR-0027 | Level generation, Presentation | Several word banks ship; the choice is a player setting (ADR-0027) |
 | [0024](0024-themes-own-every-visual.md) | Accepted | Presentation | Themes own every visual; components take colors, fonts and art from the current theme |
 | [0025](0025-no-screen-reader-or-reduce-motion-support.md) | Accepted | Presentation | The game has no screen reader or Reduce Motion support |
-| [0026](0026-generated-levels-are-the-only-levels.md) | Amended by ADR-0048 | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
+| [0026](0026-generated-levels-are-the-only-levels.md) | Amended by ADR-0048 and ADR-0056 | Level generation | Generated levels are the only levels; no shipped levels, level select or completion progress |
 | [0027](0027-player-settings-live-in-the-settings-sheet.md) | Amended by ADR-0029, ADR-0030 and ADR-0031 | Presentation, Persistence, Level generation | Every player setting, the word bank included, lives in the Settings sheet; a bank change applies to the next game |
 | [0028](0028-one-meadow-pans-behind-the-screens.md) | Amended by ADR-0033 and ADR-0042 | Presentation | One background pans behind transparent screens; its position follows the stack depth |
 | [0029](0029-settings-open-only-from-the-start-screen.md) | Amended by ADR-0030 | Presentation | The Settings sheet opens only from the start screen; the game screen has no Settings button |
@@ -103,3 +103,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0053](0053-rated-words-keep-easy-games-familiar.md) | Accepted | Level generation | Words are rated 1 to 3 per language during development; Easy uses 1, Medium up to 2, Hard and Custom all |
 | [0054](0054-ci-spends-few-actions-minutes.md) | Accepted | Delivery workflow | CI is one job per pull request push; sweeps run when level generation changes; master is checked by hand |
 | [0055](0055-english-has-small-large-and-huge-word-banks.md) | Accepted | Level generation | English has a small, a large and a huge word bank, the last two grown from the files in `word-sources/` and edited by hand; German mirrors all three |
+| [0056](0056-the-throw-lab-plays-a-fixed-practice-level.md) | Accepted | Presentation | The Throw lab, in every build, plays one hand-made practice table that only its own session loads and that is never saved |

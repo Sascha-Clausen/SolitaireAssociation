@@ -5,6 +5,7 @@ import {
   APP_OPTIONS,
   DEFAULT_APP_OPTIONS,
   readAppOptions,
+  setAppOption,
   stepAppOption,
   type AppOptionKey,
   type AppOptions,
@@ -69,6 +70,8 @@ describe('app options', () => {
       dragNearMiss: 1,
       dragThrowFlightMs: 260,
       dragTiltDegrees: 10,
+      dragThrowSpin: 15,
+      dragLandingBounce: 0.08,
       dragRunSpacing: 0.25,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
@@ -103,6 +106,8 @@ describe('app options', () => {
         dragNearMiss: 1.5,
         dragThrowFlightMs: 300,
         dragTiltDegrees: 5,
+        dragThrowSpin: 30,
+        dragLandingBounce: 0.2,
         dragRunSpacing: 0.5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
@@ -147,6 +152,25 @@ describe('app options', () => {
           return isWithinRange(readAppOptions(raw)) && isWithinRange(readAppOptions(record));
         }),
       );
+    });
+  });
+
+  describe('setAppOption', () => {
+    it.each([
+      ['dragThrowSpeed', 1234, 1200],
+      ['dragThrowSpeed', 5000, 3000],
+      ['dragThrowSpeed', 1, 200],
+      ['dragGhostScale', 1.12345, 1.12],
+      ['dragLandingBounce', 0.1000000001, 0.1],
+      ['dragThrowFlightMs', 275, 280],
+    ] as const)('snaps %s set to %d to %d', (key, value, expected) => {
+      expect(setAppOption(DEFAULT_APP_OPTIONS, key, value)[key]).toBe(expected);
+    });
+
+    it('keeps every other option', () => {
+      const changed = setAppOption(DEFAULT_APP_OPTIONS, 'dragThrowSpin', 30);
+
+      expect(changed).toEqual({ ...DEFAULT_APP_OPTIONS, dragThrowSpin: 30 });
     });
   });
 

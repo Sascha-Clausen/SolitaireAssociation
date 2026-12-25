@@ -309,6 +309,73 @@ describe('DragLayer run fold', () => {
     expect(opacityOf(A)).toBeCloseTo(1);
   });
 
+  const rotationOf = (): number =>
+    Number.parseFloat(
+      (animated(screen.getByTestId('drag-ghost')).transform as { rotate: string }[])[2].rotate,
+    );
+  const scaleOf = (): number =>
+    (animated(screen.getByTestId('drag-ghost')).transform as { scale: number }[])[3].scale;
+
+  const flyRight = async () => {
+    await act(async () => {
+      await drag.finishDrag({ x: 260, y: 0 });
+    });
+    expect(drag.activeDrag?.phase).toBe('flying');
+  };
+
+  it.each([0, 40])('spins the flying card by the configured %i degrees', async (spinDegrees) => {
+    await startRun(1, { ...CONFIG, spinDegrees });
+    await advance(RUN_FOLD_MS + 20);
+    await flyRight();
+    await advance(16);
+
+    // The spin dies down over the flight, so just after release it is close to its start.
+    expect(Math.abs(rotationOf())).toBeGreaterThanOrEqual(spinDegrees * 0.7);
+    expect(Math.abs(rotationOf())).toBeLessThanOrEqual(spinDegrees);
+  });
+
+  it.each([0, 0.3])('dips the landing card by the configured %d', async (landingBounce) => {
+    await startRun(1, { ...CONFIG, ghostScale: 1, landingBounce });
+    await advance(RUN_FOLD_MS + 20);
+    await flyRight();
+
+    let smallest = 1;
+    while (drag.activeDrag !== null) {
+      await advance(8);
+      if (drag.activeDrag !== null) smallest = Math.min(smallest, scaleOf());
+    }
+    expect(smallest).toBeCloseTo(1 - landingBounce, 1);
+  });
+
+  it('slows the flight and the bounce after a release by the slowdown', async () => {
+    await startRun(1, { ...CONFIG, slowdown: 4 });
+    await advance(RUN_FOLD_MS + 20);
+    await flyRight();
+
+    await advance(CONFIG.throwFlightMs + 200);
+    expect(drag.activeDrag?.phase).toBe('flying');
+
+    await advance(3 * (CONFIG.throwFlightMs + 200));
+    expect(drag.activeDrag).toBeNull();
+  });
+
+  it('slows the snap-back by the slowdown', async () => {
+    await startRun(1, { ...CONFIG, slowdown: 4 });
+    await advance(RUN_FOLD_MS + 20);
+    await act(async () => {
+      drag.translationY.set(500);
+    });
+    await act(async () => {
+      await drag.finishDrag({ x: 0, y: 500 });
+    });
+
+    await advance(CONFIG.snapBackMs * 2);
+    expect(drag.activeDrag?.phase).toBe('returning');
+
+    await advance(CONFIG.snapBackMs * 2 + 40);
+    expect(drag.activeDrag).toBeNull();
+  });
+
   it('neither moves nor fades anything at full spacing', async () => {
     await startRun(1, { ...CONFIG, runSpacing: 1 });
     await advance(RUN_FOLD_MS + 20);

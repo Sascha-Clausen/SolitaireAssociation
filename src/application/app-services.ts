@@ -17,6 +17,8 @@ export type AppServices = {
   /** The player settings (the Sound switch). Saved in every build (`docs/level-format.md` §8). */
   readonly playerSettings: PlayerSettingsStore;
   readonly createSession: () => GameSession;
+  /** The session of the Throw lab's practice table, which never saves. */
+  readonly createPracticeSession: () => GameSession;
   /** The active game save, or null when none is saved or the read failed. */
   readonly loadActiveSave: () => Promise<GameSave | null>;
   /** An aborted `signal` ends the search with `GenerationCancelledError` and no game save. */

@@ -242,6 +242,8 @@ Save files use their own versioned envelopes. Autosave and restore are described
 
 Save envelopes are versioned. Never repair a save by hand.
 
+The practice table of the Throw lab (`docs/game-rules.md` §12.4) is never saved: its level ID is `practice`, it is not a generated level, and no load by ID finds it.
+
 ---
 
 ## 9. Generated levels

@@ -188,7 +188,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
 - **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
 - **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
-- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
+- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce; the turn as it leaves the finger is **Throw spin** and the depth of the bounce is **Landing bounce** (section 12.4). On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
 - **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
@@ -639,6 +639,8 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
 | Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
 | Drag | Drag tilt | 10° | 0 – 25° | 1° |
+| Drag | Throw spin | 15° | 0 – 45° | 1° |
+| Drag | Landing bounce | 8% | 0 – 30% | 1% |
 | Drag | Dragged run spacing | 25% | 10 – 100% | 5% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
@@ -649,12 +651,24 @@ The Word joins category row also sets the style of the smaller pulse on a tablea
 
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
+- The **Drag** section ends with the **Throw lab** row, which opens the Throw lab (below).
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Break words below**: a long word on a card breaks into two lines, at its hand-picked point, once one line would need less than this share of its normal size. A word without a split point stays whole. A change shows in the next game opened.
 - **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
 - **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
 - The last line shows the latest sound playback failure since the app started, or none.
 - The player settings (Sound, Drag help, Language, Word bank, Theme) are not advanced settings: they live on the Settings screen (section 12.7).
+
+#### Throw lab
+
+A screen for tuning the throw on the phone, in every build. **Back** returns to Advanced settings.
+
+- **Practice table:** the real board on one fixed table of four categories of four words each, in the Language setting. It shows 99 moves, and nothing costs one, also not a wrong association. There is no undo, menu, New level or saved game: nothing on it is saved, and the game in progress is left as it is. **Reset table** deals it again, and a completed table is dealt again after 1.5 s.
+- **Sliders:** Throw speed, Throw flight time, Throw spin, Drag tilt, Dragged card scale and Landing bounce, with the ranges and steps of the table above. A change applies at once and is saved, so it also applies in a game. **Reset to defaults** restores these six only, without asking. The **Sliders** button folds the panel away.
+- **Release picture:** after each release, an arrow along the flick with its speed, the aim cone when the release is fast enough to throw, an outline on each pile that competed and a filled one on the chosen pile, and a line naming it: **Throw**, **Near miss**, **Under the finger** or **No target**. It goes at the next pickup, at Reset table, when the board scrolls and when the panel folds.
+- **Slow motion:** what happens after a release (flight, bounce and snap-back) takes four times as long, on this screen only; the switch is not saved.
+- **Copy values** puts the six values on the clipboard, one line each.
+- **Drag help** is on here whatever the setting says, because without it nothing can be thrown.
 
 ### 12.5 Sound
 

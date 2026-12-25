@@ -2,6 +2,7 @@ import type { AppServices } from '@/application/app-services';
 import { createGameSession } from '@/application/game-session';
 import type { SessionLogger } from '@/application/game-session-types';
 import { createNewGameHolder } from '@/application/new-game-holder';
+import { createPracticeSession } from '@/application/practice/practice-session';
 import type { CustomSettingsRepository } from '@/application/ports/custom-settings-repository';
 import type { GameRepository } from '@/application/ports/game-repository';
 import type { GenerationClock } from '@/application/ports/generation-clock';
@@ -141,6 +142,8 @@ export function createAppServices(options: CreateAppServicesOptions = {}): Compo
         getUndoMode: () => appOptions.get().undoMode,
         getUndoDepth: () => appOptions.get().undoDepth,
       }),
+    createPracticeSession: () =>
+      createPracticeSession({ getLanguage: () => playerSettings.get().language }),
     loadActiveSave: () => readSave({ games, logger }),
     createGeneratedGame: async (difficulty, signal) => {
       const { selection, current } = await requestOptions();

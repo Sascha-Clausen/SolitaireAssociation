@@ -21,7 +21,7 @@ import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
 import { stackCardStep } from '../layout/card-layout';
 import { RUN_FOLD_MS } from '../layout/run-fold';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
-import { aimDrop } from './throw-aim';
+import { explainAim, type AimReport } from './throw-aim';
 
 export type ViewNode = ComponentRef<typeof View>;
 export type ViewRef = RefObject<ViewNode | null>;
@@ -145,6 +145,8 @@ type Props = {
   readonly onDragStart: (cardId: CardId) => readonly CardId[] | null;
   readonly onDrop: (destination: Destination | null) => Promise<DropResult>;
   readonly onDragCancel?: () => void;
+  /** Hears how each release was aimed, before the drop (the Throw lab's overlay). */
+  readonly onAim?: (report: AimReport) => void;
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly blocked?: boolean;
   readonly resetKey?: string;
@@ -157,6 +159,7 @@ export function DragProvider({
   onDragStart,
   onDrop,
   onDragCancel,
+  onAim,
   measure = defaultMeasure,
   blocked = false,
   resetKey,
@@ -276,18 +279,14 @@ export function DragProvider({
         ...zone,
         legal: registrations[index]?.legalRef?.current ?? false,
       }));
-      const { destination, redirected } = aimDrop(
-        point,
-        velocity,
-        zones,
-        findDropTarget(center, zones),
-        {
-          minSpeed: config.throwSpeed,
-          coneDegrees: config.throwAngle,
-          nearRadius: config.nearMiss * drag.cardWidth,
-          help: config.help,
-        },
-      );
+      const report = explainAim(point, velocity, zones, findDropTarget(center, zones), {
+        minSpeed: config.throwSpeed,
+        coneDegrees: config.throwAngle,
+        nearRadius: config.nearMiss * drag.cardWidth,
+        help: config.help,
+      });
+      const { destination, redirected } = report.aim;
+      onAim?.(report);
       const result = await onDrop(destination);
       if (result === 'moved') {
         const land = zones.find((zone) => zone.destination === destination)?.land;
@@ -314,7 +313,7 @@ export function DragProvider({
       }
       return result;
     },
-    [onDrop, update, config],
+    [onDrop, onAim, update, config],
   );
 
   const endReturn = useCallback(() => {
