@@ -8,7 +8,7 @@ import { DragProvider, useDrag, type ViewRef } from '@/presentation/drag/drag-co
 import type { Rect } from '@/presentation/drag/drop-zones';
 import { useDropZone } from '@/presentation/drag/use-drop-zone';
 import type { DropResult } from '@/presentation/hooks/use-game';
-import { stackCardStep } from '@/presentation/layout/card-layout';
+import { tableauStripHeight } from '@/presentation/layout/card-layout';
 import { closedCardStep, RUN_FOLD_MS } from '@/presentation/layout/run-fold';
 import type { Destination } from '@/presentation/models/destination';
 import type {
@@ -25,7 +25,7 @@ const RUN = [A, B, C] as const;
 const W = 50;
 const H = 70;
 const SOURCE: Rect = { x: 0, y: 300, width: W, height: H };
-const CLOSING = stackCardStep(W) - closedCardStep(W, 0.25);
+const CLOSING = tableauStripHeight(W) - closedCardStep(tableauStripHeight(W), 0.25);
 /** The spread's first offsets: the lowest card is in place, the others lie closed on it. */
 const CLOSED = [0, -CLOSING, -2 * CLOSING];
 

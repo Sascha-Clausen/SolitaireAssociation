@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useThemedStyles, type Theme } from '../themes';
+import { placeRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 
 export type EmptyCardPlaceProps = {
   readonly width?: number;
@@ -20,9 +20,18 @@ export function EmptyCardPlace({
   markTestID,
   style,
 }: EmptyCardPlaceProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={[styles.place, width === undefined ? styles.fill : { width, height }, style]}>
+    <View
+      style={[
+        styles.place,
+        width === undefined
+          ? styles.fill
+          : { width, height, borderRadius: placeRadius(width, theme) },
+        style,
+      ]}
+    >
       {mark === undefined ? null : (
         <Text testID={markTestID} style={[styles.mark, { fontSize: markSize }]}>
           {mark}

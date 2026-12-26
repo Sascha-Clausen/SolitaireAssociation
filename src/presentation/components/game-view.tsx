@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { CardId } from '@/domain/value-objects/card-id';
@@ -14,10 +14,11 @@ import {
 import { DragLayer } from '../drag/drag-layer';
 import type { Rect } from '../drag/drop-zones';
 import type { AimReport } from '../drag/throw-aim';
+import { useBoardLayout } from '../hooks/use-board-layout';
 import type { DropResult, GameCommands, GameCuesView } from '../hooks/use-game';
 import type { Destination } from '../models/destination';
 import type { TablePhase } from '../models/table-motion';
-import { calculateCardSize, cardLayout } from '../layout/card-layout';
+import type { BoardLayout } from '../layout/board-layout';
 import { PILE_GAP } from '../layout/draw-turn';
 import type { GameViewModel } from '../selectors/game-view-model';
 import { spacing } from '../theme';
@@ -35,6 +36,7 @@ import { GameHeader } from './game-header';
 import { KeyFlightLayer } from './key-flight-layer';
 import { ShuffleLayer } from './shuffle-layer';
 import { Tableau } from './tableau';
+import { TableauStripProvider } from './tableau-strip-context';
 import { TableMotionContext } from './table-motion-context';
 import { WastePile } from './waste-pile';
 import { WinBurst } from './win-burst';
@@ -126,6 +128,8 @@ export type GameViewProps = {
   readonly boardRects?: BoardRects;
   /** True for the empty table before its level exists: the header counts are blank. */
   readonly pending?: boolean;
+  /** Height the screen keeps for itself below the board (the Throw lab's sliders). */
+  readonly reservedHeight?: number;
 };
 
 type ChromeProps = Pick<
@@ -192,11 +196,18 @@ function GameChrome({
  * and no domain state, and no menus or overlays (the screen owns those). Dragging is only active
  * when `drag` is provided.
  */
-export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps) {
-  if (!drag) {
-    return <BoardSurface {...props} withDragLayer={false} />;
-  }
-  return (
+export function GameView({
+  drag,
+  dragBlocked = false,
+  reservedHeight = 0,
+  ...props
+}: GameViewProps) {
+  const layout = useBoardLayout(
+    props.viewModel.tableauColumns.length,
+    props.viewModel.foundationSlots.length,
+    reservedHeight,
+  );
+  const board = drag ? (
     <DragProvider
       onDragStart={drag.onStart}
       onDrop={drag.onDrop}
@@ -207,18 +218,26 @@ export function GameView({ drag, dragBlocked = false, ...props }: GameViewProps)
       resetKey={drag.resetKey}
       config={drag.config}
     >
-      <BoardSurface {...props} onScroll={drag.onScroll} withDragLayer />
+      <BoardSurface {...props} layout={layout} onScroll={drag.onScroll} withDragLayer />
     </DragProvider>
+  ) : (
+    <BoardSurface {...props} layout={layout} withDragLayer={false} />
+  );
+  return (
+    // Around the drag too: it lifts and lands a run by the strips of the board.
+    <TableauStripProvider height={layout.stripHeight}>{board}</TableauStripProvider>
   );
 }
 
-type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked'> & {
+type BoardSurfaceProps = Omit<GameViewProps, 'drag' | 'dragBlocked' | 'reservedHeight'> & {
+  readonly layout: BoardLayout;
   readonly withDragLayer: boolean;
   readonly onScroll?: () => void;
 };
 
-/** All sizing is derived from the current window and the level's column and slot counts. */
+/** All sizing comes from `layout`: the window and the level's column and slot counts. */
 function BoardSurface({
+  layout,
   withDragLayer,
   onScroll,
   joinAnimation = 'dip',
@@ -248,9 +267,8 @@ function BoardSurface({
   const { isDragging, boardClipRef } = useDrag();
   const foundationScrollRef: ScrollRef = useRef(null);
   const tableauScrollRef: ScrollRef = useRef(null);
-  const { width: windowWidth } = useWindowDimensions();
-  const columnCount = Math.max(1, viewModel.tableauColumns.length);
-  const cardSize = calculateCardSize(windowWidth, columnCount, viewModel.foundationSlots.length);
+  const { cardSize, sidePadding } = layout;
+  const boardSides = { paddingHorizontal: sidePadding };
 
   const pileRef = useRef<ViewNode>(null);
   const ownRects = useBoardRects();
@@ -276,7 +294,7 @@ function BoardSurface({
   )?.cardIds[0];
 
   const pileRow = (
-    <View testID="pile-row" style={styles.pileRow}>
+    <View testID="pile-row" style={[styles.pileRow, boardSides]}>
       {/* First, so a drawn card starts its turn on top of it. A zIndex on the waste pile would
           reach out of this row, over the dragged card. */}
       <View ref={joinedPileRef} collapsable={false}>
@@ -384,12 +402,13 @@ function BoardSurface({
               scrollEnabled={!isDragging}
               onScrollBeginDrag={onScroll}
               style={styles.board}
-              contentContainerStyle={styles.boardContent}
+              contentContainerStyle={[styles.boardContent, boardSides]}
               showsVerticalScrollIndicator={false}
             >
               <Foundation
                 slots={viewModel.foundationSlots}
-                screenWidth={windowWidth}
+                spacing={layout.foundation}
+                boardPadding={sidePadding}
                 cardWidth={cardSize.width}
                 cardHeight={cardSize.height}
                 onSlotPress={commands.pressFoundationSlot}
@@ -402,6 +421,7 @@ function BoardSurface({
                 columns={viewModel.tableauColumns}
                 cardWidth={cardSize.width}
                 cardHeight={cardSize.height}
+                columnGap={layout.columnGap}
                 onCardPress={onCardPress}
                 onColumnPress={commands.pressColumn}
                 scrollRef={tableauScrollRef}
@@ -432,7 +452,6 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
     },
     boardContent: {
-      paddingHorizontal: cardLayout.boardPadding,
       paddingTop: spacing.sm,
       paddingBottom: spacing.md,
       gap: spacing.md,
@@ -441,7 +460,6 @@ const makeStyles = (theme: Theme) =>
       flexDirection: 'row-reverse',
       alignItems: 'flex-start',
       gap: PILE_GAP,
-      paddingHorizontal: cardLayout.boardPadding,
       paddingTop: spacing.sm,
       paddingBottom: spacing.sm,
       backgroundColor: theme.colors.headerBar,

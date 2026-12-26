@@ -150,7 +150,7 @@ function WasteCard({
   const stripFont = fitStripLabel(
     card.label,
     stripLength,
-    wasteStripFontSize(wasteStripWidth(cardWidth)),
+    wasteStripFontSize(cardWidth),
     theme.cardLabelWidths.word,
   );
   const { progress, turning: wordTurning } = useWordTurn(
@@ -298,6 +298,7 @@ function WasteStrip({
   const word = (
     <Text
       numberOfLines={1}
+      allowFontScaling={false}
       adjustsFontSizeToFit
       ellipsizeMode="tail"
       style={[styles.stripLabel, { fontSize }]}

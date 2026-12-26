@@ -11,7 +11,6 @@ import {
 import {
   CARD_BORDER,
   categoryCardFontSize,
-  tableauStripHeight,
   wasteStripWidth,
   wordCardFontSize,
 } from './card-layout';
@@ -95,6 +94,8 @@ export type TableauWordTurnInput = {
   readonly label: string;
   readonly cardWidth: number;
   readonly cardHeight: number;
+  /** The strip a covered card of the column shows. */
+  readonly stripHeight: number;
   /** The letter widths of the theme's word card font. */
   readonly faceWidths: LetterWidths;
   /** The share of its size below which the face word splits (`fitCardLabel`). */
@@ -109,6 +110,7 @@ export function tableauWordTurnGeometry({
   label,
   cardWidth,
   cardHeight,
+  stripHeight,
   faceWidths,
   splitScale,
 }: TableauWordTurnInput): WordTurnGeometry {
@@ -125,7 +127,7 @@ export function tableauWordTurnGeometry({
   const stripFont = fitStripLabel(label, stripLabelWidth(cardWidth), faceFont, faceWidths);
   return {
     offsetX: 0,
-    offsetY: CARD_BORDER + tableauStripHeight(cardWidth) / 2 - cardHeight / 2,
+    offsetY: CARD_BORDER + stripHeight / 2 - cardHeight / 2,
     stripAngle: 0,
     // Done while the word is still under the placed card, which covers the centre.
     crossfade: [0.6, 0.9],

@@ -14,6 +14,7 @@ import {
   cardLabelPadding,
   categoryCardFontSize,
   categoryKickerFontSize,
+  largeCardScale,
 } from '../layout/card-layout';
 import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
@@ -146,7 +147,7 @@ export function CategoryCardView({
       <View
         style={[
           styles.content,
-          wordCount ? styles.contentAboveCount : null,
+          wordCount ? { paddingBottom: Math.round(12 * largeCardScale(width)) } : null,
           { paddingHorizontal: cardLabelPadding(width) },
         ]}
       >
@@ -156,6 +157,7 @@ export function CategoryCardView({
               <TurnFade progress={wordTurn?.progress}>
                 <Text
                   numberOfLines={1}
+                  allowFontScaling={false}
                   adjustsFontSizeToFit
                   style={[styles.kicker, { fontSize: kickerFontSize }]}
                 >
@@ -233,9 +235,6 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
-    },
-    contentAboveCount: {
-      paddingBottom: 12,
     },
     kicker: {
       color: theme.colors.categoryKicker,

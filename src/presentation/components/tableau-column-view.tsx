@@ -10,10 +10,10 @@ import { useLandingSpread } from '../drag/use-landing-spread';
 import { useDropZone } from '../drag/use-drop-zone';
 import { useCardFlip } from '../hooks/use-card-flip';
 import { useWordTurn } from '../hooks/use-word-turn';
-import { stackCardOffset, stackCardStep, tableauStripHeight } from '../layout/card-layout';
+import { largeCardScale } from '../layout/card-layout';
 import { tableauWordTurnGeometry, WORD_TURN_MS } from '../layout/word-turn';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
-import { useTheme } from '../themes';
+import { placeRadius, useTheme } from '../themes';
 import { CardEnter } from './card-enter';
 import { CardFlip } from './card-flip';
 import { useBoardEffects } from './board-effects-context';
@@ -25,6 +25,7 @@ import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
 import { DIP_MS, GLOW_MS } from './foundation-motion/pulse';
 import { LandedCardPulse } from './landed-card-pulse';
+import { useTableauStrip } from './tableau-strip-context';
 
 export type TableauColumnViewProps = {
   readonly column: TableauColumnViewModel;
@@ -71,8 +72,14 @@ export function TableauColumnView({
   );
 
   const { isCarried } = useDrag();
+  const stripHeight = useTableauStrip(cardWidth);
   const emptyPlace = (
-    <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={22} />
+    <EmptyCardPlace
+      width={cardWidth}
+      height={cardHeight}
+      mark="+"
+      markSize={Math.round(22 * largeCardScale(cardWidth))}
+    />
   );
 
   if (column.isEmpty) {
@@ -120,9 +127,7 @@ export function TableauColumnView({
               progress={progress}
               joinAnimation={joinAnimation}
               landed={landedIndex >= 0}
-              runOffset={
-                (landedIndex - (column.pulseCardIds.length - 1) / 2) * stackCardStep(cardWidth)
-              }
+              runOffset={(landedIndex - (column.pulseCardIds.length - 1) / 2) * stripHeight}
               cardWidth={cardWidth}
               cardHeight={cardHeight}
               onCardPress={onCardPress}
@@ -175,6 +180,7 @@ function TableauCard({
   const splitScale = useCardSplitScale();
   const { isCarried, isLanded, activeDrag } = useDrag();
   const cardRects = useCardRects();
+  const stripHeight = useTableauStrip(cardWidth);
   const { flyingCardIds } = useBoardEffects();
   const carried = isCarried(card.id);
   const spreadStyle = useLandingSpread(card.id, cardWidth);
@@ -194,6 +200,7 @@ function TableauCard({
             label: card.label,
             cardWidth,
             cardHeight,
+            stripHeight,
             faceWidths: theme.cardLabelWidths.word,
             splitScale,
           }),
@@ -207,7 +214,7 @@ function TableauCard({
         joinAnimation={joinAnimation}
         active={landed}
         runOffset={runOffset}
-        radius={theme.radii.md}
+        radius={placeRadius(cardWidth, theme)}
       >
         <CardEnter animate={!isLanded(card.id) && !flyingCardIds.has(card.id) && !flip.flipping}>
           <CardMotion cardId={card.id}>
@@ -219,7 +226,7 @@ function TableauCard({
               onPress={onCardPress}
               testID={`tableau-card-${card.id}`}
               hidden={carried || flip.flipping}
-              topStripHeight={!onFace || wordTurn ? tableauStripHeight(cardWidth) : undefined}
+              topStripHeight={!onFace || wordTurn ? stripHeight : undefined}
               wordTurn={wordTurn}
             />
             {flip.flipping && !carried ? (
@@ -248,7 +255,7 @@ function TableauCard({
                       height={cardHeight}
                       disabled
                       testID={`card-flip-face-${card.id}`}
-                      topStripHeight={onFace ? undefined : tableauStripHeight(cardWidth)}
+                      topStripHeight={onFace ? undefined : stripHeight}
                     />
                   }
                 />
@@ -263,7 +270,7 @@ function TableauCard({
     <View
       ref={cardRects.register(card.id)}
       collapsable={false}
-      style={{ marginTop: first ? 0 : -stackCardOffset(cardWidth, cardHeight) }}
+      style={{ marginTop: first ? 0 : stripHeight - cardHeight }}
     >
       {card.draggable ? (
         <DraggableCard

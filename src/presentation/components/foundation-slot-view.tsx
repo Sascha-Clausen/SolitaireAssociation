@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ViewRef } from '../drag/drag-context';
 import { useDropZone } from '../drag/use-drop-zone';
+import { largeCardScale } from '../layout/card-layout';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import { cardRadius, useTheme } from '../themes';
@@ -66,7 +67,12 @@ export function FoundationSlotView({
   const waiting = hiddenSlots.has(slot.slotIndex);
   const flashKey = refusal?.slotIndex === slot.slotIndex ? refusal.id : null;
   const emptyPlace = (
-    <EmptyCardPlace width={cardWidth} height={cardHeight} mark="+" markSize={28} />
+    <EmptyCardPlace
+      width={cardWidth}
+      height={cardHeight}
+      mark="+"
+      markSize={Math.round(28 * largeCardScale(cardWidth))}
+    />
   );
 
   if (slot.isEmpty) {

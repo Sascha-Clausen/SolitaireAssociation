@@ -96,7 +96,7 @@ function tree(columns: readonly TableauColumnViewModel[], dealKey: number) {
         }}
       >
         <Probe />
-        <Tableau columns={columns} cardWidth={W} cardHeight={H} dealKey={dealKey} />
+        <Tableau columnGap={6} columns={columns} cardWidth={W} cardHeight={H} dealKey={dealKey} />
         <DragLayer />
       </DragProvider>
     </TestSafeArea>

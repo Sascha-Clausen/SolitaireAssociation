@@ -12,11 +12,11 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
-import { stackCardStep, tableauStripHeight } from '../layout/card-layout';
 import { flightPose } from '../layout/card-motion-pose';
 import type { CardTravel } from '../models/card-travel';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
+import { useTableauStrip } from './tableau-strip-context';
 import { CardFlip } from './card-flip';
 import { useBoardPlaces } from './card-rects';
 import { CardView } from './card-view';
@@ -102,6 +102,7 @@ function Flight({
   onTravelDone,
 }: TravelViewProps & { readonly path: Path }) {
   const progress = useSharedValue(0);
+  const stripHeight = useTableauStrip(cardWidth);
   const done = useRef(onTravelDone);
   useEffect(() => {
     done.current = onTravelDone;
@@ -159,7 +160,7 @@ function Flight({
             card={card}
             covered={index < travel.cards.length - 1}
             turn={travel.turn}
-            offset={index * stackCardStep(cardWidth)}
+            offset={index * stripHeight}
             fromSpread={spreadOf(travel.from.kind)}
             toSpread={spreadOf(travel.to.kind)}
             progress={progress}
@@ -206,6 +207,7 @@ function StackedCard({
   cardWidth,
   cardHeight,
 }: StackedCardProps) {
+  const stripHeight = useTableauStrip(cardWidth);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: offset * (fromSpread + (toSpread - fromSpread) * progress.get()) }],
   }));
@@ -215,7 +217,7 @@ function StackedCard({
       width={cardWidth}
       height={cardHeight}
       disabled
-      topStripHeight={covered ? tableauStripHeight(cardWidth) : undefined}
+      topStripHeight={covered ? stripHeight : undefined}
       testID={`travel-card-${card.id}`}
     />
   );
