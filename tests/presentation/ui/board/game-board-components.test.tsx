@@ -97,7 +97,8 @@ describe('game board components', () => {
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -116,7 +117,8 @@ describe('game board components', () => {
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -136,7 +138,8 @@ describe('game board components', () => {
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -154,7 +157,8 @@ describe('game board components', () => {
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -172,7 +176,8 @@ describe('game board components', () => {
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -185,13 +190,14 @@ describe('game board components', () => {
     }
   });
 
-  it('spreads the foundation slots across the screen width inside the padded board', async () => {
+  it('places the foundation slots by the given spacing and breaks out of the board padding', async () => {
     const viewModel = await activeFlowersViewModel();
 
     await render(
       <Foundation
         slots={viewModel.foundationSlots}
-        screenWidth={390}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
         cardWidth={60}
         cardHeight={84}
       />,
@@ -199,7 +205,7 @@ describe('game board components', () => {
 
     const scroll = screen.getByTestId('foundation-scroll');
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toEqual(
-      expect.objectContaining({ gap: 70, paddingHorizontal: 35, justifyContent: 'center' }),
+      expect.objectContaining({ gap: 20, paddingHorizontal: 10, justifyContent: 'center' }),
     );
     expect(StyleSheet.flatten(screen.getByTestId('foundation').props.style)).toEqual(
       expect.objectContaining({ marginHorizontal: -12 }),

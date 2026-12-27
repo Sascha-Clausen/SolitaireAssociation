@@ -11,6 +11,8 @@ export type StepperRowProps = {
   readonly canDecrement: boolean;
   readonly canIncrement: boolean;
   readonly disabled: boolean;
+  /** True greys out the whole row and stops its buttons: the setting has no effect now. */
+  readonly inactive?: boolean;
   readonly onStep: (direction: 1 | -1) => void;
   /** False when a step plays a sound of its own, so its buttons play no tap. */
   readonly tapSound?: boolean;
@@ -29,17 +31,18 @@ export function StepperRow({
   canDecrement,
   canIncrement,
   disabled,
+  inactive = false,
   onStep,
   tapSound = true,
   testID,
 }: StepperRowProps) {
   const styles = useThemedStyles(makeStyles);
   const StepButton = tapSound ? SoundPressable : Pressable;
-  const decrementDisabled = disabled || !canDecrement;
-  const incrementDisabled = disabled || !canIncrement;
+  const decrementDisabled = disabled || inactive || !canDecrement;
+  const incrementDisabled = disabled || inactive || !canIncrement;
 
   return (
-    <View style={styles.panel} testID={testID}>
+    <View style={[styles.panel, inactive ? styles.disabled : null]} testID={testID}>
       <View style={styles.row}>
         <View style={styles.rowText}>
           <Text style={styles.label}>{label}</Text>
@@ -55,7 +58,7 @@ export function StepperRow({
             style={({ pressed }) => [
               styles.stepButton,
               pressed ? styles.pressed : null,
-              decrementDisabled ? styles.disabled : null,
+              decrementDisabled && !inactive ? styles.disabled : null,
             ]}
           >
             <Text style={styles.stepText}>−</Text>
@@ -67,7 +70,7 @@ export function StepperRow({
             style={({ pressed }) => [
               styles.stepButton,
               pressed ? styles.pressed : null,
-              incrementDisabled ? styles.disabled : null,
+              incrementDisabled && !inactive ? styles.disabled : null,
             ]}
           >
             <Text style={styles.stepText}>+</Text>

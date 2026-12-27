@@ -46,9 +46,17 @@ export function TurningStrip({ turn, style, testID, children }: TurningStripProp
   );
 }
 
-/** The centred label of a card face: a plain `Text` at rest, animated while the word turns. */
+/**
+ * The centred label of a card face: a plain `Text` at rest, animated while the word turns. The
+ * phone's font size does not scale it: the fitted lines would no longer fit, and Android would
+ * break them inside a word (ADR-0058).
+ */
 export function CardLabelText({ turn, ...props }: TextProps & { readonly turn?: CardWordTurn }) {
-  return turn ? <TurningLabelText {...props} turn={turn} /> : <Text {...props} />;
+  return turn ? (
+    <TurningLabelText {...props} allowFontScaling={false} turn={turn} />
+  ) : (
+    <Text {...props} allowFontScaling={false} />
+  );
 }
 
 // Apart from `CardLabelText`, because the animated style is first computed when it mounts.

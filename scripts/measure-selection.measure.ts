@@ -4,9 +4,10 @@
  * in environment variables and prints the report.
  *
  * Each request mirrors the app: request r draws seeds r × 1000 + 1, + 2, … and keeps the first
- * levels they make, up to the mode's candidate limit (at most 50 seeds), solves each with `BRANCH_LIMIT` branches
- * and picks the most interesting. A Custom request uses the starting settings and the
- * `CUSTOM_TIME_LIMIT_MS` clock, as `createCustomGame` does.
+ * levels they make, up to the mode's candidate limit (at most 50 seeds), solves each with
+ * `BRANCH_LIMIT` branches and picks the most interesting. The words come from the default word bank
+ * (ADR-0059). A Custom request uses the starting settings and the `CUSTOM_TIME_LIMIT_MS` clock, as
+ * `createCustomGame` does.
  */
 import { writeFileSync } from 'node:fs';
 
@@ -28,8 +29,8 @@ import {
 } from '@/domain/generation/selection-config';
 import { solveLevel, type SolverOutcome, type SolverResult } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
-import englishWordBank from '@/infrastructure/data/word-bank.json';
-import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanWordRatings from '@/infrastructure/data/word-ratings-de.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 type Stats = { readonly mean: number; readonly p90: number; readonly max: number };
@@ -200,7 +201,7 @@ test('measure level selection', async () => {
     requested.length === 0
       ? DIFFICULTIES
       : GENERATED_MODES.filter((mode) => requested.includes(mode));
-  const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
+  const bank = await new JsonWordBankRepository(germanHugeWordBank, germanWordRatings).load();
 
   const reports = modes.map((mode) => measure(mode, requests, bank));
 

@@ -4,6 +4,7 @@ import { useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
 import { DialogButton } from './dialog-button';
 import { OverlayFrame } from './overlay-frame';
+import { StarPop } from './star-pop';
 
 export type LevelCompletedOverlayProps = {
   readonly visible: boolean;
@@ -28,7 +29,9 @@ export function LevelCompletedOverlay({
   return (
     <OverlayFrame visible={visible} testID="level-completed-overlay">
       <View style={styles.header}>
-        <Text style={styles.trophy}>★</Text>
+        <StarPop>
+          <Text style={styles.trophy}>★</Text>
+        </StarPop>
         <Text style={styles.title}>{strings.overlays.completedTitle}</Text>
         <Text style={styles.body}>{strings.overlays.completedBody(levelName)}</Text>
       </View>

@@ -8,6 +8,7 @@ import {
   labelsOverflowingACard,
   MIN_WINDOW_WIDTH,
   NARROWEST_CARD_WIDTHS,
+  NARROWEST_TABLET_CARD_WIDTHS,
   wordsMissingASplitPoint,
 } from '@tests/support/card-label-sweep';
 
@@ -102,6 +103,12 @@ describe.each([
       );
     },
   );
+
+  it.each(CARD_FONTS)('fits them on every tablet card in the %s card fonts', (_font, widths) => {
+    expect(
+      labelsOverflowingACard(wordBank, widths, undefined, NARROWEST_TABLET_CARD_WIDTHS),
+    ).toEqual([]);
+  });
 
   it.each([0.7, 1])('fits them with the Break words below option at %f too', (splitScale) => {
     const widths = DEFAULT_THEME.cardLabelWidths;

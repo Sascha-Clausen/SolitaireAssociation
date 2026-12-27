@@ -18,10 +18,10 @@ import type { DropResult } from '@/presentation/hooks/use-game';
 import type { Destination } from '@/presentation/models/destination';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_DRAG_CONFIG, type DragConfig } from './drag-config';
-import { stackCardStep } from '../layout/card-layout';
+import { useTableauStripOf } from '../components/tableau-strip-context';
 import { RUN_FOLD_MS } from '../layout/run-fold';
 import { findDropTarget, type DropZone, type Point, type Rect } from './drop-zones';
-import { aimDrop } from './throw-aim';
+import { explainAim, type AimReport } from './throw-aim';
 
 export type ViewNode = ComponentRef<typeof View>;
 export type ViewRef = RefObject<ViewNode | null>;
@@ -145,6 +145,8 @@ type Props = {
   readonly onDragStart: (cardId: CardId) => readonly CardId[] | null;
   readonly onDrop: (destination: Destination | null) => Promise<DropResult>;
   readonly onDragCancel?: () => void;
+  /** Hears how each release was aimed, before the drop (the Throw lab's overlay). */
+  readonly onAim?: (report: AimReport) => void;
   readonly measure?: (ref: ViewRef) => Promise<Rect | null>;
   readonly blocked?: boolean;
   readonly resetKey?: string;
@@ -157,11 +159,13 @@ export function DragProvider({
   onDragStart,
   onDrop,
   onDragCancel,
+  onAim,
   measure = defaultMeasure,
   blocked = false,
   resetKey,
   config = DEFAULT_DRAG_CONFIG,
 }: Props) {
+  const tableauStripOf = useTableauStripOf();
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [landedIds, setLandedIds] = useState<readonly CardId[]>([]);
   const [landingRun, setLandingRun] = useState<readonly CardId[]>(NO_CARDS);
@@ -208,7 +212,7 @@ export function DragProvider({
           const lastCardCenterY = (measured?.y ?? 0) + (measured?.height ?? 0) - cardHeight / 2;
           const columnLandY = zone.emptyRef?.current
             ? (measured?.y ?? 0) + cardHeight / 2
-            : lastCardCenterY + stackCardStep(cardWidth);
+            : lastCardCenterY + tableauStripOf(cardWidth);
           const land: Point = {
             x: (measured?.x ?? 0) + (measured?.width ?? 0) / 2,
             y: zone.extendToClipBottom ? columnLandY : rect.y + rect.height / 2,
@@ -218,7 +222,7 @@ export function DragProvider({
       );
       return { source, zones, registrations };
     },
-    [measure],
+    [measure, tableauStripOf],
   );
 
   const startDrag = useCallback(
@@ -276,18 +280,14 @@ export function DragProvider({
         ...zone,
         legal: registrations[index]?.legalRef?.current ?? false,
       }));
-      const { destination, redirected } = aimDrop(
-        point,
-        velocity,
-        zones,
-        findDropTarget(center, zones),
-        {
-          minSpeed: config.throwSpeed,
-          coneDegrees: config.throwAngle,
-          nearRadius: config.nearMiss * drag.cardWidth,
-          help: config.help,
-        },
-      );
+      const report = explainAim(point, velocity, zones, findDropTarget(center, zones), {
+        minSpeed: config.throwSpeed,
+        coneDegrees: config.throwAngle,
+        nearRadius: config.nearMiss * drag.cardWidth,
+        help: config.help,
+      });
+      const { destination, redirected } = report.aim;
+      onAim?.(report);
       const result = await onDrop(destination);
       if (result === 'moved') {
         const land = zones.find((zone) => zone.destination === destination)?.land;
@@ -295,7 +295,7 @@ export function DragProvider({
         // linger over it: only a tableau landing flies.
         if (redirected && land && destination?.kind === 'tableau') {
           // `land` is for the first carried card; the grabbed card sits `grabIndex` strips lower.
-          const grabOffset = (drag.grabIndex ?? 0) * stackCardStep(drag.cardWidth);
+          const grabOffset = (drag.grabIndex ?? 0) * tableauStripOf(drag.cardWidth);
           update({
             ...drag,
             origin: source,
@@ -314,7 +314,7 @@ export function DragProvider({
       }
       return result;
     },
-    [onDrop, update, config],
+    [onDrop, onAim, update, config, tableauStripOf],
   );
 
   const endReturn = useCallback(() => {

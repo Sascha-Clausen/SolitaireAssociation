@@ -4,8 +4,9 @@
  *
  * Seeds follow the sweep (`docs/generation.md` §6): for base seed s, seeds s..s+49 are tried in order
  * and the first accepted one counts. Every construction attempt is recorded through `onAttempt`, so
- * rejected attempts are visible, not just the levels that survived them. A Custom run uses the
- * starting settings, and its time to a level is the number to set against the 1 s limit.
+ * rejected attempts are visible, not just the levels that survived them. The words come from the
+ * default word bank (ADR-0059). A Custom run uses the starting settings, and its time to a level is
+ * the number to set against the 1 s limit.
  */
 import { writeFileSync } from 'node:fs';
 
@@ -18,8 +19,8 @@ import {
 import { GENERATED_MODES, type GeneratedMode } from '@/domain/generation/generated-level-id';
 import { generateLevel, type AttemptReport, type Knob } from '@/domain/generation/generate-level';
 import type { WordBank } from '@/domain/generation/word-bank';
-import englishWordBank from '@/infrastructure/data/word-bank.json';
-import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanWordRatings from '@/infrastructure/data/word-ratings-de.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 const SEEDS_PER_BASE_SEED = 50;
@@ -223,7 +224,7 @@ test('measure the generator', async () => {
     requested.length === 0
       ? DIFFICULTIES
       : GENERATED_MODES.filter((mode) => requested.includes(mode));
-  const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
+  const bank = await new JsonWordBankRepository(germanHugeWordBank, germanWordRatings).load();
 
   const reports = modes.map((mode) => measure(mode, baseSeeds, bank));
 

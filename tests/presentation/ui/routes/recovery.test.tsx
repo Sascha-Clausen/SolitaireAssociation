@@ -19,6 +19,7 @@ const routes = {
   settings: require('@/app/settings'),
   custom: require('@/app/custom'),
   options: require('@/app/options'),
+  'throw-lab': require('@/app/throw-lab'),
   'game/[levelId]': require('@/app/game/[levelId]'),
 };
 

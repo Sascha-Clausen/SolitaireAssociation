@@ -4,13 +4,12 @@ import {
   calculateFoundationSpacing,
   cardLayout,
   categoryKickerFontSize,
-  stackCardOffset,
-  stackCardStep,
   tableauStripHeight,
   wasteFanOffset,
   wasteStripFontSize,
   wasteStripWidth,
   wordCardFontSize,
+  wordCountPillSize,
 } from '@/presentation/layout/card-layout';
 import { WASTE_VISIBLE_CARDS } from '@/presentation/selectors/game-view-model';
 import { spacing } from '@/presentation/theme';
@@ -147,14 +146,15 @@ describe('waste strip', () => {
   });
 
   it.each([
-    [22, 11],
-    [24, 12],
-    [25, 13],
-    [26, 13],
-    [30, 14],
-    [40, 14],
-  ])('writes the rotated word in a %i-point strip at %i points', (strip, font) => {
-    expect(wasteStripFontSize(strip)).toBe(font);
+    [52, 11],
+    [62, 12],
+    [65, 13],
+    [68, 13],
+    [78, 14],
+    [104, 14],
+    [166, 22],
+  ])('writes the rotated word on a %i-point card at %i points', (card, font) => {
+    expect(wasteStripFontSize(card)).toBe(font);
   });
 
   it.each([375, 390, 393, 402, 430, 440])(
@@ -183,31 +183,18 @@ describe('tableau strip', () => {
     expect(tableauStripHeight(87)).toBe(24 + 6);
     expect(tableauStripHeight(44)).toBe(Math.round(1.25 * wordCardFontSize(44)) + 6);
   });
-
-  it('pulls every tableau card up by all but the strip, whatever the covered card shows', () => {
-    expect(stackCardOffset(60, 84)).toBe(84 - 22);
-    expect(stackCardOffset(87, 122)).toBe(122 - 30);
-  });
-
-  it('steps a tableau card by the strip height, the distance between neighbouring tops', () => {
-    for (const width of [44, 60, 87]) {
-      expect(stackCardStep(width)).toBe(tableauStripHeight(width));
-    }
-  });
-
-  it('makes the step and the overlap add up to the card height', () => {
-    for (const [width, height] of [
-      [44, 62],
-      [60, 84],
-      [87, 122],
-    ]) {
-      expect(stackCardOffset(width, height) + stackCardStep(width)).toBe(height);
-    }
-  });
 });
 
 describe('category kicker', () => {
   it('has a font from 65 points of card width, and none on narrower cards', () => {
     expect([56, 64, 65, 87].map(categoryKickerFontSize)).toEqual([null, null, 8, 10]);
+  });
+});
+
+describe('word count pill', () => {
+  it('is small on a narrow card, regular on a phone and grows with a tablet card', () => {
+    expect([50, 60, 104, 166].map((width) => wordCountPillSize(width).fontSize)).toEqual([
+      8, 9, 9, 14,
+    ]);
   });
 });

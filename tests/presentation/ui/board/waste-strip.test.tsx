@@ -94,7 +94,7 @@ describe('WastePile strips', () => {
     const { fontSize } = StyleSheet.flatten(text.props.style);
     expect(text.props.numberOfLines).toBe(1);
     expect(text.props.adjustsFontSizeToFit).toBe(true);
-    expect(fontSize).toBeLessThanOrEqual(wasteStripFontSize(wasteStripWidth(CARD_WIDTH)));
+    expect(fontSize).toBeLessThanOrEqual(wasteStripFontSize(CARD_WIDTH));
     expect(
       textWidth('Screwdriver', fontSize as number, DEFAULT_THEME.cardLabelWidths.word),
     ).toBeLessThanOrEqual((StyleSheet.flatten(strip.props.style).width as number) + 1e-9);

@@ -170,20 +170,26 @@ Whenever one or more cards leave the top of a tableau column — by a tableau mo
 
 The flip happens after the card has been removed and before the game status is resolved. It applies equally to tableau moves, category activation, and word assignment. A lock that still misses a key does not flip (section 13).
 
+On the board the flipped card turns over in 220 ms, together with the card that left it, and turns back when an undo covers it again. The turn never blocks input. A restarted, dealt or loaded game shows every card at rest.
+
 ### 5.6 Input
 
 Moves can be made by tapping or by dragging. Both build the same action and run it through the same path, so costs, rejections, banners, haptics, the category card animation (section 8.2), celebration, and autosave are identical.
 
+- **Selection:** the selected card, and every card it would carry, lifts by 5 points in 120 ms. Only the tapped card is ringed. A dragged card is not lifted.
+- **Flights:** a card moved by tapping flies from its place to its target in 200 ms, a stack as one piece; into a foundation slot the stack closes. There a word fades at the end; a category card stays visible and shrinks to the size its settle starts from (section 8.1). A dropped card does not fly, because the player has carried it. The state and the save do not wait, and nothing is blocked: the next action, a selection or a drag ends a flight at once. What happens on a landing (the pulse, the settle, the completion animation, the word count) waits for it. A card whose place cannot be measured appears without a flight.
+- **Refused tap:** a move the engine rejects shakes the card or stack that was tapped, 4 points to each side. A dragged card snaps back instead (section 8.2, section 13).
 - **Lift sources:** the face-up waste top card, or a face-up tableau card for which tableau stack access (section 5.2) succeeds. A lifted tableau card carries its whole stack (section 5.2). Face-down, foundation, and draw-pile cards cannot be lifted.
 - **Drop targets:** a tableau column (any card in it, or the empty column) and a foundation slot.
 - **Dragged run:** a dragged stack of two or more cards closes around the grabbed card in 150 ms when the drag starts, and stays closed until release, also over a valid target. Each covered card then shows a strip **Dragged run spacing** (section 12.4) of the normal one, without its word; the front card keeps its word, and there is no card count. The grabbed card stays under the finger, so aiming does not change. A flight and a snap-back spread the run again on the way, words fading back in. A drag the system cancels puts the cards back at once. At 100% nothing closes or fades. Tap moves are unaffected.
+- **Emptied column:** while a drag carries every card of a tableau column, the column shows the empty column's marker, from the moment the drag starts until the cards are back. An empty column that a redirected card flies to keeps its marker until the card lands. The marker is only a look: a release there still counts as over the source column.
 - **Equivalence:** a drop is the same action as tapping the lifted card and then tapping the target, with the same cost and feedback.
 - **Under the finger:** at any speed, a release over a pile other than the source column is a normal drop there. A wrong category on a foundation slot is a wrong association and costs a move as usual.
 - **Throw:** a release faster than **Throw speed** over nothing, or over the source column, aims within **Throw aim cone** of the flick direction: the smallest angle first, then the nearest. A tableau column counts only when the move is legal. A foundation slot counts by position, not legality, so the slot nearest the flick line takes the card, even a wrong one. A foundation slot in the cone wins over any column in it. A rejected tableau move is free, so legal-only aim there reveals nothing; a wrong category costs a move, so legal-only aim at the foundation would solve the association. Nothing in the cone: the card snaps back (next bullet).
 - **Near miss:** a slower release over empty felt lands on the nearest legal column or foundation slot (by position) within **Near-miss reach** of the finger. A slower release over a column that would reject the move goes to the nearest legal column in reach, never to a slot, since a rejected column drop is free and a wrong slot costs a move; with none in reach it is rejected as usual. A slow release back on the source column stays there. Nothing close enough: the card snaps back.
 - **Out of view:** throws and near misses aim only at the visible part of a pile; a column or slot scrolled out of view is never a target.
-- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce. On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
-- **Drag help:** a player setting (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
+- **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce; the turn as it leaves the finger is **Throw spin** and the depth of the bounce is **Landing bounce** (section 12.4). On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
+- **Drag help:** a player setting on the Advanced settings screen (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
 
 ---
@@ -269,7 +275,7 @@ Execution:
 3. Append it to `wastePile`.
 4. Deduct one move.
 
-Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it.
+Only a draw turns the card over from the draw pile in 300 ms, while older cards slide to make room. This never blocks input; lifting the card ends it. An undone draw flies the card back face-down, and the older cards slide back into the fan.
 
 ### 7.2 Moving a waste card
 
@@ -307,6 +313,8 @@ Execution:
 2. Set every recycled card face-down.
 3. Clear the waste pile.
 4. Deduct one move.
+
+On the board the visible waste cards turn face-down on their way to the draw pile, 260 ms each and 40 ms apart, newest first; an empty draw pile shows its empty place until the first one lands. An undo flies them back. The pile takes taps meanwhile.
 
 The reversal preserves the **sequence of draws**: the first card drawn becomes the next card drawn after recycling.
 
@@ -347,6 +355,8 @@ Execution:
 6. Deduct one move, also for a category stack.
 7. Check for category completion (section 8.3).
 
+A placed category card settles into its slot, growing from 86% in 220 ms, and its word count counts up from 0 over its saved and stacked words, 60 ms a step.
+
 A category card cannot be placed in an occupied slot. A word card cannot be activated. A category card that is already in a foundation slot cannot be activated again.
 
 ### 8.2 Assigning a word
@@ -372,7 +382,7 @@ If the word's category matches the slot's category:
 5. Deduct one move, also for a word stack.
 6. Check for category completion.
 
-When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none.
+When a word joins, the slot's category card plays one short animation, also for a word stack: **Dip and pop** (the card dips to 75% and springs back while its word-count pill pops) or **Gold glow** (a gold ring flashes on its edge and fades, with the same pill pop), as the **Word joins category** option sets (section 12.4). A word that completes the category plays the completion animation instead (section 8.3). An incorrect association, a rejected move, an activation, an undo or a restart plays none; the next action before the word has landed drops its animation. The word count counts up only once the word has landed.
 
 If the word's category does **not** match the slot's category:
 
@@ -381,6 +391,7 @@ If the word's category does **not** match the slot's category:
 - Leave the word card exactly where it was. For a word stack, the whole stack stays.
 - Return a structured result so the UI can show feedback such as "Tulip does not belong to Pets."
 - Check the out-of-moves status.
+- On the board the slot flashes a red ring. A tapped word or stack also shakes; a dragged one snaps back.
 
 If the target slot is empty, or the word is not accessible, or the card is not a word card, the action is invalid and costs zero moves.
 
@@ -396,7 +407,7 @@ Execution:
 4. Clear the foundation slot so it can be reused.
 5. No extra move is deducted for completion.
 
-The state changes at once; only the look waits. The slot keeps showing the category card at full count while the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level (the win overlay appears at once), the card leaves at once.
+The state changes at once; only the look waits. The slot keeps showing the category card while its word count reaches the full count and the completion animation plays, as the **Category completes** option sets (section 12.4; Dip and pop or Gold glow, the same motions a joining word gets), then the slot shows empty. The haptic, the sound and the celebration banner come at once. Meanwhile the slot behaves as the empty slot it is, and the next action, undo, restart or New level ends the animation at once. An activation that completes its category (sections 8.1 and 8.6) plays the same animation. When the move also completes the level, the last category plays the animation too (section 12.2).
 
 If every category is complete, the level is complete.
 
@@ -430,7 +441,7 @@ The player is **stuck** when all of these hold. The game checks it from the stat
 
 While stuck, **Send back** empties one occupied slot (section 12.2 describes how the screen shows it):
 
-- Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty.
+- Its category card goes face-down to index 0 of the draw pile: it is drawn last, or next when the pile was empty. It turns face-down and slides under the pile in 200 ms; an undo brings it back the same way.
 - The slot's words stay with the card as its **saved words**. They are not removed and do not count as completed.
 - It costs one move (Lose plays if it is the last). There is no limit, but each Send back needs a stuck game. When the game is not stuck the engine rejects it with `NOT_STUCK`, at no cost. An empty slot is rejected with `SLOT_EMPTY`.
 - Activating a card with saved words puts them in the slot first (section 8.1). If that reaches `requiredCount`, the category completes at once (section 8.3).
@@ -522,6 +533,7 @@ Undo takes back the last **card movement**. It is an application-level operation
 
 - Undo is unavailable at `LEVEL_COMPLETED` and with an empty history.
 - The history holds at most the **Undo depth** option's snapshots (default 50; the oldest is dropped), is never saved, and is cleared by a restart or a load. After a relaunch it is empty.
+- The cards fly back the way they came (section 5.6), and a card that is covered again turns back over (section 5.5).
 - Undo saves the restored state like any applied action. A rejected or unavailable undo saves nothing.
 
 ---
@@ -571,12 +583,14 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 - The header is one row: a round **Back** button on the left, a long status pill in the middle (level name, category progress and the moves left, as a badge at its right end) and a round **Menu** button on the right, the same size as Back. For a generated level, the level name is the difficulty, named in the current language from the level ID (Leicht, Mittel, Schwer in German). The Continue button, the replace dialog and the win overlay name it the same way, so a saved game shows the current language too.
 - Menu: **Resume**, **Restart level**, **New level**, **How to play**, **Home screen**. Restart and New level ask for confirmation. A tap outside the menu card, system bar strips included, closes the menu like **Resume**, without a sound; a tap on the card outside its buttons does nothing. The other dialogs and overlays do not close this way.
+- Win: the flight of a tapped last card, then the completion animation of the last category, then 24 small cards and confetti pieces burst from its slot and fall (700 ms), then the win overlay opens and its star pops. The sound, haptic and banner come at once. A tap on the board meanwhile opens the overlay at once; **Back** leaves as usual and **Menu** is disabled. A saved game that is already complete opens the overlay without a burst.
 - Win overlay: **New level**, **Play again** (restarts at once, section 12.9) and **Home screen**.
+- The moves badge pulses when a move leaves 5 moves or fewer. Granted moves count up.
 - Out-of-moves overlay: **Get +5 moves**, **Restart level** (asks for confirmation) and **Home screen**. When undo is available there (refund mode, section 10.6), **Undo** comes first.
 - The game screen has no Settings button. Settings opens only from the start screen (section 12.7, ADR-0029).
 - A bar under the board holds **Undo**. It is disabled while undo is unavailable (section 10.6) and during a drag. Undo shows the hint "Move undone."
 - While the player is stuck (section 8.6) with an occupied slot, the hint "Stuck? Send a category back. Its words are kept." stays on. With no occupied slot it is "No useful moves left.", because there is nothing to send back. A brief hint can cover it; it returns afterwards.
-- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
+- While stuck and at least one slot is occupied, **Send back** shows next to Undo; otherwise it is hidden. It fades in and out in 200 ms while Undo slides over. A tap makes it look pressed and shows "Tap a slot to send back its category." in place of any other hint. While the player picks, every occupied slot shows a pulsing ring in the selection color; the ring goes when the pick ends. A tap on an occupied slot sends that slot back. A tap on Send back again, on an empty slot, on a card, on a column or on the draw pile cancels at no cost. Send back is tap only; a drag cancels the pick and lifts nothing. Undo, Restart and New level also cancel it.
 - **How to play** uses the free height of the screen, clear of the system bars. While more text waits below, its bottom edge fades out; at the end the fade is gone. The text names what the board shows ("the spaces with a +", "the face-down pile") and never Tableau, Foundation or Waste pile.
 - **New level** exists only for generated levels and uses the same difficulty. A Custom game has no preset, so it offers no New level.
 - While a new level is generating, the old cards are gone behind the shuffle (section 12.9) and the old game accepts no action and saves nothing, so it cannot overwrite the new save. **Menu** is disabled.
@@ -589,23 +603,25 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 - The `/custom` screen, reached from the **Custom game** button on the start screen, in every build (ADR-0038). Its text follows the Language setting.
 - **Back**, the same round button as on the game screen, returns to the start screen; when this screen was opened without history, it opens the start screen.
-- Twelve settings, each a stepper showing its value and unit. First the ones a player can picture: foundation slots, tableau columns, face-down cards in the first column, minimum draw pile, recycles, spare moves, locks and most keys per lock. Then, under the heading **Finishing touches** ("Feinschliff"), category mixing, mixing tolerance, minimum solution length and draw chance, each with one line of help. The heading does not say "Advanced", because Advanced settings (section 12.4) is another screen. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- Twelve settings, each a stepper with value, unit and explanation, in two sections. **Your level** ("Dein Level"): category slots, columns, draw pile, moves to solve, spare moves, mixing, locks, keys per lock, draw and place in turn. **Finishing touches** ("Feinschliff"): face-down cards in the first column, pile pick-ups, mixing difference. Ranges, steps and starting values are in `docs/generation.md` section 2.1.
+- With 0 locks, keys per lock is greyed out but keeps its value.
 - A stepper moves by its step and stops at its range: its − or + is disabled at the limit. Steppers are disabled while the values load.
 - On open the screen shows the saved values, or the starting values when none are saved or the saved entry is invalid. Every step is saved at once, so the values are still there after leaving the screen or restarting the app.
 - **Reset to defaults**, below the last setting, asks first, then restores and saves all twelve starting values. It is disabled while every setting has its starting value, and whenever the steppers are.
 - **Start game** is pinned to the bottom of the screen, below the scrolling list of settings. The error box shows directly above it, so it is visible without scrolling.
 - **Start game** opens the game screen at once, in place of this one, and it searches for a level (`docs/generation.md` section 4). The level is named **Custom**; Back from it returns to the start screen.
 - With a game in progress, Start game first asks "Start a new game?", the same dialog as the start screen. Only Confirm searches; Cancel changes nothing.
-- If no level is found within the Custom time limit (section 12.4, default 5 seconds), this screen comes back with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Category mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value, Reset or leaving clears the message. The game in progress is untouched.
+- If no level is found within the Custom time limit (section 12.4, default 5 seconds), this screen comes back with an error box titled "The level could not be generated": "No level was found with these settings within 5 seconds." (the number is the limit used) followed by the most-missed check, for example "Most common problem: Mixing." With no missed check, the first sentence stands alone. Any other failure shows the general error text. Changing a value, Reset or leaving clears the message. The game in progress is untouched.
 - Start game is the retry.
 
 ### 12.4 Advanced settings
 
-- Reached only from the **Advanced settings** row, the last one on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
+- Reached only from the **Advanced settings** button, the last item on the Settings screen (section 12.7), in every build (ADR-0040). The text follows the Language setting.
 - **Back**, the same round button as on the game screen, returns to Settings; when this screen was opened without history, it opens the start screen. The rows look like the Custom steppers and are grouped under **Generation**, **Gameplay**, **Cards**, **Drag**, **Motion**, **Haptics** and **Sound**. Ranges, steps and defaults:
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
+| Generation | Word bank | the language's huge bank | the banks of the chosen language | — |
 | Generation | Quick play time limit | 3.0 s | 0.5 – 15 s | 0.5 s |
 | Generation | Custom time limit | 5 s | 1 – 30 s | 1 s |
 | Generation | Seeds per request | 50 | 5 – 200 | 5 |
@@ -616,6 +632,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
 | Cards | Break words below | 80% | 70 – 100% | 5% |
+| Drag | Drag help | On | On / Off | — |
 | Drag | Drag starts after | 7 pt | 0 – 30 pt | 1 pt |
 | Drag | Snap-back time | 180 ms | 0 – 600 ms | 20 ms |
 | Drag | Dragged card scale | 105% | 100 – 130% | 1% |
@@ -624,27 +641,44 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Drag | Near-miss reach | 1.0 card widths | 0 – 2 card widths | 0.1 |
 | Drag | Throw flight time | 260 ms | 60 – 800 ms | 20 ms |
 | Drag | Drag tilt | 10° | 0 – 25° | 1° |
+| Drag | Throw spin | 15° | 0 – 45° | 1° |
+| Drag | Landing bounce | 8% | 0 – 30% | 1% |
 | Drag | Dragged run spacing | 25% | 10 – 100% | 5% |
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
-| Sound | one row per sound | Classic | Classic / Marimba | — |
+| Sound | Tap, Thud, Error, Unlock, Grant, Category, Win, Lose | Marimba | Classic / Marimba | — |
+| Sound | Draw, Place, Undo, Recycle, Send back, Restart, Deal | Classic | Classic / Marimba | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
 The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
+- **Word bank**: the banks of the chosen language (section 12.7) as buttons, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027). While the bank differs from the one this screen opened with, the text of section 12.7 below the buttons says when the new words start.
+- **Drag help**: a switch for the throws and near misses of section 5.6.
+- The **Drag** section ends with the **Throw lab** row, which opens the Throw lab (below).
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Candidate levels** and **Unsolved levels rank**: `docs/generation.md` §4.2.
 - **Break words below**: a long word on a card breaks into two lines, at its hand-picked point, once one line would need less than this share of its normal size. A word without a split point stays whole. A change shows in the next game opened.
 - **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
-- **Reset to defaults** asks first, then restores and saves every default. It touches no player setting (section 12.7) and does not cancel the game in progress.
+- **Reset to defaults** asks first, then restores and saves the default of every setting on this screen: Drag help goes On and Word bank to the huge bank of the chosen language. It leaves Sound, Language and Theme (section 12.7) alone and does not cancel the game in progress.
 - The last line shows the latest sound playback failure since the app started, or none.
-- The player settings (Sound, Drag help, Language, Word bank, Theme) are not advanced settings: they live on the Settings screen (section 12.7).
+- Drag help and Word bank are saved as player settings, with Sound, Language and Theme of the Settings screen (section 12.7, ADR-0057).
+
+#### Throw lab
+
+A screen for tuning the throw on the phone, in every build. **Back** returns to Advanced settings.
+
+- **Practice table:** the real board on one fixed table of four categories of four words each, in the Language setting. It shows 99 moves, and nothing costs one, also not a wrong association. There is no undo, menu, New level or saved game: nothing on it is saved, and the game in progress is left as it is. **Reset table** deals it again, and a completed table is dealt again after 1.5 s.
+- **Sliders:** Throw speed, Throw flight time, Throw spin, Drag tilt, Dragged card scale and Landing bounce, with the ranges and steps of the table above. A change applies at once and is saved, so it also applies in a game. **Reset to defaults** restores these six only, without asking. The **Sliders** button folds the panel away.
+- **Release picture:** after each release, an arrow along the flick with its speed, the aim cone when the release is fast enough to throw, an outline on each pile that competed and a filled one on the chosen pile, and a line naming it: **Throw**, **Near miss**, **Under the finger** or **No target**. It goes at the next pickup, at Reset table, when the board scrolls and when the panel folds.
+- **Slow motion:** what happens after a release (flight, bounce and snap-back) takes four times as long, on this screen only; the switch is not saved.
+- **Copy values** puts the six values on the clipboard, one line each.
+- **Drag help** is on here whatever the setting says, because without it nothing can be thrown.
 
 ### 12.5 Sound
 
-- Every action plays at most one short sound; haptics do not depend on the Sound switch, and their strength is the setting of section 12.4. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
+- Every action plays at most one short sound; haptics do not depend on the Sound setting, and their strength is the setting of section 12.4. Sounds play even with the silent switch on and mix with music from other apps. With **Sound** off (section 12.7) nothing plays.
 - When one action has several outcomes, the highest row of the table wins.
 
 | Priority | Sound | When |
@@ -667,12 +701,10 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 ### 12.7 Settings and themes
 
 - The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script) in every language and theme, black in Sunny Meadow and white in the others (ADR-0050, ADR-0051), the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
-  - **Sound**: On (default) / Off. Turning it on plays the tap sound (section 12.5).
-  - **Drag help**: On (default) / Off, the throws and near misses of section 5.6.
-  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
-  - **Word bank**: the banks of the chosen language as buttons below Language, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027).
+  - **Sound**: On (default) / Off, as two buttons below each other like Language, the one in use marked. Turning it on plays the tap sound (section 12.5).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. A change also picks the new language's huge word bank (section 12.4). The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
   - **Theme**: the list below.
-  - **Advanced settings**: the last row, below the themes, opens the screen of section 12.4.
+  - **Advanced settings**: the last item, below the themes, a small centered button with a thin outline and no fill, so it stands back from the settings above it. It opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.
 - Themes: **Sunny Meadow** (default): a sunny meadow behind every screen, a blue header pill, a yellow moves badge, round blue buttons, cream word cards, yellow category cards with a plain `x / n` count, blue diamond card backs, white dashed empty places and a blue Undo pill, in Nunito. **Classic Felt**: green felt, a gold count pill and the phone's own font. **Neon Horizon**: a night sky with a planet, mountains and a glowing pink horizon over a blue grid floor, a violet header pill and round buttons with softly glowing cyan edges, a lavender moves badge that turns into a near-black sign with a glowing pink edge at 5 moves or fewer, icy lavender word cards, saturated orchid category cards with a soft pink edge and count pill, violet diamond card backs with cyan lines and a faint pink inner glow, cyan dashed empty places, cyan main buttons and a magenta ring on a selected word card and a white one on a selected category card, in Nunito.
 - At launch the splash screen stays up until the saved theme is read, so the first screen already has the chosen look. A saved theme the app no longer ships shows the default theme.
@@ -713,5 +745,6 @@ A level can have up to four **locks** (`docs/level-format.md` §4.4). Easy has n
 - **Undo and restart.** The collected keys are part of the game state: undo of the move that exposed a key un-collects it, and restart closes every lock (section 10.5, 10.6).
 - **On the board.** The board shows lock and key in one color and one shape (red ●, orange ▲, violet ■, white ◆), never the color alone. A face-down lock or an uncollected key shows a lock or key icon with its shape on the strip of its card back. A locked lock on a column top is drawn as a dark slate card with a large lock, its shape and a `collected / total` pill, and no word. A collected key is not marked. Accessibility labels and a Reduce Motion variant are not offered (ADR-0025).
 - **Hint.** A tap on a locked top lock, or a move that the engine rejects as `CARD_LOCKED` or `DESTINATION_LOCKED`, shows "Needs N more keys." (N is the number of keys not collected). A tap costs no move and keeps the selection.
-- **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens flips to its face with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
+- **Refused.** A tap on a locked top lock, or a move rejected because of it, rattles the lock 8 degrees to each side.
+- **Motion.** A collected key flies from its card to its lock (onto the mark on the strip of a buried lock), the pill counts up, and a lock that opens turns over to its face (section 5.5) with the Unlock sound (section 12.5). The flight never blocks input, and it is skipped when a card is not on screen.
 - **Solvable.** A generated level opens every lock in its witness solution: each key turns face-up before the solution first touches its lock (`docs/generation.md` §3.4).

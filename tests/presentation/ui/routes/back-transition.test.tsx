@@ -16,6 +16,7 @@ const routes = {
   settings: require('@/app/settings'),
   custom: require('@/app/custom'),
   options: require('@/app/options'),
+  'throw-lab': require('@/app/throw-lab'),
   'game/[levelId]': require('@/app/game/[levelId]'),
 };
 
@@ -144,7 +145,7 @@ describe('Back keeps the leaving screen on screen until its slide ends', () => {
     });
     await advance(HALF_SLIDE_MS);
     expect(mounted('settings-back')).toBe(true);
-    expect(mounted('settings-sound-switch')).toBe(true);
+    expect(mounted('settings-sound')).toBe(true);
 
     await advance(PAN_DURATION_MS);
     expect(mounted('settings-back')).toBe(false);
@@ -227,16 +228,19 @@ describe('The hardware back button plays the sound of the Back button', () => {
     });
   }
 
-  it.each(['/settings', '/custom', '/options'])('plays Tap once on %s', async (href) => {
-    await startScreen();
-    await open(href);
+  it.each(['/settings', '/custom', '/options', '/throw-lab'])(
+    'plays Tap once on %s',
+    async (href) => {
+      await startScreen();
+      await open(href);
 
-    await hardwareBack();
+      await hardwareBack();
 
-    expect(tapCount()).toBe(1);
-    await advance(PAN_DURATION_MS * 2);
-    expect(currentRouter.getPathname()).toBe('/');
-  });
+      expect(tapCount()).toBe(1);
+      await advance(PAN_DURATION_MS * 2);
+      expect(currentRouter.getPathname()).toBe('/');
+    },
+  );
 
   it('plays Tap once per press with another screen below', async () => {
     await startScreen();
@@ -294,13 +298,33 @@ describe('The hardware back button plays the sound of the Back button', () => {
     await startScreen();
     await open('/settings');
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await user.press(screen.getByTestId('settings-sound-switch'));
+    await user.press(screen.getByTestId('settings-sound-off'));
 
     await hardwareBack();
 
     expect(play).not.toHaveBeenCalled();
     await advance(PAN_DURATION_MS * 2);
     expect(currentRouter.getPathname()).toBe('/');
+  });
+});
+
+describe('The Throw lab', () => {
+  it('opens from the Drag section of the Advanced settings and goes back there', async () => {
+    await startScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await open('/settings');
+    await open('/options');
+
+    await user.press(screen.getByTestId('options-throw-lab'));
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/throw-lab');
+    expect(screen.getByText('Übungstisch')).toBeOnTheScreen();
+
+    await act(async () => {
+      pressHardwareBack();
+    });
+    await advance(PAN_DURATION_MS * 2);
+    expect(currentRouter.getPathname()).toBe('/options');
   });
 });
 

@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import SettingsRoute from '@/app/settings';
 import type { AppServices } from '@/application/app-services';
 import { DEFAULT_PLAYER_SETTINGS } from '@/application/player-settings/player-settings';
+import { soundPlayer } from '@/presentation/sound/sound-player';
 import { DEFAULT_THEME } from '@/presentation/themes';
 import { savedGame } from '@tests/support/fixtures/generation';
 import { createValidLevel } from '@tests/support/fixtures/levels';
@@ -47,18 +48,16 @@ async function renderSettings(services: AppServices = makeServices([])) {
 }
 
 describe('Settings screen', () => {
-  it('shows the title and holds Sound, Drag help, Language, Word bank and Theme and no Board row', async () => {
+  it('shows the title and holds Sound, Language and Theme, but no Drag help, Word bank or Board row', async () => {
     await renderSettings();
 
     expect(screen.getByText('Settings')).toBeOnTheScreen();
-    expect(screen.getByTestId('settings-sound-switch')).toBeOnTheScreen();
-    expect(screen.getByTestId('settings-drag-help-switch')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-sound')).toBeOnTheScreen();
+    expect(screen.queryByText('Drag help')).toBeNull();
+    expect(screen.queryByText('Word bank')).toBeNull();
     expect(screen.queryByTestId('settings-board')).toBeNull();
     expect(screen.queryByText('Board')).toBeNull();
     expect(screen.getByTestId('settings-language')).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId('settings-word-bank')).getByText('Word bank'),
-    ).toBeOnTheScreen();
     expect(screen.getByTestId('settings-theme-classic-felt')).toBeOnTheScreen();
   });
 
@@ -66,9 +65,9 @@ describe('Settings screen', () => {
     await renderSettings();
 
     const ids = screen
-      .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound-switch)$/)
+      .getAllByTestId(/^(settings-back|settings-title|greeting|settings-sound)$/)
       .map((item) => item.props.testID);
-    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound-switch']);
+    expect(ids).toEqual(['settings-back', 'greeting', 'settings-title', 'settings-sound']);
   });
 
   it('is a screen, not a dialog, and has no Done button', async () => {
@@ -92,7 +91,7 @@ describe('Settings screen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('has Advanced settings as its last row, below the themes, which opens /options', async () => {
+  it('has Advanced settings as its last item, below the themes, which opens /options', async () => {
     const { user } = await renderSettings();
 
     const ids = screen
@@ -107,7 +106,21 @@ describe('Settings screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/options');
   });
 
-  it('names the Advanced settings row in German', async () => {
+  it('shows Advanced settings as a small outlined button with no panel behind it', async () => {
+    await renderSettings();
+
+    const button = screen.getByTestId('settings-advanced-button');
+    expect(button).toHaveStyle({
+      alignSelf: 'center',
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: DEFAULT_THEME.colors.textOnBackgroundFaint,
+      borderRadius: DEFAULT_THEME.radii.pill,
+    });
+    expect(StyleSheet.flatten(button.props.style).backgroundColor).toBeUndefined();
+  });
+
+  it('names the Advanced settings button in German', async () => {
     await renderSettings(await withUiLanguage(makeServices([]), 'de'));
 
     const row = screen.getByTestId('settings-advanced-button');
@@ -146,23 +159,36 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('turns Sound off and on', async () => {
+  it('offers Sound as On and Off buttons like Language, the one in use marked', async () => {
     const { user, services } = await renderSettings();
 
-    expect(within(screen.getByTestId('settings-sound-switch')).getByText('On')).toBeOnTheScreen();
-    await user.press(screen.getByTestId('settings-sound-switch'));
-    expect(services.playerSettings.get().soundEnabled).toBe(false);
-    expect(within(screen.getByTestId('settings-sound-switch')).getByText('Off')).toBeOnTheScreen();
+    const sound = screen.getByTestId('settings-sound');
+    expect(within(sound).getByText('Sound')).toBeOnTheScreen();
+    expect(within(sound).getByText('✓ On')).toBeOnTheScreen();
+    expect(within(sound).getByText('Off')).toBeOnTheScreen();
 
-    await user.press(screen.getByTestId('settings-sound-switch'));
+    await user.press(screen.getByTestId('settings-sound-off'));
+    expect(services.playerSettings.get().soundEnabled).toBe(false);
+    expect(within(sound).getByText('On')).toBeOnTheScreen();
+    expect(within(sound).getByText('✓ Off')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId('settings-sound-on'));
     expect(services.playerSettings.get().soundEnabled).toBe(true);
+    expect(within(sound).getByText('✓ On')).toBeOnTheScreen();
   });
 
-  it('turns Drag help off', async () => {
-    const { user, services } = await renderSettings();
-    await user.press(screen.getByTestId('settings-drag-help-switch'));
+  it('plays one tap when Sound goes on, and one when On is tapped again', async () => {
+    const play = jest.spyOn(soundPlayer, 'play').mockImplementation(() => undefined);
+    const { user } = await renderSettings();
+    await user.press(screen.getByTestId('settings-sound-off'));
+    play.mockClear();
 
-    expect(services.playerSettings.get().dragHelpEnabled).toBe(false);
+    await user.press(screen.getByTestId('settings-sound-on'));
+    expect(play.mock.calls).toEqual([['tap']]);
+
+    await user.press(screen.getByTestId('settings-sound-on'));
+    expect(play.mock.calls).toEqual([['tap'], ['tap']]);
+    play.mockRestore();
   });
 
   it('shows both languages as choices and marks the one in use', async () => {
@@ -211,45 +237,22 @@ describe('Settings screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('shows only the word banks of the language, the one in use marked', async () => {
-    const { user, services } = await renderSettings();
-    expect(
-      within(screen.getByTestId('settings-word-bank-english')).getByText('✓ English (small)'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByTestId('settings-word-bank-german')).toBeNull();
-
-    await user.press(screen.getByTestId('settings-word-bank-english'));
-
-    expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
-    expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
-
-    await user.press(screen.getByTestId('settings-word-bank-english-huge'));
-
-    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'english-huge' });
-    expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
-
-    await user.press(screen.getByTestId('settings-language-de'));
-
-    expect(
-      within(screen.getByTestId('settings-word-bank-german')).getByText('✓ Deutsch (klein)'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByTestId('settings-word-bank-english')).toBeNull();
-
-    await user.press(screen.getByTestId('settings-word-bank-german-huge'));
-
-    expect(services.playerSettings.get()).toMatchObject({ wordBank: 'german-huge' });
-    expect(screen.getByText('✓ Deutsch (riesig)')).toBeOnTheScreen();
-  });
-
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {
     const level = createValidLevel();
     const services = makeServices([level]);
+    await services.playerSettings.set({
+      ...services.playerSettings.get(),
+      wordBank: 'english-huge',
+    });
     const { user } = await renderSettings(services);
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
     await user.press(screen.getByTestId('settings-language-de'));
 
-    expect(services.playerSettings.get()).toMatchObject({ language: 'de', wordBank: 'german' });
+    expect(services.playerSettings.get()).toMatchObject({
+      language: 'de',
+      wordBank: 'german-huge',
+    });
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
     expect(screen.getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.')).toBeVisible();
     expect(services.stored.game.saved).toEqual(savedGame(level));
@@ -257,7 +260,10 @@ describe('Settings screen', () => {
 
     await user.press(screen.getByTestId('settings-language-en'));
 
-    expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
+    expect(services.playerSettings.get()).toMatchObject({
+      language: 'en',
+      wordBank: 'english-huge',
+    });
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
   });
 
@@ -325,6 +331,6 @@ describe('Settings screen', () => {
     await renderSettings(services);
 
     expect(screen.getByText('Einstellungen')).toBeOnTheScreen();
-    expect(screen.getByText('Zielhilfe')).toBeOnTheScreen();
+    expect(screen.getByText('Sprache')).toBeOnTheScreen();
   });
 });

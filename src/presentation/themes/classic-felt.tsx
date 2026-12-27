@@ -23,6 +23,7 @@ export const classicFeltTheme: Theme = {
   id: 'classic-felt',
   colors: {
     screen: colors.felt,
+    burst: [colors.gold, colors.textOnDark, colors.success, colors.danger],
     cardFace: colors.cardFace,
     cardFaceBorder: colors.cardFaceMuted,
     cardText: colors.text,

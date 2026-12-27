@@ -22,7 +22,7 @@ const widths = { word: SYSTEM_BOLD_WIDTHS, category: SYSTEM_BOLD_WIDTHS };
 const splitScale = DEFAULT_CARD_SPLIT_SCALE;
 const CARD_WIDTHS = [45, 52, 60, 75, 90, 104];
 
-const stripFontOf = (cardWidth: number) => wasteStripFontSize(wasteStripWidth(cardWidth));
+const stripFontOf = (cardWidth: number) => wasteStripFontSize(cardWidth);
 const wordFontOf = (label: string, cardWidth: number) =>
   fitCardLabel(label, cardWidth, wordCardFontSize(cardWidth), widths.word, WORD_LABEL_MAX_LINES)
     .fontSize;
@@ -76,8 +76,16 @@ describe.each(CARD_WIDTHS)('wordTurnGeometry at card width %i', (cardWidth) => {
 
 describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidth) => {
   const cardHeight = Math.round(cardWidth * 1.4);
+  const stripHeight = tableauStripHeight(cardWidth);
   const geometry = (label: string) =>
-    tableauWordTurnGeometry({ label, cardWidth, cardHeight, faceWidths: widths.word, splitScale });
+    tableauWordTurnGeometry({
+      label,
+      cardWidth,
+      cardHeight,
+      stripHeight,
+      faceWidths: widths.word,
+      splitScale,
+    });
   const baseFont = wordCardFontSize(cardWidth);
 
   it('spans straight up from the card centre to the centre of the strip', () => {
@@ -95,6 +103,7 @@ describe.each(CARD_WIDTHS)('tableauWordTurnGeometry at card width %i', (cardWidt
       label,
       cardWidth,
       cardHeight,
+      stripHeight,
       faceWidths: DEFAULT_THEME.cardLabelWidths.word,
       splitScale,
     });

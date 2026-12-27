@@ -66,6 +66,8 @@ export const OPTION_SECTIONS: readonly {
       'dragNearMiss',
       'dragThrowFlightMs',
       'dragTiltDegrees',
+      'dragThrowSpin',
+      'dragLandingBounce',
       'dragRunSpacing',
     ],
   },
@@ -75,7 +77,7 @@ export const OPTION_SECTIONS: readonly {
 ];
 
 /** The unit each number is written in. */
-const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value']> = {
+export const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value']> = {
   quickPlayTimeLimitMs: 'secondsTenths',
   customTimeLimitMs: 'seconds',
   seedsPerRequest: 'seeds',
@@ -91,6 +93,8 @@ const UNIT_OF: Record<NumericOptionKey, keyof Strings['advancedSettings']['value
   dragNearMiss: 'cardWidths',
   dragThrowFlightMs: 'milliseconds',
   dragTiltDegrees: 'degrees',
+  dragThrowSpin: 'degrees',
+  dragLandingBounce: 'scale',
   dragRunSpacing: 'scale',
 };
 
@@ -132,14 +136,16 @@ export function selectOptionsViewModel(options: AppOptions, strings: Strings): O
   };
 }
 
-/** One button of a choice setting of the Settings screen (Language, Word bank, Theme). */
+/** One button of a choice setting (Sound, Language, Word bank, Theme). */
 export type SettingChoice<Id extends string = string> = {
   readonly id: Id;
   readonly name: string;
   readonly selected: boolean;
 };
 
-/** An On/Off row of the Settings screen (Sound, Drag help): outside the advanced settings. */
+export type SoundChoiceId = 'on' | 'off';
+
+/** An On/Off row of a player setting (Drag help), which is not an `AppOptions` value. */
 export type PlayerSettingRow = {
   readonly label: string;
   readonly valueText: string;
@@ -158,15 +164,16 @@ export function selectDragHelpRow(settings: PlayerSettings, strings: Strings): P
   };
 }
 
-/** Sound is On or Off: − turns it Off, + turns it On. */
-export function selectSoundRow(settings: PlayerSettings, strings: Strings): PlayerSettingRow {
+/** Sound as two choices, On first (`docs/game-rules.md` §12.7). */
+export function selectSoundChoices(
+  settings: PlayerSettings,
+  strings: Strings,
+): readonly SettingChoice<SoundChoiceId>[] {
   const { sound } = strings.settings;
-  return {
-    label: sound.label,
-    valueText: settings.soundEnabled ? sound.on : sound.off,
-    canDecrement: settings.soundEnabled,
-    canIncrement: !settings.soundEnabled,
-  };
+  return [
+    { id: 'on', name: sound.on, selected: settings.soundEnabled },
+    { id: 'off', name: sound.off, selected: !settings.soundEnabled },
+  ];
 }
 
 /**
@@ -182,7 +189,7 @@ export function selectLanguageChoices(
 }
 
 /**
- * The word banks of the Settings screen (`docs/game-rules.md` §12.7): the banks of the chosen
+ * The word banks of the Advanced settings (`docs/game-rules.md` §12.4): the banks of the chosen
  * language only. A single bank is listed too, so the screen says which words the game uses.
  */
 export function selectWordBankChoices(

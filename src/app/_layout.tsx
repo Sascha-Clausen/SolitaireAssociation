@@ -167,6 +167,7 @@ function ThemedStack() {
           <Stack.Screen name="custom" options={{ animationTypeForReplace: 'pop' }} />
           <Stack.Screen name="options" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="throw-lab" />
           <Stack.Screen name="game/[levelId]" />
         </Stack>
       </NavigationThemeProvider>

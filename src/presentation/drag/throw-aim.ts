@@ -20,6 +20,34 @@ export type Aim = {
   readonly redirected: boolean;
 };
 
+export type AimCandidate = {
+  readonly destination: Destination;
+  /** The visible part of the pile. */
+  readonly rect: Rect;
+};
+
+/** A release and how it was aimed, for the Throw lab's overlay (`docs/game-rules.md` §12.4). */
+export type AimReport = {
+  /** The centre of the grabbed card at release, in window coordinates. */
+  readonly point: Point;
+  readonly velocity: Point;
+  /** Points per second. */
+  readonly speed: number;
+  /** True when the speed reaches the minimum throw speed. */
+  readonly fast: boolean;
+  readonly coneDegrees: number;
+  /**
+   * The piles that competed: for a throw those in the cone, before the foundation preference; for
+   * a near miss those within reach; for a drop under the finger that pile alone. It never says
+   * whether a foundation slot is legal (`docs/adr/0022-forgiving-drag-throw-and-near-misses.md`).
+   */
+  readonly candidates: readonly AimCandidate[];
+  readonly aim: Aim;
+};
+
+/** The piles that competed for a release, and where it lands. */
+type Choice = Pick<AimReport, 'candidates' | 'aim'>;
+
 const sameDestination = (a: Destination | null, b: Destination | null): boolean =>
   a !== null &&
   b !== null &&
@@ -65,8 +93,6 @@ const visibleRect = (zone: DropZone): Rect | null => {
   return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 };
 
-type Candidate = { readonly destination: Destination; readonly rect: Rect };
-
 /**
  * Legal tableau columns and every foundation slot, by their visible part: foundation aim never
  * reveals legality, and a pile scrolled out of view is never a target.
@@ -75,7 +101,7 @@ const candidatesOf = (
   zones: readonly DropZone[],
   source: Destination | null,
   includeFoundation = true,
-): readonly Candidate[] =>
+): readonly AimCandidate[] =>
   zones.flatMap((zone) => {
     if (sameDestination(zone.destination, source)) return [];
     const aimable =
@@ -90,9 +116,9 @@ function throwTarget(
   zones: readonly DropZone[],
   source: Destination | null,
   coneDegrees: number,
-): Destination | null {
+): Choice {
   const cone = (coneDegrees * Math.PI) / 180;
-  let best: { zone: Candidate; angle: number; distance: number } | null = null;
+  let best: { zone: AimCandidate; angle: number; distance: number } | null = null;
   const inCone = candidatesOf(zones, source).filter(
     (zone) => angleToRect(point, velocity, zone.rect) <= cone,
   );
@@ -112,7 +138,7 @@ function throwTarget(
       best = { zone, angle, distance };
     }
   }
-  return best?.zone.destination ?? null;
+  return { candidates: inCone, aim: redirect(best?.zone.destination ?? null) };
 }
 
 function nearTarget(
@@ -121,20 +147,78 @@ function nearTarget(
   source: Destination | null,
   nearRadius: number,
   includeFoundation: boolean,
-): Destination | null {
-  let best: { zone: Candidate; distance: number } | null = null;
-  for (const zone of candidatesOf(zones, source, includeFoundation)) {
+): Choice {
+  let best: { zone: AimCandidate; distance: number } | null = null;
+  const inReach = candidatesOf(zones, source, includeFoundation).filter(
+    (zone) => distanceToRect(point, zone.rect) <= nearRadius,
+  );
+  for (const zone of inReach) {
     const distance = distanceToRect(point, zone.rect);
-    if (distance > nearRadius) continue;
     if (best === null || distance < best.distance) best = { zone, distance };
   }
-  return best?.zone.destination ?? null;
+  return { candidates: inReach, aim: redirect(best?.zone.destination ?? null) };
 }
 
 const redirect = (destination: Destination | null): Aim => ({
   destination,
   redirected: destination !== null,
 });
+
+/** The drop on the pile under the finger, or the snap-back when there is none. */
+function underFinger(zones: readonly DropZone[], under: Destination | null): Choice {
+  const zone = zones.find((candidate) => sameDestination(candidate.destination, under));
+  const candidates =
+    zone === undefined
+      ? []
+      : [{ destination: zone.destination, rect: visibleRect(zone) ?? zone.rect }];
+  return { candidates, aim: { destination: under, redirected: false } };
+}
+
+function choose(
+  point: Point,
+  velocity: Point,
+  zones: readonly DropZone[],
+  source: Destination | null,
+  { coneDegrees, nearRadius, help }: AimOptions,
+  fast: boolean,
+): Choice {
+  const under = findDropTarget(point, zones);
+  if (!help) return underFinger(zones, under);
+  const underZone = zones.find((zone) => sameDestination(zone.destination, under));
+  const isSource = sameDestination(under, source);
+  if (under !== null && !isSource) {
+    // A fast release over a pile is a normal drop; a slow one over a column that rejects the
+    // move is forgiven when a legal column is within reach. Never a foundation slot: the
+    // rejected column drop is free, a wrong slot would cost a move.
+    const rejects = underZone?.destination.kind === 'tableau' && underZone.legal !== true;
+    if (fast || !rejects) return underFinger(zones, under);
+    const near = nearTarget(point, zones, source, nearRadius, false);
+    return near.aim.destination === null ? underFinger(zones, under) : near;
+  }
+  if (fast) return throwTarget(point, velocity, zones, source, coneDegrees);
+  if (under !== null) return underFinger(zones, under);
+  return nearTarget(point, zones, source, nearRadius, true);
+}
+
+/** Like `aimDrop`, and also says how the release was aimed. */
+export function explainAim(
+  point: Point,
+  velocity: Point,
+  zones: readonly DropZone[],
+  source: Destination | null,
+  options: AimOptions,
+): AimReport {
+  const speed = Math.hypot(velocity.x, velocity.y);
+  const fast = speed >= options.minSpeed;
+  return {
+    point,
+    velocity,
+    speed,
+    fast,
+    coneDegrees: options.coneDegrees,
+    ...choose(point, velocity, zones, source, options, fast),
+  };
+}
 
 /**
  * Where a released card lands. The pile under the finger wins at any speed, except the source
@@ -147,23 +231,7 @@ export function aimDrop(
   velocity: Point,
   zones: readonly DropZone[],
   source: Destination | null,
-  { minSpeed, coneDegrees, nearRadius, help }: AimOptions,
+  options: AimOptions,
 ): Aim {
-  const under = findDropTarget(point, zones);
-  if (!help) return { destination: under, redirected: false };
-  const fast = Math.hypot(velocity.x, velocity.y) >= minSpeed;
-  const underZone = zones.find((zone) => sameDestination(zone.destination, under));
-  const isSource = sameDestination(under, source);
-  if (under !== null && !isSource) {
-    // A fast release over a pile is a normal drop; a slow one over a column that rejects the
-    // move is forgiven when a legal column is within reach. Never a foundation slot: the
-    // rejected column drop is free, a wrong slot would cost a move.
-    const rejects = underZone?.destination.kind === 'tableau' && underZone.legal !== true;
-    if (fast || !rejects) return { destination: under, redirected: false };
-    const near = nearTarget(point, zones, source, nearRadius, false);
-    return near === null ? { destination: under, redirected: false } : redirect(near);
-  }
-  if (fast) return redirect(throwTarget(point, velocity, zones, source, coneDegrees));
-  if (under !== null) return { destination: under, redirected: false };
-  return redirect(nearTarget(point, zones, source, nearRadius, true));
+  return explainAim(point, velocity, zones, source, options).aim;
 }

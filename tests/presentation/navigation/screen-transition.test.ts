@@ -16,7 +16,7 @@ describe('backgroundDepth', () => {
     expect(backgroundDepth('')).toBe(0);
   });
 
-  it.each(['/custom', '/options', '/settings', '/game/gen-easy-12'])(
+  it.each(['/custom', '/options', '/settings', '/throw-lab', '/game/gen-easy-12'])(
     'puts %s at depth 1',
     (pathname) => {
       expect(backgroundDepth(pathname)).toBe(1);

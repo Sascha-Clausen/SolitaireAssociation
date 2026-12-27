@@ -26,11 +26,15 @@ type Box = {
 
 /**
  * Where a flying key lands on its lock: the middle of a lock on top of its column, or the mark on
- * the strip of a buried lock, the only part of it that shows.
+ * the strip of a buried lock, the only part of it that shows, `stripHeight` points tall.
  */
-export function keyLandingPoint(lockRect: Box, buried: boolean): { x: number; y: number } {
+export function keyLandingPoint(
+  lockRect: Box,
+  buried: boolean,
+  stripHeight: number,
+): { x: number; y: number } {
   return {
     x: lockRect.x + lockRect.width / 2,
-    y: lockRect.y + (buried ? tableauStripHeight(lockRect.width) / 2 : lockRect.height / 2),
+    y: lockRect.y + (buried ? stripHeight / 2 : lockRect.height / 2),
   };
 }

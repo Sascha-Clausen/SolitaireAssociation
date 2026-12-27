@@ -1,6 +1,6 @@
 # ADR-0040: Advanced settings are for every player
 
-- **Status:** Amended by ADR-0045 and ADR-0046
+- **Status:** Amended by ADR-0045, ADR-0046 and ADR-0057
 - **Decided:** 2026-12-22, by Erik (SOL-64)
 - **Origin:** SOL-64
 - **Bounded context:** Presentation, Persistence, Delivery workflow

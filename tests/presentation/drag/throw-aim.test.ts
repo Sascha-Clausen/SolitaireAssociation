@@ -1,6 +1,6 @@
 import type { Destination } from '@/presentation/models/destination';
 import type { DropZone } from '@/presentation/drag/drop-zones';
-import { aimDrop, type AimOptions } from '@/presentation/drag/throw-aim';
+import { aimDrop, explainAim, type AimOptions } from '@/presentation/drag/throw-aim';
 
 const col = (columnIndex: number): Destination => ({ kind: 'tableau', columnIndex });
 const slot = (slotIndex: number): Destination => ({ kind: 'foundation', slotIndex });
@@ -144,5 +144,83 @@ describe('aimDrop', () => {
       aimDrop({ x: 50, y: 650 }, { x: 2000, y: 0 }, hidden, col(0), opts).destination,
     ).toBeNull();
     expect(aimDrop({ x: 230, y: 300 }, still, hidden, col(0), opts).destination).toBeNull();
+  });
+});
+
+describe('explainAim', () => {
+  const listed = (report: ReturnType<typeof explainAim>) =>
+    report.candidates.map((candidate) => candidate.destination);
+
+  it('reports the release itself and the aim the drop uses', () => {
+    const zones = zonesOf([false, false, true]);
+    const point = { x: 60, y: 150 };
+    const velocity = { x: 900, y: 1200 };
+    const report = explainAim(point, velocity, zones, col(0), opts);
+
+    expect(report).toMatchObject({
+      point,
+      velocity,
+      speed: 1500,
+      fast: true,
+      coneDegrees: 30,
+      aim: aimDrop(point, velocity, zones, col(0), opts),
+    });
+  });
+
+  it('lists the columns a throw competed for, by their visible part', () => {
+    const zones = zonesOf([true, true, true]).map((zone) =>
+      zone.destination.kind === 'tableau'
+        ? { ...zone, clip: { x: 0, y: 250, width: 1000, height: 1000 } }
+        : zone,
+    );
+    const report = explainAim({ x: 60, y: 400 }, { x: 2000, y: 0 }, zones, col(0), opts);
+
+    expect(report.candidates).toEqual([
+      { destination: col(1), rect: { x: 120, y: 250, width: 100, height: 350 } },
+      { destination: col(2), rect: { x: 240, y: 250, width: 100, height: 350 } },
+    ]);
+    expect(report.aim).toEqual({ destination: col(1), redirected: true });
+  });
+
+  it('lists a column and the foundation slot that beats it', () => {
+    const zones = zonesOf([false, true, false]);
+    const wide = { ...opts, coneDegrees: 60 };
+    const report = explainAim({ x: 60, y: 150 }, { x: 1500, y: -100 }, zones, col(0), wide);
+
+    expect(listed(report)).toEqual(expect.arrayContaining([slot(1), col(1)]));
+    expect(report.aim.destination).toEqual(expect.objectContaining({ kind: 'foundation' }));
+  });
+
+  it('lists nothing when the cone holds no pile', () => {
+    const zones = zonesOf([false, false, false]);
+    const report = explainAim({ x: 60, y: 650 }, { x: 0, y: 2000 }, zones, col(0), opts);
+
+    expect(report.candidates).toEqual([]);
+    expect(report.aim.destination).toBeNull();
+  });
+
+  it('lists the piles within reach of a near miss', () => {
+    const zones = zonesOf([true, true, false]);
+    const report = explainAim({ x: 110, y: 300 }, still, zones, col(2), opts);
+
+    expect(report.fast).toBe(false);
+    expect(listed(report)).toEqual([col(0), col(1)]);
+    expect(report.aim.redirected).toBe(true);
+  });
+
+  it('lists only the pile under the finger', () => {
+    const zones = zonesOf([true, true, true]);
+    const report = explainAim({ x: 170, y: 300 }, { x: 2000, y: 0 }, zones, col(0), opts);
+
+    expect(listed(report)).toEqual([col(1)]);
+    expect(report.aim).toEqual({ destination: col(1), redirected: false });
+  });
+
+  it('lists only the pile under the finger with Drag help off', () => {
+    const zones = zonesOf([true, true, true]);
+    const off = { ...opts, help: false };
+
+    expect(listed(explainAim({ x: 170, y: 300 }, still, zones, col(0), off))).toEqual([col(1)]);
+    expect(listed(explainAim({ x: 110, y: 300 }, still, zones, col(0), off))).toEqual([]);
   });
 });

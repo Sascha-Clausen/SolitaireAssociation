@@ -5,6 +5,7 @@ import {
   APP_OPTIONS,
   DEFAULT_APP_OPTIONS,
   readAppOptions,
+  setAppOption,
   stepAppOption,
   type AppOptionKey,
   type AppOptions,
@@ -24,22 +25,22 @@ function isWithinRange(options: AppOptions): boolean {
   });
 }
 
-const CLASSIC_SOUNDS = {
-  soundTap: 'classic',
+const DEFAULT_SOUNDS = {
+  soundTap: 'marimba',
   soundDraw: 'classic',
   soundPlace: 'classic',
   soundUndo: 'classic',
-  soundThud: 'classic',
+  soundThud: 'marimba',
   soundRecycle: 'classic',
   soundSendBack: 'classic',
   soundRestart: 'classic',
   soundDeal: 'classic',
-  soundError: 'classic',
-  soundUnlock: 'classic',
-  soundGrant: 'classic',
-  soundCategory: 'classic',
-  soundWin: 'classic',
-  soundLose: 'classic',
+  soundError: 'marimba',
+  soundUnlock: 'marimba',
+  soundGrant: 'marimba',
+  soundCategory: 'marimba',
+  soundWin: 'marimba',
+  soundLose: 'marimba',
 } as const;
 
 describe('app options', () => {
@@ -69,11 +70,13 @@ describe('app options', () => {
       dragNearMiss: 1,
       dragThrowFlightMs: 260,
       dragTiltDegrees: 10,
+      dragThrowSpin: 15,
+      dragLandingBounce: 0.08,
       dragRunSpacing: 0.25,
       joinAnimation: 'dip',
       completeAnimation: 'dip',
       hapticStrength: 'light',
-      ...CLASSIC_SOUNDS,
+      ...DEFAULT_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -103,11 +106,13 @@ describe('app options', () => {
         dragNearMiss: 1.5,
         dragThrowFlightMs: 300,
         dragTiltDegrees: 5,
+        dragThrowSpin: 30,
+        dragLandingBounce: 0.2,
         dragRunSpacing: 0.5,
         joinAnimation: 'glow',
         completeAnimation: 'glow',
         hapticStrength: 'strong',
-        ...CLASSIC_SOUNDS,
+        ...DEFAULT_SOUNDS,
         soundPlace: 'marimba',
         soundLose: 'marimba',
       };
@@ -128,7 +133,7 @@ describe('app options', () => {
           hapticStrength: 'max',
           soundTap: 'kalimba',
           soundDraw: true,
-          soundWin: 'marimba',
+          soundWin: 'classic',
           unsolvedRanking: 'first',
           wordBank: 'german',
           extra: true,
@@ -137,7 +142,7 @@ describe('app options', () => {
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRanking: 'first',
-        soundWin: 'marimba',
+        soundWin: 'classic',
       });
     });
 
@@ -147,6 +152,25 @@ describe('app options', () => {
           return isWithinRange(readAppOptions(raw)) && isWithinRange(readAppOptions(record));
         }),
       );
+    });
+  });
+
+  describe('setAppOption', () => {
+    it.each([
+      ['dragThrowSpeed', 1234, 1200],
+      ['dragThrowSpeed', 5000, 3000],
+      ['dragThrowSpeed', 1, 200],
+      ['dragGhostScale', 1.12345, 1.12],
+      ['dragLandingBounce', 0.1000000001, 0.1],
+      ['dragThrowFlightMs', 275, 280],
+    ] as const)('snaps %s set to %d to %d', (key, value, expected) => {
+      expect(setAppOption(DEFAULT_APP_OPTIONS, key, value)[key]).toBe(expected);
+    });
+
+    it('keeps every other option', () => {
+      const changed = setAppOption(DEFAULT_APP_OPTIONS, 'dragThrowSpin', 30);
+
+      expect(changed).toEqual({ ...DEFAULT_APP_OPTIONS, dragThrowSpin: 30 });
     });
   });
 
@@ -220,10 +244,11 @@ describe('app options', () => {
 
     it('switches one sound between Classic and Marimba and leaves the others', () => {
       for (const key of SOUND_OPTION_KEYS) {
-        const marimba = stepAppOption(DEFAULT_APP_OPTIONS, key, 1);
+        const classic: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'classic' };
+        const marimba = stepAppOption(classic, key, 1);
         expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
         expect(stepAppOption(marimba, key, 1)).toEqual(marimba);
-        expect(stepAppOption(marimba, key, -1)).toEqual(DEFAULT_APP_OPTIONS);
+        expect(stepAppOption(marimba, key, -1)).toEqual(classic);
       }
     });
 

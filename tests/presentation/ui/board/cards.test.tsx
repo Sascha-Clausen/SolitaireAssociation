@@ -156,6 +156,20 @@ describe('card views', () => {
     });
   });
 
+  it('draws its words at the fitted size, whatever font size is set on the phone', async () => {
+    await render(
+      <>
+        <WordCardView label="Apple" width={104} height={146} />
+        <WordCardView label="Pear" width={104} height={146} topStripHeight={35} />
+        <CategoryCardView label="Flowers" width={104} height={146} />
+      </>,
+    );
+
+    for (const text of ['Apple', 'Pear', 'Flowers', 'CATEGORY']) {
+      expect(screen.getByText(text)).toHaveProp('allowFontScaling', false);
+    }
+  });
+
   it('keeps the CATEGORY kicker on one line, shrinking it when it does not fit', async () => {
     await render(<CategoryCardView label="Flowers" width={65} height={91} />);
 

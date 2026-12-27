@@ -32,7 +32,7 @@ const SAVED = {
   joinAnimation: 'glow',
   completeAnimation: 'glow',
   hapticStrength: 'strong',
-  soundTap: 'marimba',
+  soundTap: 'classic',
   soundDraw: 'marimba',
   soundPlace: 'marimba',
   soundUndo: 'marimba',
@@ -45,17 +45,23 @@ const SAVED = {
   soundUnlock: 'marimba',
   soundGrant: 'marimba',
   soundCategory: 'marimba',
-  soundWin: 'marimba',
+  soundWin: 'classic',
   soundLose: 'marimba',
 };
 
 const { unsolvedRank: _renamed, ...KEPT } = SAVED;
 
 /**
- * What it reads as: the word-break limit came later, so it takes its default. The unsolved rank was
- * renamed on purpose, so an earlier value gives way to each difficulty's own rank (ADR-0052).
+ * What it reads as: options that came later take their defaults. The unsolved rank was renamed on
+ * purpose, so an earlier value gives way to each difficulty's own rank (ADR-0052).
  */
-const READ = { ...KEPT, cardSplitScale: 0.8, unsolvedRanking: 'preset' };
+const READ = {
+  ...KEPT,
+  cardSplitScale: 0.8,
+  dragThrowSpin: 15,
+  dragLandingBounce: 0.08,
+  unsolvedRanking: 'preset',
+};
 
 async function renderSaved(data: object) {
   const services = makeServices([]);
@@ -87,7 +93,7 @@ describe('advanced settings saved by an earlier build', () => {
   it('take the default for an invalid visual value and keep the others', async () => {
     const { result } = await renderSaved({ ...SAVED, dragTiltDegrees: 99, soundWin: 'kalimba' });
 
-    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'classic' });
+    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'marimba' });
   });
 
   it('lose a removed setting at the next change', async () => {

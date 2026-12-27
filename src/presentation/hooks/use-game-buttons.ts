@@ -70,7 +70,8 @@ export function useGameButtons(
     }
     endSendBack();
     clearCelebration();
-    if (runOperation((session) => session.undo(), silentIntent('undo')) !== null) {
+    const intent = { ...silentIntent('undo'), travels: true };
+    if (runOperation((session) => session.undo(), intent) !== null) {
       showFeedback(strings.feedback.moveUndone);
     }
   }, [getSession, runOperation, clearCelebration, showFeedback, strings, endSendBack]);

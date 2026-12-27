@@ -98,7 +98,7 @@ describe('Custom settings screen', () => {
 
     expect(screen.getByTestId('custom-columns-value')).toHaveTextContent('7 columns');
     expect(screen.getByTestId('custom-drawPileMin-value')).toHaveTextContent('75 cards');
-    expect(screen.getByTestId('custom-recycles-value')).toHaveTextContent('3 recycles');
+    expect(screen.getByTestId('custom-recycles-value')).toHaveTextContent('3 times');
     expect(screen.getByTestId('custom-mixing-value')).toHaveTextContent('45%');
     expect(screen.getByTestId('custom-mixingTolerance-value')).toHaveTextContent('±25%');
   });
@@ -192,7 +192,7 @@ describe('Custom settings failure', () => {
     expect(within(error).getByText('The level could not be generated')).toBeVisible();
     expect(
       within(error).getByText(
-        'No level was found with these settings within 5 seconds. Most common problem: Category mixing.',
+        'No level was found with these settings within 5 seconds. Most common problem: Mixing.',
       ),
     ).toBeVisible();
     expect(within(screen.getByTestId('custom-scroll')).queryByTestId('custom-error')).toBeNull();
@@ -276,7 +276,7 @@ describe('Custom settings screen in German', () => {
     expect(screen.getByText('Eigenes Spiel')).toBeVisible();
     expect(screen.getByText('Stelle dein eigenes Level zusammen.')).toBeVisible();
     expect(screen.getByText('Spiel starten')).toBeVisible();
-    expect(screen.getByText('Toleranz der Mischung')).toBeVisible();
+    expect(screen.getByText('Durchmischung')).toBeVisible();
     expect(screen.getByTestId('custom-foundationSlots-value')).toHaveTextContent('3 Felder');
     expect(screen.getByTestId('custom-drawChance-value')).toHaveTextContent('40 %');
   });
@@ -296,7 +296,7 @@ describe('Custom settings screen in German', () => {
     expect(within(error).getByText('Das Level konnte nicht erstellt werden')).toBeVisible();
     expect(
       within(error).getByText(
-        'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Größe des Nachziehstapels.',
+        'Mit diesen Einstellungen wurde innerhalb von 5 Sekunden kein Level gefunden. Häufigstes Problem: Nachziehstapel.',
       ),
     ).toBeVisible();
   });
@@ -491,20 +491,53 @@ describe('Custom settings reset', () => {
   });
 });
 
-describe('Custom settings finishing touches', () => {
+describe('Custom settings sections', () => {
+  const MAIN = [
+    'foundationSlots',
+    'columns',
+    'drawPileMin',
+    'minSolutionLength',
+    'slack',
+    'mixing',
+    'locks',
+    'maxKeysPerLock',
+    'drawChance',
+  ];
+  const FINISHING = ['firstColumnFaceDown', 'recycles', 'mixingTolerance'];
+
   it.each([
-    ['en', 'Finishing touches'],
-    ['de', 'Feinschliff'],
-  ] as const)('shows the heading and a help line per setting (%s)', async (language, title) => {
+    ['en', 'Your level', 'Finishing touches'],
+    ['de', 'Dein Level', 'Feinschliff'],
+  ] as const)(
+    'shows both headings and explains every setting (%s)',
+    async (language, mainTitle, finishingTitle) => {
+      const { services } = setup(null);
+
+      await renderReadyCustom(withUiLanguage(services, language));
+
+      const main = within(screen.getByTestId('custom-section-main'));
+      expect(main.getByText(mainTitle)).toBeVisible();
+      for (const key of MAIN) {
+        expect(main.getByTestId(`custom-${key}-help`)).toBeVisible();
+      }
+      const finishing = within(screen.getByTestId('custom-section-finishing'));
+      expect(finishing.getByText(finishingTitle)).toBeVisible();
+      for (const key of FINISHING) {
+        expect(finishing.getByTestId(`custom-${key}-help`)).toBeVisible();
+      }
+    },
+  );
+
+  it('greys out keys per lock until there is a lock, and keeps its value', async () => {
     const { services } = setup(null);
+    const user = await renderReadyCustom(services);
+    const increment = () => screen.getByTestId('custom-maxKeysPerLock-increment');
+    expect(increment()).toBeDisabled();
+    expect(screen.getByTestId('custom-maxKeysPerLock-value')).toHaveTextContent('2 keys');
 
-    await renderReadyCustom(withUiLanguage(services, language));
+    await user.press(screen.getByTestId('custom-locks-increment'));
 
-    const section = within(screen.getByTestId('custom-section-finishing'));
-    expect(section.getByText(title)).toBeVisible();
-    for (const key of ['mixing', 'mixingTolerance', 'minSolutionLength', 'drawChance']) {
-      expect(section.getByTestId(`custom-${key}-help`)).toBeVisible();
-    }
-    expect(screen.queryByTestId('custom-columns-help')).toBeNull();
+    expect(increment()).toBeEnabled();
+    expect(screen.getByTestId('custom-maxKeysPerLock-value')).toHaveTextContent('2 keys');
   });
 });

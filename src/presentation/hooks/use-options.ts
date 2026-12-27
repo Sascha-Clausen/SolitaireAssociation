@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { withAdvancedDefaults } from '@/application/player-settings/player-settings';
 import {
   DEFAULT_APP_OPTIONS,
   readAppOptions,
@@ -22,13 +23,16 @@ export type UseOptionsResult = {
    * level.
    */
   readonly step: (key: AppOptionKey, direction: 1 | -1) => void;
-  /** Restores every advanced setting to its default; the player settings are left alone. */
+  /**
+   * Restores every setting on the screen to its default, Drag help and Word bank included; Sound,
+   * Language and Theme are left alone.
+   */
   readonly reset: () => void;
 };
 
 /** The live advanced settings for their screen; every change goes through its store. */
 export function useOptions(): UseOptionsResult {
-  const { options: store } = useServices();
+  const { options: store, playerSettings } = useServices();
   const options = useAppOptions();
   const playSound = useSound();
   const strings = useStrings();
@@ -54,7 +58,8 @@ export function useOptions(): UseOptionsResult {
 
   const reset = useCallback(() => {
     void store.set(DEFAULT_APP_OPTIONS);
-  }, [store]);
+    void playerSettings.set(withAdvancedDefaults(playerSettings.get()));
+  }, [store, playerSettings]);
 
   const viewModel = useMemo(() => selectOptionsViewModel(options, strings), [options, strings]);
 

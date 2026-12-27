@@ -33,3 +33,6 @@ AppState.addEventListener = () => ({ remove: () => undefined });
 
 // Worklets has no native runtime under Jest; Gesture Handler 3 touches it on import.
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+
+// The clipboard has no native module under Jest; tests read the calls.
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));

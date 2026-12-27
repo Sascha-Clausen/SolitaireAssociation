@@ -34,7 +34,8 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s theme', (_n
   it('fills every color role with a color', () => {
     expect(Object.keys(theme.colors).sort()).toEqual(Object.keys(DEFAULT_THEME.colors).sort());
     for (const [role, color] of Object.entries(theme.colors)) {
-      expect({ role, ok: typeof color === 'string' && color.length > 0 }).toEqual({
+      const each = typeof color === 'string' ? [color] : color;
+      expect({ role, ok: each.length > 0 && each.every((value) => value.length > 0) }).toEqual({
         role,
         ok: true,
       });

@@ -54,7 +54,7 @@ npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
 npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a; needs ffmpeg (-- --cue place)
-npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%); reports only, never fails
+npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%; the app draws 100%); reports only, never fails
 npm run import:word-bank -- <levels.txt> [--write]  # merge a levels file into the word bank; dry run by default
 npm run test:changed        # suites affected by git changes
 npm run test:failed         # rerun the previous run's failures
@@ -88,7 +88,7 @@ Presentation  ──>  Application  ──>  Domain
 - `src/application/` — orchestration and ports: `AppServices` (the use cases and stores the UI may call), `GameSession`, use cases, `GameRepository`, `WordBankRepository`, `SeedSource`, `createGeneratedGame`. No UI or concrete storage imports.
 - `src/infrastructure/` — the word banks (JSON) and their repository, AsyncStorage repositories, composition root (`createAppServices`) and the system generation clock. No React imports here.
 - `src/presentation/` — screens, components, hooks, selectors, drag, theme, `new-game/` (the request behind `/game/new`), `i18n/` (one text table per language, German by default; `useStrings()`), and `services-context.tsx` (`ServicesProvider`, `useServices`). No game rules in components; no `@/infrastructure` or AsyncStorage imports. Hooks reach the application only through methods of `useServices()`.
-- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx` Advanced settings; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
+- `src/app/` — Expo Router route files **only** (`index.tsx` difficulty picker; `settings.tsx` player settings; `custom.tsx` the Custom game screen; `options.tsx` Advanced settings; `throw-lab.tsx` the Throw lab; `game/[levelId].tsx` game). Routes are thin wrappers around `src/presentation/screens/`.
 - `tests/` — one folder per `src/` layer (`domain/`, `application/`, `infrastructure/`, `presentation/`), plus `gameplay/`, `architecture/`, `sweeps/`, and `support/` (fixtures, in-memory fakes, setup).
 - `node_modules/` — ignore; do **not** read these files.
 
@@ -101,7 +101,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Locks and collected keys live in `GameState` (`locks`, `collectedKeyIds`), so the reducer, validator and selectors work from the state alone; a lock is a face-down card, and the initializer, not the level definition, turns a lock face-down (`docs/adr/0036-locked-cards-and-key-cards.md`).
 - Saved words live in `GameState.savedWordIds`, keyed by category card; stuck is computed (`isStuck`), never stored (`docs/adr/0037-stuck-players-send-a-category-back.md`).
 - Restart is an application-level use case (it needs the immutable `LevelDefinition`), not a reducer action.
-- A level loads only by its generated ID (`gen-<mode>-<seed>`): from memory when the game was just created, else from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`).
+- A level loads only by its generated ID (`gen-<mode>-<seed>`): from memory when the game was just created, else from the definition in the active save, or rebuilt from the ID. There is no level file, level repository or completion progress; do not add one without a new ADR (`docs/adr/0026-generated-levels-are-the-only-levels.md`). The one exception is the Throw lab's hand-made practice table, which only `createPracticeSession` loads and which is never saved (`docs/adr/0056-the-throw-lab-plays-a-fixed-practice-level.md`).
 - Two-step engine: `validateGameAction` returns a validated action or a rejection; `gameReducer` applies it immutably.
 - Incorrect word associations are a **valid attempt**: they cost one move (none when the **Wrong association** option is `free`; the reducer takes it as `MoveRules`), leave the card in place, and return a distinct outcome for UI feedback.
 - Prefer readonly types, branded IDs, and pure functions. No classes or DI framework without a concrete need.
@@ -116,7 +116,7 @@ Key decisions (the reasons are in `docs/adr/`):
 - Completing a level writes nothing but the game save.
 - Custom settings have their own versioned entry, apart from the game save (`docs/level-format.md` §8).
 - Advanced settings (time limits, selection knobs, undo rule, the word-break limit, drag, the vibration strength, the sound menu) have their own versioned entry too, read field by field, in every build (`docs/level-format.md` §8).
-- Player settings (the Sound switch, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone (`docs/level-format.md` §8).
+- Player settings (Sound, Drag help, the Language, the Word bank and the Theme) have their own versioned entry, kept in release builds too, and the Advanced settings Reset leaves them alone, except the two that screen shows, Drag help and the Word bank (`docs/level-format.md` §8, `docs/adr/0057-drag-help-and-word-bank-are-on-advanced-settings.md`).
 - Save envelopes are versioned. Never repair a save by hand.
 - The game save is version 4: the full `LevelDefinition`, generation metadata (seed, difficulty, generator version), and the `GameState`. A version-3 save is upgraded on load with no saved words, a version-2 save as a lock-free game with no saved words. Version-1 saves, and saves with no generation metadata, are discarded quietly.
 
@@ -154,7 +154,7 @@ Jest is one project; suites are selected by path. Match the change to a row and 
 | `test:generation` | `tests/sweeps/` | `src/domain/generation/`, `src/infrastructure/data/word-bank*.json` | the 500-seed sweep per difficulty and bank; generator config, word banks |
 | `test:fast` | every suite outside `tests/presentation/ui/` | all logic layers | first check after shared edits |
 
-- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `routes/`), and the 500-seed sweep in `tests/sweeps/`.
+- Where to find a test: the path mirrors `src/`. A generator test is in `tests/domain/generation/`, a screen test in `tests/presentation/ui/<area>/` (`game/`, `board/`, `drag/`, `hooks/`, `difficulty-picker/`, `custom-settings/`, `options/`, `settings/`, `throw-lab/`, `routes/`), and the 500-seed sweep in `tests/sweeps/`.
 - Every game starts from a save. `makeServices(levels, saved)` (`tests/support/ui/test-services.tsx`) seeds the first fixture level as a fresh Custom game's save and refuses a save the app would discard, so a fixture level needs a `gen-` ID (default `gen-custom-1`); `savedGame`, `seedGame` and `solveFixtureLevel` are in `tests/support/fixtures/`. Fixture levels (`createEngineFixture`, `createBloomFixture`, `createValidLevel`) are plain TypeScript, not files.
 - `tests/domain/generation/` covers the RNG, word bank, generator and replay (in `test:domain`). `tests/infrastructure/repositories/json-word-bank-repository.test.ts` covers both shipped banks. Generator changes: run `test:domain`, then `test:generation`.
 - Never add a path to `npm run test:fast --`: Jest reads it as another folder to ignore, so those tests are skipped without a warning. For one folder, run its layer script or `npx jest <folder>`.

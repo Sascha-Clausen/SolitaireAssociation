@@ -2,6 +2,7 @@ import { DEFAULT_APP_OPTIONS } from '@/presentation/options/app-options';
 import {
   DEFAULT_PLAYER_SETTINGS,
   withLanguage,
+  withWordBank,
 } from '@/application/player-settings/player-settings';
 import { de } from '@/presentation/i18n/strings-de';
 import { en } from '@/presentation/i18n/strings-en';
@@ -41,6 +42,8 @@ describe('selectOptionsViewModel', () => {
           'dragNearMiss',
           'dragThrowFlightMs',
           'dragTiltDegrees',
+          'dragThrowSpin',
+          'dragLandingBounce',
           'dragRunSpacing',
         ],
       ],
@@ -93,25 +96,27 @@ describe('selectOptionsViewModel', () => {
       ['Near-miss reach', '1.0 card widths'],
       ['Throw flight time', '260 ms'],
       ['Drag tilt', '10°'],
+      ['Throw spin', '15°'],
+      ['Landing bounce', '8%'],
       ['Dragged run spacing', '25%'],
       ['Word joins category', 'Dip and pop'],
       ['Category completes', 'Dip and pop'],
       ['Vibration strength', 'Light'],
-      ['Tap', 'Classic'],
+      ['Tap', 'Marimba'],
       ['Draw', 'Classic'],
       ['Place', 'Classic'],
       ['Undo', 'Classic'],
-      ['Thud', 'Classic'],
+      ['Thud', 'Marimba'],
       ['Recycle', 'Classic'],
       ['Send back', 'Classic'],
       ['Restart', 'Classic'],
       ['Deal', 'Classic'],
-      ['Error', 'Classic'],
-      ['Unlock', 'Classic'],
-      ['Grant', 'Classic'],
-      ['Category', 'Classic'],
-      ['Win', 'Classic'],
-      ['Lose', 'Classic'],
+      ['Error', 'Marimba'],
+      ['Unlock', 'Marimba'],
+      ['Grant', 'Marimba'],
+      ['Category', 'Marimba'],
+      ['Win', 'Marimba'],
+      ['Lose', 'Marimba'],
     ]);
   });
 
@@ -141,7 +146,7 @@ describe('selectOptionsViewModel', () => {
       joinAnimation: 'Gold glow',
       completeAnimation: 'Gold glow',
       soundSendBack: 'Marimba',
-      soundTap: 'Classic',
+      soundDraw: 'Classic',
       candidateLimit: '1 level',
       branchLimit: '1 branch',
       undoDepth: '1 move',
@@ -170,7 +175,7 @@ describe('selectOptionsViewModel', () => {
       undoMode: [false, true],
       associationCost: [false, true],
       branchLimit: [true, true],
-      soundTap: [false, true],
+      soundDraw: [false, true],
       soundWin: [true, false],
     });
   });
@@ -231,25 +236,27 @@ describe('selectOptionsViewModel in German', () => {
       ['Fangbereich neben dem Ziel', '1,0 Kartenbreiten'],
       ['Flugdauer beim Wurf', '260 ms'],
       ['Neigung beim Ziehen', '10°'],
+      ['Drehung beim Wurf', '15°'],
+      ['Federn beim Landen', '8 %'],
       ['Abstand im gezogenen Stapel', '25 %'],
       ['Wort kommt zur Kategorie', 'Eintauchen'],
       ['Kategorie abgeschlossen', 'Eintauchen'],
       ['Vibrationsstärke', 'Leicht'],
-      ['Tippen', 'Klassisch'],
+      ['Tippen', 'Marimba'],
       ['Ziehen', 'Klassisch'],
       ['Ablegen', 'Klassisch'],
       ['Rückgängig', 'Klassisch'],
-      ['Dumpfer Schlag', 'Klassisch'],
+      ['Dumpfer Schlag', 'Marimba'],
       ['Ablagestapel aufnehmen', 'Klassisch'],
       ['Zurücklegen', 'Klassisch'],
       ['Neustart', 'Klassisch'],
       ['Austeilen', 'Klassisch'],
-      ['Fehler', 'Klassisch'],
-      ['Schloss öffnen', 'Klassisch'],
-      ['Extrazüge', 'Klassisch'],
-      ['Kategorie', 'Klassisch'],
-      ['Gewonnen', 'Klassisch'],
-      ['Verloren', 'Klassisch'],
+      ['Fehler', 'Marimba'],
+      ['Schloss öffnen', 'Marimba'],
+      ['Extrazüge', 'Marimba'],
+      ['Kategorie', 'Marimba'],
+      ['Gewonnen', 'Marimba'],
+      ['Verloren', 'Marimba'],
     ]);
   });
 });
@@ -272,23 +279,25 @@ describe('selectLanguageChoices', () => {
 describe('selectWordBankChoices', () => {
   it('lists the banks of a language, the current one selected', () => {
     expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, de)).toEqual([
-      { id: 'german', name: 'Deutsch (klein)', selected: true },
+      { id: 'german', name: 'Deutsch (klein)', selected: false },
       { id: 'german-large', name: 'Deutsch (groß)', selected: false },
-      { id: 'german-huge', name: 'Deutsch (riesig)', selected: false },
+      { id: 'german-huge', name: 'Deutsch (riesig)', selected: true },
     ]);
     expect(selectWordBankChoices(ENGLISH, en)).toEqual([
-      { id: 'english', name: 'English (small)', selected: true },
+      { id: 'english', name: 'English (small)', selected: false },
       { id: 'english-large', name: 'English (large)', selected: false },
-      { id: 'english-huge', name: 'English (huge)', selected: false },
+      { id: 'english-huge', name: 'English (huge)', selected: true },
     ]);
   });
 
   it('lists two banks, named in the language of the strings, the current one selected', () => {
-    expect(selectWordBankChoices(DEFAULT_PLAYER_SETTINGS, en, ['german', 'english'])).toEqual([
+    const german = withWordBank(DEFAULT_PLAYER_SETTINGS, 'german');
+    const english = withWordBank(ENGLISH, 'english');
+    expect(selectWordBankChoices(german, en, ['german', 'english'])).toEqual([
       { id: 'german', name: 'German (small)', selected: true },
       { id: 'english', name: 'English (small)', selected: false },
     ]);
-    expect(selectWordBankChoices(ENGLISH, de, ['german', 'english'])).toEqual([
+    expect(selectWordBankChoices(english, de, ['german', 'english'])).toEqual([
       { id: 'german', name: 'Deutsch (klein)', selected: false },
       { id: 'english', name: 'Englisch (klein)', selected: true },
     ]);

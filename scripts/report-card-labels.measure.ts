@@ -20,7 +20,9 @@ import { writeFileSync } from 'node:fs';
 
 import { DIFFICULTIES, DIFFICULTY_CONFIG } from '@/domain/generation/difficulty-config';
 import germanBank from '@/infrastructure/data/word-bank-de.json';
+import germanHugeBank from '@/infrastructure/data/word-bank-de-huge.json';
 import englishBank from '@/infrastructure/data/word-bank.json';
+import englishHugeBank from '@/infrastructure/data/word-bank-huge.json';
 import {
   CARD_LABEL_MIN_SCALE,
   CATEGORY_LABEL_MAX_LINES,
@@ -223,9 +225,9 @@ function severityOf(problem: Problem): Finding['severity'] {
   return 'broken';
 }
 
-/** Every word and category name of both banks, each label once. */
+/** Every word and category name of all banks, each label once. A large bank is part of the huge one. */
 function labels(): { readonly label: string; readonly kind: Kind }[] {
-  const all = [englishBank, germanBank].flatMap((bank) =>
+  const all = [englishBank, englishHugeBank, germanBank, germanHugeBank].flatMap((bank) =>
     bank.categories.flatMap((category) => [
       { label: category.name, kind: 'category' as const },
       ...category.words.map((word) => ({ label: word, kind: 'word' as const })),
@@ -237,10 +239,15 @@ function labels(): { readonly label: string; readonly kind: Kind }[] {
 function findProblems(options: Options, fontScale: number): Finding[] {
   const findings = new Map<string, Finding>();
   for (const { label, kind } of labels()) {
+    // Many phones share a card width, and the huge banks have thousands of labels.
+    const byCardWidth = new Map<number, Problem | undefined>();
     for (const columns of options.columns) {
       for (let phone = options.phones.from; phone <= options.phones.to; phone++) {
         const cardWidth = calculateCardWidth(phone, columns);
-        const problem = check(label, kind, cardWidth, fontScale);
+        if (!byCardWidth.has(cardWidth)) {
+          byCardWidth.set(cardWidth, check(label, kind, cardWidth, fontScale));
+        }
+        const problem = byCardWidth.get(cardWidth);
         if (!problem) continue;
         const text = describe(problem);
         const key = `${kind}|${label}|${text}`;

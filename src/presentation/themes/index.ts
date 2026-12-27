@@ -1,5 +1,6 @@
 export {
   cardRadius,
+  placeRadius,
   type CardLabelWidths,
   type Theme,
   type ThemeColors,

@@ -2,6 +2,7 @@ import {
   DEFAULT_PLAYER_SETTINGS,
   MAX_THEME_ID_LENGTH,
   readPlayerSettings,
+  withAdvancedDefaults,
   withLanguage,
   withWordBank,
 } from '@/application/player-settings/player-settings';
@@ -18,7 +19,7 @@ describe('player settings', () => {
       soundEnabled: true,
       dragHelpEnabled: true,
       language: 'de',
-      wordBank: 'german',
+      wordBank: 'german-huge',
       themeId: null,
     });
   });
@@ -28,7 +29,7 @@ describe('player settings', () => {
       soundEnabled: false,
       dragHelpEnabled: true,
       language: 'de',
-      wordBank: 'german',
+      wordBank: 'german-huge',
       themeId: null,
     });
     expect(readPlayerSettings({ soundEnabled: true })).toEqual(DEFAULT_PLAYER_SETTINGS);
@@ -87,15 +88,17 @@ describe('player settings theme', () => {
   it('keeps a valid wordBank of the stored language and defaults an invalid one', () => {
     expect(readPlayerSettings({ language: 'de', wordBank: 'german' }).wordBank).toBe('german');
     expect(readPlayerSettings({ language: 'en', wordBank: 'english' }).wordBank).toBe('english');
-    expect(readPlayerSettings({ language: 'en', wordBank: 'french' }).wordBank).toBe('english');
-    expect(readPlayerSettings({ language: 'de', wordBank: 3 }).wordBank).toBe('german');
+    expect(readPlayerSettings({ language: 'en', wordBank: 'french' }).wordBank).toBe(
+      'english-huge',
+    );
+    expect(readPlayerSettings({ language: 'de', wordBank: 3 }).wordBank).toBe('german-huge');
   });
 });
 
 describe('player settings language', () => {
   it('is German by default, for the UI text and the word bank', () => {
     expect(DEFAULT_PLAYER_SETTINGS.language).toBe('de');
-    expect(DEFAULT_PLAYER_SETTINGS.wordBank).toBe('german');
+    expect(DEFAULT_PLAYER_SETTINGS.wordBank).toBe('german-huge');
   });
 
   it('is read field by field: a missing or invalid language takes German', () => {
@@ -109,21 +112,25 @@ describe('player settings language', () => {
   it('repairs a stored bank of the other language to the language default', () => {
     expect(readPlayerSettings({ language: 'de', wordBank: 'english' })).toMatchObject({
       language: 'de',
-      wordBank: 'german',
+      wordBank: 'german-huge',
     });
     expect(readPlayerSettings({ language: 'en', wordBank: 'german' })).toMatchObject({
       language: 'en',
-      wordBank: 'english',
+      wordBank: 'english-huge',
     });
     expect(readPlayerSettings({ language: 'en' })).toMatchObject({
       language: 'en',
-      wordBank: 'english',
+      wordBank: 'english-huge',
     });
   });
 
   it('withLanguage sets the language and switches to its default bank', () => {
     const english = withLanguage(DEFAULT_PLAYER_SETTINGS, 'en');
-    expect(english).toEqual({ ...DEFAULT_PLAYER_SETTINGS, language: 'en', wordBank: 'english' });
+    expect(english).toEqual({
+      ...DEFAULT_PLAYER_SETTINGS,
+      language: 'en',
+      wordBank: 'english-huge',
+    });
     expect(withLanguage(english, 'de')).toEqual(DEFAULT_PLAYER_SETTINGS);
   });
 
@@ -131,18 +138,30 @@ describe('player settings language', () => {
     expect(withLanguage(DEFAULT_PLAYER_SETTINGS, 'de')).toBe(DEFAULT_PLAYER_SETTINGS);
   });
 
+  it('withAdvancedDefaults resets Drag help and the bank within the language, and nothing else', () => {
+    const kept = { soundEnabled: false, language: 'en', themeId: 'classic-felt' } as const;
+    expect(withAdvancedDefaults({ ...kept, dragHelpEnabled: false, wordBank: 'english' })).toEqual({
+      ...kept,
+      dragHelpEnabled: true,
+      wordBank: 'english-huge',
+    });
+  });
+
   it('withWordBank takes a bank of the current language only', () => {
-    expect(withWordBank(DEFAULT_PLAYER_SETTINGS, 'german')).toEqual(DEFAULT_PLAYER_SETTINGS);
+    expect(withWordBank(DEFAULT_PLAYER_SETTINGS, 'german')).toEqual({
+      ...DEFAULT_PLAYER_SETTINGS,
+      wordBank: 'german',
+    });
     expect(withWordBank(DEFAULT_PLAYER_SETTINGS, 'english')).toBe(DEFAULT_PLAYER_SETTINGS);
   });
 });
 
 describe('the word bank catalog', () => {
-  it('lists the banks of one language, the first being its default', () => {
+  it('lists the banks of one language by size, the huge one being its default', () => {
     expect(banksFor('de')).toEqual(['german', 'german-large', 'german-huge']);
     expect(banksFor('en')).toEqual(['english', 'english-large', 'english-huge']);
-    expect(defaultBankFor('de')).toBe('german');
-    expect(defaultBankFor('en')).toBe('english');
+    expect(defaultBankFor('de')).toBe('german-huge');
+    expect(defaultBankFor('en')).toBe('english-huge');
   });
 
   it('gives every bank a language and every language a bank', () => {

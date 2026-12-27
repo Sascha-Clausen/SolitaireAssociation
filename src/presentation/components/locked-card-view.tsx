@@ -1,4 +1,8 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { usePlayOnChange } from '../hooks/use-play-on-change';
+import { RATTLE_MS, rattleAngle } from '../layout/card-motion-pose';
+import { largeCardScale } from '../layout/card-layout';
 import { LOCK_SHAPES } from '../layout/lock-mark';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark, WordCount } from '../selectors/game-view-model';
@@ -14,6 +18,8 @@ export type LockedCardViewProps = {
   readonly onPress?: () => void;
   readonly testID?: string;
   readonly style?: StyleProp<ViewStyle>;
+  /** A new non-null value rattles the lock. */
+  readonly rattleKey?: number | null;
 };
 
 /**
@@ -29,11 +35,16 @@ export function LockedCardView({
   onPress,
   testID,
   style,
+  rattleKey = null,
 }: LockedCardViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const color = theme.locks[lockMark.color];
   const iconSize = Math.round(width * 0.5);
+  const rattle = usePlayOnChange(rattleKey, RATTLE_MS);
+  const rattleStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rattleAngle(rattle.get())}deg` }],
+  }));
 
   return (
     <Pressable
@@ -47,14 +58,16 @@ export function LockedCardView({
         style,
       ]}
     >
-      <View style={styles.content}>
-        <SymbolIcon
-          android="lock"
-          ios="lock.fill"
-          size={iconSize}
-          color={color}
-          fallback={<Text style={{ color, fontSize: iconSize * 0.8 }}>🔒</Text>}
-        />
+      <View style={[styles.content, { paddingBottom: Math.round(12 * largeCardScale(width)) }]}>
+        <Animated.View testID={testID ? `${testID}-lock` : undefined} style={rattleStyle}>
+          <SymbolIcon
+            android="lock"
+            ios="lock.fill"
+            size={iconSize}
+            color={color}
+            fallback={<Text style={{ color, fontSize: iconSize * 0.8 }}>🔒</Text>}
+          />
+        </Animated.View>
         <Text style={[styles.shape, { color, fontSize: Math.round(iconSize * 0.6) }]}>
           {LOCK_SHAPES[lockMark.color]}
         </Text>
@@ -83,7 +96,6 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingBottom: 12,
       gap: 2,
     },
     shape: {

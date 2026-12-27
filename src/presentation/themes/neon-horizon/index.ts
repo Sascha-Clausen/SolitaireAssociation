@@ -28,6 +28,7 @@ export const neonHorizonTheme: Theme = {
   id: 'neon-horizon',
   colors: {
     screen: '#080C52',
+    burst: [palette.electricCyan, palette.softViolet, '#C2185B', palette.white],
     cardFace: palette.icyLavender,
     cardFaceBorder: palette.mutedLavender,
     cardText: palette.deepInk,

@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PlayerSettings } from '@/application/player-settings/player-settings';
 import { useServices } from '@/presentation/services-context';
 
-/** The live player settings (the Sound switch); the component re-renders when one changes. */
+/** The live player settings; the component re-renders when one changes. */
 export function usePlayerSettings(): PlayerSettings {
   const { playerSettings } = useServices();
   return useSyncExternalStore(playerSettings.subscribe, playerSettings.get, playerSettings.get);

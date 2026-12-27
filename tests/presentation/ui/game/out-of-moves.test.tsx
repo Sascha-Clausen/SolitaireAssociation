@@ -75,7 +75,8 @@ describe('GameScreen out of moves', () => {
     await user.press(screen.getByTestId('grant-moves-button'));
 
     await waitFor(() => expect(screen.queryByTestId('out-of-moves-overlay')).toBeNull());
-    expect(screen.getByText('5')).toBeTruthy();
+    // The badge counts up to the granted moves.
+    expect(await screen.findByText('5')).toBeTruthy();
     expect(await screen.findByText(strings.feedback.movesGranted(5))).toBeTruthy();
     expect(screen.getByText('+5 moves added.')).toBeTruthy();
   });

@@ -8,6 +8,7 @@ import {
 } from 'react-native-reanimated';
 import type { CardId } from '@/domain/value-objects/card-id';
 import { closedCardOffset, RUN_FOLD_MS } from '../layout/run-fold';
+import { useTableauStrip } from '../components/tableau-strip-context';
 import { useDrag } from './drag-context';
 
 /**
@@ -16,6 +17,7 @@ import { useDrag } from './drag-context';
  */
 export function useLandingSpread(cardId: CardId, cardWidth: number) {
   const { activeDrag, landingRun, config } = useDrag();
+  const stripHeight = useTableauStrip(cardWidth);
   const landing = landingRun.includes(cardId);
   // The new board may render before the drop ends the drag: the card then mounts hidden and still
   // carried, and waits closed for `landingRun`.
@@ -23,7 +25,7 @@ export function useLandingSpread(cardId: CardId, cardWidth: number) {
   // Decided once at mount: a dropped card always mounts anew in its column.
   const [offset] = useState(() => {
     const run = landing ? landingRun : inHand ? activeDrag.carriedIds : [];
-    return closedCardOffset(Math.max(0, run.indexOf(cardId)), 0, cardWidth, config.runSpacing);
+    return closedCardOffset(Math.max(0, run.indexOf(cardId)), 0, stripHeight, config.runSpacing);
   });
   const fold = useSharedValue(landing || inHand ? 1 : 0);
   const spreading = useRef(false);

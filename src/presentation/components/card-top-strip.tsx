@@ -30,8 +30,8 @@ export type CardTopStripProps = {
 /**
  * The label of a covered tableau card, on one line in the band along the top of the face that
  * the card above leaves showing. It keeps the font of the centred label, and its size unless the
- * word is too long for one line. The caller fits the size (`fitStripLabel`);
- * `adjustsFontSizeToFit` covers a larger font size set on the phone.
+ * word is too long for one line. The caller fits the size (`fitStripLabel`),
+ * and the font size set on the phone does not change it (ADR-0058).
  */
 export function CardTopStrip({
   label,
@@ -47,6 +47,7 @@ export function CardTopStrip({
   const word = (
     <Text
       numberOfLines={1}
+      allowFontScaling={false}
       adjustsFontSizeToFit
       ellipsizeMode="tail"
       style={[styles.label, font, { fontSize }]}

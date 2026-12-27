@@ -11,14 +11,15 @@ import {
 import { solveLevel } from '@/domain/generation/solver';
 import type { WordBank } from '@/domain/generation/word-bank';
 import type { LevelDefinition } from '@/domain/models/level-definition';
-import englishWordBank from '@/infrastructure/data/word-bank.json';
-import englishWordRatings from '@/infrastructure/data/word-ratings-en.json';
+import germanHugeWordBank from '@/infrastructure/data/word-bank-de-huge.json';
+import germanWordRatings from '@/infrastructure/data/word-ratings-de.json';
 import { JsonWordBankRepository } from '@/infrastructure/repositories/json-word-bank-repository';
 
 /**
  * The selection sweep (`docs/generation.md` §6): 20 requests per difficulty, each made like
- * `createGeneratedGame` with the shipped knobs. It guards the time per request, measured in Node
- * at about 0.25 to 0.6 s with `npm run measure:selection`, and checks every winner.
+ * `createGeneratedGame` with the shipped knobs and the default word bank (ADR-0059). It guards the
+ * time per request, measured in Node at about 0.25 to 0.6 s with `npm run measure:selection`, and
+ * checks every winner.
  */
 const REQUESTS = 20;
 const MAX_MEAN_REQUEST_MS = 1500;
@@ -52,7 +53,7 @@ describe.each(DIFFICULTIES)('selection sweep: %s', (difficulty) => {
   it(
     `selects a level within ${MAX_MEAN_REQUEST_MS} ms per request on average`,
     async () => {
-      const bank = await new JsonWordBankRepository(englishWordBank, englishWordRatings).load();
+      const bank = await new JsonWordBankRepository(germanHugeWordBank, germanWordRatings).load();
       selectFor(0, difficulty, bank); // warm-up
       const problems: string[] = [];
 

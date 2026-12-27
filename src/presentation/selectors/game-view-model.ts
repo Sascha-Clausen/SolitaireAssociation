@@ -10,6 +10,8 @@ import { canSendBack, isStuck } from '@/domain/rules/stuck';
 import { isGameActionValid } from '@/domain/services/move-validator';
 import { GAME_STATUS, type GameStatus } from '@/domain/value-objects/game-status';
 import { destinationAction, type Destination } from '../models/destination';
+import type { CountUp } from '../hooks/use-count-up';
+import { completionStepMs } from '../layout/card-motion-pose';
 import type { Selection } from '../models/selection';
 import { levelDisplayName } from '../i18n/level-name';
 import { en } from '../i18n/strings-en';
@@ -65,6 +67,8 @@ export type TableauColumnViewModel = {
   readonly validDestination: boolean;
   /** The id of the pulse of the cards that just landed here, or `null` (`docs/game-rules.md` §6). */
   readonly pulseKey: number | null;
+  /** How long the pulse waits for the landing of a flight. */
+  readonly pulseDelayMs?: number;
   /** The cards that landed with that pulse, bottom to top; empty when there is none. */
   readonly pulseCardIds: readonly CardId[];
 };
@@ -92,6 +96,12 @@ export type FoundationSlotViewModel = {
   readonly validDestination: boolean;
   /** The id of this slot's Word joins category pulse, or `null` (`docs/game-rules.md` §8.2). */
   readonly pulseKey: number | null;
+  /** How long the pulse waits for the landing of a flight. */
+  readonly pulseDelayMs?: number;
+  /** Set for a category card that was just placed here: it settles into the slot. */
+  readonly settle?: { readonly key: number; readonly delayMs?: number };
+  /** The word count of the card counts up. */
+  readonly countUp?: CountUp;
   /**
    * The category that just completed here, still shown while its completion animation plays
    * (`docs/game-rules.md` §8.3), or `null`. The slot is otherwise the empty slot it really is.
@@ -106,6 +116,9 @@ export type SlotCompletingViewModel = {
   readonly key: number;
   readonly categoryName: string;
   readonly requiredCount: number;
+  /** How long the animation waits for the landing of a flight. */
+  readonly delayMs?: number;
+  readonly countUp?: CountUp;
 };
 
 /** A category just completed in this slot; the card stays visible until its animation ends. */
@@ -113,12 +126,25 @@ export type SlotCompletion = {
   readonly id: number;
   readonly slotIndex: number;
   readonly categoryId: CategoryId;
+  readonly delayMs?: number;
+  /** The words the slot showed before. */
+  readonly fromCount?: number;
 };
 
 /** A word just joined the category in this slot; a new id plays the animation again. */
 export type SlotPulse = {
   readonly id: number;
   readonly slotIndex: number;
+  readonly delayMs?: number;
+  /** The words the slot showed before. */
+  readonly fromCount?: number;
+};
+
+/** A category card was just placed in this slot. */
+export type SlotActivation = {
+  readonly id: number;
+  readonly slotIndex: number;
+  readonly delayMs?: number;
 };
 
 /** Cards just landed on a tableau column; a new id plays the small pulse again. */
@@ -126,6 +152,7 @@ export type ColumnPulse = {
   readonly id: number;
   readonly columnIndex: number;
   readonly cardIds: readonly CardId[];
+  readonly delayMs?: number;
 };
 
 export type DrawPileViewModel = {
@@ -161,6 +188,7 @@ export type SelectGameViewOptions = {
   readonly pulse?: SlotPulse | null;
   readonly completing?: SlotCompletion | null;
   readonly columnPulse?: ColumnPulse | null;
+  readonly activation?: SlotActivation | null;
   /** True while the Send back pick is on. */
   readonly sendBackPicking?: boolean;
   /** The text of the player's language; English when omitted. */
@@ -272,6 +300,21 @@ function cardToViewModel(
   };
 }
 
+/**
+ * The face of a card that flies across the board, whether or not it is on a pile the board shows.
+ * A category card keeps the word count it has in its column or slot.
+ */
+export function selectTravelCard(state: GameState, cardId: CardId): CardViewModel | null {
+  const column = state.tableau.find((candidate) => candidate.includes(cardId));
+  const slot = state.foundation.find((candidate) => candidate.categoryCardId === cardId);
+  const under =
+    column === undefined
+      ? (slot?.assignedWordIds.length ?? 0)
+      : wordsBelow(state, column, column.indexOf(cardId));
+  const card = state.cards[cardId];
+  return card ? cardToViewModel(state, { ...card, faceUp: true }, null, NO_IDS, under) : null;
+}
+
 function categoryName(state: GameState, categoryId: CategoryId | null): string | null {
   if (categoryId === null) {
     return null;
@@ -288,6 +331,7 @@ function selectFoundationSlot(
   completing: SlotCompletion | null,
   strings: Strings,
   sendBackTargets: boolean,
+  activation: SlotActivation | null,
 ): FoundationSlotViewModel {
   const slot = state.foundation[slotIndex];
   const categoryCard = slot?.categoryCardId ? state.cards[slot.categoryCardId] : undefined;
@@ -299,7 +343,18 @@ function selectFoundationSlot(
   const requiredCount = category?.requiredCount ?? 0;
   const assignedCount = slot?.assignedWordIds.length ?? 0;
 
+  const activated = activation?.slotIndex === slotIndex ? activation : null;
+  const delay = (ms: number | undefined) => (ms ? { delayMs: ms } : {});
+  // A new category counts from nothing; a joining word from what the slot showed before.
+  const countUp = activated
+    ? { key: activated.id, from: 0, ...delay(activated.delayMs) }
+    : pulse?.slotIndex === slotIndex && pulse.fromCount !== undefined
+      ? { key: pulse.id, from: pulse.fromCount, ...delay(pulse.delayMs) }
+      : undefined;
+
   return {
+    ...(activated ? { settle: { key: activated.id, ...delay(activated.delayMs) } } : {}),
+    ...(countUp ? { countUp } : {}),
     slotIndex,
     isEmpty: categoryCard === undefined,
     categoryCardId: slot?.categoryCardId ?? null,
@@ -313,6 +368,7 @@ function selectFoundationSlot(
         : strings.game.emptySlot,
     validDestination: isValidDestination(state, selection, { kind: 'foundation', slotIndex }),
     pulseKey: pulse?.slotIndex === slotIndex ? pulse.id : null,
+    ...(pulse?.slotIndex === slotIndex && pulse.delayMs ? { pulseDelayMs: pulse.delayMs } : {}),
     completing:
       categoryCard === undefined && completing?.slotIndex === slotIndex
         ? selectCompleting(state, completing)
@@ -327,7 +383,22 @@ function selectCompleting(
 ): SlotCompletingViewModel | null {
   const category = state.categories.find((candidate) => candidate.id === completing.categoryId);
   return category
-    ? { key: completing.id, categoryName: category.name, requiredCount: category.requiredCount }
+    ? {
+        key: completing.id,
+        categoryName: category.name,
+        requiredCount: category.requiredCount,
+        ...(completing.delayMs ? { delayMs: completing.delayMs } : {}),
+        ...(completing.fromCount === undefined
+          ? {}
+          : {
+              countUp: {
+                key: completing.id,
+                from: completing.fromCount,
+                stepMs: completionStepMs(category.requiredCount - completing.fromCount),
+                ...(completing.delayMs ? { delayMs: completing.delayMs } : {}),
+              },
+            }),
+      }
     : null;
 }
 
@@ -373,6 +444,9 @@ export function selectGameViewModel(
       topCardId: cards.length > 0 ? cards[cards.length - 1].id : null,
       validDestination: isValidDestination(state, selection, { kind: 'tableau', columnIndex }),
       pulseKey: columnPulse?.columnIndex === columnIndex ? columnPulse.id : null,
+      ...(columnPulse?.columnIndex === columnIndex && columnPulse.delayMs
+        ? { pulseDelayMs: columnPulse.delayMs }
+        : {}),
       pulseCardIds: columnPulse?.columnIndex === columnIndex ? columnPulse.cardIds : NO_IDS,
     };
   });
@@ -422,6 +496,7 @@ export function selectGameViewModel(
         options.completing ?? null,
         strings,
         sendBackTargets,
+        options.activation ?? null,
       ),
     ),
     drawPile: {

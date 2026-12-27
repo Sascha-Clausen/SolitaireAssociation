@@ -10,6 +10,8 @@ import type { LetterWidths } from '../layout/card-label';
 export type ThemeColors = {
   /** The plain screen color behind the background art, and the system navigation area. */
   readonly screen: string;
+  /** The pieces of the burst when a level is won. */
+  readonly burst: readonly string[];
   readonly cardFace: string;
   readonly cardFaceBorder: string;
   readonly cardText: string;
@@ -190,4 +192,9 @@ export type Theme = {
 /** The corner radius of a card this wide in this theme. */
 export function cardRadius(width: number, theme: Theme): number {
   return Math.max(theme.radii.sm, Math.round(width * theme.radii.cardRatio));
+}
+
+/** The corner radius of an empty place: fixed on phone cards, the card's own on larger ones. */
+export function placeRadius(width: number, theme: Theme): number {
+  return Math.max(theme.radii.md, cardRadius(width, theme));
 }

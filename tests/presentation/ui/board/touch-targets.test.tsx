@@ -65,13 +65,13 @@ describe('touch targets', () => {
 
 describe('screen sizes', () => {
   it('scrolls the tableau horizontally', async () => {
-    await render(<Tableau columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
+    await render(<Tableau columnGap={6} columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
 
     expect(screen.getByTestId('tableau-scroll')).toHaveProp('horizontal', true);
   });
 
   it('centres the columns, for cards sized for more foundation slots than columns', async () => {
-    await render(<Tableau columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
+    await render(<Tableau columnGap={6} columns={[COLUMN]} cardWidth={60} cardHeight={84} />);
 
     const scroll = screen.getByTestId('tableau-scroll');
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toEqual(
@@ -81,7 +81,13 @@ describe('screen sizes', () => {
 
   it('scrolls the foundation horizontally', async () => {
     await render(
-      <Foundation slots={[EMPTY_SLOT]} screenWidth={390} cardWidth={60} cardHeight={84} />,
+      <Foundation
+        slots={[EMPTY_SLOT]}
+        spacing={{ gap: 20, edge: 10 }}
+        boardPadding={12}
+        cardWidth={60}
+        cardHeight={84}
+      />,
     );
 
     expect(screen.getByTestId('foundation-scroll')).toHaveProp('horizontal', true);

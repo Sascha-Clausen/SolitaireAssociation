@@ -1,9 +1,22 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+  LinearTransition,
+  ReduceMotion,
+} from 'react-native-reanimated';
 import { spacing } from '../theme';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 import type { ControlIcon } from '../icons/control-icons';
 import { SymbolIcon } from '../icons/symbol-icon';
 import { SoundPressable } from './sound-pressable';
+
+const BAR_MS = 200;
+// They always play (ADR-0025).
+const SLIDE = LinearTransition.duration(BAR_MS).reduceMotion(ReduceMotion.Never);
+const APPEAR = FadeIn.duration(BAR_MS).reduceMotion(ReduceMotion.Never);
+const VANISH = FadeOut.duration(BAR_MS).reduceMotion(ReduceMotion.Never);
 
 /** Windows narrower than this get pills with less side padding, so two share a row. */
 const NARROW_WINDOW_WIDTH = 400;
@@ -39,44 +52,48 @@ export function GameActionBar({ items, blocked = false }: GameActionBarProps) {
   }
 
   return (
-    <View testID="game-action-bar" style={styles.bar}>
-      {items.map((item) => {
-        const itemDisabled = !!item.disabled;
-        const inert = blocked || itemDisabled;
-        return (
-          <SoundPressable
-            key={item.id}
-            testID={item.testID}
-            disabled={inert}
-            onPress={item.onPress}
-            accessibilityState={{ disabled: inert, selected: !!item.active }}
-            style={({ pressed }) => [
-              styles.pill,
-              narrow ? styles.narrowPill : null,
-              pressed || item.active ? styles.pressed : null,
-            ]}
-          >
-            {/* Only the content fades when disabled, so the art never shows through the pill. */}
-            <View
-              testID={`${item.testID}-content`}
-              style={[styles.content, itemDisabled ? styles.disabled : null]}
-            >
-              {item.icon ? (
-                <SymbolIcon
-                  testID={`${item.testID}-icon`}
-                  android={item.icon.android}
-                  ios={item.icon.ios}
-                  size={20}
-                  color={theme.colors.actionPillText}
-                  fallback={<Text style={styles.icon}>{item.icon.text}</Text>}
-                />
-              ) : null}
-              <Text style={styles.label}>{item.label}</Text>
-            </View>
-          </SoundPressable>
-        );
-      })}
-    </View>
+    // Nothing fades in when the screen first shows the bar.
+    <LayoutAnimationConfig skipEntering>
+      <View testID="game-action-bar" style={styles.bar}>
+        {items.map((item) => {
+          const itemDisabled = !!item.disabled;
+          const inert = blocked || itemDisabled;
+          return (
+            <Animated.View key={item.id} layout={SLIDE} entering={APPEAR} exiting={VANISH}>
+              <SoundPressable
+                testID={item.testID}
+                disabled={inert}
+                onPress={item.onPress}
+                accessibilityState={{ disabled: inert, selected: !!item.active }}
+                style={({ pressed }) => [
+                  styles.pill,
+                  narrow ? styles.narrowPill : null,
+                  pressed || item.active ? styles.pressed : null,
+                ]}
+              >
+                {/* Only the content fades when disabled, so the art never shows through the pill. */}
+                <View
+                  testID={`${item.testID}-content`}
+                  style={[styles.content, itemDisabled ? styles.disabled : null]}
+                >
+                  {item.icon ? (
+                    <SymbolIcon
+                      testID={`${item.testID}-icon`}
+                      android={item.icon.android}
+                      ios={item.icon.ios}
+                      size={20}
+                      color={theme.colors.actionPillText}
+                      fallback={<Text style={styles.icon}>{item.icon.text}</Text>}
+                    />
+                  ) : null}
+                  <Text style={styles.label}>{item.label}</Text>
+                </View>
+              </SoundPressable>
+            </Animated.View>
+          );
+        })}
+      </View>
+    </LayoutAnimationConfig>
   );
 }
 

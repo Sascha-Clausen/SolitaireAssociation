@@ -1,6 +1,6 @@
 # ADR-0030: Settings is a route that slides in from the right
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0057 (Drag help and Word bank are on Advanced settings)
 - **Decided:** 2026-12-18, by Erik
 - **Origin:** SOL-52
 - **Bounded context:** Presentation

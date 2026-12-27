@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { largeCardScale } from '../layout/card-layout';
 import { spacing } from '../theme';
-import { useThemedStyles, type Theme } from '../themes';
+import { placeRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { useStrings } from '../i18n/strings-context';
+import { useBoardEffects } from './board-effects-context';
 import { CardBack } from './card-back';
 import { EmptyCardPlace } from './empty-card-place';
 import { FadingCards } from './fading-cards';
@@ -33,9 +35,18 @@ export function DrawPile({
 }: DrawPileProps) {
   const strings = useStrings();
   const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
+  const shadowSize = {
+    width: cardWidth,
+    height: cardHeight,
+    borderRadius: placeRadius(cardWidth, theme),
+  };
+  const countSize = { fontSize: Math.round(9 * largeCardScale(cardWidth)) };
   const showBack = remainingCount > 0;
   const recycles = !showBack && canRecycle;
   const enabled = showBack ? canDraw : canRecycle;
+  // The flying cards are still on their way; the pile takes taps as usual.
+  const { pileWaiting } = useBoardEffects();
 
   return (
     <View testID={testID ?? 'draw-pile'} style={styles.container}>
@@ -53,16 +64,12 @@ export function DrawPile({
           region="draw"
           placeholder={<EmptyCardPlace width={cardWidth} height={cardHeight} />}
         >
-          {showBack ? (
+          {pileWaiting ? (
+            <EmptyCardPlace width={cardWidth} height={cardHeight} />
+          ) : showBack ? (
             <>
-              <View style={[styles.shadowCard, { width: cardWidth, height: cardHeight }]} />
-              <View
-                style={[
-                  styles.shadowCard,
-                  styles.offsetCard,
-                  { width: cardWidth, height: cardHeight },
-                ]}
-              />
+              <View style={[styles.shadowCard, shadowSize]} />
+              <View style={[styles.shadowCard, styles.offsetCard, shadowSize]} />
               <CardBack width={cardWidth} height={cardHeight} />
             </>
           ) : (
@@ -77,7 +84,7 @@ export function DrawPile({
           {/* Wider than the card, so a long count stays on one line. */}
           <View pointerEvents="none" style={styles.countRow}>
             <View testID="draw-pile-count" style={styles.countBadge}>
-              <Text numberOfLines={1} style={styles.countText}>
+              <Text numberOfLines={1} style={[styles.countText, countSize]}>
                 {strings.game.cardsLeft(remainingCount)}
               </Text>
             </View>
@@ -100,7 +107,6 @@ const makeStyles = (theme: Theme) =>
     shadowCard: {
       position: 'absolute',
       backgroundColor: theme.colors.cardBack,
-      borderRadius: theme.radii.md,
       opacity: 0.5,
     },
     offsetCard: {
@@ -123,7 +129,6 @@ const makeStyles = (theme: Theme) =>
     },
     countText: {
       color: theme.colors.countBadgeText,
-      fontSize: 9,
       ...theme.fonts.bold,
     },
     pressed: {

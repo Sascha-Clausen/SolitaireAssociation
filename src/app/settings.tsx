@@ -16,14 +16,10 @@ export default function SettingsRoute() {
   return (
     <SettingsScreen
       onBack={goBack}
-      sound={settings.sound}
-      onSoundChange={settings.setSoundEnabled}
-      dragHelp={settings.dragHelp}
-      onDragHelpChange={settings.setDragHelpEnabled}
+      sounds={settings.sounds}
+      onSoundChoose={settings.chooseSound}
       languages={settings.languages}
       onLanguageChoose={settings.chooseLanguage}
-      wordBanks={settings.wordBanks}
-      onWordBankChoose={settings.chooseWordBank}
       wordBankNoticeVisible={settings.wordBankNoticeVisible}
       themes={settings.themes}
       onThemeChoose={settings.chooseTheme}

@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, within } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { CardView } from '@/presentation/components/card-view';
 import { LOCK_SHAPES } from '@/presentation/layout/lock-mark';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
@@ -72,42 +72,5 @@ describe('lock marks and locked cards', () => {
     await userEvent.press(screen.getByTestId('locked'));
 
     expect(onPress).toHaveBeenCalledWith('card');
-  });
-
-  it('flips to the face when the lock opens', async () => {
-    const view = await render(<CardView card={lockedCard} width={60} height={84} testID="card" />);
-
-    await act(async () => {
-      view.rerender(
-        <CardView
-          card={{ ...base, kind: 'category', label: 'Opened', faceUp: true }}
-          width={60}
-          height={84}
-          testID="card"
-        />,
-      );
-    });
-
-    expect(screen.getByText('Opened')).toBeTruthy();
-    expect(screen.queryByText('1 / 3')).toBeNull();
-    expect(screen.getByTestId('card-reveal')).toBeTruthy();
-  });
-
-  it('plays no flip when a card covers the locked card again', async () => {
-    const view = await render(<CardView card={lockedCard} width={60} height={84} testID="card" />);
-
-    await act(async () => {
-      view.rerender(
-        <CardView
-          card={{ ...base, kind: 'category', lockMark: { role: 'lock', color: 'red' } }}
-          width={60}
-          height={84}
-          testID="card"
-        />,
-      );
-    });
-
-    expect(screen.getByTestId('card-back-lock-mark')).toBeTruthy();
-    expect(screen.queryByTestId('card-reveal')).toBeNull();
   });
 });

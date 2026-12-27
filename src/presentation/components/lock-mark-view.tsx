@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { lockMarkIconSize, LOCK_SHAPES } from '../layout/lock-mark';
 import type { LockMark } from '../selectors/game-view-model';
 import { SymbolIcon } from '../icons/symbol-icon';
+import { useTableauStrip } from './tableau-strip-context';
 import { useTheme, useThemedStyles, type Theme } from '../themes';
 
 export type LockMarkViewProps = {
@@ -18,10 +19,11 @@ export function LockMarkView({ mark, cardWidth, testID }: LockMarkViewProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const size = lockMarkIconSize(cardWidth);
+  const top = Math.round((useTableauStrip(cardWidth) - size) / 2);
   const color = theme.locks[mark.color];
 
   return (
-    <View testID={testID} pointerEvents="none" style={styles.mark}>
+    <View testID={testID} pointerEvents="none" style={[styles.mark, { top }]}>
       <SymbolIcon
         android={mark.role}
         ios={mark.role === 'lock' ? 'lock.fill' : 'key.fill'}
@@ -42,7 +44,6 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     mark: {
       position: 'absolute',
-      top: 3,
       alignSelf: 'center',
       flexDirection: 'row',
       alignItems: 'center',

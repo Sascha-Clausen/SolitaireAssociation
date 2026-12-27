@@ -1,36 +1,28 @@
-import { useCallback, useState } from 'react';
-import { withLanguage, withWordBank } from '@/application/player-settings/player-settings';
-import type { WordBankId } from '@/application/player-settings/word-banks';
+import { useCallback } from 'react';
+import { withLanguage } from '@/application/player-settings/player-settings';
 import type { Language } from '@/domain/generation/word-bank';
 import { useServices } from '@/presentation/services-context';
 import { soundPlayer } from '@/presentation/sound/sound-player';
 import { useStrings } from '../i18n/strings-context';
 import {
-  selectDragHelpRow,
   selectLanguageChoices,
-  selectSoundRow,
-  selectWordBankChoices,
-  type PlayerSettingRow,
+  selectSoundChoices,
   type SettingChoice,
+  type SoundChoiceId,
 } from '../selectors/options-view-model';
 import { resolveTheme, THEMES } from '../themes';
 import { usePlayerSettings } from './use-player-settings';
+import { useWordBankNotice } from './use-word-bank-notice';
 
 export type UseSettingsScreenResult = {
-  readonly sound: PlayerSettingRow;
-  readonly setSoundEnabled: (enabled: boolean) => void;
-  readonly dragHelp: PlayerSettingRow;
-  readonly setDragHelpEnabled: (enabled: boolean) => void;
+  readonly sounds: readonly SettingChoice<SoundChoiceId>[];
+  readonly chooseSound: (choice: SoundChoiceId) => void;
   readonly languages: readonly SettingChoice<Language>[];
   /**
    * The text changes at once and the word bank switches to the new language's default
    * (`docs/game-rules.md` §12.7).
    */
   readonly chooseLanguage: (language: Language) => void;
-  /** Empty while the language has one bank. */
-  readonly wordBanks: readonly SettingChoice<WordBankId>[];
-  /** The next new game uses the bank, the game in progress does not. */
-  readonly chooseWordBank: (wordBank: WordBankId) => void;
   /** True while the word bank differs from the one the screen opened with. */
   readonly wordBankNoticeVisible: boolean;
   /** Every shipped theme, in picker order; the one in use is selected. */
@@ -40,7 +32,7 @@ export type UseSettingsScreenResult = {
 };
 
 /**
- * The player's Settings screen (`docs/game-rules.md` §12.7): every player setting. Each change
+ * The player's Settings screen (`docs/game-rules.md` §12.7): Sound, Language and Theme. Each change
  * applies at once and is saved through the player settings store.
  */
 export function useSettingsScreen(): UseSettingsScreenResult {
@@ -50,31 +42,20 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   const current = resolveTheme(settings.themeId);
   // The names live in the text tables by theme id, so a theme carries no copy.
   const themeNames: Readonly<Record<string, string>> = strings.settings.themes;
-  const [openedWithBank] = useState(settings.wordBank);
+  const wordBankNoticeVisible = useWordBankNotice();
 
-  const setSoundEnabled = useCallback(
-    (enabled: boolean) => {
-      if (enabled) {
+  const chooseSound = useCallback(
+    (choice: SoundChoiceId) => {
+      const before = playerSettings.get();
+      const soundEnabled = choice === 'on';
+      if (soundEnabled === before.soundEnabled) {
+        return;
+      }
+      // The button itself is silent while Sound is off, so turning it on plays its tap here.
+      if (soundEnabled) {
         soundPlayer.play('tap');
       }
-      void playerSettings.set({ ...playerSettings.get(), soundEnabled: enabled });
-    },
-    [playerSettings],
-  );
-
-  const setDragHelpEnabled = useCallback(
-    (enabled: boolean) => {
-      void playerSettings.set({ ...playerSettings.get(), dragHelpEnabled: enabled });
-    },
-    [playerSettings],
-  );
-
-  const chooseWordBank = useCallback(
-    (wordBank: WordBankId) => {
-      const before = playerSettings.get();
-      if (wordBank !== before.wordBank) {
-        void playerSettings.set(withWordBank(before, wordBank));
-      }
+      void playerSettings.set({ ...before, soundEnabled });
     },
     [playerSettings],
   );
@@ -98,15 +79,11 @@ export function useSettingsScreen(): UseSettingsScreenResult {
   );
 
   return {
-    sound: selectSoundRow(settings, strings),
-    setSoundEnabled,
-    dragHelp: selectDragHelpRow(settings, strings),
-    setDragHelpEnabled,
+    sounds: selectSoundChoices(settings, strings),
+    chooseSound,
     languages: selectLanguageChoices(settings, strings),
     chooseLanguage,
-    wordBanks: selectWordBankChoices(settings, strings),
-    chooseWordBank,
-    wordBankNoticeVisible: settings.wordBank !== openedWithBank,
+    wordBankNoticeVisible,
     themes: THEMES.map((theme) => ({
       id: theme.id,
       name: themeNames[theme.id] ?? theme.id,
