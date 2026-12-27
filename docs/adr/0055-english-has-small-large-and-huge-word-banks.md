@@ -1,6 +1,6 @@
 # ADR-0055: English has a small, a large and a huge word bank
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0059
 - **Decided:** 2026-12-23, by Erik
 - **Origin:** the PR that adds `word-sources/`
 - **Bounded context:** Level generation

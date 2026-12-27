@@ -621,7 +621,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 
 | Section | Row | Default | Range | Step |
 |---|---|---|---|---|
-| Generation | Word bank | the language's small bank | the banks of the chosen language | — |
+| Generation | Word bank | the language's huge bank | the banks of the chosen language | — |
 | Generation | Quick play time limit | 3.0 s | 0.5 – 15 s | 0.5 s |
 | Generation | Custom time limit | 5 s | 1 – 30 s | 1 s |
 | Generation | Seeds per request | 50 | 5 – 200 | 5 |
@@ -647,7 +647,8 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
-| Sound | one row per sound | Classic | Classic / Marimba | — |
+| Sound | Tap, Thud, Error, Unlock, Grant, Category, Win, Lose | Marimba | Classic / Marimba | — |
+| Sound | Draw, Place, Undo, Recycle, Send back, Restart, Deal | Classic | Classic / Marimba | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
@@ -659,7 +660,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
 - **Break words below**: a long word on a card breaks into two lines, at its hand-picked point, once one line would need less than this share of its normal size. A word without a split point stays whole. A change shows in the next game opened.
 - **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
-- **Reset to defaults** asks first, then restores and saves the default of every setting on this screen: Drag help goes On and Word bank to the small bank of the chosen language. It leaves Sound, Language and Theme (section 12.7) alone and does not cancel the game in progress.
+- **Reset to defaults** asks first, then restores and saves the default of every setting on this screen: Drag help goes On and Word bank to the huge bank of the chosen language. It leaves Sound, Language and Theme (section 12.7) alone and does not cancel the game in progress.
 - The last line shows the latest sound playback failure since the app started, or none.
 - Drag help and Word bank are saved as player settings, with Sound, Language and Theme of the Settings screen (section 12.7, ADR-0057).
 
@@ -700,7 +701,7 @@ The game has one board. The 3D board was removed (ADR-0045); a **Board** choice 
 
 - The **Settings** screen (`/settings`) is for players and exists in every build, reached only from the Settings button on the start screen (section 12.1); the game screen has no way to open it (section 12.2). It looks like Advanced settings (section 12.4): a round **Back** button like the game's, the greeting "Hab dich lieb 🫶 — Sascha" in a script font (Dancing Script) in every language and theme, black in Sunny Meadow and white in the others (ADR-0050, ADR-0051), the title and a scrolling list of rows, in this order. **Back** works as on the Custom screen (section 12.3); there is no Done button. Each change applies at once and is saved as a player setting; a restart keeps it.
   - **Sound**: On (default) / Off, as two buttons below each other like Language, the one in use marked. Turning it on plays the tap sound (section 12.5).
-  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. A change also picks the new language's small word bank (section 12.4). The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
+  - **Language**: Deutsch (default) / English, each named in its own language, as two buttons like the themes, the one in use marked. A change also picks the new language's huge word bank (section 12.4). The text of every screen changes at once, with no restart; only the words on the cards wait for the next new game (a difficulty, Custom or New level), and the game in progress keeps its words. Plain text with an info icon below says "English words start with your next new game." ("Deutsche Wörter gibt es ab dem nächsten neuen Spiel.") while the word bank differs from the one the screen opened with: switching back removes it, going back to the start screen forgets it, and opening Advanced settings and coming back keeps it. The language is never taken from the phone's locale (ADR-0031).
   - **Theme**: the list below.
   - **Advanced settings**: the last item, below the themes, a small centered button with a thin outline and no fill, so it stands back from the settings above it. It opens the screen of section 12.4.
 - **Theme** lists every shipped look, the one in use marked; a tap applies it at once to every screen and saves it as a player setting. The game itself (cards, moves, save) does not change.

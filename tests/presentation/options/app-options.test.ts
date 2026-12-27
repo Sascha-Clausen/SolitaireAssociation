@@ -25,22 +25,22 @@ function isWithinRange(options: AppOptions): boolean {
   });
 }
 
-const CLASSIC_SOUNDS = {
-  soundTap: 'classic',
+const DEFAULT_SOUNDS = {
+  soundTap: 'marimba',
   soundDraw: 'classic',
   soundPlace: 'classic',
   soundUndo: 'classic',
-  soundThud: 'classic',
+  soundThud: 'marimba',
   soundRecycle: 'classic',
   soundSendBack: 'classic',
   soundRestart: 'classic',
   soundDeal: 'classic',
-  soundError: 'classic',
-  soundUnlock: 'classic',
-  soundGrant: 'classic',
-  soundCategory: 'classic',
-  soundWin: 'classic',
-  soundLose: 'classic',
+  soundError: 'marimba',
+  soundUnlock: 'marimba',
+  soundGrant: 'marimba',
+  soundCategory: 'marimba',
+  soundWin: 'marimba',
+  soundLose: 'marimba',
 } as const;
 
 describe('app options', () => {
@@ -76,7 +76,7 @@ describe('app options', () => {
       joinAnimation: 'dip',
       completeAnimation: 'dip',
       hapticStrength: 'light',
-      ...CLASSIC_SOUNDS,
+      ...DEFAULT_SOUNDS,
     });
     expect(isWithinRange(DEFAULT_APP_OPTIONS)).toBe(true);
   });
@@ -112,7 +112,7 @@ describe('app options', () => {
         joinAnimation: 'glow',
         completeAnimation: 'glow',
         hapticStrength: 'strong',
-        ...CLASSIC_SOUNDS,
+        ...DEFAULT_SOUNDS,
         soundPlace: 'marimba',
         soundLose: 'marimba',
       };
@@ -133,7 +133,7 @@ describe('app options', () => {
           hapticStrength: 'max',
           soundTap: 'kalimba',
           soundDraw: true,
-          soundWin: 'marimba',
+          soundWin: 'classic',
           unsolvedRank: 'first',
           wordBank: 'german',
           extra: true,
@@ -142,7 +142,7 @@ describe('app options', () => {
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRank: 'first',
-        soundWin: 'marimba',
+        soundWin: 'classic',
       });
     });
 
@@ -240,10 +240,11 @@ describe('app options', () => {
 
     it('switches one sound between Classic and Marimba and leaves the others', () => {
       for (const key of SOUND_OPTION_KEYS) {
-        const marimba = stepAppOption(DEFAULT_APP_OPTIONS, key, 1);
+        const classic: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'classic' };
+        const marimba = stepAppOption(classic, key, 1);
         expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
         expect(stepAppOption(marimba, key, 1)).toEqual(marimba);
-        expect(stepAppOption(marimba, key, -1)).toEqual(DEFAULT_APP_OPTIONS);
+        expect(stepAppOption(marimba, key, -1)).toEqual(classic);
       }
     });
 
