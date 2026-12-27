@@ -323,9 +323,9 @@ describe('Options screen: player settings', () => {
     await renderOptions(await withUiLanguage(makeServices([]), 'de'));
 
     expect(
-      within(screen.getByTestId('options-word-bank-german')).getByText('✓ Deutsch (klein)'),
+      within(screen.getByTestId('options-word-bank-german-huge')).getByText('✓ Deutsch (riesig)'),
     ).toBeVisible();
-    expect(screen.getByTestId('options-word-bank-german-huge')).toBeOnTheScreen();
+    expect(screen.getByTestId('options-word-bank-german')).toBeOnTheScreen();
     expect(screen.queryByTestId('options-word-bank-english')).toBeNull();
   });
 
@@ -359,7 +359,7 @@ describe('Options screen: player settings', () => {
     await services.playerSettings.set({
       ...kept,
       dragHelpEnabled: false,
-      wordBank: 'english-huge',
+      wordBank: 'english',
     });
     const { user } = await renderOptions(services);
     await user.press(screen.getByTestId('option-candidateLimit-increment'));
@@ -371,7 +371,7 @@ describe('Options screen: player settings', () => {
     expect(services.playerSettings.get()).toEqual({
       ...kept,
       dragHelpEnabled: true,
-      wordBank: 'english',
+      wordBank: 'english-huge',
     });
     expect(services.stored.game.saved).toEqual(savedGame(level));
     expect(services.stored.game.writeCount).toBe(0);

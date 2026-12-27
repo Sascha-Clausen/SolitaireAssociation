@@ -1,5 +1,8 @@
 import type { AudioSource } from 'expo-audio';
-import type { SoundBank } from '@/presentation/options/presentation-options';
+import {
+  DEFAULT_PRESENTATION_OPTIONS,
+  type SoundBank,
+} from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, type SoundChoices } from '@/presentation/sound/sound-banks';
 import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
@@ -268,12 +271,17 @@ describe('soundPlayer following the sound menu', () => {
       ]),
     ) as SoundChoices;
 
+  /** The banks the player starts with: all Classic here, whatever the defaults are. */
+  const startBanks = jest.fn<SoundChoices, [unknown]>();
+
   beforeEach(() => {
+    startBanks.mockReset().mockReturnValue(choose());
     jest.doMock('@/presentation/sound/sound-banks', () => ({
       ...jest.requireActual<typeof import('@/presentation/sound/sound-banks')>(
         '@/presentation/sound/sound-banks',
       ),
       SOUND_BANKS: { classic, marimba },
+      soundBanksOf: startBanks,
     }));
   });
   afterEach(() => {
@@ -302,15 +310,21 @@ describe('soundPlayer following the sound menu', () => {
     return { sounds: player.soundPlayer, create, created, playerOf, released, finishLoading };
   }
 
-  it('plays every cue from its Classic file by default', () => {
+  it('starts with the bank of each cue in the default options', () => {
+    startBanks.mockReturnValue(choose('win'));
     const { sounds, created } = load();
+    expect(startBanks).toHaveBeenCalledWith(DEFAULT_PRESENTATION_OPTIONS);
 
     for (const cue of SOUND_CUES) {
       sounds.play(cue);
     }
 
     expect(new Set(created())).toEqual(
-      new Set(SOUND_CUES.flatMap((cue) => (classic[cue] === null ? [] : [classic[cue]]))),
+      new Set(
+        SOUND_CUES.filter((cue) => classic[cue] !== null).map((cue) =>
+          cue === 'win' ? marimba[cue] : classic[cue],
+        ),
+      ),
     );
   });
 

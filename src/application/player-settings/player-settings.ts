@@ -37,7 +37,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   soundEnabled: true,
   dragHelpEnabled: true,
   language: 'de',
-  wordBank: 'german',
+  wordBank: defaultBankFor('de'),
   themeId: null,
 };
 

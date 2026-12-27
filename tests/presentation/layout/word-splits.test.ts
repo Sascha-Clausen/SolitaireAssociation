@@ -20,6 +20,7 @@ import {
   CARD_FONTS,
   labelsOverflowingACard,
   MIN_WINDOW_WIDTH,
+  TABLET_CARD_WIDTHS,
   wordsMissingASplitPoint,
 } from '@tests/support/card-label-sweep';
 
@@ -33,9 +34,6 @@ const BANKS: readonly (readonly [string, Bank])[] = [
  * Words that stay on one line, however small: one syllable, or no split point that reads well.
  */
 const UNSPLIT_WORDS: readonly string[] = ['Cheeses', 'Schlucht', 'Schmuck', 'Schrank', 'Wrench'];
-
-/** From the smallest tablet cards (8 columns, or a tablet on its side) to the largest. */
-const TABLET_CARD_WIDTHS = Array.from({ length: 151 }, (_, index) => 50 + index);
 
 describe('splitPointOf', () => {
   it('returns the index where a listed word splits, and undefined for an unlisted word', () => {

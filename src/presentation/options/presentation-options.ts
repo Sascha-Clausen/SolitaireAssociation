@@ -40,8 +40,30 @@ export const SOUND_OPTION_KEYS = [
 
 export type SoundOptionKey = (typeof SOUND_OPTION_KEYS)[number];
 
+/** The bank each sound starts with (`docs/adr/0060-eight-sounds-start-with-marimba.md`). */
+const DEFAULT_SOUND_BANKS: Readonly<Record<SoundOptionKey, SoundBank>> = {
+  soundTap: 'marimba',
+  soundDraw: 'classic',
+  soundPlace: 'classic',
+  soundUndo: 'classic',
+  soundThud: 'marimba',
+  soundRecycle: 'classic',
+  soundSendBack: 'classic',
+  soundRestart: 'classic',
+  soundDeal: 'classic',
+  soundError: 'marimba',
+  soundUnlock: 'marimba',
+  soundGrant: 'marimba',
+  soundCategory: 'marimba',
+  soundWin: 'marimba',
+  soundLose: 'marimba',
+};
+
 const SOUND_OPTIONS = Object.fromEntries(
-  SOUND_OPTION_KEYS.map((key) => [key, choiceOption<SoundBank>('classic', ['classic', 'marimba'])]),
+  SOUND_OPTION_KEYS.map((key) => [
+    key,
+    choiceOption<SoundBank>(DEFAULT_SOUND_BANKS[key], ['classic', 'marimba']),
+  ]),
 ) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
 
 /** The Cards, Drag, Motion, Haptics and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */

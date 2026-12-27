@@ -26,7 +26,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       dragHelpEnabled: true,
       language: 'de',
-      wordBank: 'german',
+      wordBank: 'german-huge',
       themeId: null,
     });
   });
@@ -117,7 +117,7 @@ describe('player settings wiring', () => {
       soundEnabled: false,
       dragHelpEnabled: true,
       language: 'de',
-      wordBank: 'german',
+      wordBank: 'german-huge',
       themeId: null,
     });
   });

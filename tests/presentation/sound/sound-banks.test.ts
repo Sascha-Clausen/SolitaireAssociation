@@ -4,6 +4,7 @@ import {
   DEFAULT_PRESENTATION_OPTIONS,
   SOUND_OPTION_KEYS,
   type SoundBank,
+  type SoundOptionKey,
 } from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, soundBanksOf } from '@/presentation/sound/sound-banks';
 import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
@@ -45,17 +46,31 @@ describe('SOUND_BANKS', () => {
 });
 
 describe('soundBanksOf', () => {
-  it('gives every cue the Classic bank by default', () => {
+  it('gives the cues of the default Marimba sounds that bank, and Classic to the others', () => {
     const banks = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 
-    for (const cue of SOUND_CUES) {
-      expect([cue, banks[cue]]).toEqual([cue, 'classic']);
-    }
+    expect(SOUND_CUES.filter((cue) => banks[cue] === 'marimba').sort()).toEqual([
+      'category',
+      'error',
+      'grant',
+      'lose',
+      'tap',
+      'thud',
+      'unlock',
+      'win',
+    ]);
   });
 
   it('takes each cue from its own option', () => {
+    const allClassic = Object.fromEntries(
+      SOUND_OPTION_KEYS.map((key) => [key, 'classic']),
+    ) as Record<SoundOptionKey, SoundBank>;
     const switched = SOUND_OPTION_KEYS.map((key) => {
-      const banks = soundBanksOf({ ...DEFAULT_PRESENTATION_OPTIONS, [key]: 'marimba' });
+      const banks = soundBanksOf({
+        ...DEFAULT_PRESENTATION_OPTIONS,
+        ...allClassic,
+        [key]: 'marimba',
+      });
       return [key, SOUND_CUES.filter((cue) => banks[cue] === 'marimba')];
     });
 

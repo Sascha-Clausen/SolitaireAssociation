@@ -240,12 +240,19 @@ describe('Settings screen', () => {
   it('switches the word bank with the language, shows the notice and leaves the saved game alone', async () => {
     const level = createValidLevel();
     const services = makeServices([level]);
+    await services.playerSettings.set({
+      ...services.playerSettings.get(),
+      wordBank: 'english-huge',
+    });
     const { user } = await renderSettings(services);
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
 
     await user.press(screen.getByTestId('settings-language-de'));
 
-    expect(services.playerSettings.get()).toMatchObject({ language: 'de', wordBank: 'german' });
+    expect(services.playerSettings.get()).toMatchObject({
+      language: 'de',
+      wordBank: 'german-huge',
+    });
     expect(screen.getByTestId('settings-word-bank-notice')).toBeOnTheScreen();
     expect(screen.getByText('Deutsche Wörter gibt es ab dem nächsten neuen Spiel.')).toBeVisible();
     expect(services.stored.game.saved).toEqual(savedGame(level));
@@ -253,7 +260,10 @@ describe('Settings screen', () => {
 
     await user.press(screen.getByTestId('settings-language-en'));
 
-    expect(services.playerSettings.get()).toMatchObject({ language: 'en', wordBank: 'english' });
+    expect(services.playerSettings.get()).toMatchObject({
+      language: 'en',
+      wordBank: 'english-huge',
+    });
     expect(screen.queryByTestId('settings-word-bank-notice')).toBeNull();
   });
 

@@ -9,6 +9,7 @@ import {
 } from '@/infrastructure/repositories/save-envelope';
 import { createAppServices } from '@/infrastructure/services/composition-root';
 import englishBank from '@/infrastructure/data/word-bank.json';
+import germanHugeBank from '@/infrastructure/data/word-bank-de-huge.json';
 import hugeBank from '@/infrastructure/data/word-bank-huge.json';
 import largeBank from '@/infrastructure/data/word-bank-large.json';
 import { MemoryStorage } from '@tests/support/fakes/memory-storage';
@@ -209,22 +210,24 @@ describe('options in a build without __DEV__', () => {
       expect(words.some((card) => !english.has(card.text))).toBe(true);
     });
 
-    it('uses the German bank by default', async () => {
+    it('uses the huge German bank by default', async () => {
       const services = createAppServices({ storage: new MemoryStorage() });
 
       const bank = await services.wordBank.load();
 
       expect(bank.language).toBe('de');
+      expect(bank.categories).toHaveLength(germanHugeBank.categories.length);
       expect(bank.categories[0].name).toBe('Früchte');
     });
 
-    it('follows the Language setting: the English bank after switching to English', async () => {
+    it('follows the Language setting: the huge English bank after switching to English', async () => {
       const services = createAppServices({ storage: new MemoryStorage() });
       await services.playerSettings.set(withLanguage(services.playerSettings.get(), 'en'));
 
       const bank = await services.wordBank.load();
 
       expect(bank.language).toBe('en');
+      expect(bank.categories).toHaveLength(hugeBank.categories.length);
       expect(bank.categories[0].name).toBe('Fruits');
     });
 
@@ -238,7 +241,7 @@ describe('options in a build without __DEV__', () => {
       const { levelId } = await services.createGeneratedGame('easy');
       const { level } = await services.createSession().load(levelId);
 
-      const english = new Set(englishBank.categories.flatMap((category) => category.words));
+      const english = new Set(hugeBank.categories.flatMap((category) => category.words));
       const words = level.cards.filter((card) => card.type === 'word');
       expect(words.length).toBeGreaterThan(0);
       expect(words.every((card) => english.has(card.text))).toBe(true);

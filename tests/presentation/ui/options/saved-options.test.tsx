@@ -32,7 +32,7 @@ const SAVED = {
   joinAnimation: 'glow',
   completeAnimation: 'glow',
   hapticStrength: 'strong',
-  soundTap: 'marimba',
+  soundTap: 'classic',
   soundDraw: 'marimba',
   soundPlace: 'marimba',
   soundUndo: 'marimba',
@@ -45,7 +45,7 @@ const SAVED = {
   soundUnlock: 'marimba',
   soundGrant: 'marimba',
   soundCategory: 'marimba',
-  soundWin: 'marimba',
+  soundWin: 'classic',
   soundLose: 'marimba',
 };
 
@@ -82,7 +82,7 @@ describe('advanced settings saved by an earlier build', () => {
   it('take the default for an invalid visual value and keep the others', async () => {
     const { result } = await renderSaved({ ...SAVED, dragTiltDegrees: 99, soundWin: 'kalimba' });
 
-    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'classic' });
+    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'marimba' });
   });
 
   it('lose a removed setting at the next change', async () => {
