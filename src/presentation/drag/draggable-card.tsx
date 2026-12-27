@@ -12,6 +12,8 @@ type Props = {
   readonly cardHeight: number;
   /** Where the grabbed card sits in `stackCards`; the ghost lines up under the finger. */
   readonly grabIndex?: number;
+  /** The visible width of a pile that is no drop target, from this card's left edge. */
+  readonly homeWidth?: number;
   readonly children: ReactNode;
 };
 
@@ -21,6 +23,7 @@ export function DraggableCard({
   grabIndex,
   cardWidth,
   cardHeight,
+  homeWidth,
   children,
 }: Props) {
   const {
@@ -38,7 +41,14 @@ export function DraggableCard({
   const started = useRef(false);
 
   const handleActivate = () => {
-    started.current = startDrag({ cards: stackCards, grabIndex, sourceRef, cardWidth, cardHeight });
+    started.current = startDrag({
+      cards: stackCards,
+      grabIndex,
+      sourceRef,
+      cardWidth,
+      cardHeight,
+      homeWidth,
+    });
   };
 
   const handleRelease = (x: number, y: number, vx: number, vy: number) => {

@@ -96,6 +96,53 @@ describe('aimDrop', () => {
     expect(result).toEqual({ destination: col(0), redirected: false });
   });
 
+  describe('a card dragged from the waste pile', () => {
+    // The pile lies 20 points above slot 0, which is within the near-miss reach.
+    const home = { x: 0, y: -120, width: 140, height: 100 };
+    const zones = zonesOf([false, false, false]);
+    const back = { destination: null, redirected: false };
+
+    it('goes back when it is released slowly over the pile', () => {
+      expect(aimDrop({ x: 50, y: -70 }, still, zones, null, opts, home)).toEqual(back);
+      // Over the older cards, to the right of its own place.
+      expect(aimDrop({ x: 130, y: -30 }, still, zones, null, opts, home)).toEqual(back);
+    });
+
+    it('goes back when the pile is nearer than the slot, or as near', () => {
+      expect(aimDrop({ x: 50, y: -15 }, still, zones, null, opts, home)).toEqual(back);
+      expect(aimDrop({ x: 50, y: -10 }, still, zones, null, opts, home)).toEqual(back);
+    });
+
+    it('still reaches a slot that is nearer than the pile', () => {
+      const result = aimDrop({ x: 50, y: -5 }, still, zones, null, opts, home);
+      expect(result).toEqual({ destination: slot(0), redirected: true });
+    });
+
+    it('is not sent to a legal column farther away than the pile on a scrolled board', () => {
+      // The slots are scrolled out of view, so the columns begin right below the pile.
+      const clip = { x: 0, y: 0, width: 400, height: 600 };
+      const scrolled = zonesOf([false, true, false]).map((zone) => ({
+        ...zone,
+        rect: { ...zone.rect, y: zone.rect.y - 200 },
+        clip,
+      }));
+      // Over column 0, which rejects the card: a rejected drop is free, column 1 costs a move.
+      expect(aimDrop({ x: 90, y: 5 }, still, scrolled, null, opts, home)).toEqual({
+        destination: col(0),
+        redirected: false,
+      });
+      expect(aimDrop({ x: 98, y: 5 }, still, scrolled, null, opts, home)).toEqual({
+        destination: col(1),
+        redirected: true,
+      });
+    });
+
+    it('can still be thrown from over the pile', () => {
+      const result = aimDrop({ x: 50, y: -70 }, { x: 0, y: 2000 }, zones, null, opts, home);
+      expect(result).toEqual({ destination: slot(0), redirected: true });
+    });
+  });
+
   it('with help off lands only under the finger', () => {
     const zones = zonesOf([false, true, false]);
     const off = { ...opts, help: false };

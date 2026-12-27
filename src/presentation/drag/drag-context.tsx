@@ -61,6 +61,11 @@ export type StartDragInput = {
   readonly sourceRef: ViewRef;
   readonly cardWidth: number;
   readonly cardHeight: number;
+  /**
+   * For a card of a pile that is no drop target: the visible width of that pile, from the card's
+   * left edge. A slow release nearest to the pile takes the card back.
+   */
+  readonly homeWidth?: number;
 };
 
 export type DragContextValue = {
@@ -141,6 +146,8 @@ const intersect = (a: Rect | null, b: Rect | null): Rect | undefined => {
 
 type Snapshot = {
   readonly source: Rect | null;
+  /** The pile a waste card came from. */
+  readonly home: Rect | null;
   readonly zones: readonly DropZone[];
   readonly registrations: readonly ZoneRegistration[];
 };
@@ -202,6 +209,7 @@ export function DragProvider({
       registrations: readonly ZoneRegistration[],
       cardWidth: number,
       cardHeight: number,
+      homeWidth: number | undefined,
     ): Promise<Snapshot> => {
       const board = await measure(boardClipRef);
       const source = await measure(sourceRef);
@@ -227,7 +235,8 @@ export function DragProvider({
           return { destination: zone.destination, rect, clip, land };
         }),
       );
-      return { source, zones, registrations };
+      const home = source && homeWidth !== undefined ? { ...source, width: homeWidth } : null;
+      return { source, home, zones, registrations };
     },
     [measure, tableauStripOf],
   );
@@ -263,6 +272,7 @@ export function DragProvider({
         [...zonesRef.current],
         input.cardWidth,
         input.cardHeight,
+        input.homeWidth,
       );
       snapshotRef.current = snapshot;
       void snapshot.then(({ source }) => {
@@ -284,7 +294,7 @@ export function DragProvider({
       heldCardId.set(null);
       // A cancel can end this drag during either wait below, and the next drag can start.
       const isCurrent = () => activeRef.current?.serial === drag.serial;
-      const { source, zones: measured, registrations } = await pending;
+      const { source, home, zones: measured, registrations } = await pending;
       if (!isCurrent()) return 'cancelled';
       if (!source) {
         update({ ...drag, origin: source, phase: 'returning' });
@@ -296,12 +306,19 @@ export function DragProvider({
         ...zone,
         legal: registrations[index]?.legalRef?.current ?? false,
       }));
-      const report = explainAim(point, velocity, zones, findDropTarget(center, zones), {
-        minSpeed: config.throwSpeed,
-        coneDegrees: config.throwAngle,
-        nearRadius: config.nearMiss * drag.cardWidth,
-        help: config.help,
-      });
+      const report = explainAim(
+        point,
+        velocity,
+        zones,
+        findDropTarget(center, zones),
+        {
+          minSpeed: config.throwSpeed,
+          coneDegrees: config.throwAngle,
+          nearRadius: config.nearMiss * drag.cardWidth,
+          help: config.help,
+        },
+        home,
+      );
       const { destination, redirected } = report.aim;
       onAim?.(report);
       const result = await onDrop(destination);
