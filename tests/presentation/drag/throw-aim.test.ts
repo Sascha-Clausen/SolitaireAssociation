@@ -118,6 +118,25 @@ describe('aimDrop', () => {
       expect(result).toEqual({ destination: slot(0), redirected: true });
     });
 
+    it('is not sent to a legal column farther away than the pile on a scrolled board', () => {
+      // The slots are scrolled out of view, so the columns begin right below the pile.
+      const clip = { x: 0, y: 0, width: 400, height: 600 };
+      const scrolled = zonesOf([false, true, false]).map((zone) => ({
+        ...zone,
+        rect: { ...zone.rect, y: zone.rect.y - 200 },
+        clip,
+      }));
+      // Over column 0, which rejects the card: a rejected drop is free, column 1 costs a move.
+      expect(aimDrop({ x: 90, y: 5 }, still, scrolled, null, opts, home)).toEqual({
+        destination: col(0),
+        redirected: false,
+      });
+      expect(aimDrop({ x: 98, y: 5 }, still, scrolled, null, opts, home)).toEqual({
+        destination: col(1),
+        redirected: true,
+      });
+    });
+
     it('can still be thrown from over the pile', () => {
       const result = aimDrop({ x: 50, y: -70 }, { x: 0, y: 2000 }, zones, null, opts, home);
       expect(result).toEqual({ destination: slot(0), redirected: true });

@@ -147,7 +147,7 @@ function nearTarget(
   source: Destination | null,
   nearRadius: number,
   includeFoundation: boolean,
-  home: Rect | null = null,
+  home: Rect | null,
 ): Choice {
   let best: { zone: AimCandidate; distance: number } | null = null;
   const inReach = candidatesOf(zones, source, includeFoundation).filter(
@@ -195,10 +195,11 @@ function choose(
   if (under !== null && !isSource) {
     // A fast release over a pile is a normal drop; a slow one over a column that rejects the
     // move is forgiven when a legal column is within reach. Never a foundation slot: the
-    // rejected column drop is free, a wrong slot would cost a move.
+    // rejected column drop is free, a wrong slot would cost a move. Nearer to the waste card's
+    // own pile, the drop stays rejected.
     const rejects = underZone?.destination.kind === 'tableau' && underZone.legal !== true;
     if (fast || !rejects) return underFinger(zones, under);
-    const near = nearTarget(point, zones, source, nearRadius, false);
+    const near = nearTarget(point, zones, source, nearRadius, false, home);
     return near.aim.destination === null ? underFinger(zones, under) : near;
   }
   if (fast) return throwTarget(point, velocity, zones, source, coneDegrees);
@@ -232,7 +233,7 @@ export function explainAim(
  * column. Otherwise a fast release throws the card at the best target inside the flick's cone,
  * and a slow one lands on the nearest target within reach. Tableau targets must be legal;
  * foundation slots are chosen by position alone. `home` is the pile a waste card came from: no
- * target itself, but a slow release at least as near to it as to every target snaps back.
+ * target itself, but a slow release at least as near to it as to every target is no near miss.
  */
 export function aimDrop(
   point: Point,
