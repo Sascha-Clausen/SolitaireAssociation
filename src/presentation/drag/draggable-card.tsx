@@ -31,6 +31,7 @@ export function DraggableCard({
     translationX,
     translationY,
     velocityX,
+    heldCardId,
     config,
   } = useDrag();
   const sourceRef = useRef<ComponentRef<typeof View>>(null);
@@ -62,6 +63,8 @@ export function DraggableCard({
     },
     onUpdate: (event) => {
       'worklet';
+      // Another card may be under a finger, or still on its way back.
+      if (heldCardId.get() !== card.id) return;
       translationX.set(event.translationX);
       translationY.set(event.translationY);
       velocityX.set(event.velocityX);

@@ -41,7 +41,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   );
   const onDrop = jest.fn(async (_d: Destination | null) => options?.dropResult ?? 'moved');
   const onDragCancel = jest.fn();
-  const measure = jest.fn(async (ref: ViewRef) => rects.get(ref) ?? null);
+  const measure = jest.fn(async (ref: ViewRef): Promise<Rect | null> => rects.get(ref) ?? null);
   const providerProps: {
     blocked?: boolean;
     resetKey?: string;
@@ -63,7 +63,7 @@ function setup(options?: { carried?: readonly CardId[] | null; dropResult?: Drop
   );
   const sourceRef = createRef<ViewRef['current']>();
   rects.set(sourceRef, SOURCE);
-  return { rects, onDragStart, onDrop, onDragCancel, wrapper, sourceRef, providerProps };
+  return { rects, onDragStart, onDrop, onDragCancel, measure, wrapper, sourceRef, providerProps };
 }
 
 const startInput = (sourceRef: ViewRef) => ({
@@ -160,6 +160,147 @@ describe('DragProvider', () => {
 
     expect(second).toBe(false);
     expect(t.onDragStart).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { motion: 'snap-back', phase: 'returning', dropResult: 'rejected' as const, landed: false },
+    { motion: 'flight', phase: 'flying', dropResult: 'moved' as const, landed: true },
+  ])('ends a running $motion when a new drag starts', async ({ phase, dropResult, landed }) => {
+    const t = setup({ dropResult });
+    t.onDragStart.mockImplementation((id) => [id]);
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone = createRef<ViewRef['current']>();
+    t.rects.set(zone, { x: 200, y: 100, width: 50, height: 70 });
+    await act(async () => {
+      result.current.registerZone({ destination: COL_1, ref: zone, legalRef: { current: true } });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 50, y: 0 }); // a near miss: redirected to the zone
+    });
+    expect(result.current.activeDrag?.phase).toBe(phase);
+
+    let started = false;
+    await act(async () => {
+      started = result.current.startDrag({ ...startInput(t.sourceRef), grabIndex: 1 });
+    });
+
+    expect(started).toBe(true);
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
+    expect(result.current.isCarried(CARD_A)).toBe(false);
+    expect(result.current.isLanded(CARD_A)).toBe(landed);
+
+    // The end of the old motion can still arrive; it must not end the new drag.
+    await act(async () => {
+      result.current.endReturn();
+    });
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
+  });
+
+  it('keeps a running snap-back when the new drag is refused', async () => {
+    const t = setup({ dropResult: 'rejected' });
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 0, y: 0 });
+    });
+    t.onDragStart.mockReturnValue(null);
+
+    let started = true;
+    await act(async () => {
+      started = result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    expect(started).toBe(false);
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_A, phase: 'returning' });
+  });
+
+  describe('a drag cancelled between its release and its drop', () => {
+    /** Releases A while its measuring still waits, then cancels it, as a new level does. */
+    async function cancelReleased() {
+      const t = setup({ dropResult: 'rejected' });
+      t.onDragStart.mockImplementation((id) => [id]);
+      let finishMeasuring = () => {};
+      const measuring = new Promise<null>((resolve) => {
+        finishMeasuring = () => resolve(null);
+      });
+      const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+      // The first measurement of a drag is the board clip.
+      t.measure.mockReturnValueOnce(measuring);
+      let released!: Promise<DropResult>;
+      await act(async () => {
+        result.current.startDrag(startInput(t.sourceRef));
+      });
+      await act(async () => {
+        released = result.current.finishDrag({ x: 0, y: 0 });
+      });
+      await act(async () => result.current.cancelDrag());
+      const settle = async () => {
+        let dropped: DropResult | undefined;
+        await act(async () => {
+          finishMeasuring();
+          dropped = await released;
+        });
+        return dropped;
+      };
+      return { t, result, settle };
+    }
+
+    it('drops nothing and does not bring the card back', async () => {
+      const { t, result, settle } = await cancelReleased();
+
+      expect(await settle()).toBe('cancelled');
+
+      expect(t.onDrop).not.toHaveBeenCalled();
+      expect(result.current.activeDrag).toBeNull();
+    });
+
+    it('leaves the next drag alone', async () => {
+      const { t, result, settle } = await cancelReleased();
+      await act(async () => {
+        result.current.startDrag({ ...startInput(t.sourceRef), grabIndex: 1 });
+      });
+
+      await settle();
+
+      expect(t.onDrop).not.toHaveBeenCalled();
+      expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
+    });
+  });
+
+  it('leaves the next drag alone when a drop settles after its drag was cancelled', async () => {
+    const t = setup();
+    t.onDragStart.mockImplementation((id) => [id]);
+    let settleDrop: (result: DropResult) => void = () => {};
+    t.onDrop.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settleDrop = resolve;
+      }),
+    );
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    let released!: Promise<DropResult>;
+    await act(async () => {
+      released = result.current.finishDrag({ x: 0, y: 0 });
+    });
+    expect(t.onDrop).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.cancelDrag());
+    await act(async () => {
+      result.current.startDrag({ ...startInput(t.sourceRef), grabIndex: 1 });
+    });
+
+    await act(async () => {
+      settleDrop('moved');
+      await released;
+    });
+
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
   });
 
   it('drops onto the registered zone under the centre of the dragged card', async () => {

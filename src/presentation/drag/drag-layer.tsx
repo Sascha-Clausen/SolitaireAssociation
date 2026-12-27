@@ -48,6 +48,7 @@ export function DragLayer() {
   const [layer, setLayer] = useState<Rect | null>(null);
   const isActive = activeDrag !== null;
   const phase = activeDrag?.phase;
+  const serial = activeDrag?.serial;
 
   useEffect(() => {
     if (!isActive) return;
@@ -73,6 +74,9 @@ export function DragLayer() {
       return;
     }
     if (phase === 'dragging') {
+      // This drag may have cut off a flight.
+      bounce.set(1);
+      spin.set(0);
       lift.set(withSpring(ghostScale, { damping: 14, stiffness: 260 }));
       return;
     }
@@ -116,6 +120,7 @@ export function DragLayer() {
     );
   }, [
     isActive,
+    serial,
     phase,
     flight,
     translationX,
