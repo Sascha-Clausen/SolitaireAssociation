@@ -3,7 +3,11 @@ import {
   selectMostInterestingLevel,
   type SelectionCandidate,
 } from '@/domain/generation/level-selection';
-import { CANDIDATE_LIMIT, UNSOLVED_RANK } from '@/domain/generation/selection-config';
+import {
+  CANDIDATE_LIMIT,
+  MODE_SELECTION,
+  UNSOLVED_RANK,
+} from '@/domain/generation/selection-config';
 import type { SolverResult } from '@/domain/generation/solver';
 
 function candidate(
@@ -39,6 +43,15 @@ describe('level selection', () => {
   it('has 10 candidates and ranks unsolved candidates last by default', () => {
     expect(CANDIDATE_LIMIT).toBe(10);
     expect(UNSOLVED_RANK).toBe('last');
+  });
+
+  it('compares one level on Easy, and ranks unsolved levels first on Medium and Hard only', () => {
+    expect(MODE_SELECTION).toEqual({
+      easy: { maxCandidates: 1, unsolvedRank: 'last' },
+      medium: { maxCandidates: Number.POSITIVE_INFINITY, unsolvedRank: 'first' },
+      hard: { maxCandidates: Number.POSITIVE_INFINITY, unsolvedRank: 'first' },
+      custom: { maxCandidates: Number.POSITIVE_INFINITY, unsolvedRank: 'last' },
+    });
   });
 
   it('scores the fewest solved moves relative to the lower bound', () => {

@@ -46,7 +46,7 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - Column arrays are ordered **bottom card to top card**.
 - The last element of a column is the top card.
 - Columns may be empty.
-- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
+- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy) or 5 (Medium and Hard).
 - A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §9.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
@@ -71,7 +71,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 
 ### 3.4 Foundation
 
-The foundation contains a fixed number of slots defined by the level. Generated levels use three slots.
+The foundation contains a fixed number of slots defined by the level. Easy, Medium and Hard use four slots; a Custom game sets its own number.
 
 Each slot can contain:
 
@@ -628,7 +628,7 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Generation | Seeds per request | 50 | 5 – 200 | 5 |
 | Generation | Candidate levels | 10 | 1 – 30 | 1 |
 | Generation | Solver branches | 10 | 1 – 50 | 1 |
-| Generation | Unsolved levels rank | Last | First / Last | — |
+| Generation | Unsolved levels rank | By difficulty | By difficulty / First / Last | — |
 | Gameplay | Wrong association | Costs 1 move | Costs 1 move / Free | — |
 | Gameplay | Undo | Charge | Charge / Refund | — |
 | Gameplay | Undo depth | 50 | 1 – 100 | 1 |
@@ -659,6 +659,7 @@ The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send b
 - **Drag help**: a switch for the throws and near misses of section 5.6.
 - The **Drag** section ends with the **Throw lab** row, which opens the Throw lab (below).
 - A choice row steps through its choices with − and +. A step applies at once and is saved; a generation already running keeps the values it started with.
+- **Candidate levels** and **Unsolved levels rank**: `docs/generation.md` §4.2.
 - **Break words below**: a long word on a card breaks into two lines, at its hand-picked point, once one line would need less than this share of its normal size. A word without a split point stays whole. A change shows in the next game opened.
 - **Vibration strength** sets every haptic of the game. **Light**: a selection tick for select, draw and recycle, a light impact for a move, the success and warning notifications. **Medium**: a medium impact for the first two groups, the same notifications. **Strong**: a heavy impact for the first two groups, and two heavy impacts for success and for warning, further apart for warning. **Off**: none. A step on the row vibrates at once with the move haptic of the new level (none at Off). A change applies from the next vibration, also in a game in progress. Reset to defaults plays no preview.
 - **Reset to defaults** asks first, then restores and saves the default of every setting on this screen: Drag help goes On and Word bank to the huge bank of the chosen language. It leaves Sound, Language and Theme (section 12.7) alone and does not cancel the game in progress.

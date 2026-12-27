@@ -17,7 +17,7 @@ export const SELECTION_RING_WIDTH = 3;
 export const CARD_BORDER = 1;
 
 /**
- * Cards narrower than this are narrow. It is the card width of Hard (6 columns) on a 360-point
+ * Cards narrower than this are narrow. It is the card width of 6 columns on a 360-point
  * phone, so from that phone width up only Custom games with 7 or 8 columns have narrow cards.
  */
 const NARROW_CARD_WIDTH = 51;

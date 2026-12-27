@@ -26,7 +26,7 @@ describe('selectOptionsViewModel', () => {
           'seedsPerRequest',
           'candidateLimit',
           'branchLimit',
-          'unsolvedRank',
+          'unsolvedRanking',
         ],
       ],
       ['Gameplay', ['associationCost', 'undoMode', 'undoDepth']],
@@ -83,7 +83,7 @@ describe('selectOptionsViewModel', () => {
       ['Seeds per request', '50 seeds'],
       ['Candidate levels', '10 levels'],
       ['Solver branches', '10 branches'],
-      ['Unsolved levels rank', 'Last'],
+      ['Unsolved levels rank', 'By difficulty'],
       ['Wrong association', 'Costs 1 move'],
       ['Undo', 'Charge (move stays spent)'],
       ['Undo depth', '50 moves'],
@@ -124,7 +124,7 @@ describe('selectOptionsViewModel', () => {
     const rows = selectOptionsViewModel(
       {
         ...DEFAULT_APP_OPTIONS,
-        unsolvedRank: 'first',
+        unsolvedRanking: 'first',
         associationCost: 'free',
         undoMode: 'refund',
         joinAnimation: 'glow',
@@ -140,7 +140,7 @@ describe('selectOptionsViewModel', () => {
     const text = Object.fromEntries(rows.map((row) => [row.key, row.valueText]));
 
     expect(text).toMatchObject({
-      unsolvedRank: 'First',
+      unsolvedRanking: 'First',
       associationCost: 'Free',
       undoMode: 'Refund (move comes back)',
       joinAnimation: 'Gold glow',
@@ -223,7 +223,7 @@ describe('selectOptionsViewModel in German', () => {
       ['Startwerte pro Suche', '50 Startwerte'],
       ['Level zur Auswahl', '10 Level'],
       ['Lösungswege pro Level', '10 Lösungswege'],
-      ['Rang ungelöster Level', 'Zuletzt'],
+      ['Rang ungelöster Level', 'Je nach Schwierigkeit'],
       ['Falsche Zuordnung', 'Kostet 1 Zug'],
       ['Rückgängig', 'Zug bleibt verbraucht'],
       ['Rückgängig, höchstens', '50 Züge'],

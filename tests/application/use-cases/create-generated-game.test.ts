@@ -9,6 +9,7 @@ import {
   CANDIDATE_LIMIT,
   QUICK_PLAY_TIME_LIMIT_MS,
   SEEDS_PER_REQUEST,
+  type UnsolvedRank,
 } from '@/domain/generation/selection-config';
 import { solveLevel } from '@/domain/generation/solver';
 import { validateWordBank } from '@/domain/generation/word-bank';
@@ -217,10 +218,14 @@ describe('createGeneratedGame', () => {
     expect(games.saved).toBe(previous);
   });
   describe('choosing among candidates', () => {
-    /** The seed that selection picks among these seeds' easy levels, scored as the app does. */
-    function expectedWinner(seeds: readonly number[], branches: number) {
+    /** The seed that selection picks among these seeds' medium levels, scored as the app does. */
+    function expectedWinner(
+      seeds: readonly number[],
+      branches: number,
+      unsolvedRank: UnsolvedRank = 'first',
+    ) {
       const candidates = seeds.map((seed) => {
-        const generated = generateLevel(seed, 'easy', TEST_WORD_BANK);
+        const generated = generateLevel(seed, 'medium', TEST_WORD_BANK);
         if (!generated.ok) throw new Error(generated.reason);
         return {
           seed,
@@ -228,7 +233,7 @@ describe('createGeneratedGame', () => {
           solver: solveLevel(generated.level, { seed, maxBranches: branches }),
         };
       });
-      return selectMostInterestingLevel(candidates).best.seed;
+      return selectMostInterestingLevel(candidates, { unsolvedRank }).best.seed;
     }
 
     it('generates CANDIDATE_LIMIT levels by default and saves the most interesting', async () => {
@@ -238,12 +243,12 @@ describe('createGeneratedGame', () => {
       const seedSource = seedSourceOf(seeds, 999);
       const clock = new FakeGenerationClock();
 
-      const result = await createGeneratedGame({ games, wordBank, seedSource, clock }, 'easy');
+      const result = await createGeneratedGame({ games, wordBank, seedSource, clock }, 'medium');
 
       const winner = expectedWinner(seeds, BRANCH_LIMIT);
       expect(seedSource).toHaveBeenCalledTimes(CANDIDATE_LIMIT);
-      expect(result).toEqual({ levelId: `gen-easy-${winner}` });
-      expect(games.saved).toEqual(freshSave(winner, 'easy'));
+      expect(result).toEqual({ levelId: `gen-medium-${winner}` });
+      expect(games.saved).toEqual(freshSave(winner, 'medium'));
     });
 
     it('honours a smaller candidate and branch count', async () => {
@@ -255,11 +260,52 @@ describe('createGeneratedGame', () => {
 
       await createGeneratedGame(
         { games, wordBank, seedSource, clock, selection: { candidates: 3, branches: 2 } },
-        'easy',
+        'medium',
       );
 
       expect(seedSource).toHaveBeenCalledTimes(3);
-      expect(games.saved).toEqual(freshSave(expectedWinner(seeds, 2), 'easy'));
+      expect(games.saved).toEqual(freshSave(expectedWinner(seeds, 2), 'medium'));
+    });
+
+    it.each(['first', 'last'] as const)(
+      'lets the settings rank unsolved levels %s in place of the difficulty',
+      async (unsolvedRank) => {
+        const seeds = Array.from({ length: 10 }, (_, index) => index + 1);
+        const games = new InMemoryGameRepository();
+
+        await createGeneratedGame(
+          {
+            games,
+            wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+            seedSource: seedSourceOf(seeds, 999),
+            clock: new FakeGenerationClock(),
+            selection: { candidates: 10, branches: 10, unsolvedRank },
+          },
+          'medium',
+        );
+
+        expect(expectedWinner(seeds, 10, 'first')).not.toBe(expectedWinner(seeds, 10, 'last'));
+        expect(games.saved).toEqual(freshSave(expectedWinner(seeds, 10, unsolvedRank), 'medium'));
+      },
+    );
+
+    it('plays the first level made on Easy, whatever the candidate limit', async () => {
+      const games = new InMemoryGameRepository();
+      const seedSource = seedSourceOf([4, 8, 15], 999);
+
+      await createGeneratedGame(
+        {
+          games,
+          wordBank: new InMemoryWordBankRepository(TEST_WORD_BANK),
+          seedSource,
+          clock: new FakeGenerationClock(),
+          selection: { candidates: 3, branches: 2 },
+        },
+        'easy',
+      );
+
+      expect(seedSource).toHaveBeenCalledTimes(1);
+      expect(games.saved).toEqual(freshSave(4, 'easy'));
     });
 
     it('yields to the UI between seeds', async () => {
@@ -275,7 +321,7 @@ describe('createGeneratedGame', () => {
           clock,
           selection: { candidates: 3, branches: 1 },
         },
-        'easy',
+        'medium',
       );
 
       expect(clock.yields).toBe(2);
@@ -293,12 +339,12 @@ describe('createGeneratedGame', () => {
 
       const result = await createGeneratedGame(
         { games, wordBank, seedSource, clock, selection: { candidates: 10, branches: 1 } },
-        'easy',
+        'medium',
       );
 
       expect(QUICK_PLAY_TIME_LIMIT_MS).toBe(3000);
       expect(seedSource).toHaveBeenCalledTimes(3);
-      expect(seeds.slice(0, 3).map((seed) => `gen-easy-${seed}`)).toContain(result.levelId);
+      expect(seeds.slice(0, 3).map((seed) => `gen-medium-${seed}`)).toContain(result.levelId);
     });
 
     it('takes the time limit as a dependency', async () => {
@@ -316,7 +362,7 @@ describe('createGeneratedGame', () => {
           timeLimitMs: 6000,
           selection: { candidates: 10, branches: 1 },
         },
-        'easy',
+        'medium',
       );
 
       expect(seedSource).toHaveBeenCalledTimes(5);
@@ -337,10 +383,10 @@ describe('createGeneratedGame', () => {
           clock,
           selection: { candidates: 5, branches: 10 },
         },
-        'easy',
+        'medium',
       );
 
-      expect(result.levelId).toBe('gen-easy-4');
+      expect(result.levelId).toBe('gen-medium-4');
       expect(now.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
 

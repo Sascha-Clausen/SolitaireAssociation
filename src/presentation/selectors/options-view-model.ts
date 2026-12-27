@@ -47,7 +47,7 @@ export const OPTION_SECTIONS: readonly {
       'seedsPerRequest',
       'candidateLimit',
       'branchLimit',
-      'unsolvedRank',
+      'unsolvedRanking',
     ],
   },
   {

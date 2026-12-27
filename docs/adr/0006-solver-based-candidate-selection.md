@@ -1,6 +1,6 @@
 # ADR-0006: Candidate levels are scored by a progress-only solver
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0052
 - **Decided:** 2026-12-08, by Erik
 - **Origin:** PR #35 (plan in PR #33)
 - **Bounded context:** Level generation (selection)
