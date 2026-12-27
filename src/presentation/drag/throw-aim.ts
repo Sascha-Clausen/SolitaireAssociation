@@ -147,6 +147,7 @@ function nearTarget(
   source: Destination | null,
   nearRadius: number,
   includeFoundation: boolean,
+  home: Rect | null = null,
 ): Choice {
   let best: { zone: AimCandidate; distance: number } | null = null;
   const inReach = candidatesOf(zones, source, includeFoundation).filter(
@@ -156,7 +157,11 @@ function nearTarget(
     const distance = distanceToRect(point, zone.rect);
     if (best === null || distance < best.distance) best = { zone, distance };
   }
-  return { candidates: inReach, aim: redirect(best?.zone.destination ?? null) };
+  const goesHome = best !== null && home !== null && distanceToRect(point, home) <= best.distance;
+  return {
+    candidates: inReach,
+    aim: redirect(goesHome ? null : (best?.zone.destination ?? null)),
+  };
 }
 
 const redirect = (destination: Destination | null): Aim => ({
@@ -181,6 +186,7 @@ function choose(
   source: Destination | null,
   { coneDegrees, nearRadius, help }: AimOptions,
   fast: boolean,
+  home: Rect | null,
 ): Choice {
   const under = findDropTarget(point, zones);
   if (!help) return underFinger(zones, under);
@@ -197,7 +203,7 @@ function choose(
   }
   if (fast) return throwTarget(point, velocity, zones, source, coneDegrees);
   if (under !== null) return underFinger(zones, under);
-  return nearTarget(point, zones, source, nearRadius, true);
+  return nearTarget(point, zones, source, nearRadius, true, home);
 }
 
 /** Like `aimDrop`, and also says how the release was aimed. */
@@ -207,6 +213,7 @@ export function explainAim(
   zones: readonly DropZone[],
   source: Destination | null,
   options: AimOptions,
+  home: Rect | null = null,
 ): AimReport {
   const speed = Math.hypot(velocity.x, velocity.y);
   const fast = speed >= options.minSpeed;
@@ -216,7 +223,7 @@ export function explainAim(
     speed,
     fast,
     coneDegrees: options.coneDegrees,
-    ...choose(point, velocity, zones, source, options, fast),
+    ...choose(point, velocity, zones, source, options, fast, home),
   };
 }
 
@@ -224,7 +231,8 @@ export function explainAim(
  * Where a released card lands. The pile under the finger wins at any speed, except the source
  * column. Otherwise a fast release throws the card at the best target inside the flick's cone,
  * and a slow one lands on the nearest target within reach. Tableau targets must be legal;
- * foundation slots are chosen by position alone.
+ * foundation slots are chosen by position alone. `home` is the pile a waste card came from: no
+ * target itself, but a slow release at least as near to it as to every target snaps back.
  */
 export function aimDrop(
   point: Point,
@@ -232,6 +240,7 @@ export function aimDrop(
   zones: readonly DropZone[],
   source: Destination | null,
   options: AimOptions,
+  home: Rect | null = null,
 ): Aim {
-  return explainAim(point, velocity, zones, source, options).aim;
+  return explainAim(point, velocity, zones, source, options, home).aim;
 }

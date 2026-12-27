@@ -225,6 +225,8 @@ function WasteCard({
               stackCards={[card]}
               cardWidth={cardWidth}
               cardHeight={cardHeight}
+              // The older cards show one strip each to the right of the top card.
+              homeWidth={cardWidth + place * wasteStripWidth(cardWidth)}
             >
               {content}
             </DraggableCard>
