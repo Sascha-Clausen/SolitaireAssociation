@@ -19,6 +19,7 @@ A language started with its small, hand-written bank, which repeats itself quick
 
 - A new language names its default bank as well as its catalog entries.
 - Do not reorder the catalog to change a default: the order is the order of the buttons.
+- The selection sweep and both measurement scripts use the default bank of the default language. A change of default changes them too.
 
 ## Rules
 

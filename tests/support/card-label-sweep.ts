@@ -45,18 +45,28 @@ const CARD_WIDTHS: readonly number[] = (() => {
   return [...cardWidths];
 })();
 
+/** From the smallest tablet cards (8 columns, or a tablet on its side) to the largest. */
+export const TABLET_CARD_WIDTHS: readonly number[] = Array.from(
+  { length: 151 },
+  (_, index) => 50 + index,
+);
+
 /**
- * The narrowest of `CARD_WIDTHS` for each pair of font sizes a card has. A label that fits there
- * fits every wider card with the same fonts, so a bank of thousands of words is swept on these.
+ * The narrowest of these card widths for each pair of font sizes a card has. A label that fits
+ * there fits every wider card with the same fonts, so a bank of thousands of words is swept on
+ * these.
  */
-export const NARROWEST_CARD_WIDTHS: readonly number[] = (() => {
+function narrowestPerFontSize(cardWidths: readonly number[]): readonly number[] {
   const narrowest = new Map<string, number>();
-  for (const cardWidth of CARD_WIDTHS) {
+  for (const cardWidth of cardWidths) {
     const fonts = `${wordCardFontSize(cardWidth)}|${categoryCardFontSize(cardWidth)}`;
     narrowest.set(fonts, Math.min(narrowest.get(fonts) ?? Infinity, cardWidth));
   }
   return [...narrowest.values()];
-})();
+}
+
+export const NARROWEST_CARD_WIDTHS = narrowestPerFontSize(CARD_WIDTHS);
+export const NARROWEST_TABLET_CARD_WIDTHS = narrowestPerFontSize(TABLET_CARD_WIDTHS);
 
 /** Whether a line of the drawn `fit` is wider than a centred label `labelWidth` points wide. */
 function overflows(fit: FittedCardLabel, labelWidth: number, widths: LetterWidths): boolean {
