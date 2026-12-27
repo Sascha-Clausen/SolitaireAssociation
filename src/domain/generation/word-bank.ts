@@ -31,8 +31,8 @@ export type WordBankValidationResult =
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
 /**
- * The most categories the hardest difficulty can need: Hard's 83 cards (33 in the
- * tableau, 50 in the draw pile) with every category at the fewest words, 3, so 4 cards each.
+ * A little more than the most categories a difficulty can need: 19, for the 75 cards of Medium and
+ * Hard (25 in the tableau, 50 in the draw pile) with every category at the fewest words, 3.
  */
 const MIN_CATEGORIES = 21;
 

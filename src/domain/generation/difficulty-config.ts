@@ -65,7 +65,7 @@ export function tableauSize(config: DifficultyConfig): number {
 }
 
 /** Bump when a change makes the same seed give a different level. */
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 9;
 
 /** No locks: Easy's bands. */
 const NO_LOCKS: Band = { min: 0, max: 0 };
@@ -75,7 +75,7 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     name: 'Easy',
     wordsPerCategory: { min: 3, max: 9 },
     maxWordRating: 1,
-    foundationSlots: 3,
+    foundationSlots: 4,
     columns: 4,
     firstColumnFaceDown: 2,
     drawPile: { min: 40, max: Number.POSITIVE_INFINITY },
@@ -93,7 +93,7 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     name: 'Medium',
     wordsPerCategory: { min: 3, max: 9 },
     maxWordRating: 2,
-    foundationSlots: 3,
+    foundationSlots: 4,
     columns: 5,
     firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
@@ -111,8 +111,8 @@ export const DIFFICULTY_CONFIG: Readonly<Record<Difficulty, DifficultyConfig>> =
     name: 'Hard',
     wordsPerCategory: { min: 3, max: 9 },
     maxWordRating: 3,
-    foundationSlots: 3,
-    columns: 6,
+    foundationSlots: 4,
+    columns: 5,
     firstColumnFaceDown: 2,
     drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
     recycles: { min: 1, max: 1 },

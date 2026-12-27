@@ -46,7 +46,7 @@ The tableau contains one or more columns. Each column is an ordered list of card
 - Column arrays are ordered **bottom card to top card**.
 - The last element of a column is the top card.
 - Columns may be empty.
-- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy), 5 (Medium), or 6 (Hard).
+- The number of columns is defined by the level (`tableau.length`). Generated levels use 4 (Easy) or 5 (Medium and Hard).
 - A generated level starts with a fixed layout: the left-most column holds 2 face-down cards under one face-up card, and each column to the right holds one more face-down card (`docs/level-format.md` §9.2). This is a property of the level, not a rule: play is the same for any layout.
 - A non-empty column's top card is always face-up. If a move exposes a face-down card as the new top card, that card is flipped face-up automatically at no move cost.
 
@@ -71,7 +71,7 @@ The waste pile contains cards that have been drawn and not yet moved.
 
 ### 3.4 Foundation
 
-The foundation contains a fixed number of slots defined by the level. Generated levels use three slots.
+The foundation contains a fixed number of slots defined by the level. Easy, Medium and Hard use four slots; a Custom game sets its own number.
 
 Each slot can contain:
 

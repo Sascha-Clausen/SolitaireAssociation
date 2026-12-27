@@ -24,7 +24,7 @@ Generated levels are the only levels (`docs/adr/0026-generated-levels-are-the-on
 - `tableauSize(config)` returns the tableau card count: face-down cards plus one face-up card per column.
 - `wordsPerCategory` is a band, 3 to 9. Each picked category draws its own count from it.
 - `maxWordRating` is the rarest word rating a level may use (`docs/level-format.md` §10.4): Easy 1, Medium 2, Hard and Custom 3, which is every word.
-- `drawPile` is a band with a minimum (Easy 40, Medium and Hard 50) and no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 58, Medium 75, Hard 83.
+- `drawPile` is a band with a minimum (Easy 40, Medium and Hard 50) and no ceiling. The level's draw pile is its card count minus `tableauSize(config)`, so the card target is `tableauSize(config) + drawPile.min`: Easy 58, Medium and Hard 75.
 - There is no `categories` knob: the count follows from the card target and the drawn word counts.
 - `locks` and `keysPerLock` are bands (section 3.4). Easy holds `locks` at `{ min: 0, max: 0 }` and makes none, as before. Medium draws 1 to 2 locks with 1 to 2 keys each, Hard 3 to 4 locks with 1 to 3 keys each. The Custom generator takes both bands from its settings.
 - `maxExtraMoves` is 0 for every difficulty: the witness solution equals the lower bound.

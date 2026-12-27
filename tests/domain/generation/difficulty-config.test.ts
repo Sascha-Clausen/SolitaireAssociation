@@ -30,7 +30,7 @@ describe('DIFFICULTY_CONFIG', () => {
     });
     expect(DIFFICULTY_CONFIG.hard).toMatchObject({
       name: 'Hard',
-      columns: 6,
+      columns: 5,
       drawPile: { min: 50, max: Number.POSITIVE_INFINITY },
       recycles: { min: 1, max: 1 },
       mixing: 0.8,
@@ -38,10 +38,10 @@ describe('DIFFICULTY_CONFIG', () => {
     });
   });
 
-  it('uses 3 foundation slots, 3 to 9 words per category and a ±15 point mixing band everywhere', () => {
+  it('uses 4 foundation slots, 3 to 9 words per category and a ±15 point mixing band everywhere', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(DIFFICULTY_CONFIG[difficulty]).toMatchObject({
-        foundationSlots: 3,
+        foundationSlots: 4,
         wordsPerCategory: { min: 3, max: 9 },
         mixingTolerance: 0.15,
       });
@@ -87,8 +87,8 @@ describe('DIFFICULTY_CONFIG', () => {
     }
   });
 
-  it('has the generator version that came with the per-difficulty retuning', () => {
-    expect(GENERATOR_VERSION).toBe(8);
+  it('has the generator version that came with 5 columns on Hard and 4 slots everywhere', () => {
+    expect(GENERATOR_VERSION).toBe(9);
   });
 
   it('matches the lock rows of docs/level-format.md section 9.2', () => {
@@ -124,7 +124,7 @@ describe('tableauLayout', () => {
   it('gives each column one more face-down card than the one to its left, starting at 2', () => {
     expect(tableauLayout(DIFFICULTY_CONFIG.easy)).toEqual([2, 3, 4, 5]);
     expect(tableauLayout(DIFFICULTY_CONFIG.medium)).toEqual([2, 3, 4, 5, 6]);
-    expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(tableauLayout(DIFFICULTY_CONFIG.hard)).toEqual([2, 3, 4, 5, 6]);
   });
 
   it('starts the first column at firstColumnFaceDown, 0 included', () => {
@@ -132,7 +132,7 @@ describe('tableauLayout', () => {
       0, 1, 2, 3,
     ]);
     expect(tableauLayout({ ...DIFFICULTY_CONFIG.hard, firstColumnFaceDown: 4 })).toEqual([
-      4, 5, 6, 7, 8, 9,
+      4, 5, 6, 7, 8,
     ]);
   });
 });
@@ -141,6 +141,6 @@ describe('tableauSize', () => {
   it('counts every face-down card plus one face-up card per column', () => {
     expect(tableauSize(DIFFICULTY_CONFIG.easy)).toBe(18);
     expect(tableauSize(DIFFICULTY_CONFIG.medium)).toBe(25);
-    expect(tableauSize(DIFFICULTY_CONFIG.hard)).toBe(33);
+    expect(tableauSize(DIFFICULTY_CONFIG.hard)).toBe(25);
   });
 });

@@ -229,7 +229,7 @@ describe('generateLevel', () => {
 
       const target = tableauSize(config) + config.drawPile.min;
 
-      expect(level.foundationSlots).toBe(3);
+      expect(level.foundationSlots).toBe(4);
       expect(required.every((count) => count >= 3 && count <= 9)).toBe(true);
       expect(level.cards).toHaveLength(required.reduce((total, count) => total + count + 1, 0));
       // Categories are added until the cards reach the target, and no further.

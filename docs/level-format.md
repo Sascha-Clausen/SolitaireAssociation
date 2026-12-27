@@ -257,7 +257,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | `id` | `gen-<mode>-<seed>`, e.g. `gen-hard-2847193`. `<mode>` is `easy`, `medium`, `hard` or `custom` (the Custom settings of `docs/generation.md` §2.1); `<seed>` is a non-negative 32-bit integer in decimal. For a difficulty, the same word bank, generator version and avoided categories make the ID rebuild exactly the same level (section 9.4); a custom ID does not hold its settings, so it never rebuilds. |
 | `name` | `Easy`, `Medium` or `Hard`; `Custom` for a custom level. |
 | `moves` | `ceil(solutionLength × (1 + slack))`, with the config's slack. |
-| `foundationSlots` | 3 for every difficulty; the setting's value for a custom level. |
+| `foundationSlots` | 4 for every difficulty; the setting's value for a custom level. |
 | `categories` | Chosen from the word bank until the cards fill the tableau and at least `drawPile.min` draw pile cards (Easy 40, Medium and Hard 50). Each category's `requiredCount` is drawn at random from 3 to 9, capped at the words its bank category has. |
 | `cards` | IDs follow section 6: `category-<categoryId>` and `word-<categoryId>-<slug>`. |
 | `tableau`, `drawPile` | From the generator's reverse construction. Face states follow section 5.4. The tableau has the fixed layout of section 9.2. |
@@ -269,10 +269,11 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | Categories | as many as it takes, about 9 | about 11–12 | about 12–13 |
 | Words per category (`requiredCount`), random per category | 3–9 | 3–9 | 3–9 |
 | Rarest word rating (`maxWordRating`, section 10.4) | 1 | 2 | 3 |
-| Cards (Σ (1 + `requiredCount`)) | at least 58 | at least 75 | at least 83 |
-| Tableau columns | 4 | 5 | 6 |
-| Face-down cards per column, left to right | 2, 3, 4, 5 | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6, 7 |
-| Tableau cards (face-down + one face-up per column) | 18 | 25 | 33 |
+| Cards (Σ (1 + `requiredCount`)) | at least 58 | at least 75 | at least 75 |
+| Foundation slots | 4 | 4 | 4 |
+| Tableau columns | 4 | 5 | 5 |
+| Face-down cards per column, left to right | 2, 3, 4, 5 | 2, 3, 4, 5, 6 | 2, 3, 4, 5, 6 |
+| Tableau cards (face-down + one face-up per column) | 18 | 25 | 25 |
 | Draw pile size (cards − tableau cards) | ≥ 40 | ≥ 50 | ≥ 50 |
 | Recycles in the solution | 0–1 | 0–1 | 1 |
 | Category mixing (adjacent tableau pairs of different categories) | ~45% | ~55% | ~80% |
@@ -282,7 +283,7 @@ A generated level is a normal `LevelDefinition`. It must pass every rule in sect
 | Locks (`locks`) | 0 | 1–2 | 3–4 |
 | Keys per lock (`keysPerLock`) | – | 1–2 | 1–3 |
 
-**Layout.** Column `i` (0-based, left to right) starts with `firstColumnFaceDown + i` face-down cards (2 for every difficulty) and exactly one face-up card on top. With 6 columns, the left-most column holds 2 face-down cards and the right-most holds 7. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
+**Layout.** Column `i` (0-based, left to right) starts with `firstColumnFaceDown + i` face-down cards (2 for every difficulty) and exactly one face-up card on top. With 5 columns, the left-most column holds 2 face-down cards and the right-most holds 6. A generated level whose tableau differs from this shape is rejected (the `layout` knob).
 
 The values live in one config object, `DIFFICULTY_CONFIG` in `src/domain/generation/difficulty-config.ts`, and are tuned after playtesting. Change this table when the config changes. The mixing band is the target ±15 percentage points. The draw pile counts every card in it, category cards included. Categories are added until it reaches its minimum, so it ends at most 8 cards above it (the last category can overshoot); there is no ceiling. The category count is not a knob: it follows from the drawn word counts. The config also holds the generator's steering chance for draws (0.6, 0.2 and 0.1), which is not measured on the level (see `docs/generation.md`). Custom levels take their config from `customConfig` instead (`docs/generation.md` §2.1).
 
@@ -350,7 +351,7 @@ type WordBank = {
 
 ### 10.3 Validation
 
-- `categories` has at least 21 entries, the number Hard needs at its largest (83 cards with every category at 3 words), and the bank aims for about 30.
+- `categories` has at least 21 entries, a little more than Medium and Hard need at their largest (75 cards with every category at 3 words, so 19), and the bank aims for about 30.
 - Category IDs are unique, non-empty and kebab-case. Category names are unique and non-empty.
 - Every category has at least 3 words, the fewest a generated category uses. Each word is non-empty plain text of the bank's language, one or two words.
 - Word text is unique **across the whole bank**, ignoring case. A word slug (`word-<categoryId>-<slug>`) is unique within its category.

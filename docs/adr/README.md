@@ -109,3 +109,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0058](0058-tablets-scale-the-whole-board.md) | Accepted | Presentation | A tablet scales the whole board from its width and height; card words ignore the phone's font size |
 | [0059](0059-players-start-with-the-huge-word-bank.md) | Accepted | Presentation, Persistence | The huge word bank is each language's default, named apart from the catalog order; saved banks stay |
 | [0060](0060-eight-sounds-start-with-marimba.md) | Accepted | Presentation | Eight sounds default to Marimba and the seven card-handling ones to Classic; saved choices stay |
+| [0061](0061-every-difficulty-has-four-foundation-slots.md) | Accepted | Level generation | Easy, Medium and Hard have four foundation slots; Easy has four columns, Medium and Hard five |
