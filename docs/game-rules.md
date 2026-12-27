@@ -649,12 +649,11 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
-| Sound | Tap, Thud, Error, Unlock, Grant, Category, Win, Lose | Marimba | Classic / Marimba | — |
-| Sound | Draw, Place, Undo, Recycle, Send back, Restart, Deal | Classic | Classic / Marimba | — |
+| Sound | Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win, Lose | Mix | Classic / Marimba / Mix | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 
-The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between today's file (**Classic**) and the game's own (**Marimba**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
+The Sound rows are the sound menu: Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win and Lose (section 12.5). Each switches its own sound between the recorded file (**Classic**), the game's own tune (**Marimba**) and a blend of the two (**Mix**), from the next sound on, also in a game in progress. A step on a Sound row plays the newly chosen sound at once, in place of the button's Tap sound; with **Sound** off it plays nothing. Reset to defaults plays no preview. Select has no row, because it is silent.
 
 - **Word bank**: the banks of the chosen language (section 12.7) as buttons, the one in use marked. English has three, "Englisch (klein)", "Englisch (groß)" and "Englisch (riesig)" ("English (small)", "(large)" and "(huge)"). German has the same three, "Deutsch (klein)", "(groß)" and "(riesig)" ("German (small)", "(large)" and "(huge)"). A change applies to the next new game. Words of one bank never appear in a game of the other, because a save holds its level (ADR-0027). While the bank differs from the one this screen opened with, the text of section 12.7 below the buttons says when the new words start.
 - **Drag help**: a switch for the throws and near misses of section 5.6.
@@ -692,7 +691,7 @@ A screen for tuning the throw on the phone, in every build. **Back** returns to 
 | 4 | Draw, Recycle, Send back, Undo, Restart, Grant | the action succeeds |
 | 5 | Select, Tap | the first selection of a card or the start of a drag / any non-card button; Android Back closing a screen, search or dialog, not the app |
 
-- Each sound plays from Classic or Marimba, as its row in the sound menu says (section 12.4).
+- Each sound plays from Classic, Marimba or Mix, as its row in the sound menu says (section 12.4).
 - A cue whose file is set to none in the code plays nothing; the action does not fall back to a lower row.
 - A rejection because the game is over plays nothing. **Deal** plays when the deal of a new level starts (section 12.9): from the start screen, Custom or New level. Restart and Play again keep the Restart sound.
 

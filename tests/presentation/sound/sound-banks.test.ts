@@ -9,7 +9,7 @@ import {
 import { SOUND_BANKS, soundBanksOf } from '@/presentation/sound/sound-banks';
 import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
-const BANKS: readonly SoundBank[] = ['classic', 'marimba'];
+const BANKS: readonly SoundBank[] = ['classic', 'marimba', 'mix'];
 /** Every cue with a sound; Select is silent. */
 const AUDIBLE_CUES = SOUND_CUES.filter((cue) => cue !== 'select');
 
@@ -46,19 +46,10 @@ describe('SOUND_BANKS', () => {
 });
 
 describe('soundBanksOf', () => {
-  it('gives the cues of the default Marimba sounds that bank, and Classic to the others', () => {
+  it('gives every cue with a sound the Mix by default', () => {
     const banks = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 
-    expect(SOUND_CUES.filter((cue) => banks[cue] === 'marimba').sort()).toEqual([
-      'category',
-      'error',
-      'grant',
-      'lose',
-      'tap',
-      'thud',
-      'unlock',
-      'win',
-    ]);
+    expect(AUDIBLE_CUES.filter((cue) => banks[cue] !== 'mix')).toEqual([]);
   });
 
   it('takes each cue from its own option', () => {
@@ -76,27 +67,26 @@ describe('soundBanksOf', () => {
 
     expect(switched).toEqual(
       SOUND_OPTION_KEYS.map((key) => {
-        const name = key.slice('sound'.length);
-        return [key, [name.charAt(0).toLowerCase() + name.slice(1)]];
+        return [key, [key.slice(0, -'Sound'.length)]];
       }),
     );
   });
 });
 
 // Jest gives every `.m4a` import the same value, so the files are checked on disk.
-describe('the Marimba files', () => {
+describe.each(['marimba', 'mix'] as const)('the %s files', (bank) => {
   const source = readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8');
 
   it.each(AUDIBLE_CUES)('%s is required, has its MIDI source and lasts at least 1 s', (cue) => {
     const name = fileName(cue);
-    const constant = `MARIMBA_${name.toUpperCase().replace(/-/g, '_')}`;
-    const sound = root('assets/sounds/marimba', `${name}.m4a`);
+    const constant = `${bank.toUpperCase()}_${name.toUpperCase().replace(/-/g, '_')}`;
+    const sound = root('assets/sounds', bank, `${name}.m4a`);
 
     expect(source).toContain(
-      `const ${constant}: AudioSource = require('../../../assets/sounds/marimba/${name}.m4a');`,
+      `const ${constant}: AudioSource = require('../../../assets/sounds/${bank}/${name}.m4a');`,
     );
     expect(source).toContain(`  ${cue}: ${constant},`);
-    expect(existsSync(root('sound-sources/marimba', `${name}.mid`))).toBe(true);
+    expect(existsSync(root('sound-sources', bank, `${name}.mid`))).toBe(true);
     expect(secondsOf(sound)).toBeGreaterThanOrEqual(1);
   });
 });

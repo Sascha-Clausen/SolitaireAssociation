@@ -190,25 +190,25 @@ describe('Options screen', () => {
   it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {
     const { user, services } = await renderOptions();
     expect(screen.getByText('Sound')).toBeVisible();
-    expect(screen.getByTestId('option-soundPlace-decrement')).toBeDisabled();
+    expect(screen.getByTestId('option-placeSound-increment')).toBeDisabled();
 
-    await user.press(screen.getByTestId('option-soundPlace-increment'));
+    await user.press(screen.getByTestId('option-placeSound-decrement'));
 
-    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Marimba');
-    expect(screen.getByTestId('option-soundDraw-value')).toHaveTextContent('Classic');
-    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, soundPlace: 'marimba' });
+    expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Marimba');
+    expect(screen.getByTestId('option-drawSound-value')).toHaveTextContent('Mix');
+    expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, placeSound: 'marimba' });
 
     await user.press(screen.getByTestId('options-reset'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
-    expect(screen.getByTestId('option-soundPlace-value')).toHaveTextContent('Classic');
-    expect(services.options.get().soundPlace).toBe('classic');
+    expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Mix');
+    expect(services.options.get().placeSound).toBe('mix');
   });
 
   describe('the preview of a sound row', () => {
     /** Records each cue with the bank it would play from. */
     function recordSounds() {
-      let place = 'classic';
+      let place = 'mix';
       const played: string[] = [];
       jest.spyOn(soundPlayer, 'setBanks').mockImplementation((next) => {
         place = next.place;
@@ -227,11 +227,11 @@ describe('Options screen', () => {
       const played = recordSounds();
       const { user } = await renderOptions();
 
-      await user.press(screen.getByTestId('option-soundPlace-increment'));
+      await user.press(screen.getByTestId('option-placeSound-decrement'));
       expect(played).toEqual(['place:marimba']);
 
-      await user.press(screen.getByTestId('option-soundPlace-decrement'));
-      expect(played).toEqual(['place:marimba', 'place:classic']);
+      await user.press(screen.getByTestId('option-placeSound-increment'));
+      expect(played).toEqual(['place:marimba', 'place:mix']);
     });
 
     it('leaves the tap on every other row', async () => {
@@ -249,10 +249,10 @@ describe('Options screen', () => {
       await services.playerSettings.set({ ...DEFAULT_PLAYER_SETTINGS, soundEnabled: false });
       const { user } = await renderOptions(services);
 
-      await user.press(screen.getByTestId('option-soundPlace-increment'));
+      await user.press(screen.getByTestId('option-placeSound-decrement'));
 
       expect(played).toEqual([]);
-      expect(services.options.get().soundPlace).toBe('marimba');
+      expect(services.options.get().placeSound).toBe('marimba');
     });
   });
 

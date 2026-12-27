@@ -87,7 +87,7 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0036](0036-locked-cards-and-key-cards.md) | Accepted | Game play, Level generation, Persistence | A lock is a face-down card in the game state; keys come from the witness's timing; the save is version 3 |
 | [0037](0037-stuck-players-send-a-category-back.md) | Accepted | Game play, Persistence, Presentation | A stuck player can send a category back to the draw pile; its words wait on the card; the save is version 4 |
 | [0038](0038-custom-game-is-for-every-player.md) | Amended by ADR-0040 | Presentation, Delivery workflow | Custom game is a player feature in every build, in both languages |
-| [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040 and ADR-0060 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
+| [0039](0039-sounds-come-in-banks.md) | Amended by ADR-0040, ADR-0060 and ADR-0062 | Presentation | Sounds come in banks that cover every cue; a development menu picks the bank of each sound; our own sounds are rendered from MIDI sources |
 | [0040](0040-advanced-settings-are-for-every-player.md) | Amended by ADR-0045, ADR-0046 and ADR-0057 | Presentation, Persistence, Delivery workflow | Advanced settings are for every player in every build; there is no development-tools flag |
 | [0041](0041-a-dragged-run-closes-around-the-grabbed-card.md) | Accepted | Presentation | A dragged run closes by transform only, around the grabbed card, so aiming and measuring never depend on the spacing |
 | [0042](0042-the-game-screen-opens-before-its-level.md) | Amended by ADR-0048 | Presentation | A new game opens the game screen at once; the level is searched for there, behind a shuffle |
@@ -108,5 +108,6 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0057](0057-drag-help-and-word-bank-are-on-advanced-settings.md) | Accepted | Presentation, Persistence | Drag help and Word bank are shown, and reset, on the Advanced settings screen but stay player settings |
 | [0058](0058-tablets-scale-the-whole-board.md) | Accepted | Presentation | A tablet scales the whole board from its width and height; card words ignore the phone's font size |
 | [0059](0059-players-start-with-the-huge-word-bank.md) | Accepted | Presentation, Persistence | The huge word bank is each language's default, named apart from the catalog order; saved banks stay |
-| [0060](0060-eight-sounds-start-with-marimba.md) | Accepted | Presentation | Eight sounds default to Marimba and the seven card-handling ones to Classic; saved choices stay |
+| [0060](0060-eight-sounds-start-with-marimba.md) | Superseded by ADR-0062 | Presentation | Eight sounds default to Marimba and the seven card-handling ones to Classic; saved choices stay |
 | [0061](0061-every-difficulty-has-four-foundation-slots.md) | Accepted | Level generation | Easy, Medium and Hard have four foundation slots; Easy has four columns, Medium and Hard five |
+| [0062](0062-every-sound-starts-with-the-mix.md) | Accepted | Presentation | A third bank blends Classic and Marimba and is every sound's default; earlier saved choices are not read |

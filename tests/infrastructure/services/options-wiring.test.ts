@@ -137,7 +137,7 @@ describe('options in a build without __DEV__', () => {
         data: {
           ...DEFAULT_CORE_OPTIONS,
           dragMinDistance: 15,
-          soundPlace: 'marimba',
+          placeSound: 'marimba',
           boardStyle: '3d',
         },
       }),
@@ -149,7 +149,7 @@ describe('options in a build without __DEV__', () => {
     const kept = {
       ...DEFAULT_CORE_OPTIONS,
       dragMinDistance: 15,
-      soundPlace: 'marimba',
+      placeSound: 'marimba',
       boardStyle: '3d',
     };
     expect(services.options.get()).toEqual(kept);

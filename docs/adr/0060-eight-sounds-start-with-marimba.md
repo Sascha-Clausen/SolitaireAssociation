@@ -1,6 +1,6 @@
 # ADR-0060: Eight sounds start with Marimba
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0062
 - **Decided:** 2026-12-27, by Erik
 - **Origin:** the PR "Start with the huge word bank and eight Marimba sounds"; amends ADR-0039
 - **Bounded context:** Presentation

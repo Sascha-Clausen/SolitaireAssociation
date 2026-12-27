@@ -18,7 +18,7 @@ beforeEach(() => {
 describe('useSoundBanks', () => {
   it('gives the player the saved choices of the sound menu', async () => {
     const services = makeServices([]);
-    const saved = { ...DEFAULT_APP_OPTIONS, soundWin: 'marimba' as const };
+    const saved = { ...DEFAULT_APP_OPTIONS, winSound: 'marimba' as const };
     await services.options.set(saved);
 
     await renderHook(() => useSoundBanks(), { wrapper: makeWrapper(services) });
@@ -32,11 +32,11 @@ describe('useSoundBanks', () => {
     expect(setBanks).toHaveBeenLastCalledWith(soundBanksOf(DEFAULT_APP_OPTIONS));
 
     await act(async () => {
-      await services.options.set({ ...DEFAULT_APP_OPTIONS, soundDraw: 'marimba' });
+      await services.options.set({ ...DEFAULT_APP_OPTIONS, drawSound: 'marimba' });
     });
 
     expect(setBanks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ draw: 'marimba', place: 'classic' }),
+      expect.objectContaining({ draw: 'marimba', place: 'mix' }),
     );
   });
 });

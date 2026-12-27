@@ -206,12 +206,12 @@ describe('soundPlayer with a silenced cue', () => {
     const actual = jest.requireActual<typeof import('@/presentation/sound/sound-banks')>(
       '@/presentation/sound/sound-banks',
     );
-    const { classic } = actual.SOUND_BANKS;
+    const { mix } = actual.SOUND_BANKS;
     jest.doMock('@/presentation/sound/sound-banks', () => ({
       ...actual,
-      SOUND_BANKS: { ...actual.SOUND_BANKS, classic: { ...classic, draw: null } },
+      SOUND_BANKS: { ...actual.SOUND_BANKS, mix: { ...mix, draw: null } },
     }));
-    return classic.tap;
+    return mix.tap;
   }
 
   afterEach(() => {
