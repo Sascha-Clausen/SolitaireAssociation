@@ -282,7 +282,10 @@ export function DragProvider({
       const pending = snapshotRef.current;
       if (!drag || !pending) return 'cancelled';
       heldCardId.set(null);
+      // A cancel can end this drag during either wait below, and the next drag can start.
+      const isCurrent = () => activeRef.current?.serial === drag.serial;
       const { source, zones: measured, registrations } = await pending;
+      if (!isCurrent()) return 'cancelled';
       if (!source) {
         update({ ...drag, origin: source, phase: 'returning' });
         return 'cancelled';
@@ -302,6 +305,7 @@ export function DragProvider({
       const { destination, redirected } = report.aim;
       onAim?.(report);
       const result = await onDrop(destination);
+      if (!isCurrent()) return result;
       if (result === 'moved') {
         const land = zones.find((zone) => zone.destination === destination)?.land;
         // A foundation slot plays its own join or completion animation, so the ghost must not

@@ -100,6 +100,38 @@ const advance = async (ms: number) => {
   await act(async () => {});
 };
 
+type GestureEvent = {
+  readonly state: number;
+  readonly oldState?: number;
+  readonly handlerTag: number;
+  readonly handlerData: Record<string, number>;
+};
+
+/**
+ * A pan that is still held at `x`. `fireGestureHandler` sends all events at once and ends the pan;
+ * on a phone the provider accepts the drag between the activation and a later update.
+ */
+const panAndHold = async (id: CardId, x: number) => {
+  const gesture = getByGestureTestId(`drag-card-${id}`) as unknown as {
+    readonly handlerTag: number;
+    readonly detectorCallbacks: { readonly jsEventHandler: (event: GestureEvent) => void };
+  };
+  const send = async (event: Pick<GestureEvent, 'state' | 'oldState'>, translation: number) => {
+    await act(async () => {
+      gesture.detectorCallbacks.jsEventHandler({
+        ...event,
+        handlerTag: gesture.handlerTag,
+        handlerData: { translationX: translation, translationY: translation, velocityX: 0 },
+      });
+    });
+    // Callbacks scheduled on the RN thread wait for the fake clock.
+    await advance(16);
+  };
+  await send({ oldState: 0, state: 2 }, 0);
+  await send({ oldState: 2, state: 4 }, 0);
+  await send({ state: 4 }, x);
+};
+
 describe('a second drag during the snap-back', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -129,6 +161,18 @@ describe('a second drag during the snap-back', () => {
     await release(60);
     await advance(500);
     expect(probe()).toBe('idle');
+  });
+
+  it('follows the finger of the new drag', async () => {
+    await setup();
+    await releaseA();
+
+    await panAndHold(B, 60);
+    await advance(500);
+
+    expect(probe()).toBe(B);
+    expect(drag.translationX.get()).toBe(60);
+    expect(drag.translationY.get()).toBe(60);
   });
 
   it('snaps back even when it starts and ends before the next render', async () => {
