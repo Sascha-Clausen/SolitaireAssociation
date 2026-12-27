@@ -162,6 +162,63 @@ describe('DragProvider', () => {
     expect(t.onDragStart).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { motion: 'snap-back', phase: 'returning', dropResult: 'rejected' as const, landed: false },
+    { motion: 'flight', phase: 'flying', dropResult: 'moved' as const, landed: true },
+  ])('ends a running $motion when a new drag starts', async ({ phase, dropResult, landed }) => {
+    const t = setup({ dropResult });
+    t.onDragStart.mockImplementation((id) => [id]);
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    const zone = createRef<ViewRef['current']>();
+    t.rects.set(zone, { x: 200, y: 100, width: 50, height: 70 });
+    await act(async () => {
+      result.current.registerZone({ destination: COL_1, ref: zone, legalRef: { current: true } });
+    });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 50, y: 0 }); // a near miss: redirected to the zone
+    });
+    expect(result.current.activeDrag?.phase).toBe(phase);
+
+    let started = false;
+    await act(async () => {
+      started = result.current.startDrag({ ...startInput(t.sourceRef), grabIndex: 1 });
+    });
+
+    expect(started).toBe(true);
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
+    expect(result.current.isCarried(CARD_A)).toBe(false);
+    expect(result.current.isLanded(CARD_A)).toBe(landed);
+
+    // The end of the old motion can still arrive; it must not end the new drag.
+    await act(async () => {
+      result.current.endReturn();
+    });
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_B, phase: 'dragging' });
+  });
+
+  it('keeps a running snap-back when the new drag is refused', async () => {
+    const t = setup({ dropResult: 'rejected' });
+    const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });
+    await act(async () => {
+      result.current.startDrag(startInput(t.sourceRef));
+    });
+    await act(async () => {
+      await result.current.finishDrag({ x: 0, y: 0 });
+    });
+    t.onDragStart.mockReturnValue(null);
+
+    let started = true;
+    await act(async () => {
+      started = result.current.startDrag(startInput(t.sourceRef));
+    });
+
+    expect(started).toBe(false);
+    expect(result.current.activeDrag).toMatchObject({ cardId: CARD_A, phase: 'returning' });
+  });
+
   it('drops onto the registered zone under the centre of the dragged card', async () => {
     const t = setup();
     const { result } = await renderHook(() => useDrag(), { wrapper: t.wrapper });

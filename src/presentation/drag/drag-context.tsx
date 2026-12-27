@@ -29,6 +29,8 @@ export type ViewRef = RefObject<ViewNode | null>;
 export type ScrollRef = RefObject<ComponentRef<typeof ScrollView> | null>;
 
 export type ActiveDrag = {
+  /** Counts the drags, so a new one is told apart from the one whose motion it ended. */
+  readonly serial: number;
   readonly cardId: CardId;
   readonly carriedIds: readonly CardId[];
   readonly cards: readonly CardViewModel[];
@@ -70,6 +72,8 @@ export type DragContextValue = {
   readonly translationY: SharedValue<number>;
   /** The sideways speed of the finger, in points per second; the ghost tilts with it. */
   readonly velocityX: SharedValue<number>;
+  /** The card under the finger: only its gesture may write the translation and the velocity. */
+  readonly heldCardId: SharedValue<CardId | null>;
   readonly isCarried: (id: CardId) => boolean;
   /** True for the cards of the last 'moved' drop, so they skip the enter animation. */
   readonly isLanded: (id: CardId) => boolean;
@@ -86,8 +90,8 @@ export type DragContextValue = {
   readonly config: DragConfig;
 };
 
-const inertSharedValue = (): SharedValue<number> =>
-  ({ value: 0, get: () => 0, set: () => {} }) as unknown as SharedValue<number>;
+const inertSharedValue = <T,>(value: T): SharedValue<T> =>
+  ({ value, get: () => value, set: () => {} }) as unknown as SharedValue<T>;
 
 const NO_CARDS: readonly CardId[] = [];
 
@@ -95,9 +99,10 @@ const inertValue = (): DragContextValue => ({
   isEnabled: false,
   isDragging: false,
   activeDrag: null,
-  translationX: inertSharedValue(),
-  translationY: inertSharedValue(),
-  velocityX: inertSharedValue(),
+  translationX: inertSharedValue(0),
+  translationY: inertSharedValue(0),
+  velocityX: inertSharedValue(0),
+  heldCardId: inertSharedValue<CardId | null>(null),
   isCarried: () => false,
   isLanded: () => false,
   landingRun: NO_CARDS,
@@ -176,6 +181,8 @@ export function DragProvider({
   const translationX = useSharedValue(0);
   const translationY = useSharedValue(0);
   const velocityX = useSharedValue(0);
+  const heldCardId = useSharedValue<CardId | null>(null);
+  const serialRef = useRef(0);
 
   const update = useCallback((next: ActiveDrag | null) => {
     activeRef.current = next;
@@ -227,16 +234,21 @@ export function DragProvider({
 
   const startDrag = useCallback(
     (input: StartDragInput): boolean => {
-      if (blocked || activeRef.current) return false;
+      const previous = activeRef.current;
+      // A snap-back or a flight never holds up the next drag; it ends at once.
+      if (blocked || previous?.phase === 'dragging') return false;
       const grabIndex = input.grabIndex ?? 0;
       const grabbedId = input.cards[grabIndex].id;
       const carriedIds = onDragStart(grabbedId);
       if (!carriedIds) return false;
+      heldCardId.set(grabbedId);
       translationX.set(0);
       translationY.set(0);
-      setLandedIds([]);
+      setLandedIds(previous?.phase === 'flying' ? previous.carriedIds : NO_CARDS);
       setLandingRun(NO_CARDS);
+      serialRef.current += 1;
       update({
+        serial: serialRef.current,
         cardId: grabbedId,
         carriedIds,
         cards: input.cards,
@@ -261,7 +273,7 @@ export function DragProvider({
       });
       return true;
     },
-    [blocked, onDragStart, takeSnapshot, translationX, translationY, update],
+    [blocked, onDragStart, takeSnapshot, heldCardId, translationX, translationY, update],
   );
 
   const finishDrag = useCallback(
@@ -269,6 +281,7 @@ export function DragProvider({
       const drag = activeRef.current;
       const pending = snapshotRef.current;
       if (!drag || !pending) return 'cancelled';
+      heldCardId.set(null);
       const { source, zones: measured, registrations } = await pending;
       if (!source) {
         update({ ...drag, origin: source, phase: 'returning' });
@@ -314,19 +327,22 @@ export function DragProvider({
       }
       return result;
     },
-    [onDrop, onAim, update, config, tableauStripOf],
+    [onDrop, onAim, update, config, tableauStripOf, heldCardId],
   );
 
   const endReturn = useCallback(() => {
     const drag = activeRef.current;
+    // The end of a motion can arrive just after a new drag has replaced it.
+    if (drag?.phase === 'dragging') return;
     if (drag?.phase === 'flying') setLandedIds(drag.carriedIds);
     update(null);
   }, [update]);
 
   const cancelDrag = useCallback(() => {
     onDragCancel?.();
+    heldCardId.set(null);
     update(null);
-  }, [onDragCancel, update]);
+  }, [onDragCancel, update, heldCardId]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (status) => {
@@ -363,6 +379,7 @@ export function DragProvider({
       translationX,
       translationY,
       velocityX,
+      heldCardId,
       isCarried,
       isLanded,
       landingRun,
@@ -382,6 +399,7 @@ export function DragProvider({
       translationX,
       translationY,
       velocityX,
+      heldCardId,
       isCarried,
       isLanded,
       landingRun,

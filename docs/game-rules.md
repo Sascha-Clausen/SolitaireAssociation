@@ -191,6 +191,7 @@ Moves can be made by tapping or by dragging. Both build the same action and run 
 - **Redirected card:** a thrown or near-missed card flies from the release point to its target and settles with a small bounce; the turn as it leaves the finger is **Throw spin** and the depth of the bounce is **Landing bounce** (section 12.4). On a foundation slot it does not fly: the slot plays its own join or completion animation, as for a drag.
 - **Drag help:** a player setting on the Advanced settings screen (section 12.4), on by default. Off, a card lands only on the pile under the finger, and no throw or near miss applies.
 - **No target:** releasing over no target, or over the source column, snaps the card back, costs 0, and plays the thud sound and the warning haptic (section 12.5). A drag the system cancels (the app goes to the background, the board is blocked, the level changes) snaps back silently.
+- **Next drag:** a new drag can start while the last card still snaps back or flies. That motion ends at once: the card is at its place, and the new card follows the finger. While a finger holds a card, a second finger lifts nothing and does not move the held card.
 
 ---
 
