@@ -47,8 +47,8 @@ const failed = new Set<AudioSource>();
 /** Players whose file has loaded or failed to; before that, expo-audio still needs the player. */
 const settled = new WeakSet<AudioPlayer>();
 
-/** iOS players that are being rewound for a play. */
-const restarting = new WeakSet<AudioPlayer>();
+/** iOS players that are being rewound for a play, each with its latest rewind. */
+const restarting = new WeakMap<AudioPlayer, Promise<void>>();
 
 /**
  * Rewinds to exactly the start. Without the zero tolerances, iOS may stop at a point nearby;
@@ -60,8 +60,8 @@ function rewind(player: AudioPlayer): Promise<void> {
 
 /**
  * Plays from the start. On iOS `seekTo` runs later than a `play()` called right after it, and a
- * player still at the end of its file stays silent, so the play waits for the rewind. Android runs
- * both in order.
+ * player still at the end of its file stays silent, so the play waits for the rewind. A newer rewind
+ * ends the one before it early, so only the latest one plays. Android runs both in order.
  */
 function playFromStart(player: AudioPlayer, cue: SoundCue): void {
   if (Platform.OS !== 'ios') {
@@ -73,7 +73,12 @@ function playFromStart(player: AudioPlayer, cue: SoundCue): void {
     player.play();
     return;
   }
+  const rewound = rewind(player);
+  restarting.set(player, rewound);
   const play = (): void => {
+    if (restarting.get(player) !== rewound) {
+      return;
+    }
     restarting.delete(player);
     try {
       player.play();
@@ -81,8 +86,7 @@ function playFromStart(player: AudioPlayer, cue: SoundCue): void {
       reportSoundError(cue, cause);
     }
   };
-  restarting.add(player);
-  rewind(player).then(play, play);
+  rewound.then(play, play);
 }
 
 /**
@@ -158,6 +162,7 @@ function releaseUnusedPlayers(): void {
     }
     players.delete(source);
     failed.delete(source);
+    restarting.delete(player);
     try {
       // `remove()` does not free the native player on Android.
       player.release();

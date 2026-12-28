@@ -147,13 +147,15 @@ describe('soundPlayer repeating a sound', () => {
 
   /**
    * A player with the timing of the native one: `play()` runs at once and stays silent at the end
-   * of the file. `seekTo()` runs later on iOS and in order with `play()` on Android.
+   * of the file. `seekTo()` runs later on iOS and in order with `play()` on Android. As in AVPlayer,
+   * a newer seek ends the one before it at once, without moving the player.
    */
   function loadNative(os: 'ios' | 'android') {
     jest.replaceProperty(Platform, 'OS', os);
     const { player, audio } = loadPlayer();
     const heard = jest.fn();
     let report: (status: object) => void = () => undefined;
+    let cancelSeek: () => void = () => undefined;
     const native = {
       currentTime: 0,
       playing: false,
@@ -165,7 +167,14 @@ describe('soundPlayer repeating a sound', () => {
       }),
       seekTo: jest.fn(async (seconds: number) => {
         if (os === 'ios') {
-          await new Promise((resolve) => setImmediate(resolve));
+          cancelSeek();
+          const finished = await new Promise<boolean>((resolve) => {
+            cancelSeek = () => resolve(false);
+            setImmediate(() => setImmediate(() => resolve(true)));
+          });
+          if (!finished) {
+            return;
+          }
         }
         native.currentTime = seconds;
       }),
@@ -214,6 +223,21 @@ describe('soundPlayer repeating a sound', () => {
     await settle();
 
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('plays once on iOS, after the last rewind, when two plays come close together', async () => {
+    const { sounds, native, heard, reachEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+    native.play.mockClear();
+    heard.mockClear();
+
+    sounds.play('draw');
+    sounds.play('draw');
+    await settle();
+
+    expect(native.play).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it('starts without waiting on iOS once the finished sound was rewound', async () => {
@@ -518,6 +542,23 @@ describe('soundPlayer following the sound menu', () => {
     expect(released().sort()).toEqual([classic.place, classic.win]);
     expect(playerOf(marimba.place).release).not.toHaveBeenCalled();
     expect(playerOf(classic.draw).release).not.toHaveBeenCalled();
+  });
+
+  it('does not play a player on iOS that was released while it was being rewound', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const { sounds, playerOf, released, finishLoading } = load();
+    sounds.preload();
+    finishLoading();
+    const place = playerOf(classic.place);
+    place.currentTime = 1.1;
+
+    sounds.play('place');
+    sounds.setBanks(choose('place'));
+    sounds.play('draw');
+    await flush();
+
+    expect(released()).toEqual([classic.place]);
+    expect(place.play).not.toHaveBeenCalled();
   });
 
   it('keeps a shared Classic file while one of its cues still uses it', () => {
