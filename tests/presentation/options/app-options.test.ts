@@ -12,7 +12,7 @@ import {
 } from '@/presentation/options/app-options';
 import {
   PRESENTATION_OPTIONS,
-  SOUND_OPTION_KEYS,
+  SOUND_BANK_OPTION_KEYS,
 } from '@/presentation/options/presentation-options';
 
 function isWithinRange(options: AppOptions): boolean {
@@ -29,6 +29,7 @@ const DEFAULT_SOUNDS = {
   tapSound: 'mix',
   drawSound: 'classic',
   placeSound: 'mix',
+  foundationSound: 'hop',
   undoSound: 'mix',
   thudSound: 'mix',
   recycleSound: 'mix',
@@ -114,6 +115,7 @@ describe('app options', () => {
         hapticStrength: 'strong',
         ...DEFAULT_SOUNDS,
         placeSound: 'marimba',
+        foundationSound: 'chord',
         loseSound: 'classic',
       };
       expect(readAppOptions(stored)).toEqual(stored);
@@ -132,6 +134,7 @@ describe('app options', () => {
           completeAnimation: 'burst',
           hapticStrength: 'max',
           tapSound: 'kalimba',
+          foundationSound: 'mix',
           drawSound: true,
           winSound: 'classic',
           unsolvedRanking: 'first',
@@ -243,7 +246,7 @@ describe('app options', () => {
     });
 
     it('walks one sound through Mix, Marimba and Classic, and leaves the others', () => {
-      for (const key of SOUND_OPTION_KEYS) {
+      for (const key of SOUND_BANK_OPTION_KEYS) {
         const mix: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'mix' };
         const marimba = stepAppOption(mix, key, -1);
         expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });

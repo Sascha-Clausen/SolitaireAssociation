@@ -234,6 +234,18 @@ describe('Options screen', () => {
       expect(played).toEqual(['place:marimba', 'place:mix']);
     });
 
+    it('plays the Foundation sound when it switches between Chord and Hop', async () => {
+      const played = recordSounds();
+      const { user, services } = await renderOptions();
+      expect(screen.getByTestId('option-foundationSound-value')).toHaveTextContent('Hop');
+
+      await user.press(screen.getByTestId('option-foundationSound-decrement'));
+
+      expect(played).toEqual(['foundation']);
+      expect(screen.getByTestId('option-foundationSound-value')).toHaveTextContent('Chord');
+      expect(services.options.get().foundationSound).toBe('chord');
+    });
+
     it('leaves the tap on every other row', async () => {
       const played = recordSounds();
       const { user } = await renderOptions();

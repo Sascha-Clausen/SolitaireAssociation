@@ -2,6 +2,7 @@
 export type SoundCue =
   | 'select'
   | 'place'
+  | 'foundation'
   | 'draw'
   | 'recycle'
   | 'sendBack'
@@ -20,6 +21,7 @@ export type SoundCue =
 export const SOUND_CUES: readonly SoundCue[] = [
   'select',
   'place',
+  'foundation',
   'draw',
   'recycle',
   'sendBack',
@@ -36,6 +38,11 @@ export const SOUND_CUES: readonly SoundCue[] = [
   'tap',
 ];
 
+/** A cue that plays from a bank: every cue but Foundation, which has versions of its own. */
+export type BankCue = Exclude<SoundCue, 'foundation'>;
+
+export const BANK_CUES: readonly BankCue[] = SOUND_CUES.filter((cue) => cue !== 'foundation');
+
 /** Priority ranks, higher wins. Cues of one rank: the first in the list wins. */
 const CUE_RANK: Readonly<Record<SoundCue, number>> = {
   win: 6,
@@ -43,6 +50,7 @@ const CUE_RANK: Readonly<Record<SoundCue, number>> = {
   category: 5,
   unlock: 5,
   place: 4,
+  foundation: 4,
   error: 4,
   thud: 4,
   draw: 3,

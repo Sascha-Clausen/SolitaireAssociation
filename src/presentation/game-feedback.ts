@@ -88,6 +88,9 @@ export function soundCueOf(action: GameAction): SoundCue {
       return 'sendBack';
     case 'GRANT_MOVES':
       return 'grant';
+    case 'ACTIVATE_CATEGORY':
+    case 'ASSIGN_WORD':
+      return 'foundation';
     default:
       return 'place';
   }

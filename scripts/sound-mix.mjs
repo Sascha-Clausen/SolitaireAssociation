@@ -310,6 +310,30 @@ function tunedCategory({ classic, synth }) {
   return cut;
 }
 
+/** Where the saxophone's D4 sits in the Win jingle, which is also Category's. */
+const D4 = [0, 0.125];
+
+/** Category's blend (saxophone -21, notes -18) on fewer notes, with a little of Place's card. */
+const likeCategory =
+  (phrase) =>
+  ({ classic, synth, cue }) => {
+    const body = highPass(trimLead(classic('jingles_SAX10')), 180);
+    const sax = mix(
+      ...phrase.map(([start, [from, to], semitones, length]) => {
+        const note = pitched(body.slice(samplesOf(from), samplesOf(to)), semitones);
+        return [
+          fadeEdges(note.slice(0, samplesOf(length)), 0.004, Math.min(0.05, length / 2)),
+          start,
+        ];
+      }),
+    );
+    return mix(
+      [atLoudness(sax, -21)],
+      [atLoudness(synth(cue), -18)],
+      [atLoudness(highPass(trimLead(classic('card-place-3')), 2500), -30)],
+    );
+  };
+
 // --- The bank -----------------------------------------------------------------------------------
 
 /**
@@ -321,6 +345,15 @@ export const MIX_RECIPES = {
   tap: struckCard('click3'),
   draw: tunedDraw,
   place: struckCard('card-place-3'),
+  // [start, source, semitones, length] of each saxophone note, an octave under the marimba.
+  'foundation-chord': likeCategory([
+    [0, G4, 0, 0.21],
+    [0, G4, -5, 0.21],
+  ]),
+  'foundation-hop': likeCategory([
+    [0, D4, 0, 0.11],
+    [0.105, G4, 0, 0.21],
+  ]),
   undo: struckCard('card-shove-2'),
   thud: struckCard('back_003'),
   recycle: struckCard('cards-pack-open-2'),

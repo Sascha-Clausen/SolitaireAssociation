@@ -1,6 +1,6 @@
 # ADR-0062: Every sound but Draw starts with the Mix
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0063
 - **Decided:** 2026-12-28, by Erik
 - **Origin:** the PR "Start every sound but Draw with a Mix of Classic and Marimba"; amends ADR-0039, supersedes ADR-0060
 - **Bounded context:** Presentation

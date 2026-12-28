@@ -4,7 +4,7 @@ import {
   type SoundBank,
 } from '@/presentation/options/presentation-options';
 import { SOUND_BANKS, type SoundChoices } from '@/presentation/sound/sound-banks';
-import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
+import { BANK_CUES, SOUND_CUES, type BankCue } from '@/presentation/sound/sound-cues';
 
 // The player cache is module state, so each test loads a fresh sound-player and expo-audio mock.
 function loadPlayer() {
@@ -257,19 +257,22 @@ describe('soundPlayer following the sound menu', () => {
   // the real Classic bank, Restart and Deal share a file.
   const fakeBank = (first: number) =>
     Object.fromEntries(
-      SOUND_CUES.map((cue, index) => [cue, cue === 'select' ? null : first + index]),
-    ) as Record<SoundCue, number | null>;
+      BANK_CUES.map((cue, index) => [cue, cue === 'select' ? null : first + index]),
+    ) as Record<BankCue, number | null>;
+  const foundation = { chord: 300, hop: 301 };
   const classic = fakeBank(100);
   classic.deal = classic.restart;
   const marimba = fakeBank(200);
 
-  const choose = (...marimbaCues: SoundCue[]) =>
-    Object.fromEntries(
-      SOUND_CUES.map((cue): [SoundCue, SoundBank] => [
+  const choose = (...marimbaCues: BankCue[]): SoundChoices => ({
+    ...(Object.fromEntries(
+      BANK_CUES.map((cue): [BankCue, SoundBank] => [
         cue,
         marimbaCues.includes(cue) ? 'marimba' : 'classic',
       ]),
-    ) as SoundChoices;
+    ) as Record<BankCue, SoundBank>),
+    foundation: 'hop',
+  });
 
   /** The banks the player starts with: all Classic here, whatever the defaults are. */
   const startBanks = jest.fn<SoundChoices, [unknown]>();
@@ -281,6 +284,7 @@ describe('soundPlayer following the sound menu', () => {
         '@/presentation/sound/sound-banks',
       ),
       SOUND_BANKS: { classic, marimba },
+      FOUNDATION_FILES: foundation,
       soundBanksOf: startBanks,
     }));
   });
@@ -320,11 +324,12 @@ describe('soundPlayer following the sound menu', () => {
     }
 
     expect(new Set(created())).toEqual(
-      new Set(
-        SOUND_CUES.filter((cue) => classic[cue] !== null).map((cue) =>
+      new Set([
+        foundation.hop,
+        ...BANK_CUES.filter((cue) => classic[cue] !== null).map((cue) =>
           cue === 'win' ? marimba[cue] : classic[cue],
         ),
-      ),
+      ]),
     );
   });
 
@@ -337,6 +342,17 @@ describe('soundPlayer following the sound menu', () => {
 
     expect(playerOf(marimba.place).play).toHaveBeenCalledTimes(1);
     expect(playerOf(classic.draw).play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays the chosen Foundation sound', () => {
+    const { sounds, playerOf } = load();
+
+    sounds.play('foundation');
+    sounds.setBanks({ ...choose(), foundation: 'chord' });
+    sounds.play('foundation');
+
+    expect(playerOf(foundation.hop).play).toHaveBeenCalledTimes(1);
+    expect(playerOf(foundation.chord).play).toHaveBeenCalledTimes(1);
   });
 
   it('creates the players of newly used files at once, and nothing for the same choices', () => {

@@ -34,6 +34,8 @@ const CUES = {
   tap: { limit: 0.3, loudness: -24 },
   draw: { limit: 0.3, loudness: -20 },
   place: { limit: 0.3, loudness: -20 },
+  'foundation-chord': { limit: 0.5, loudness: -18 },
+  'foundation-hop': { limit: 0.5, loudness: -18 },
   undo: { limit: 0.3, loudness: -20 },
   thud: { limit: 0.3, loudness: -20 },
   recycle: { limit: 0.8, loudness: -17 },

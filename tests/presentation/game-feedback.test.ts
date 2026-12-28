@@ -150,6 +150,10 @@ describe('action cues', () => {
     expect(soundCueOf({ type: 'RECYCLE_WASTE' })).toBe('recycle');
     expect(soundCueOf({ type: 'GRANT_MOVES', amount: 5 })).toBe('grant');
     expect(soundCueOf(move)).toBe('place');
+    expect(soundCueOf({ type: 'ACTIVATE_CATEGORY', cardId: card, slotIndex: 2 })).toBe(
+      'foundation',
+    );
+    expect(soundCueOf({ type: 'ASSIGN_WORD', cardId: card, slotIndex: 2 })).toBe('foundation');
   });
 
   it('pulses only the slot of a word assignment', () => {

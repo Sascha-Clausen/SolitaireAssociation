@@ -5,7 +5,7 @@ import {
   type AudioSource,
 } from 'expo-audio';
 import { DEFAULT_PRESENTATION_OPTIONS } from '@/presentation/options/presentation-options';
-import { SOUND_BANKS, soundBanksOf, type SoundChoices } from './sound-banks';
+import { FOUNDATION_FILES, SOUND_BANKS, soundBanksOf, type SoundChoices } from './sound-banks';
 import { SOUND_CUES, type SoundCue } from './sound-cues';
 import { reportSoundError } from './sound-errors';
 
@@ -61,13 +61,15 @@ function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
   return player;
 }
 
-// The bank each cue plays from, as the sound menu last set it.
+// The bank or version each cue plays from, as the sound menu last set it.
 let choices: SoundChoices = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 /** True after a change of bank, until the unused players are released. */
 let releasePending = false;
 
 function sourceOf(cue: SoundCue): AudioSource | null {
-  return SOUND_BANKS[choices[cue]][cue];
+  return cue === 'foundation'
+    ? FOUNDATION_FILES[choices.foundation]
+    : SOUND_BANKS[choices[cue]][cue];
 }
 
 /**
@@ -114,7 +116,7 @@ function preload(): void {
 export type SoundPlayer = {
   readonly play: (cue: SoundCue) => void;
   readonly preload: () => void;
-  /** Sets the bank of every cue, from the next sound on. */
+  /** Sets the bank or version of every cue, from the next sound on. */
   readonly setBanks: (next: SoundChoices) => void;
 };
 

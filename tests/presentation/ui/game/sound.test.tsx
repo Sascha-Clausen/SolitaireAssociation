@@ -119,7 +119,7 @@ describe('useGame sound', () => {
     expectOnly('select');
   });
 
-  it('plays place for a category activation', async () => {
+  it('plays foundation for a category activation', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
     await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
@@ -129,10 +129,10 @@ describe('useGame sound', () => {
       expect(result.current.board.state?.foundation[0].categoryCardId).not.toBeNull(),
     );
 
-    expectOnly('place');
+    expectOnly('foundation');
   });
 
-  it('plays place for a word assignment', async () => {
+  it('plays foundation for a word assignment', async () => {
     const { result } = await renderGame(createEngineFixture().level);
 
     await act(async () => result.current.commands.pressCard(cardId(FLOWERS)));
@@ -147,7 +147,7 @@ describe('useGame sound', () => {
       expect(result.current.board.state?.foundation[0].assignedWordIds).toHaveLength(1),
     );
 
-    expectOnly('place');
+    expectOnly('foundation');
   });
 
   it('plays draw for a draw', async () => {

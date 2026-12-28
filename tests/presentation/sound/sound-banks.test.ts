@@ -2,16 +2,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEFAULT_PRESENTATION_OPTIONS,
-  SOUND_OPTION_KEYS,
+  FOUNDATION_SOUNDS,
+  SOUND_BANK_OPTION_KEYS,
   type SoundBank,
-  type SoundOptionKey,
+  type SoundBankOptionKey,
 } from '@/presentation/options/presentation-options';
-import { SOUND_BANKS, soundBanksOf } from '@/presentation/sound/sound-banks';
-import { SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
+import { FOUNDATION_FILES, SOUND_BANKS, soundBanksOf } from '@/presentation/sound/sound-banks';
+import { BANK_CUES, SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
 const BANKS: readonly SoundBank[] = ['classic', 'marimba', 'mix'];
-/** Every cue with a sound; Select is silent. */
-const AUDIBLE_CUES = SOUND_CUES.filter((cue) => cue !== 'select');
+/** Every cue of the banks with a sound; Select is silent. */
+const AUDIBLE_CUES = BANK_CUES.filter((cue) => cue !== 'select');
 
 const fileName = (cue: SoundCue) => cue.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
 const root = (...path: string[]) => join(process.cwd(), ...path);
@@ -27,9 +28,9 @@ function secondsOf(path: string): number {
 }
 
 describe('SOUND_BANKS', () => {
-  it('has an entry for every cue in every bank', () => {
+  it('has an entry for every cue but Foundation in every bank', () => {
     for (const bank of BANKS) {
-      for (const cue of SOUND_CUES) {
+      for (const cue of BANK_CUES) {
         expect([bank, cue, SOUND_BANKS[bank][cue]]).not.toContain(undefined);
       }
     }
@@ -53,11 +54,18 @@ describe('soundBanksOf', () => {
     expect(banks.draw).toBe('classic');
   });
 
+  it('gives Foundation its own versions, Hop by default', () => {
+    expect(soundBanksOf(DEFAULT_PRESENTATION_OPTIONS).foundation).toBe('hop');
+    expect(
+      soundBanksOf({ ...DEFAULT_PRESENTATION_OPTIONS, foundationSound: 'chord' }).foundation,
+    ).toBe('chord');
+  });
+
   it('takes each cue from its own option', () => {
     const allClassic = Object.fromEntries(
-      SOUND_OPTION_KEYS.map((key) => [key, 'classic']),
-    ) as Record<SoundOptionKey, SoundBank>;
-    const switched = SOUND_OPTION_KEYS.map((key) => {
+      SOUND_BANK_OPTION_KEYS.map((key) => [key, 'classic']),
+    ) as Record<SoundBankOptionKey, SoundBank>;
+    const switched = SOUND_BANK_OPTION_KEYS.map((key) => {
       const banks = soundBanksOf({
         ...DEFAULT_PRESENTATION_OPTIONS,
         ...allClassic,
@@ -67,10 +75,26 @@ describe('soundBanksOf', () => {
     });
 
     expect(switched).toEqual(
-      SOUND_OPTION_KEYS.map((key) => {
+      SOUND_BANK_OPTION_KEYS.map((key) => {
         return [key, [key.slice(0, -'Sound'.length)]];
       }),
     );
+  });
+});
+
+describe('FOUNDATION_FILES', () => {
+  const source = readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8');
+
+  it.each(FOUNDATION_SOUNDS)('%s is required, has its MIDI source and lasts at least 1 s', (id) => {
+    const constant = `FOUNDATION_${id.toUpperCase()}`;
+
+    expect(FOUNDATION_FILES[id]).toBeDefined();
+    expect(source).toContain(
+      `const ${constant}: AudioSource = require('../../../assets/sounds/mix/foundation-${id}.m4a');`,
+    );
+    expect(source).toContain(`  ${id}: ${constant},`);
+    expect(existsSync(root('sound-sources/mix', `foundation-${id}.mid`))).toBe(true);
+    expect(secondsOf(root('assets/sounds/mix', `foundation-${id}.m4a`))).toBeGreaterThanOrEqual(1);
   });
 });
 
