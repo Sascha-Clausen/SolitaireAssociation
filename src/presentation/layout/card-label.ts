@@ -1,4 +1,4 @@
-import { cardLabelPadding, SELECTION_RING_WIDTH } from './card-layout';
+import { cardLabelPadding, SELECTION_RING_WIDTH, TIGHT_CARD_WIDTH } from './card-layout';
 import { splitPointOf } from './word-splits';
 
 /**
@@ -16,7 +16,10 @@ export const CARD_LABEL_MIN_SCALE = 0.7;
  */
 export const CARD_LABEL_FLOOR_SCALE = 0.6;
 
-/** The padding on each side of the word in a tableau strip, in points. */
+/**
+ * The padding on each side of the Text in a tableau strip, in points. The word is fitted narrower
+ * (`stripLabelWidth`), so Android never has to shrink it further.
+ */
 export const STRIP_LABEL_PADDING = 1;
 
 /** The em width of a character missing from the table: the widest letter. */
@@ -123,10 +126,15 @@ export function textWidth(
   return emWidth(text, widths) * fontSize;
 }
 
-/** The width of the word in a tableau strip: the card width less the padding and the selection ring. */
+/**
+ * The width of the word in a tableau strip. It is the width of the centred label, 3 points clear of
+ * the fine line; on a card under `TIGHT_CARD_WIDTH` it is a little wider, 1 point clear, because long words
+ * would get too small to read.
+ */
 export function stripLabelWidth(cardWidth: number): number {
-  // The ring is always reserved, so it never covers the word.
-  return cardWidth - (STRIP_LABEL_PADDING + SELECTION_RING_WIDTH) * 2;
+  return cardWidth < TIGHT_CARD_WIDTH
+    ? cardWidth - (STRIP_LABEL_PADDING + SELECTION_RING_WIDTH) * 2
+    : cardLabelWidth(cardWidth);
 }
 
 /**

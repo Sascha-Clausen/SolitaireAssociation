@@ -95,13 +95,13 @@ describe('card views', () => {
   ])('draws a fine line inside the edge of a %s card, face-up only', async (_kind, Card, color) => {
     const view = await render(<Card label="Rose" width={68} height={95} testID="card" />);
 
-    // 4 points from the card's edge; an absolute child starts inside the 1-point border.
+    // 3 points from the card's edge; an absolute child starts inside the 1-point border.
     expect(screen.getByTestId('card-face-line')).toHaveStyle({
       position: 'absolute',
-      top: 3,
-      right: 3,
-      bottom: 3,
-      left: 3,
+      top: 2,
+      right: 2,
+      bottom: 2,
+      left: 2,
       borderWidth: 1,
       borderColor: color,
     });
@@ -111,7 +111,7 @@ describe('card views', () => {
     expect(screen.queryByTestId('card-face-line')).toBeNull();
   });
 
-  it.each([36, 50, 68, 104, 200])(
+  it.each([36, 50, 51, 62, 68, 104, 200])(
     'keeps the line of a %i-point card clear of its words and its count',
     async (width) => {
       await render(
@@ -125,7 +125,10 @@ describe('card views', () => {
       );
 
       const innerEdge = cardLineInset(width) + 1;
-      expect(innerEdge).toBeLessThanOrEqual(cardLabelPadding(width) + SELECTION_RING_WIDTH);
+      const besideTheWord = cardLabelPadding(width) + SELECTION_RING_WIDTH - innerEdge;
+      const besideTheStripWord = (width - stripLabelWidth(width)) / 2 - innerEdge;
+      expect(besideTheWord).toBeGreaterThanOrEqual(width < 51 ? 1 : 3);
+      expect(besideTheStripWord).toBeGreaterThanOrEqual(width < 60 ? 1 : 3);
       const pill = StyleSheet.flatten(screen.getByTestId('card-word-count').props.style);
       expect(pill.bottom + CARD_BORDER).toBeGreaterThan(innerEdge);
     },
