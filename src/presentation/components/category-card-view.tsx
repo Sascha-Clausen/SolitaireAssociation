@@ -12,6 +12,7 @@ import {
 import {
   CARD_BORDER,
   cardLabelPadding,
+  cardLineInset,
   categoryCardFontSize,
   categoryKickerFontSize,
   largeCardScale,
@@ -19,6 +20,7 @@ import {
 import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
+import { CardFaceLine } from './card-face-line';
 import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
 import { SelectionRing } from './selection-ring';
@@ -129,6 +131,7 @@ export function CategoryCardView({
         style,
       ]}
     >
+      <CardFaceLine cardWidth={width} radius={radius} color={theme.colors.categoryCardLine} />
       {labelHidden || topStripHeight === undefined ? null : (
         <CardTopStrip
           label={label}
@@ -147,7 +150,9 @@ export function CategoryCardView({
       <View
         style={[
           styles.content,
-          wordCount ? { paddingBottom: Math.round(12 * largeCardScale(width)) } : null,
+          wordCount
+            ? { paddingBottom: Math.round(12 * largeCardScale(width)) + cardLineInset(width) }
+            : null,
           { paddingHorizontal: cardLabelPadding(width) },
         ]}
       >

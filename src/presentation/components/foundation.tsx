@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import type { FoundationSpacing } from '../layout/card-layout';
+import { CARD_SHADOW_ROOM, type FoundationSpacing } from '../layout/card-layout';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
 import type { CompleteAnimation, JoinAnimation } from '@/presentation/options/presentation-options';
 import type { FoundationSlotViewModel } from '../selectors/game-view-model';
@@ -39,7 +39,7 @@ export function Foundation({
   const { isDragging } = useDrag();
 
   return (
-    <View testID="foundation" style={{ marginHorizontal: -boardPadding }}>
+    <View testID="foundation" style={[styles.frame, { marginHorizontal: -boardPadding }]}>
       <ScrollView
         ref={scrollRef}
         testID="foundation-scroll"
@@ -67,9 +67,14 @@ export function Foundation({
 }
 
 const styles = StyleSheet.create({
+  // The scroll view clips its content, so it has room for the card shadows above and below.
+  frame: {
+    marginVertical: -CARD_SHADOW_ROOM,
+  },
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
     minWidth: '100%',
+    paddingVertical: CARD_SHADOW_ROOM,
   },
 });

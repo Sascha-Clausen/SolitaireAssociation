@@ -3,7 +3,7 @@ import { useCountUp, type CountUp } from '../hooks/use-count-up';
 import { usePulse } from './foundation-motion/slot-animation';
 import type { WordCount } from '../selectors/game-view-model';
 import { useStrings } from '../i18n/strings-context';
-import { wordCountPillSize } from '../layout/card-layout';
+import { cardLineInset, wordCountPillSize } from '../layout/card-layout';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 
@@ -45,6 +45,8 @@ export function WordCountBadge({
       style={[
         styles.badge,
         tone === 'lock' ? styles.lockBadge : null,
+        // Above the fine line of a category card; a locked card has none.
+        tone === 'category' ? { bottom: spacing.xs + cardLineInset(cardWidth) } : null,
         { paddingHorizontal, transform: [{ scale }] },
       ]}
     >

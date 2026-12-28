@@ -3,6 +3,7 @@ import type { JoinAnimation } from '@/presentation/options/presentation-options'
 import type { CardId } from '@/domain/value-objects/card-id';
 import type { TableauColumnViewModel } from '../selectors/game-view-model';
 import { useDrag, type ScrollRef } from '../drag/drag-context';
+import { CARD_SHADOW_ROOM } from '../layout/card-layout';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { TableauColumnView } from './tableau-column-view';
@@ -65,23 +66,21 @@ export function Tableau({
   );
 }
 
-/** Room for a lifted card and its ring above and beside the outer columns. */
-const LIFT_ROOM = 6;
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    // The scroll view clips its content, so it has room for the lifted selection around it.
+    // The scroll view clips its content, so it has room for the card shadows and the lifted selection.
     frame: {
-      marginHorizontal: -LIFT_ROOM,
-      marginTop: -LIFT_ROOM,
+      marginHorizontal: -CARD_SHADOW_ROOM,
+      marginTop: -CARD_SHADOW_ROOM,
+      marginBottom: spacing.sm - CARD_SHADOW_ROOM,
     },
     row: {
-      paddingHorizontal: LIFT_ROOM,
-      paddingTop: LIFT_ROOM,
+      paddingHorizontal: CARD_SHADOW_ROOM,
+      paddingTop: CARD_SHADOW_ROOM,
       flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'center',
-      paddingBottom: spacing.sm,
+      paddingBottom: CARD_SHADOW_ROOM,
       minWidth: '100%',
     },
   });

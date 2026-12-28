@@ -17,6 +17,20 @@ export const SELECTION_RING_WIDTH = 3;
 export const CARD_BORDER = 1;
 
 /**
+ * How far the fine line on a card face lies from the card's edge, in points. It stays outside the
+ * room the labels are fitted to, so it never runs through a word.
+ */
+export function cardLineInset(cardWidth: number): number {
+  return Math.min(4, Math.max(2, Math.round(cardWidth * 0.06)));
+}
+
+/**
+ * The space a scroll view leaves around its cards, in points, so it does not cut off their shadow.
+ * It is no more than the board padding and the gap between the foundation and the tableau.
+ */
+export const CARD_SHADOW_ROOM = 12;
+
+/**
  * Cards narrower than this are narrow. It is the card width of 6 columns on a 360-point
  * phone, so from that phone width up only Custom games with 7 or 8 columns have narrow cards.
  */

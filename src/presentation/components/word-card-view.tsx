@@ -11,6 +11,7 @@ import { CARD_BORDER, cardLabelPadding, wordCardFontSize } from '../layout/card-
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark } from '../selectors/game-view-model';
 import { FaceDownCardView } from './card-back';
+import { CardFaceLine } from './card-face-line';
 import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
 import { SelectionRing } from './selection-ring';
@@ -104,6 +105,7 @@ export function WordCardView({
         style,
       ]}
     >
+      <CardFaceLine cardWidth={width} radius={radius} color={theme.colors.cardFaceLine} />
       {labelHidden || topStripHeight === undefined ? null : (
         <CardTopStrip
           label={label}

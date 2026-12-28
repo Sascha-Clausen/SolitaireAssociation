@@ -14,9 +14,13 @@ export type ThemeColors = {
   readonly burst: readonly string[];
   readonly cardFace: string;
   readonly cardFaceBorder: string;
+  /** The fine line around a word card's face, just inside its edge. */
+  readonly cardFaceLine: string;
   readonly cardText: string;
   readonly categoryCard: string;
   readonly categoryCardBorder: string;
+  /** The same line on a category card. */
+  readonly categoryCardLine: string;
   readonly categoryText: string;
   readonly categoryKicker: string;
   readonly cardBack: string;
@@ -146,7 +150,7 @@ export type ThemeRadii = {
 
 export type ThemeShadows = {
   readonly card: ViewStyle;
-  /** Face-down cards. The tableau clips at its edge, so a glow here is an inset one. */
+  /** Face-down cards; Neon Horizon adds a glow along the inside of the edge. */
   readonly cardBack: ViewStyle;
   /** Face-up category cards. */
   readonly categoryCard: ViewStyle;

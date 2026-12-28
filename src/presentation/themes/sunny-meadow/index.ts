@@ -1,4 +1,4 @@
-import type { ViewStyle } from 'react-native';
+import { softCardShadow } from '../card-shadow';
 import { NUNITO_CARD_LABEL_WIDTHS, NUNITO_FONT_ASSETS, NUNITO_FONTS } from '../nunito';
 import { SYSTEM_FONTS } from '../system-fonts';
 import type { Theme } from '../theme-types';
@@ -15,13 +15,7 @@ const white = '#FFFFFF';
 const glass = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 const deep = (alpha: number) => `rgba(18, 59, 107, ${alpha})`;
 
-const cardShadow: ViewStyle = {
-  shadowColor: '#0B2545',
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.22,
-  shadowRadius: 4,
-  elevation: 4,
-};
+const cardShadow = softCardShadow('rgba(11, 37, 69, 0.32)');
 
 /**
  * Sunny Meadow: a bright sky over a grass field, deep-blue rounded controls, a sunny moves badge,
@@ -34,9 +28,11 @@ export const sunnyMeadowTheme: Theme = {
     burst: [sun, blue, '#D9472F', white],
     cardFace: cream,
     cardFaceBorder: '#E6DCC6',
+    cardFaceLine: 'rgba(42, 42, 42, 0.25)',
     cardText: ink,
     categoryCard: sun,
     categoryCardBorder: sunEdge,
+    categoryCardLine: 'rgba(59, 42, 0, 0.25)',
     categoryText: '#3B2A00',
     categoryKicker: '#5C4300',
     cardBack: '#1E6FD9',

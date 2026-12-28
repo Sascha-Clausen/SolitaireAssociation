@@ -1,23 +1,26 @@
-import type { ViewStyle } from 'react-native';
+import type { BoxShadowValue, ViewStyle } from 'react-native';
+import { softCardShadow, softShadow } from '../card-shadow';
 import { NUNITO_CARD_LABEL_WIDTHS, NUNITO_FONT_ASSETS, NUNITO_FONTS } from '../nunito';
 import { SYSTEM_FONTS } from '../system-fonts';
 import type { Theme } from '../theme-types';
 import { NeonHorizonBackground } from './neon-horizon-background';
 import { palette, withAlpha } from './palette';
 
-/** An even glow around a control, or along the inside of its edge (`inset`). */
-const glow = (color: string, blurRadius: number, inset = false): ViewStyle => ({
-  boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius, color, inset }],
+/** An even glow around a control, or along the inside of a card's edge (`inset`). */
+const glowValue = (color: string, blurRadius: number, inset = false): BoxShadowValue => ({
+  offsetX: 0,
+  offsetY: 0,
+  blurRadius,
+  color,
+  inset,
 });
 
-/** The soft shadow under a face-up card. */
-const cardShadow = (color: string): ViewStyle => ({
-  shadowColor: color,
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.45,
-  shadowRadius: 4,
-  elevation: 4,
+const glow = (color: string, blurRadius: number): ViewStyle => ({
+  boxShadow: [glowValue(color, blurRadius)],
 });
+
+/** Darker than in the other themes, because the night floor is dark too. */
+const cardShade = 'rgba(2, 6, 43, 0.48)';
 
 /**
  * Neon Horizon: a night sky over a glowing grid floor, violet controls with cyan edges, icy
@@ -31,9 +34,11 @@ export const neonHorizonTheme: Theme = {
     burst: [palette.electricCyan, palette.softViolet, '#C2185B', palette.white],
     cardFace: palette.icyLavender,
     cardFaceBorder: palette.mutedLavender,
+    cardFaceLine: withAlpha(palette.deepInk, 0.25),
     cardText: palette.deepInk,
     categoryCard: palette.electricOrchid,
     categoryCardBorder: palette.softPink,
+    categoryCardLine: withAlpha(palette.deepPlum, 0.25),
     categoryText: palette.deepPlum,
     categoryKicker: palette.deepPlum,
     cardBack: palette.nebulaViolet,
@@ -122,9 +127,11 @@ export const neonHorizonTheme: Theme = {
   cardLabelWidths: NUNITO_CARD_LABEL_WIDTHS,
   radii: { sm: 6, md: 12, lg: 18, xl: 24, pill: 999, cardRatio: 0.14 },
   shadows: {
-    card: cardShadow(palette.cosmicPurple),
-    cardBack: glow(withAlpha(palette.hotPink, 0.45), 8, true),
-    categoryCard: cardShadow(palette.hotPink),
+    card: softCardShadow(cardShade),
+    cardBack: {
+      boxShadow: [softShadow(cardShade), glowValue(withAlpha(palette.hotPink, 0.45), 8, true)],
+    },
+    categoryCard: softCardShadow(withAlpha(palette.hotPink, 0.32)),
     floating: {
       shadowColor: '#02062B',
       shadowOffset: { width: 0, height: 8 },
