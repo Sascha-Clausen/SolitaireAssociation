@@ -1,4 +1,5 @@
 import type { AudioSource } from 'expo-audio';
+import { Platform } from 'react-native';
 import {
   DEFAULT_PRESENTATION_OPTIONS,
   type SoundBank,
@@ -9,6 +10,8 @@ import {
   type SoundChoices,
 } from '@/presentation/sound/sound-banks';
 import { BANK_CUES, SOUND_CUES, type BankCue } from '@/presentation/sound/sound-cues';
+
+const PLAYER_OPTIONS = { downloadFirst: true, keepAudioSessionActive: true };
 
 // The player cache is module state, so each test loads a fresh sound-player and expo-audio mock.
 function loadPlayer() {
@@ -64,9 +67,7 @@ describe('soundPlayer', () => {
     player.soundPlayer.preload();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_BANKS.classic.draw, {
-      downloadFirst: true,
-    });
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_BANKS.classic.draw, PLAYER_OPTIONS);
   });
 
   it('creates a player on the first play when not preloaded', () => {
@@ -84,17 +85,6 @@ describe('soundPlayer', () => {
     player.soundPlayer.play('tap');
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-  });
-
-  it('rewinds the cue player and then plays it', async () => {
-    const { player, audio } = loadPlayer();
-
-    player.soundPlayer.play('win');
-    await flush();
-
-    const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
-    expect(created.seekTo).toHaveBeenCalledWith(0);
-    expect(created.play).toHaveBeenCalledTimes(1);
   });
 
   it('plays the same player again on a repeated cue without creating a new one', async () => {
@@ -149,6 +139,163 @@ describe('soundPlayer', () => {
 
     expect(() => player.soundPlayer.play('tap')).not.toThrow();
     await flush();
+  });
+});
+
+describe('soundPlayer repeating a sound', () => {
+  const LENGTH = 1.1;
+
+  /**
+   * A player with the timing of the native one: `play()` runs at once and stays silent at the end
+   * of the file. `seekTo()` runs later on iOS and in order with `play()` on Android. As in AVPlayer,
+   * a newer seek ends the one before it at once, without moving the player.
+   */
+  function loadNative(os: 'ios' | 'android') {
+    jest.replaceProperty(Platform, 'OS', os);
+    const { player, audio } = loadPlayer();
+    const heard = jest.fn();
+    let report: (status: object) => void = () => undefined;
+    let cancelSeek: () => void = () => undefined;
+    const native = {
+      currentTime: 0,
+      playing: false,
+      play: jest.fn(() => {
+        if (native.currentTime < LENGTH) {
+          native.playing = true;
+          heard();
+        }
+      }),
+      seekTo: jest.fn(async (seconds: number) => {
+        if (os === 'ios') {
+          cancelSeek();
+          const finished = await new Promise<boolean>((resolve) => {
+            cancelSeek = () => resolve(false);
+            setImmediate(() => setImmediate(() => resolve(true)));
+          });
+          if (!finished) {
+            return;
+          }
+        }
+        native.currentTime = seconds;
+      }),
+      replace: jest.fn(),
+      release: jest.fn(),
+      addListener: jest.fn((_event: string, listener: typeof report) => {
+        report = listener;
+      }),
+    };
+    (audio.createAudioPlayer as jest.Mock).mockReturnValue(native);
+    /** The sound reaches its end; the status arrives apart, as events do. */
+    const reachEnd = () => {
+      native.currentTime = LENGTH;
+      native.playing = false;
+    };
+    const reportEnd = () => report({ didJustFinish: true, isLoaded: true, error: null });
+    return { sounds: player.soundPlayer, native, heard, reachEnd, reportEnd };
+  }
+
+  const settle = async () => {
+    for (let turn = 0; turn < 5; turn += 1) {
+      await flush();
+    }
+  };
+
+  it.each(['ios', 'android'] as const)('is heard at every play on %s', async (os) => {
+    const { sounds, heard, reachEnd, reportEnd } = loadNative(os);
+
+    for (let count = 1; count <= 4; count += 1) {
+      sounds.play('draw');
+      await settle();
+      expect(heard).toHaveBeenCalledTimes(count);
+      reachEnd();
+      reportEnd();
+      await settle();
+    }
+  });
+
+  it('is heard on iOS when it plays again before the end was reported', async () => {
+    const { sounds, heard, reachEnd, reportEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+
+    sounds.play('draw');
+    reportEnd();
+    await settle();
+
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('plays once on iOS, after the last rewind, when two plays come close together', async () => {
+    const { sounds, native, heard, reachEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+    native.play.mockClear();
+    heard.mockClear();
+
+    sounds.play('draw');
+    sounds.play('draw');
+    await settle();
+
+    expect(native.play).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts without waiting on iOS once the finished sound was rewound', async () => {
+    const { sounds, heard, reachEnd, reportEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+    reportEnd();
+    await settle();
+
+    sounds.play('draw');
+
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts again from the beginning on iOS while it still plays', async () => {
+    const { sounds, native, heard } = loadNative('ios');
+    sounds.play('draw');
+    native.currentTime = 0.4;
+
+    sounds.play('draw');
+    await settle();
+
+    expect(native.currentTime).toBe(0);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('rewinds to exactly the start on iOS, not to a point nearby', async () => {
+    const { sounds, native, reachEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+
+    sounds.play('draw');
+
+    expect(native.seekTo).toHaveBeenCalledWith(0, 0, 0);
+  });
+
+  it('still tries to play on iOS when the rewind fails', async () => {
+    const { sounds, native, reachEnd } = loadNative('ios');
+    sounds.play('draw');
+    reachEnd();
+    native.seekTo.mockRejectedValueOnce(new Error('seek failed'));
+
+    sounds.play('draw');
+    await settle();
+
+    expect(native.play).toHaveBeenCalledTimes(2);
+  });
+
+  // ExoPlayer starts again when a finished player is rewound.
+  it('does not rewind a finished sound on Android before its next play', () => {
+    const { sounds, native, reachEnd, reportEnd } = loadNative('android');
+    sounds.play('draw');
+    native.seekTo.mockClear();
+
+    reachEnd();
+    reportEnd();
+
+    expect(native.seekTo).not.toHaveBeenCalled();
   });
 });
 
@@ -240,7 +387,7 @@ describe('soundPlayer with a silenced cue', () => {
     await flush();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, PLAYER_OPTIONS);
     const created = (audio.createAudioPlayer as jest.Mock).mock.results[0].value;
     expect(created.play).toHaveBeenCalledTimes(1);
   });
@@ -252,7 +399,7 @@ describe('soundPlayer with a silenced cue', () => {
     player.soundPlayer.preload();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, { downloadFirst: true });
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(sample, PLAYER_OPTIONS);
   });
 });
 
@@ -397,6 +544,23 @@ describe('soundPlayer following the sound menu', () => {
     expect(playerOf(classic.draw).release).not.toHaveBeenCalled();
   });
 
+  it('does not play a player on iOS that was released while it was being rewound', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const { sounds, playerOf, released, finishLoading } = load();
+    sounds.preload();
+    finishLoading();
+    const place = playerOf(classic.place);
+    place.currentTime = 1.1;
+
+    sounds.play('place');
+    sounds.setBanks(choose('place'));
+    sounds.play('draw');
+    await flush();
+
+    expect(released()).toEqual([classic.place]);
+    expect(place.play).not.toHaveBeenCalled();
+  });
+
   it('keeps a shared Classic file while one of its cues still uses it', () => {
     const { sounds, released, finishLoading } = load();
     sounds.preload();
@@ -450,7 +614,7 @@ describe('soundPlayer following the sound menu', () => {
     sounds.setBanks(choose());
     sounds.play('place');
 
-    expect(create).toHaveBeenCalledWith(classic.place, { downloadFirst: true });
+    expect(create).toHaveBeenCalledWith(classic.place, PLAYER_OPTIONS);
     expect(playerOf(classic.place).replace).not.toHaveBeenCalled();
   });
 

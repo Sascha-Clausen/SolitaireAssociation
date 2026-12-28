@@ -4,6 +4,7 @@ import {
   type AudioPlayer,
   type AudioSource,
 } from 'expo-audio';
+import { Platform } from 'react-native';
 import { DEFAULT_PRESENTATION_OPTIONS } from '@/presentation/options/presentation-options';
 import {
   FOUNDATION_FILES,
@@ -46,6 +47,66 @@ const failed = new Set<AudioSource>();
 /** Players whose file has loaded or failed to; before that, expo-audio still needs the player. */
 const settled = new WeakSet<AudioPlayer>();
 
+/** iOS players that are being rewound for a play, each with its latest rewind. */
+const restarting = new WeakMap<AudioPlayer, Promise<void>>();
+
+/**
+ * Rewinds to exactly the start. Without the zero tolerances, iOS may stop at a point nearby;
+ * Android ignores them.
+ */
+function rewind(player: AudioPlayer): Promise<void> {
+  return player.seekTo(0, 0, 0);
+}
+
+/**
+ * Plays from the start. On iOS `seekTo` runs later than a `play()` called right after it, and a
+ * player still at the end of its file stays silent, so the play waits for the rewind. A newer rewind
+ * ends the one before it early, so only the latest one plays. Android runs both in order.
+ */
+function playFromStart(player: AudioPlayer, cue: SoundCue): void {
+  if (Platform.OS !== 'ios') {
+    ignoreFailure(rewind(player));
+    player.play();
+    return;
+  }
+  if (!player.playing && player.currentTime === 0) {
+    player.play();
+    return;
+  }
+  const rewound = rewind(player);
+  restarting.set(player, rewound);
+  const play = (): void => {
+    if (restarting.get(player) !== rewound) {
+      return;
+    }
+    restarting.delete(player);
+    try {
+      player.play();
+    } catch (cause: unknown) {
+      reportSoundError(cue, cause);
+    }
+  };
+  rewound.then(play, play);
+}
+
+/**
+ * Rewinds a finished sound on iOS, so its next play starts without a wait. Never on Android: a
+ * finished player starts again there when it is rewound.
+ */
+function rewindFinished(player: AudioPlayer): void {
+  if (Platform.OS !== 'ios' || restarting.has(player)) {
+    return;
+  }
+  try {
+    // The status arrives late: the sound may already play again.
+    if (!player.playing) {
+      ignoreFailure(rewind(player));
+    }
+  } catch {
+    // An optimisation: the next play rewinds too.
+  }
+}
+
 function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
   const existing = players.get(source);
   if (existing !== undefined) {
@@ -53,15 +114,19 @@ function playerFor(source: AudioSource, cue: SoundCue): AudioPlayer {
   }
   // `downloadFirst` plays from a local file. The development server's address would be fetched
   // again for each replay.
-  const player = createAudioPlayer(source, { downloadFirst: true });
+  // An active audio session saves iOS from starting it again for each sound; other apps' audio
+  // still mixes in.
+  const player = createAudioPlayer(source, { downloadFirst: true, keepAudioSessionActive: true });
   players.set(source, player);
-  player.addListener('playbackStatusUpdate', ({ error, isLoaded }) => {
+  player.addListener('playbackStatusUpdate', ({ error, isLoaded, didJustFinish }) => {
     if (error || isLoaded) {
       settled.add(player);
     }
     if (error) {
       failed.add(source);
       reportSoundError(cue, error);
+    } else if (didJustFinish) {
+      rewindFinished(player);
     }
   });
   return player;
@@ -97,6 +162,7 @@ function releaseUnusedPlayers(): void {
     }
     players.delete(source);
     failed.delete(source);
+    restarting.delete(player);
     try {
       // `remove()` does not free the native player on Android.
       player.release();
@@ -144,10 +210,10 @@ export const soundPlayer: SoundPlayer = {
       const player = playerFor(source, cue);
       if (failed.delete(source)) {
         player.replace(source);
+        player.play();
       } else {
-        ignoreFailure(player.seekTo(0));
+        playFromStart(player, cue);
       }
-      player.play();
     } catch (cause: unknown) {
       // A missing or broken player must not interrupt the game.
       reportSoundError(cue, cause);

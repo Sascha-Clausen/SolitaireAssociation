@@ -15,6 +15,8 @@ jest.mock('expo-haptics', () => ({
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
   createAudioPlayer: jest.fn(() => ({
+    currentTime: 0,
+    playing: false,
     play: jest.fn(),
     pause: jest.fn(),
     seekTo: jest.fn(async () => undefined),
