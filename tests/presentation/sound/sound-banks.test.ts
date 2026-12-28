@@ -104,6 +104,18 @@ describe('FOUNDATION_FILES', () => {
   });
 });
 
+describe('the Classic version of Draw', () => {
+  it('is the recording with the finish of the Mix, and lasts at least 1 s', () => {
+    const source = readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8');
+
+    expect(source).toContain(
+      "const DRAW_CLASSIC: AudioSource = require('../../../assets/sounds/mix/draw-classic.m4a');",
+    );
+    expect(source).toContain('    draw: DRAW_CLASSIC,');
+    expect(secondsOf(root('assets/sounds/mix/draw-classic.m4a'))).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('the Kalimba version of Place', () => {
   it('is required, has its MIDI source and lasts at least 1 s', () => {
     expect(readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8')).toContain(

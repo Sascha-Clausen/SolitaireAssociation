@@ -53,7 +53,7 @@ npm run test:presentation   # presentation logic + component suites
 npm run test:components     # RNTL component suites only
 npm run test:generation     # 500-seed sweep and selection sweep per difficulty; measure numbers with `npm run measure:generation -- --seeds N`
 npm run measure:selection   # candidate selection report: solver outcomes, winners, time per request (`-- --requests N`)
-npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a, the mix bank with the Classic files; needs ffmpeg (-- --cue place)
+npm run render:sounds       # sound-sources/<bank>/*.mid -> assets/sounds/<bank>/*.m4a, the mix bank with the Classic files and one shared room; needs ffmpeg (-- --cue place)
 npm run report:card-labels  # which card words display broken on Android (Roboto widths, font sizes 100-130%; the app draws 100%); reports only, never fails
 npm run import:word-bank -- <levels.txt> [--write]  # merge a levels file into the word bank; dry run by default
 npm run test:changed        # suites affected by git changes

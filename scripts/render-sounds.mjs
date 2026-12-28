@@ -3,7 +3,8 @@
  * Renders the game's own sounds: every `sound-sources/<bank>/<cue>.mid` becomes
  * `assets/sounds/<bank>/<cue>.m4a`. The MIDI files hold the notes, this script holds the
  * instruments and the loudness. The `mix` bank also reads the Classic files, by the recipes of
- * `sound-mix.mjs`. The `.m4a` files are never edited by hand.
+ * `sound-mix.mjs`, and every sound of it gets the shared finish and room of `sound-room.mjs`. The
+ * `.m4a` files are never edited by hand.
  *
  *   npm run render:sounds [-- --cue place]
  *
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finishMix, MIX_PARTS, MIX_RECIPES } from './sound-mix.mjs';
+import { createNoise, inTinyRoom, ROOM_SECONDS } from './sound-room.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = join(ROOT, 'sound-sources');
@@ -29,10 +31,14 @@ const SILENCE_DB = -50;
 const PEAK_LIMIT_DB = -1.5;
 const LOUDNESS_WINDOW_SECONDS = 0.05;
 
-/** Per cue: the longest audible length in seconds, and the loudest 50 ms in dBFS. */
+/**
+ * Per cue: the longest audible length in seconds, without the room that the mix bank adds, and the
+ * loudest 50 ms in dBFS.
+ */
 const CUES = {
   tap: { limit: 0.3, loudness: -24 },
   draw: { limit: 0.3, loudness: -20 },
+  'draw-classic': { limit: 0.3, loudness: -20 },
   place: { limit: 0.3, loudness: -20 },
   'place-kalimba': { limit: 0.3, loudness: -20 },
   'foundation-chord': { limit: 0.5, loudness: -18 },
@@ -168,18 +174,6 @@ function parseMidi(bytes) {
 }
 
 // --- Instruments --------------------------------------------------------------------------------
-
-/** A small seeded generator (mulberry32), so a second run gives the same samples. */
-function createNoise(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1;
-  };
-}
 
 /** A one-pole low-pass filter. */
 function createLowPass(cutoff) {
@@ -479,7 +473,24 @@ function renderCue(bank, cue) {
     notes: (name) => notesOf(bank, name),
     synth: (name) => synthOf(bank, name),
   });
-  return pad(finishMix(sound, CUES[cue]), CUES[cue].limit);
+  const { limit, loudness } = CUES[cue];
+  const withRoom = limit + ROOM_SECONDS;
+  return pad(finishMix(inTinyRoom(sound, limit), { limit: withRoom, loudness }), withRoom);
+}
+
+/**
+ * The sounds of a bank: one per MIDI file. The mix also has recipes without one; a MIDI file there
+ * without a recipe stays in the list, so that it is reported.
+ */
+function cuesOf(bank) {
+  const files = readdirSync(join(SOURCES, bank))
+    .filter((file) => file.endsWith('.mid'))
+    .map((file) => file.replace(/\.mid$/, ''));
+  const cues =
+    bank === 'mix'
+      ? [...Object.keys(MIX_RECIPES), ...files.filter((name) => !MIX_PARTS.includes(name))]
+      : files;
+  return [...new Set(cues)].sort();
 }
 
 // --- Command line -------------------------------------------------------------------------------
@@ -509,10 +520,8 @@ try {
     if (!bank.isDirectory()) {
       continue;
     }
-    for (const file of readdirSync(join(SOURCES, bank.name)).sort()) {
-      const cue = file.replace(/\.mid$/, '');
-      const isPart = bank.name === 'mix' && MIX_PARTS.includes(cue);
-      if (!file.endsWith('.mid') || isPart || (only !== undefined && cue !== only)) {
+    for (const cue of cuesOf(bank.name)) {
+      if (only !== undefined && cue !== only) {
         continue;
       }
       const name = `${bank.name}/${cue}`;
@@ -542,5 +551,5 @@ if (failed) {
   process.exit(1);
 }
 if (rendered === 0) {
-  fail('No MIDI file was found to render.');
+  fail('No sound was found to render.');
 }

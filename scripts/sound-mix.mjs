@@ -1,6 +1,7 @@
 /**
  * The recipes of the Mix bank (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`):
- * every sound is built from its Classic file and the notes of `sound-sources/mix/<cue>.mid`.
+ * every sound is built from its Classic file and the notes of `sound-sources/mix/<cue>.mid`. Draw's
+ * Classic version has a recipe here too, without notes.
  * `render-sounds.mjs` reads and writes the files; this module only does the arithmetic on samples.
  */
 const SAMPLE_RATE = 44100;
@@ -34,7 +35,7 @@ function atLoudness(samples, db) {
 }
 
 /** Adds signals; each part is `[samples, start in seconds]`. */
-function mix(...parts) {
+export function mix(...parts) {
   const length = Math.max(
     ...parts.map(([samples, start = 0]) => samplesOf(start) + samples.length),
   );
@@ -98,14 +99,14 @@ function filtered(samples, gainAt) {
 }
 
 /** A second-order high-pass. */
-const highPass = (samples, cutoff) =>
+export const highPass = (samples, cutoff) =>
   filtered(samples, (hz) => 1 / Math.sqrt(1 + (cutoff / hz) ** 4));
 
 /** A second-order low-pass. */
 const lowPass = (samples, cutoff) =>
   filtered(samples, (hz) => 1 / Math.sqrt(1 + (hz / cutoff) ** 4));
 
-function convolve(a, b) {
+export function convolve(a, b) {
   const size = powerOfTwo(a.length + b.length - 1);
   const [aRe, aIm, bRe, bIm] = Array.from({ length: 4 }, () => new Float64Array(size));
   aRe.set(a);
@@ -130,7 +131,7 @@ function trimLead(samples) {
 }
 
 /** Linear fades in and out, in seconds. */
-function fadeEdges(samples, start, end) {
+export function fadeEdges(samples, start, end) {
   const out = samples.slice();
   const rise = Math.min(out.length, samplesOf(start));
   for (let i = 0; i < rise; i++) {
@@ -354,6 +355,8 @@ const likeCategory =
 export const MIX_RECIPES = {
   tap: struckCard('click3'),
   draw: tunedDraw,
+  // Draw's Classic version, the default: the recording alone, without the silence before it.
+  'draw-classic': ({ classic }) => trimLead(classic('card-place-1')),
   place: softCard('card-place-3'),
   'place-kalimba': softCard('card-place-3'),
   // [start, source, semitones, length] of each saxophone note, an octave under the marimba.

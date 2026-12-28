@@ -18,7 +18,6 @@ import { SOUND_CUES, type BankCue, type SoundCue } from './sound-cues';
 
 const CLICK3: AudioSource = require('../../../assets/sounds/click3.m4a');
 const CARD_FAN_1: AudioSource = require('../../../assets/sounds/card-fan-1.m4a');
-const CARD_PLACE_1: AudioSource = require('../../../assets/sounds/card-place-1.m4a');
 const CARD_PLACE_3: AudioSource = require('../../../assets/sounds/card-place-3.m4a');
 const CARD_SHOVE_2: AudioSource = require('../../../assets/sounds/card-shove-2.m4a');
 const CARD_PACK_OPEN_2: AudioSource = require('../../../assets/sounds/cards-pack-open-2.m4a');
@@ -64,6 +63,7 @@ const MIX_WIN: AudioSource = require('../../../assets/sounds/mix/win.m4a');
 const MIX_LOSE: AudioSource = require('../../../assets/sounds/mix/lose.m4a');
 
 // Rendered with the Mix, but not a part of it.
+const DRAW_CLASSIC: AudioSource = require('../../../assets/sounds/mix/draw-classic.m4a');
 const FOUNDATION_CHORD: AudioSource = require('../../../assets/sounds/mix/foundation-chord.m4a');
 const FOUNDATION_HOP: AudioSource = require('../../../assets/sounds/mix/foundation-hop.m4a');
 
@@ -74,7 +74,7 @@ export const SOUND_BANKS: Readonly<Record<SoundBank, SoundFiles>> = {
   classic: {
     select: null,
     place: CARD_PLACE_3,
-    draw: CARD_PLACE_1,
+    draw: DRAW_CLASSIC,
     recycle: CARD_PACK_OPEN_2,
     sendBack: CARD_PACK_OPEN_2,
     undo: CARD_SHOVE_2,

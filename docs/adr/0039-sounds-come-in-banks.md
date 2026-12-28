@@ -1,6 +1,6 @@
 # ADR-0039: Sounds come in banks, and each sound picks its own
 
-- **Status:** Amended by ADR-0040, ADR-0060, ADR-0062 and ADR-0063
+- **Status:** Amended by ADR-0040, ADR-0060, ADR-0062, ADR-0063 and ADR-0064
 - **Decided:** 2026-12-22, by Erik (SOL-69)
 - **Origin:** SOL-69
 - **Bounded context:** Presentation
