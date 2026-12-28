@@ -21,6 +21,7 @@ import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import { FaceDownCardView } from './card-back';
 import { CardFaceLine } from './card-face-line';
+import { useCardShadow } from './card-shadow-context';
 import { useCardSplitScale } from './card-split-context';
 import { CardTopStrip } from './card-top-strip';
 import { SelectionRing } from './selection-ring';
@@ -84,6 +85,7 @@ export function CategoryCardView({
 }: CategoryCardViewProps) {
   const strings = useStrings();
   const theme = useTheme();
+  const shadow = useCardShadow('categoryCard');
   const splitScale = useCardSplitScale();
   const styles = useThemedStyles(makeStyles);
   if (!faceUp) {
@@ -119,7 +121,7 @@ export function CategoryCardView({
       onPress={onPress}
       style={[
         styles.card,
-        theme.shadows.categoryCard,
+        shadow,
         {
           width,
           height,

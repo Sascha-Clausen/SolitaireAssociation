@@ -7,6 +7,7 @@ import { LOCK_SHAPES } from '../layout/lock-mark';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
 import type { LockMark, WordCount } from '../selectors/game-view-model';
 import { SymbolIcon } from '../icons/symbol-icon';
+import { useCardShadow } from './card-shadow-context';
 import { WordCountBadge } from './word-count-badge';
 
 export type LockedCardViewProps = {
@@ -38,6 +39,7 @@ export function LockedCardView({
   rattleKey = null,
 }: LockedCardViewProps) {
   const theme = useTheme();
+  const shadow = useCardShadow('card');
   const styles = useThemedStyles(makeStyles);
   const color = theme.locks[lockMark.color];
   const iconSize = Math.round(width * 0.5);
@@ -53,7 +55,7 @@ export function LockedCardView({
       onPress={onPress}
       style={[
         styles.card,
-        theme.shadows.card,
+        shadow,
         { width, height, borderRadius: cardRadius(width, theme) },
         style,
       ]}

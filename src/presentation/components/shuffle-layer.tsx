@@ -10,10 +10,16 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useStrings } from '../i18n/strings-context';
-import { SHUFFLE_CARDS, SHUFFLE_ROUND_MS, shufflePose } from '../layout/shuffle-pose';
+import {
+  SHUFFLE_CARDS,
+  SHUFFLE_ROUND_MS,
+  shuffleCardCastsShadow,
+  shufflePose,
+} from '../layout/shuffle-pose';
 import { spacing } from '../theme';
 import { useThemedStyles, type Theme } from '../themes';
 import { CardBack } from './card-back';
+import { CardShadowProvider } from './card-shadow-context';
 
 export type ShuffleLayerProps = {
   readonly cardWidth: number;
@@ -90,7 +96,9 @@ function ShuffleCard({
 
   return (
     <Animated.View style={[cardStyle, style]}>
-      <CardBack width={cardWidth} height={cardHeight} />
+      <CardShadowProvider casts={shuffleCardCastsShadow(index)}>
+        <CardBack width={cardWidth} height={cardHeight} testID={`shuffle-card-${index}`} />
+      </CardShadowProvider>
     </Animated.View>
   );
 }

@@ -3,6 +3,14 @@ export const SHUFFLE_ROUND_MS = 700;
 /** The deck of the shuffle. */
 export const SHUFFLE_CARDS = 5;
 
+/**
+ * Whether a card of the deck casts a shadow: only the top card of each side does. The cards of a
+ * side always lie exactly on each other, so more shadows would only add up to a dark edge.
+ */
+export function shuffleCardCastsShadow(index: number): boolean {
+  return index >= SHUFFLE_CARDS - 2;
+}
+
 /** How far a card slides to its side, as a share of the card width. */
 const SPREAD = 0.45;
 const TILT_DEGREES = 5;

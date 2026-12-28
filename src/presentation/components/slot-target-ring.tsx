@@ -14,7 +14,7 @@ const FADE_MS = 550;
 
 /**
  * The pulsing ring on a slot that Send back can empty (`docs/game-rules.md` §12.2). It fades
- * instead of scaling, because the foundation row clips everything outside the slot.
+ * instead of scaling, because the foundation row clips what reaches past the card shadows.
  */
 export function SlotTargetRing({ radius, testID }: SlotTargetRingProps) {
   const theme = useTheme();
