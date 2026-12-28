@@ -60,7 +60,7 @@ describe('soundPlayer', () => {
     player.soundPlayer.preload();
 
     expect(audio.createAudioPlayer).toHaveBeenCalledTimes(1);
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_BANKS.mix.draw, {
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith(SOUND_BANKS.classic.draw, {
       downloadFirst: true,
     });
   });
@@ -206,12 +206,12 @@ describe('soundPlayer with a silenced cue', () => {
     const actual = jest.requireActual<typeof import('@/presentation/sound/sound-banks')>(
       '@/presentation/sound/sound-banks',
     );
-    const { mix } = actual.SOUND_BANKS;
+    const { classic } = actual.SOUND_BANKS;
     jest.doMock('@/presentation/sound/sound-banks', () => ({
       ...actual,
-      SOUND_BANKS: { ...actual.SOUND_BANKS, mix: { ...mix, draw: null } },
+      SOUND_BANKS: { ...actual.SOUND_BANKS, classic: { ...classic, draw: null } },
     }));
-    return mix.tap;
+    return actual.SOUND_BANKS.mix.tap;
   }
 
   afterEach(() => {

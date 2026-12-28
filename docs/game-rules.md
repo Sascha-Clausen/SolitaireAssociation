@@ -649,7 +649,8 @@ User-facing text lives in `src/presentation/i18n/`: one table per language (Germ
 | Motion | Word joins category | Dip and pop | Dip and pop / Gold glow | — |
 | Motion | Category completes | Dip and pop | Dip and pop / Gold glow | — |
 | Haptics | Vibration strength | Light | Off / Light / Medium / Strong | — |
-| Sound | Tap, Draw, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win, Lose | Mix | Classic / Marimba / Mix | — |
+| Sound | Draw | Classic | Classic / Marimba / Mix | — |
+| Sound | Tap, Place, Undo, Thud, Recycle, Send back, Restart, Deal, Error, Unlock, Grant, Category, Win, Lose | Mix | Classic / Marimba / Mix | — |
 
 The Word joins category row also sets the style of the smaller pulse on a tableau placement (section 6.2).
 

@@ -27,7 +27,7 @@ function isWithinRange(options: AppOptions): boolean {
 
 const DEFAULT_SOUNDS = {
   tapSound: 'mix',
-  drawSound: 'mix',
+  drawSound: 'classic',
   placeSound: 'mix',
   undoSound: 'mix',
   thudSound: 'mix',
@@ -242,14 +242,15 @@ describe('app options', () => {
       expect(stepAppOption(off, 'hapticStrength', -1).hapticStrength).toBe('off');
     });
 
-    it('walks one sound from Mix to Marimba and Classic, and leaves the others', () => {
+    it('walks one sound through Mix, Marimba and Classic, and leaves the others', () => {
       for (const key of SOUND_OPTION_KEYS) {
-        const marimba = stepAppOption(DEFAULT_APP_OPTIONS, key, -1);
+        const mix: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'mix' };
+        const marimba = stepAppOption(mix, key, -1);
         expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
         const classic = stepAppOption(marimba, key, -1);
         expect(classic).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'classic' });
         expect(stepAppOption(classic, key, -1)).toEqual(classic);
-        expect(stepAppOption(DEFAULT_APP_OPTIONS, key, 1)).toEqual(DEFAULT_APP_OPTIONS);
+        expect(stepAppOption(mix, key, 1)).toEqual(mix);
       }
     });
 
@@ -260,7 +261,7 @@ describe('app options', () => {
     });
   });
 
-  it('starts every sound on Mix when the saved choices are from before it', () => {
+  it('starts every sound on its default when the saved choices are from before the Mix', () => {
     expect(readAppOptions({ soundTap: 'classic', soundWin: 'marimba' })).toEqual(
       DEFAULT_APP_OPTIONS,
     );

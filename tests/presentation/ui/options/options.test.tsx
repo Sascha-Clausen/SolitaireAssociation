@@ -195,7 +195,7 @@ describe('Options screen', () => {
     await user.press(screen.getByTestId('option-placeSound-decrement'));
 
     expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Marimba');
-    expect(screen.getByTestId('option-drawSound-value')).toHaveTextContent('Mix');
+    expect(screen.getByTestId('option-drawSound-value')).toHaveTextContent('Classic');
     expect(services.options.get()).toEqual({ ...DEFAULT_APP_OPTIONS, placeSound: 'marimba' });
 
     await user.press(screen.getByTestId('options-reset'));

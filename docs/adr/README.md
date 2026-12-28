@@ -110,4 +110,4 @@ Routine features, visual changes and bug fixes need no ADR. Their rules go into 
 | [0059](0059-players-start-with-the-huge-word-bank.md) | Accepted | Presentation, Persistence | The huge word bank is each language's default, named apart from the catalog order; saved banks stay |
 | [0060](0060-eight-sounds-start-with-marimba.md) | Superseded by ADR-0062 | Presentation | Eight sounds default to Marimba and the seven card-handling ones to Classic; saved choices stay |
 | [0061](0061-every-difficulty-has-four-foundation-slots.md) | Accepted | Level generation | Easy, Medium and Hard have four foundation slots; Easy has four columns, Medium and Hard five |
-| [0062](0062-every-sound-starts-with-the-mix.md) | Accepted | Presentation | A third bank blends Classic and Marimba and is every sound's default; earlier saved choices are not read |
+| [0062](0062-every-sound-but-draw-starts-with-the-mix.md) | Accepted | Presentation | A third bank blends Classic and Marimba and is the default of every sound but Draw, which starts on Classic; earlier saved choices are not read |

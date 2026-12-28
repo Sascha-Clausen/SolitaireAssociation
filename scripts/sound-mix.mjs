@@ -1,7 +1,7 @@
 /**
- * The recipes of the Mix bank (`docs/adr/0062-every-sound-starts-with-the-mix.md`): every sound is built
- * from its Classic file and the notes of `sound-sources/mix/<cue>.mid`. `render-sounds.mjs` reads
- * and writes the files; this module only does the arithmetic on samples.
+ * The recipes of the Mix bank (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`):
+ * every sound is built from its Classic file and the notes of `sound-sources/mix/<cue>.mid`.
+ * `render-sounds.mjs` reads and writes the files; this module only does the arithmetic on samples.
  */
 const SAMPLE_RATE = 44100;
 

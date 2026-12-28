@@ -46,10 +46,11 @@ describe('SOUND_BANKS', () => {
 });
 
 describe('soundBanksOf', () => {
-  it('gives every cue with a sound the Mix by default', () => {
+  it('gives every cue with a sound the Mix by default, except Draw, which is Classic', () => {
     const banks = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 
-    expect(AUDIBLE_CUES.filter((cue) => banks[cue] !== 'mix')).toEqual([]);
+    expect(AUDIBLE_CUES.filter((cue) => banks[cue] !== 'mix')).toEqual(['draw']);
+    expect(banks.draw).toBe('classic');
   });
 
   it('takes each cue from its own option', () => {

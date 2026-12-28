@@ -44,13 +44,14 @@ export const SOUND_OPTION_KEYS = [
 export type SoundOptionKey = (typeof SOUND_OPTION_KEYS)[number];
 
 /**
- * Every sound starts on the Mix (`docs/adr/0062-every-sound-starts-with-the-mix.md`). The fields are
- * named `…Sound`, so that a `sound…` choice saved before the Mix existed is not read.
+ * Every sound but Draw starts on the Mix
+ * (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`). The fields are named `…Sound`, so
+ * that a `sound…` choice saved before the Mix existed is not read.
  */
 const SOUND_OPTIONS = Object.fromEntries(
   SOUND_OPTION_KEYS.map((key) => [
     key,
-    choiceOption<SoundBank>('mix', ['classic', 'marimba', 'mix']),
+    choiceOption<SoundBank>(key === 'drawSound' ? 'classic' : 'mix', ['classic', 'marimba', 'mix']),
   ]),
 ) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
 
