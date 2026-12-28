@@ -347,9 +347,9 @@ const likeCategory =
 // --- The bank -----------------------------------------------------------------------------------
 
 /**
- * One recipe per cue. A recipe gets `classic(name)`, the samples of `assets/sounds/<name>.m4a`;
- * `notes(name)` and `synth(name)`, the notes of `sound-sources/mix/<name>.mid` and their sound; and
- * its own `cue`.
+ * One recipe per cue, or per version of one, such as `place-kalimba`. A recipe gets
+ * `classic(name)`, the samples of `assets/sounds/<name>.m4a`; `notes(name)` and `synth(name)`, the
+ * notes of `sound-sources/mix/<name>.mid` and their sound; and its own name, `cue`.
  */
 export const MIX_RECIPES = {
   tap: struckCard('click3'),

@@ -107,7 +107,7 @@ describe('FOUNDATION_FILES', () => {
 describe('the Kalimba version of Place', () => {
   it('is required, has its MIDI source and lasts at least 1 s', () => {
     expect(readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8')).toContain(
-      "const PLACE_KALIMBA: AudioSource = require('../../../assets/sounds/mix/place-kalimba.m4a');",
+      "export const PLACE_KALIMBA_FILE: AudioSource = require('../../../assets/sounds/mix/place-kalimba.m4a');",
     );
     expect(existsSync(root('sound-sources/mix/place-kalimba.mid'))).toBe(true);
     expect(secondsOf(root('assets/sounds/mix/place-kalimba.m4a'))).toBeGreaterThanOrEqual(1);
