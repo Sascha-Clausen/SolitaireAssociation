@@ -1,6 +1,6 @@
 # ADR-0063: A foundation placement has its own sound
 
-- **Status:** Accepted
+- **Status:** Amended by ADR-0064
 - **Decided:** 2026-12-28, by Erik
 - **Origin:** the PR "Give foundation placements their own sound and brighten Place"; amends ADR-0039 and ADR-0062
 - **Bounded context:** Presentation
