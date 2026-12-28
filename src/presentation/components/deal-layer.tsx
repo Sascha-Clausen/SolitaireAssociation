@@ -18,9 +18,10 @@ import {
   flightProgress,
   flipScale,
 } from '../layout/deal-timing';
-import { SHUFFLE_CARDS, shufflePose } from '../layout/shuffle-pose';
+import { SHUFFLE_CARDS, shuffleCardCastsShadow, shufflePose } from '../layout/shuffle-pose';
 import type { CardViewModel, TableauColumnViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
+import { CardShadowProvider } from './card-shadow-context';
 import { useTableauStrip } from './tableau-strip-context';
 import { useCardRects } from './card-rects';
 import { CardView } from './card-view';
@@ -229,7 +230,9 @@ function DeckCard({
 
   return (
     <Animated.View testID={`deal-deck-card-${index}`} style={[styles.ghost, style]}>
-      <CardBack width={cardWidth} height={cardHeight} />
+      <CardShadowProvider casts={shuffleCardCastsShadow(index)}>
+        <CardBack width={cardWidth} height={cardHeight} />
+      </CardShadowProvider>
     </Animated.View>
   );
 }

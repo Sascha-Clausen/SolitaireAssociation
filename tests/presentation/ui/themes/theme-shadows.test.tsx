@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { CardBack } from '@/presentation/components/card-back';
+import { CardShadowProvider } from '@/presentation/components/card-shadow-context';
 import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { GameHeader } from '@/presentation/components/game-header';
+import { ShuffleLayer } from '@/presentation/components/shuffle-layer';
 import { ThemeProvider, type Theme } from '@/presentation/themes';
 import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
@@ -22,6 +25,10 @@ async function renderWith(theme: Theme, movesRemaining = 72) {
   );
 }
 
+function ShuffledDeck() {
+  return <ShuffleLayer cardWidth={60} cardHeight={84} round={useSharedValue(0)} />;
+}
+
 const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
 describe('theme shadows', () => {
@@ -33,6 +40,31 @@ describe('theme shadows', () => {
     expect(styleOf('category')).toMatchObject(neonHorizonTheme.shadows.categoryCard);
     expect(styleOf('game-status-pill').boxShadow).toEqual(headerPill.boxShadow);
     expect(styleOf('moves-pill').boxShadow).toEqual(movesBadge.boxShadow);
+  });
+
+  it('leaves only the inner glow on a Neon Horizon card back that casts no shadow', async () => {
+    await render(
+      <ThemeProvider theme={neonHorizonTheme}>
+        <CardShadowProvider casts={false}>
+          <CardBack width={60} height={90} testID="back" />
+        </CardShadowProvider>
+      </ThemeProvider>,
+    );
+
+    expect(styleOf('back').boxShadow).toEqual([expect.objectContaining({ inset: true })]);
+  });
+
+  it('casts two shadows for the shuffled deck, one for each side it slides to', async () => {
+    await render(
+      <ThemeProvider theme={sunnyMeadowTheme}>
+        <ShuffledDeck />
+      </ThemeProvider>,
+    );
+
+    const shadows = screen
+      .getAllByTestId(/^shuffle-card-/)
+      .map((card) => StyleSheet.flatten(card.props.style).boxShadow !== undefined);
+    expect(shadows).toEqual([false, false, false, true, true]);
   });
 
   it('rings a selected category card in its own color in Neon Horizon', async () => {

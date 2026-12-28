@@ -14,9 +14,15 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { CardShadowProvider } from '../components/card-shadow-context';
 import { CardView } from '../components/card-view';
 import { useTableauStrip, useTableauStripOf } from '../components/tableau-strip-context';
-import { closedCardOffset, closedRunCenterY, RUN_FOLD_MS } from '../layout/run-fold';
+import {
+  closedCardOffset,
+  closedRunCenterY,
+  RUN_FOLD_MS,
+  runCardCastsShadow,
+} from '../layout/run-fold';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { useDrag, type ActiveDrag, type ViewRef } from './drag-context';
 import type { Rect } from './drop-zones';
@@ -215,6 +221,7 @@ export function DragLayer() {
               card={card}
               index={index}
               covered={index < activeDrag.cards.length - 1}
+              castsShadow={runCardCastsShadow(index, activeDrag.cards.length)}
               grabIndex={activeDrag.grabIndex ?? 0}
               cardWidth={activeDrag.cardWidth}
               cardHeight={activeDrag.cardHeight}
@@ -233,6 +240,7 @@ type GhostCardProps = {
   readonly index: number;
   /** True when a card of the run lies on top of this one. */
   readonly covered: boolean;
+  readonly castsShadow: boolean;
   readonly grabIndex: number;
   readonly cardWidth: number;
   readonly cardHeight: number;
@@ -245,6 +253,7 @@ function GhostCard({
   card,
   index,
   covered,
+  castsShadow,
   grabIndex,
   cardWidth,
   cardHeight,
@@ -260,14 +269,16 @@ function GhostCard({
       testID={`drag-ghost-card-${card.id}`}
       style={[{ marginTop: index === 0 ? 0 : stripHeight - cardHeight }, style]}
     >
-      <CardView
-        card={{ ...card, selected: true }}
-        width={cardWidth}
-        height={cardHeight}
-        disabled
-        topStripHeight={card.faceUp && covered ? stripHeight : undefined}
-        stripOpacity={covered ? stripOpacity : undefined}
-      />
+      <CardShadowProvider casts={castsShadow}>
+        <CardView
+          card={{ ...card, selected: true }}
+          width={cardWidth}
+          height={cardHeight}
+          disabled
+          topStripHeight={card.faceUp && covered ? stripHeight : undefined}
+          stripOpacity={covered ? stripOpacity : undefined}
+        />
+      </CardShadowProvider>
     </Animated.View>
   );
 }

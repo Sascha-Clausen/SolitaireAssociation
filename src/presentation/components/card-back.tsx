@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { LockMark } from '../selectors/game-view-model';
 import { cardRadius, useTheme, useThemedStyles, type Theme } from '../themes';
+import { useCardShadow } from './card-shadow-context';
 import { LockMarkView } from './lock-mark-view';
 
 export type CardBackProps = {
@@ -17,16 +18,14 @@ export type CardBackProps = {
  */
 export function CardBack({ width, height, testID, lockMark = null }: CardBackProps) {
   const theme = useTheme();
+  const shadow = useCardShadow('cardBack');
   const styles = useThemedStyles(makeStyles);
   const radius = cardRadius(width, theme);
   const inset = Math.max(3, Math.round(width * 0.08));
   const diamond = Math.max(6, Math.round(width * 0.22));
 
   return (
-    <View
-      testID={testID}
-      style={[styles.card, theme.shadows.cardBack, { width, height, borderRadius: radius }]}
-    >
+    <View testID={testID} style={[styles.card, shadow, { width, height, borderRadius: radius }]}>
       <View
         style={[
           styles.innerBorder,

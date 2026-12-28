@@ -6,7 +6,14 @@ import { CategoryCardView } from '@/presentation/components/category-card-view';
 import { LockedCardView } from '@/presentation/components/locked-card-view';
 import { WordCardView } from '@/presentation/components/word-card-view';
 import { fitCardLabel, stripLabelWidth, textWidth } from '@/presentation/layout/card-label';
-import { categoryCardFontSize, wordCardFontSize } from '@/presentation/layout/card-layout';
+import {
+  CARD_BORDER,
+  cardLabelPadding,
+  cardLineInset,
+  categoryCardFontSize,
+  SELECTION_RING_WIDTH,
+  wordCardFontSize,
+} from '@/presentation/layout/card-layout';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
 import { DEFAULT_THEME } from '@/presentation/themes';
 import { unsafeCardId } from '@/domain/value-objects/card-id';
@@ -79,6 +86,51 @@ describe('card views', () => {
       const textWide = (3 * 0.6 + 2 * 0.26) * text.fontSize * 1.3;
       expect(screen.getByText('2 / 5')).toHaveProp('numberOfLines', 1);
       expect(textWide + pill.paddingHorizontal * 2).toBeLessThanOrEqual(36 - 2 * 3);
+    },
+  );
+
+  it.each([
+    ['word', WordCardView, colors.cardFaceLine],
+    ['category', CategoryCardView, colors.categoryCardLine],
+  ])('draws a fine line inside the edge of a %s card, face-up only', async (_kind, Card, color) => {
+    const view = await render(<Card label="Rose" width={68} height={95} testID="card" />);
+
+    // 3 points from the card's edge; an absolute child starts inside the 1-point border.
+    expect(screen.getByTestId('card-face-line')).toHaveStyle({
+      position: 'absolute',
+      top: 2,
+      right: 2,
+      bottom: 2,
+      left: 2,
+      borderWidth: 1,
+      borderColor: color,
+    });
+    expect(screen.getByTestId('card-face-line').props.pointerEvents).toBe('none');
+
+    await view.rerender(<Card label="Rose" width={68} height={95} testID="card" faceUp={false} />);
+    expect(screen.queryByTestId('card-face-line')).toBeNull();
+  });
+
+  it.each([36, 50, 51, 62, 68, 104, 200])(
+    'keeps the line of a %i-point card clear of its words and its count',
+    async (width) => {
+      await render(
+        <CategoryCardView
+          label="Fruit"
+          width={width}
+          height={Math.round(width * 1.4)}
+          wordCount={{ current: 2, total: 5 }}
+          testID="card"
+        />,
+      );
+
+      const innerEdge = cardLineInset(width) + 1;
+      const besideTheWord = cardLabelPadding(width) + SELECTION_RING_WIDTH - innerEdge;
+      const besideTheStripWord = (width - stripLabelWidth(width)) / 2 - innerEdge;
+      expect(besideTheWord).toBeGreaterThanOrEqual(width < 51 ? 1 : 3);
+      expect(besideTheStripWord).toBeGreaterThanOrEqual(width < 60 ? 1 : 3);
+      const pill = StyleSheet.flatten(screen.getByTestId('card-word-count').props.style);
+      expect(pill.bottom + CARD_BORDER).toBeGreaterThan(innerEdge);
     },
   );
 

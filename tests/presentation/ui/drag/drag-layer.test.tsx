@@ -10,6 +10,7 @@ import type { Rect } from '@/presentation/drag/drop-zones';
 import { tableauStripHeight } from '@/presentation/layout/card-layout';
 import { closedCardStep, closedRunCenterY, RUN_FOLD_MS } from '@/presentation/layout/run-fold';
 import type { CardViewModel } from '@/presentation/selectors/game-view-model';
+import { DEFAULT_THEME } from '@/presentation/themes';
 import { TestSafeArea } from '@tests/support/ui/test-utils';
 
 const A = 'card-a' as CardId;
@@ -99,6 +100,24 @@ describe('DragLayer', () => {
     expect(node && StyleSheet.flatten(node.props.style).marginTop).toBe(
       -(H - tableauStripHeight(W)),
     );
+  });
+
+  it('casts one shadow at each end of the closed run, not one per card', async () => {
+    const C = 'card-c' as CardId;
+    await setup();
+    await act(async () => {
+      drag.startDrag({
+        cards: [...cards, makeCard(C, 'Cherry')],
+        sourceRef,
+        cardWidth: W,
+        cardHeight: H,
+      });
+    });
+    expect(screen.getByTestId(`card-${A}`)).toHaveStyle(DEFAULT_THEME.shadows.card);
+    expect(StyleSheet.flatten(screen.getByTestId(`card-${B}`).props.style).boxShadow).toBe(
+      undefined,
+    );
+    expect(screen.getByTestId(`card-${C}`)).toHaveStyle(DEFAULT_THEME.shadows.card);
   });
 
   it('positions the ghost at the origin relative to the layer plus translation, scaled', async () => {

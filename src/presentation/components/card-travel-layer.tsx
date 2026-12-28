@@ -13,9 +13,11 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { ViewRef } from '../drag/drag-context';
 import type { Rect } from '../drag/drop-zones';
 import { flightPose } from '../layout/card-motion-pose';
+import { runCardCastsShadow } from '../layout/run-fold';
 import type { CardTravel } from '../models/card-travel';
 import type { CardViewModel } from '../selectors/game-view-model';
 import { CardBack } from './card-back';
+import { CardShadowProvider } from './card-shadow-context';
 import { useTableauStrip } from './tableau-strip-context';
 import { CardFlip } from './card-flip';
 import { useBoardPlaces } from './card-rects';
@@ -159,6 +161,7 @@ function Flight({
             key={card.id}
             card={card}
             covered={index < travel.cards.length - 1}
+            castsShadow={runCardCastsShadow(index, travel.cards.length)}
             turn={travel.turn}
             offset={index * stripHeight}
             fromSpread={spreadOf(travel.from.kind)}
@@ -186,6 +189,7 @@ type StackedCardProps = {
   readonly card: CardViewModel;
   /** Another card of the stack lies on top, so the word is in the strip, as in a column. */
   readonly covered: boolean;
+  readonly castsShadow: boolean;
   readonly turn: ActiveTravel['turn'];
   /** How far down the card lies in a column. */
   readonly offset: number;
@@ -199,6 +203,7 @@ type StackedCardProps = {
 function StackedCard({
   card,
   covered,
+  castsShadow,
   turn,
   offset,
   fromSpread,
@@ -223,17 +228,19 @@ function StackedCard({
   );
   return (
     <Animated.View style={[styles.flight, style]}>
-      {turn === 'none' ? (
-        face
-      ) : (
-        <CardFlip
-          progress={progress}
-          reversed={turn === 'toBack'}
-          cardWidth={cardWidth}
-          back={<CardBack width={cardWidth} height={cardHeight} />}
-          face={face}
-        />
-      )}
+      <CardShadowProvider casts={castsShadow}>
+        {turn === 'none' ? (
+          face
+        ) : (
+          <CardFlip
+            progress={progress}
+            reversed={turn === 'toBack'}
+            cardWidth={cardWidth}
+            back={<CardBack width={cardWidth} height={cardHeight} />}
+            face={face}
+          />
+        )}
+      </CardShadowProvider>
     </Animated.View>
   );
 }

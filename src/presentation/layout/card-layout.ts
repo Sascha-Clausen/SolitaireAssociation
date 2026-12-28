@@ -17,6 +17,12 @@ export const SELECTION_RING_WIDTH = 3;
 export const CARD_BORDER = 1;
 
 /**
+ * The space a scroll view leaves around its cards, in points, so it does not cut off their shadow.
+ * It is no more than the board padding and the gap between the foundation and the tableau.
+ */
+export const CARD_SHADOW_ROOM = 12;
+
+/**
  * Cards narrower than this are narrow. It is the card width of 6 columns on a 360-point
  * phone, so from that phone width up only Custom games with 7 or 8 columns have narrow cards.
  */
@@ -25,6 +31,21 @@ const NARROW_CARD_WIDTH = 51;
 /** The padding on each side of a centred card label, in points: less on a narrow card. */
 export function cardLabelPadding(cardWidth: number): number {
   return cardWidth < NARROW_CARD_WIDTH ? 1 : 4;
+}
+
+/**
+ * On cards narrower than this, the fine line lies nearer to the edge and long words in a tableau
+ * strip come nearer to the line, because they would get too small to read. On a phone from 360
+ * points wide, only Custom games with 6 or more columns have such cards.
+ */
+export const TIGHT_CARD_WIDTH = 60;
+
+/**
+ * How far the fine line on a card face lies from the card's edge, in points. The labels are fitted
+ * to stay clear of it: by 3 points, or at least 1 on a tight card.
+ */
+export function cardLineInset(cardWidth: number): number {
+  return cardWidth < TIGHT_CARD_WIDTH ? 2 : 3;
 }
 
 /** The font size and side padding of the `2 / 5` pill, in points: smaller on a narrow card, larger on a tablet. */

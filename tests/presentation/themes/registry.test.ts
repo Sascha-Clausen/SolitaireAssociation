@@ -1,3 +1,5 @@
+import type { BoxShadowValue } from 'react-native';
+import { CARD_SHADOW_ROOM } from '@/presentation/layout/card-layout';
 import { classicFeltTheme } from '@/presentation/themes/classic-felt';
 import { neonHorizonTheme } from '@/presentation/themes/neon-horizon';
 import { sunnyMeadowTheme } from '@/presentation/themes/sunny-meadow';
@@ -332,9 +334,21 @@ describe('theme shadows', () => {
     }
   });
 
-  it('glows Neon Horizon card backs inward, because the tableau clips at its edge', () => {
-    expect(neonHorizonTheme.shadows.cardBack.boxShadow).toEqual([
+  it('adds an inward glow to the soft shadow of Neon Horizon card backs', () => {
+    const { card, cardBack } = neonHorizonTheme.shadows;
+    expect(cardBack.boxShadow).toEqual([
+      ...(card.boxShadow as readonly object[]),
       expect.objectContaining({ inset: true }),
     ]);
+  });
+
+  it.each(THEMES)('$id casts a soft card shadow that fits the room around the cards', (theme) => {
+    for (const role of ['card', 'cardBack', 'categoryCard'] as const) {
+      const shadow = theme.shadows[role];
+      expect(shadow.elevation).toBeUndefined();
+      const [soft] = shadow.boxShadow as readonly BoxShadowValue[];
+      expect(soft).toMatchObject({ offsetX: 0, offsetY: 3, blurRadius: 12 });
+      expect(Number(soft.blurRadius)).toBeLessThanOrEqual(CARD_SHADOW_ROOM);
+    }
   });
 });

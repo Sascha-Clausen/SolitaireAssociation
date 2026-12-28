@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, shadows } from '../theme';
+import { softCardShadow } from './card-shadow';
 import { GREETING_FONT, GREETING_FONT_ASSETS } from './greeting-font';
 import { SYSTEM_CARD_LABEL_WIDTHS, SYSTEM_FONTS } from './system-fonts';
 import type { Theme } from './theme-types';
@@ -16,6 +17,7 @@ function FeltBackground() {
 
 const styles = StyleSheet.create({ felt: { backgroundColor: colors.felt } });
 
+const cardShadow = softCardShadow('rgba(0, 0, 0, 0.32)');
 const onFelt = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 
 /** Classic Felt: green felt, cream word cards, yellow category cards, blue backs. */
@@ -26,9 +28,11 @@ export const classicFeltTheme: Theme = {
     burst: [colors.gold, colors.textOnDark, colors.success, colors.danger],
     cardFace: colors.cardFace,
     cardFaceBorder: colors.cardFaceMuted,
+    cardFaceLine: 'rgba(28, 28, 28, 0.25)',
     cardText: colors.text,
     categoryCard: colors.categoryCard,
     categoryCardBorder: colors.categoryCardMuted,
+    categoryCardLine: 'rgba(28, 28, 28, 0.25)',
     categoryText: colors.text,
     categoryKicker: '#4A4A4A',
     cardBack: colors.cardBack,
@@ -114,9 +118,9 @@ export const classicFeltTheme: Theme = {
   cardLabelWidths: SYSTEM_CARD_LABEL_WIDTHS,
   radii: { ...radii, cardRatio: 0.12 },
   shadows: {
-    card: shadows.card,
-    cardBack: shadows.card,
-    categoryCard: shadows.card,
+    card: cardShadow,
+    cardBack: cardShadow,
+    categoryCard: cardShadow,
     floating: shadows.floating,
     button: {},
     headerPill: {},

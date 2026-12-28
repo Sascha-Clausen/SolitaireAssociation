@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { CardRectsContext, type BoardRects } from '@/presentation/components/card-rects';
 import { CardTravelLayer, type ActiveTravel } from '@/presentation/components/card-travel-layer';
+import { DEFAULT_THEME } from '@/presentation/themes';
 import { cardId } from '@tests/support/fixtures/engine';
 import { fakeBoardRects } from '@tests/support/ui/board-rects';
 
@@ -98,6 +100,24 @@ describe('CardTravelLayer', () => {
 
     expect(screen.getByTestId('travel-card-card-strip')).toBeTruthy();
     expect(screen.queryByTestId('travel-card-top-strip')).toBeNull();
+  });
+
+  it('casts one shadow at each end of a flying stack, not one per card', async () => {
+    const stack = ['low', 'middle', 'top'].map((id) => ({ ...travel.cards[0], id: cardId(id) }));
+    await renderLayer(fakeBoardRects(), {
+      ...travel,
+      cardIds: stack.map(({ id }) => id),
+      cards: stack,
+      to: { kind: 'slot', slotIndex: 0 },
+      turn: 'none',
+      under: false,
+    });
+
+    const shadowOf = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(`travel-card-${id}`).props.style).boxShadow;
+    expect(shadowOf('low')).toEqual(DEFAULT_THEME.shadows.card.boxShadow);
+    expect(shadowOf('middle')).toBeUndefined();
+    expect(shadowOf('top')).toEqual(DEFAULT_THEME.shadows.card.boxShadow);
   });
 
   it('leaves the pile copy out when the pile was empty', async () => {

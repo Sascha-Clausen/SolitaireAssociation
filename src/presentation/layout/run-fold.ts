@@ -11,6 +11,14 @@ export function closedCardStep(stripHeight: number, runSpacing: number): number 
   return Math.round(stripHeight * runSpacing);
 }
 
+/**
+ * Whether a card of a run that closes casts a shadow: only the lowest and the front card do. The
+ * shadows of the cards between them would add up to a dark edge once the run is closed.
+ */
+export function runCardCastsShadow(index: number, cardCount: number): boolean {
+  return index === 0 || index === cardCount - 1;
+}
+
 /** Cards before the anchor move down (positive), cards after it move up (negative). */
 export function closedCardOffset(
   index: number,
