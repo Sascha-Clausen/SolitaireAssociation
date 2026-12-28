@@ -1,6 +1,7 @@
 /**
  * The recipes of the Mix bank (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`):
- * every sound is built from its Classic file and the notes of `sound-sources/mix/<cue>.mid`.
+ * every sound is built from its Classic file and the notes of `sound-sources/mix/<cue>.mid`. Draw's
+ * Classic version has a recipe here too, without notes.
  * `render-sounds.mjs` reads and writes the files; this module only does the arithmetic on samples.
  */
 const SAMPLE_RATE = 44100;
@@ -380,6 +381,9 @@ export const MIX_RECIPES = {
   win: fusedWin,
   lose: fusedTune('jingles_SAX07'),
 };
+
+/** MIDI files that are a part of a cue's recipe, not a cue of their own. */
+export const MIX_PARTS = ['win-end'];
 
 /**
  * Sets the loudness, rounds the peaks that pass -1.6 dBFS, and ends the sound with a fade at

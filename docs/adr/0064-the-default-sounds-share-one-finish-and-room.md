@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided:** 2026-12-28, by Erik
-- **Origin:** the PR "Give the default sounds one finish and one tiny room"; amends ADR-0062 and ADR-0063
+- **Origin:** the PR "Give the default sounds one finish and one tiny room"; amends ADR-0039, ADR-0062 and ADR-0063
 - **Bounded context:** Presentation
 
 ## Context

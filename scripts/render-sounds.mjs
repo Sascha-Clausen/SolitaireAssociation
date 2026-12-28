@@ -16,7 +16,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { finishMix, MIX_RECIPES } from './sound-mix.mjs';
+import { finishMix, MIX_PARTS, MIX_RECIPES } from './sound-mix.mjs';
 import { createNoise, inTinyRoom, ROOM_SECONDS } from './sound-room.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -463,7 +463,11 @@ function renderCue(bank, cue) {
   if (bank !== 'mix') {
     return master(synthOf(bank, cue), CUES[cue]);
   }
-  const sound = MIX_RECIPES[cue]({
+  const recipe = MIX_RECIPES[cue];
+  if (recipe === undefined) {
+    throw new Error('has no mix recipe');
+  }
+  const sound = recipe({
     cue,
     classic: classicSamples,
     notes: (name) => notesOf(bank, name),
@@ -474,14 +478,20 @@ function renderCue(bank, cue) {
   return pad(finishMix(inTinyRoom(sound, limit), { limit: withRoom, loudness }), withRoom);
 }
 
-/** The sounds of a bank: a recipe each in the mix, a MIDI file each in the others. */
-const cuesOf = (bank) =>
-  bank === 'mix'
-    ? Object.keys(MIX_RECIPES)
-    : readdirSync(join(SOURCES, bank))
-        .filter((file) => file.endsWith('.mid'))
-        .map((file) => file.replace(/\.mid$/, ''))
-        .sort();
+/**
+ * The sounds of a bank: one per MIDI file. The mix also has recipes without one; a MIDI file there
+ * without a recipe stays in the list, so that it is reported.
+ */
+function cuesOf(bank) {
+  const files = readdirSync(join(SOURCES, bank))
+    .filter((file) => file.endsWith('.mid'))
+    .map((file) => file.replace(/\.mid$/, ''));
+  const cues =
+    bank === 'mix'
+      ? [...Object.keys(MIX_RECIPES), ...files.filter((name) => !MIX_PARTS.includes(name))]
+      : files;
+  return [...new Set(cues)].sort();
+}
 
 // --- Command line -------------------------------------------------------------------------------
 
