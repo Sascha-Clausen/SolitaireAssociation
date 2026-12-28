@@ -22,11 +22,23 @@ export type HapticStrength = 'off' | 'light' | 'medium' | 'strong';
  */
 export type SoundBank = 'classic' | 'marimba' | 'mix';
 
+/**
+ * The versions of the Foundation sound, both made from the Category sound of the Mix
+ * (`docs/adr/0063-a-foundation-placement-has-its-own-sound.md`).
+ */
+export const FOUNDATION_SOUNDS = ['chord', 'hop'] as const;
+
+export type FoundationSound = (typeof FOUNDATION_SOUNDS)[number];
+
+/** The Place sound: a bank, or Kalimba, a second version of its Mix. */
+export type PlaceSound = SoundBank | 'kalimba';
+
 /** The sound menu's options, one per sound, in the order its rows are listed. */
 export const SOUND_OPTION_KEYS = [
   'tapSound',
   'drawSound',
   'placeSound',
+  'foundationSound',
   'undoSound',
   'thudSound',
   'recycleSound',
@@ -41,19 +53,24 @@ export const SOUND_OPTION_KEYS = [
   'loseSound',
 ] as const;
 
-export type SoundOptionKey = (typeof SOUND_OPTION_KEYS)[number];
+/** The option of a sound that picks a bank: every sound but Foundation. */
+export type SoundBankOptionKey = Exclude<(typeof SOUND_OPTION_KEYS)[number], 'foundationSound'>;
+
+export const SOUND_BANK_OPTION_KEYS: readonly SoundBankOptionKey[] = SOUND_OPTION_KEYS.filter(
+  (key) => key !== 'foundationSound',
+);
 
 /**
- * Every sound but Draw starts on the Mix
+ * Every sound of the banks but Draw starts on the Mix
  * (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`). The fields are named `…Sound`, so
  * that a `sound…` choice saved before the Mix existed is not read.
  */
-const SOUND_OPTIONS = Object.fromEntries(
-  SOUND_OPTION_KEYS.map((key) => [
+const SOUND_BANK_OPTIONS = Object.fromEntries(
+  SOUND_BANK_OPTION_KEYS.map((key) => [
     key,
     choiceOption<SoundBank>(key === 'drawSound' ? 'classic' : 'mix', ['classic', 'marimba', 'mix']),
   ]),
-) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
+) as Readonly<Record<SoundBankOptionKey, ChoiceOption<SoundBank>>>;
 
 /** The Cards, Drag, Motion, Haptics and Sound sections of the Advanced settings (`docs/game-rules.md` §12.4). */
 export const PRESENTATION_OPTIONS = {
@@ -76,7 +93,9 @@ export const PRESENTATION_OPTIONS = {
   joinAnimation: choiceOption<JoinAnimation>('dip', ['dip', 'glow']),
   completeAnimation: choiceOption<CompleteAnimation>('dip', ['dip', 'glow']),
   hapticStrength: choiceOption<HapticStrength>('light', ['off', 'light', 'medium', 'strong']),
-  ...SOUND_OPTIONS,
+  ...SOUND_BANK_OPTIONS,
+  placeSound: choiceOption<PlaceSound>('mix', ['classic', 'marimba', 'mix', 'kalimba']),
+  foundationSound: choiceOption<FoundationSound>('hop', FOUNDATION_SOUNDS),
 };
 
 export type PresentationOptions = OptionsOf<typeof PRESENTATION_OPTIONS>;

@@ -1,10 +1,16 @@
 import type { AudioSource } from 'expo-audio';
-import type { PresentationOptions, SoundBank } from '@/presentation/options/presentation-options';
-import { SOUND_CUES, type SoundCue } from './sound-cues';
+import type {
+  FoundationSound,
+  PlaceSound,
+  PresentationOptions,
+  SoundBank,
+} from '@/presentation/options/presentation-options';
+import { SOUND_CUES, type BankCue, type SoundCue } from './sound-cues';
 
 /**
- * The sound files (`docs/adr/0039-sounds-come-in-banks.md`). A bank is a full table of cues; the
- * sound menu picks a bank for each cue (`docs/game-rules.md` §12.4).
+ * The sound files (`docs/adr/0039-sounds-come-in-banks.md`). A bank is a full table of cues but
+ * Foundation, which has versions of its own; the sound menu picks the bank or version of each cue
+ * (`docs/game-rules.md` §12.4).
  *
  * Every file must last at least 1 s, padded with silence at the end: on Android, expo-audio 58 keeps
  * the first play of a shorter preloaded file silent (https://github.com/expo/expo/issues/52724).
@@ -57,8 +63,12 @@ const MIX_CATEGORY: AudioSource = require('../../../assets/sounds/mix/category.m
 const MIX_WIN: AudioSource = require('../../../assets/sounds/mix/win.m4a');
 const MIX_LOSE: AudioSource = require('../../../assets/sounds/mix/lose.m4a');
 
+// Rendered with the Mix, but not a part of it.
+const FOUNDATION_CHORD: AudioSource = require('../../../assets/sounds/mix/foundation-chord.m4a');
+const FOUNDATION_HOP: AudioSource = require('../../../assets/sounds/mix/foundation-hop.m4a');
+
 /** An entry can be `null`: the cue plays nothing and no player is created for it. */
-export type SoundFiles = Readonly<Record<SoundCue, AudioSource | null>>;
+export type SoundFiles = Readonly<Record<BankCue, AudioSource | null>>;
 
 export const SOUND_BANKS: Readonly<Record<SoundBank, SoundFiles>> = {
   classic: {
@@ -117,14 +127,27 @@ export const SOUND_BANKS: Readonly<Record<SoundBank, SoundFiles>> = {
   },
 };
 
-/** The bank of every cue. */
-export type SoundChoices = Readonly<Record<SoundCue, SoundBank>>;
+/** The versions of the Foundation sound (`docs/game-rules.md` §12.5). */
+export const FOUNDATION_FILES: Readonly<Record<FoundationSound, AudioSource>> = {
+  chord: FOUNDATION_CHORD,
+  hop: FOUNDATION_HOP,
+};
 
-/** Each cue's bank, from its option. Select has no option: it is silent in every bank. */
+/** Place's Kalimba version, next to its three banks; rendered with the Mix, but not a part of it. */
+export const PLACE_KALIMBA_FILE: AudioSource = require('../../../assets/sounds/mix/place-kalimba.m4a');
+
+/** The bank of every cue, and the version of Place and Foundation. */
+export type SoundChoices = Readonly<Record<Exclude<BankCue, 'place'>, SoundBank>> & {
+  readonly place: PlaceSound;
+  readonly foundation: FoundationSound;
+};
+
+/** Each cue's bank or version, from its option. Select has no option: it is silent in every bank. */
 export function soundBanksOf(options: PresentationOptions): SoundChoices {
   return {
     select: 'classic',
     place: options.placeSound,
+    foundation: options.foundationSound,
     draw: options.drawSound,
     recycle: options.recycleSound,
     sendBack: options.sendBackSound,
@@ -142,7 +165,7 @@ export function soundBanksOf(options: PresentationOptions): SoundChoices {
   };
 }
 
-/** The cue whose bank differs between two sets of choices, or `null` when none does. */
+/** The cue whose bank or version differs between two sets of choices, or `null` when none does. */
 export function changedCue(before: SoundChoices, after: SoundChoices): SoundCue | null {
   return SOUND_CUES.find((cue) => before[cue] !== after[cue]) ?? null;
 }

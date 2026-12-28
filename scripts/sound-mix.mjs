@@ -81,22 +81,29 @@ function fft(real, imaginary, sign) {
 
 const powerOfTwo = (length) => 2 ** Math.ceil(Math.log2(length));
 
-/** A second-order high-pass without phase shift. */
-function highPass(samples, cutoff) {
+/** Scales every frequency by `gainAt(hz)`, without phase shift. */
+function filtered(samples, gainAt) {
   const size = powerOfTwo(samples.length + SAMPLE_RATE / 4);
   const real = new Float64Array(size);
   const imaginary = new Float64Array(size);
   real.set(samples);
   fft(real, imaginary, -1);
   for (let i = 0; i < size; i++) {
-    const hz = (Math.min(i, size - i) * SAMPLE_RATE) / size + 0.001;
-    const gain = 1 / Math.sqrt(1 + (cutoff / hz) ** 4);
+    const gain = gainAt((Math.min(i, size - i) * SAMPLE_RATE) / size + 0.001);
     real[i] *= gain;
     imaginary[i] *= gain;
   }
   fft(real, imaginary, 1);
   return real.slice(0, samples.length).map((value) => value / size);
 }
+
+/** A second-order high-pass. */
+const highPass = (samples, cutoff) =>
+  filtered(samples, (hz) => 1 / Math.sqrt(1 + (cutoff / hz) ** 4));
+
+/** A second-order low-pass. */
+const lowPass = (samples, cutoff) =>
+  filtered(samples, (hz) => 1 / Math.sqrt(1 + (hz / cutoff) ** 4));
 
 function convolve(a, b) {
   const size = powerOfTwo(a.length + b.length - 1);
@@ -229,6 +236,9 @@ const struckCard =
     );
   };
 
+/** A struck card without its bright top, for a sound that plays at almost every move. */
+const softCard = (classic) => (parts) => lowPass(struckCard(classic)(parts), 1200);
+
 // --- Fused tunes: the Marimba gives each note its attack, the saxophone its body ----------------
 
 /** The saxophone with the attack at each of `starts` softened, so the strike leads it. */
@@ -310,17 +320,51 @@ function tunedCategory({ classic, synth }) {
   return cut;
 }
 
+/** Where the saxophone's D4 sits in the Win jingle, which is also Category's. */
+const D4 = [0, 0.125];
+
+/** Category's blend (saxophone -21, notes -18) on fewer notes, with a little of Place's card. */
+const likeCategory =
+  (phrase) =>
+  ({ classic, synth, cue }) => {
+    const body = highPass(trimLead(classic('jingles_SAX10')), 180);
+    const sax = mix(
+      ...phrase.map(([start, [from, to], semitones, length]) => {
+        const note = pitched(body.slice(samplesOf(from), samplesOf(to)), semitones);
+        return [
+          fadeEdges(note.slice(0, samplesOf(length)), 0.004, Math.min(0.05, length / 2)),
+          start,
+        ];
+      }),
+    );
+    return mix(
+      [atLoudness(sax, -21)],
+      [atLoudness(synth(cue), -18)],
+      [atLoudness(highPass(trimLead(classic('card-place-3')), 2500), -30)],
+    );
+  };
+
 // --- The bank -----------------------------------------------------------------------------------
 
 /**
- * One recipe per cue. A recipe gets `classic(name)`, the samples of `assets/sounds/<name>.m4a`;
- * `notes(name)` and `synth(name)`, the notes of `sound-sources/mix/<name>.mid` and their sound; and
- * its own `cue`.
+ * One recipe per cue, or per version of one, such as `place-kalimba`. A recipe gets
+ * `classic(name)`, the samples of `assets/sounds/<name>.m4a`; `notes(name)` and `synth(name)`, the
+ * notes of `sound-sources/mix/<name>.mid` and their sound; and its own name, `cue`.
  */
 export const MIX_RECIPES = {
   tap: struckCard('click3'),
   draw: tunedDraw,
-  place: struckCard('card-place-3'),
+  place: softCard('card-place-3'),
+  'place-kalimba': softCard('card-place-3'),
+  // [start, source, semitones, length] of each saxophone note, an octave under the marimba.
+  'foundation-chord': likeCategory([
+    [0, G4, 0, 0.21],
+    [0, G4, -5, 0.21],
+  ]),
+  'foundation-hop': likeCategory([
+    [0, D4, 0, 0.11],
+    [0.105, G4, 0, 0.21],
+  ]),
   undo: struckCard('card-shove-2'),
   thud: struckCard('back_003'),
   recycle: struckCard('cards-pack-open-2'),

@@ -61,6 +61,7 @@ const READ = {
   dragThrowSpin: 15,
   dragLandingBounce: 0.08,
   unsolvedRanking: 'preset',
+  foundationSound: 'hop',
 };
 
 async function renderSaved(data: object) {

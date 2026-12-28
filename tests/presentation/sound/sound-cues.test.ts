@@ -1,11 +1,12 @@
 import { pickCue, SOUND_CUES, type SoundCue } from '@/presentation/sound/sound-cues';
 
 describe('SOUND_CUES', () => {
-  it('lists the sixteen cues of the cue table', () => {
+  it('lists the seventeen cues of the cue table', () => {
     expect([...SOUND_CUES].sort()).toEqual(
       [
         'select',
         'place',
+        'foundation',
         'draw',
         'recycle',
         'undo',
@@ -48,6 +49,12 @@ describe('pickCue', () => {
 
   it('prefers unlock over place', () => {
     expect(pickCue(['place', 'unlock'])).toBe('unlock');
+  });
+
+  it('ranks Foundation with Place: below a completed category or an opened lock', () => {
+    expect(pickCue(['foundation', 'category'])).toBe('category');
+    expect(pickCue(['foundation', 'unlock'])).toBe('unlock');
+    expect(pickCue(['draw', 'foundation'])).toBe('foundation');
   });
 
   it('prefers place over draw', () => {

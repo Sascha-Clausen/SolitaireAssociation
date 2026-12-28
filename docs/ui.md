@@ -119,7 +119,7 @@ GameScreen (SafeAreaView top+bottom)
 - `hooks/use-difficulty-picker.ts` — reads the save, asks for a new game through `NewGameProvider`, holds the error state.
 - `haptics.ts` — `select`, `move`, `success`, `warning`, each taking the vibration strength; Strong plays success and warning as two Heavy impacts; failures are swallowed.
 - `sound/sound-cues.ts` — the `SoundCue` names, the priority table and `pickCue`.
-  - `sound/sound-banks.ts` — `SOUND_BANKS` (bank → cue → file in `assets/sounds/`, or `null` to silence that cue; swapping a sound is one line) and `soundBanksOf`, each cue's bank from the advanced settings.
+  - `sound/sound-banks.ts` — `SOUND_BANKS` (bank → cue → file in `assets/sounds/`, or `null` to silence that cue; swapping a sound is one line), `FOUNDATION_FILES` (the versions of the Foundation sound, which is in no bank), `PLACE_KALIMBA_FILE` (Place's version next to its banks) and `soundBanksOf`, each cue's bank or version from the advanced settings.
   - `sound/sound-player.ts` — one `expo-audio` player per file, loaded from a local file, `play(cue)`, `setBanks` (from the next sound; players no cue uses are released then, once their file has loaded), `configureAudio()`; a failure never reaches the game, and a failed player loads its file again at its next play. Every sound file lasts at least 1 s, padded with silence, because expo-audio 58 on Android keeps the first play of a shorter one silent.
   - `sound/sound-errors.ts` — the latest failure, logged in a development build and shown on the Advanced settings screen.
   - `hooks/use-sound-banks.ts` — mounted in the root layout, passes the sound menu's choices to the player.
