@@ -54,6 +54,12 @@ describe('soundBanksOf', () => {
     expect(banks.draw).toBe('classic');
   });
 
+  it('gives Place its Kalimba version when chosen', () => {
+    expect(soundBanksOf({ ...DEFAULT_PRESENTATION_OPTIONS, placeSound: 'kalimba' }).place).toBe(
+      'kalimba',
+    );
+  });
+
   it('gives Foundation its own versions, Hop by default', () => {
     expect(soundBanksOf(DEFAULT_PRESENTATION_OPTIONS).foundation).toBe('hop');
     expect(
@@ -95,6 +101,16 @@ describe('FOUNDATION_FILES', () => {
     expect(source).toContain(`  ${id}: ${constant},`);
     expect(existsSync(root('sound-sources/mix', `foundation-${id}.mid`))).toBe(true);
     expect(secondsOf(root('assets/sounds/mix', `foundation-${id}.m4a`))).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('the Kalimba version of Place', () => {
+  it('is required, has its MIDI source and lasts at least 1 s', () => {
+    expect(readFileSync(root('src/presentation/sound/sound-banks.ts'), 'utf8')).toContain(
+      "const PLACE_KALIMBA: AudioSource = require('../../../assets/sounds/mix/place-kalimba.m4a');",
+    );
+    expect(existsSync(root('sound-sources/mix/place-kalimba.mid'))).toBe(true);
+    expect(secondsOf(root('assets/sounds/mix/place-kalimba.m4a'))).toBeGreaterThanOrEqual(1);
   });
 });
 

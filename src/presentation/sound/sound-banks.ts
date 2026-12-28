@@ -1,6 +1,7 @@
 import type { AudioSource } from 'expo-audio';
 import type {
   FoundationSound,
+  PlaceSound,
   PresentationOptions,
   SoundBank,
 } from '@/presentation/options/presentation-options';
@@ -63,6 +64,7 @@ const MIX_WIN: AudioSource = require('../../../assets/sounds/mix/win.m4a');
 const MIX_LOSE: AudioSource = require('../../../assets/sounds/mix/lose.m4a');
 
 // Rendered with the Mix, but not a part of it.
+const PLACE_KALIMBA: AudioSource = require('../../../assets/sounds/mix/place-kalimba.m4a');
 const FOUNDATION_CHORD: AudioSource = require('../../../assets/sounds/mix/foundation-chord.m4a');
 const FOUNDATION_HOP: AudioSource = require('../../../assets/sounds/mix/foundation-hop.m4a');
 
@@ -132,8 +134,12 @@ export const FOUNDATION_FILES: Readonly<Record<FoundationSound, AudioSource>> = 
   hop: FOUNDATION_HOP,
 };
 
-/** The bank of every cue, and the version of Foundation. */
-export type SoundChoices = Readonly<Record<BankCue, SoundBank>> & {
+/** Place's second version, next to its three banks. */
+export const PLACE_KALIMBA_FILE: AudioSource = PLACE_KALIMBA;
+
+/** The bank of every cue, and the version of Place and Foundation. */
+export type SoundChoices = Readonly<Record<Exclude<BankCue, 'place'>, SoundBank>> & {
+  readonly place: PlaceSound;
   readonly foundation: FoundationSound;
 };
 

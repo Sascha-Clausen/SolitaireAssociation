@@ -5,7 +5,13 @@ import {
   type AudioSource,
 } from 'expo-audio';
 import { DEFAULT_PRESENTATION_OPTIONS } from '@/presentation/options/presentation-options';
-import { FOUNDATION_FILES, SOUND_BANKS, soundBanksOf, type SoundChoices } from './sound-banks';
+import {
+  FOUNDATION_FILES,
+  PLACE_KALIMBA_FILE,
+  SOUND_BANKS,
+  soundBanksOf,
+  type SoundChoices,
+} from './sound-banks';
 import { SOUND_CUES, type SoundCue } from './sound-cues';
 import { reportSoundError } from './sound-errors';
 
@@ -67,9 +73,11 @@ let choices: SoundChoices = soundBanksOf(DEFAULT_PRESENTATION_OPTIONS);
 let releasePending = false;
 
 function sourceOf(cue: SoundCue): AudioSource | null {
-  return cue === 'foundation'
-    ? FOUNDATION_FILES[choices.foundation]
-    : SOUND_BANKS[choices[cue]][cue];
+  if (cue === 'foundation') {
+    return FOUNDATION_FILES[choices.foundation];
+  }
+  const bank = choices[cue];
+  return bank === 'kalimba' ? PLACE_KALIMBA_FILE : SOUND_BANKS[bank][cue];
 }
 
 /**

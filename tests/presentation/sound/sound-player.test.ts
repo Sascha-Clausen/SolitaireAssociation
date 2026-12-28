@@ -3,7 +3,11 @@ import {
   DEFAULT_PRESENTATION_OPTIONS,
   type SoundBank,
 } from '@/presentation/options/presentation-options';
-import { SOUND_BANKS, type SoundChoices } from '@/presentation/sound/sound-banks';
+import {
+  PLACE_KALIMBA_FILE,
+  SOUND_BANKS,
+  type SoundChoices,
+} from '@/presentation/sound/sound-banks';
 import { BANK_CUES, SOUND_CUES, type BankCue } from '@/presentation/sound/sound-cues';
 
 // The player cache is module state, so each test loads a fresh sound-player and expo-audio mock.
@@ -342,6 +346,15 @@ describe('soundPlayer following the sound menu', () => {
 
     expect(playerOf(marimba.place).play).toHaveBeenCalledTimes(1);
     expect(playerOf(classic.draw).play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays the Kalimba version of Place', () => {
+    const { sounds, playerOf } = load();
+
+    sounds.setBanks({ ...choose(), place: 'kalimba' });
+    sounds.play('place');
+
+    expect(playerOf(PLACE_KALIMBA_FILE).play).toHaveBeenCalledTimes(1);
   });
 
   it('plays the chosen Foundation sound', () => {

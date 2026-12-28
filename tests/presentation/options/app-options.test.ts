@@ -253,7 +253,9 @@ describe('app options', () => {
         const classic = stepAppOption(marimba, key, -1);
         expect(classic).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'classic' });
         expect(stepAppOption(classic, key, -1)).toEqual(classic);
-        expect(stepAppOption(mix, key, 1)).toEqual(mix);
+        // Only Place has a version after the Mix.
+        const last = key === 'placeSound' ? { ...mix, [key]: 'kalimba' } : mix;
+        expect(stepAppOption(mix, key, 1)).toEqual(last);
       }
     });
 

@@ -30,6 +30,9 @@ export const FOUNDATION_SOUNDS = ['chord', 'hop'] as const;
 
 export type FoundationSound = (typeof FOUNDATION_SOUNDS)[number];
 
+/** The Place sound: a bank, or Kalimba, a second version of its Mix. */
+export type PlaceSound = SoundBank | 'kalimba';
+
 /** The sound menu's options, one per sound, in the order its rows are listed. */
 export const SOUND_OPTION_KEYS = [
   'tapSound',
@@ -91,6 +94,7 @@ export const PRESENTATION_OPTIONS = {
   completeAnimation: choiceOption<CompleteAnimation>('dip', ['dip', 'glow']),
   hapticStrength: choiceOption<HapticStrength>('light', ['off', 'light', 'medium', 'strong']),
   ...SOUND_BANK_OPTIONS,
+  placeSound: choiceOption<PlaceSound>('mix', ['classic', 'marimba', 'mix', 'kalimba']),
   foundationSound: choiceOption<FoundationSound>('hop', FOUNDATION_SOUNDS),
 };
 

@@ -190,7 +190,7 @@ describe('Options screen', () => {
   it('switches one sound to Marimba in the Sound section, and Reset returns it', async () => {
     const { user, services } = await renderOptions();
     expect(screen.getByText('Sound')).toBeVisible();
-    expect(screen.getByTestId('option-placeSound-increment')).toBeDisabled();
+    expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Duo');
 
     await user.press(screen.getByTestId('option-placeSound-decrement'));
 
@@ -201,14 +201,14 @@ describe('Options screen', () => {
     await user.press(screen.getByTestId('options-reset'));
     await user.press(screen.getByTestId('confirm-modal-confirm'));
 
-    expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Mix');
+    expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Duo');
     expect(services.options.get().placeSound).toBe('mix');
   });
 
   describe('the preview of a sound row', () => {
     /** Records each cue with the bank it would play from. */
     function recordSounds() {
-      let place = 'mix';
+      let place: string = 'mix';
       const played: string[] = [];
       jest.spyOn(soundPlayer, 'setBanks').mockImplementation((next) => {
         place = next.place;
@@ -232,6 +232,11 @@ describe('Options screen', () => {
 
       await user.press(screen.getByTestId('option-placeSound-increment'));
       expect(played).toEqual(['place:marimba', 'place:mix']);
+
+      await user.press(screen.getByTestId('option-placeSound-increment'));
+      expect(played).toEqual(['place:marimba', 'place:mix', 'place:kalimba']);
+      expect(screen.getByTestId('option-placeSound-value')).toHaveTextContent('Kalimba');
+      expect(screen.getByTestId('option-placeSound-increment')).toBeDisabled();
     });
 
     it('plays the Foundation sound when it switches between Chord and Hop', async () => {

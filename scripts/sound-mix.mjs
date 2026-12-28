@@ -81,22 +81,29 @@ function fft(real, imaginary, sign) {
 
 const powerOfTwo = (length) => 2 ** Math.ceil(Math.log2(length));
 
-/** A second-order high-pass without phase shift. */
-function highPass(samples, cutoff) {
+/** Scales every frequency by `gainAt(hz)`, without phase shift. */
+function filtered(samples, gainAt) {
   const size = powerOfTwo(samples.length + SAMPLE_RATE / 4);
   const real = new Float64Array(size);
   const imaginary = new Float64Array(size);
   real.set(samples);
   fft(real, imaginary, -1);
   for (let i = 0; i < size; i++) {
-    const hz = (Math.min(i, size - i) * SAMPLE_RATE) / size + 0.001;
-    const gain = 1 / Math.sqrt(1 + (cutoff / hz) ** 4);
+    const gain = gainAt((Math.min(i, size - i) * SAMPLE_RATE) / size + 0.001);
     real[i] *= gain;
     imaginary[i] *= gain;
   }
   fft(real, imaginary, 1);
   return real.slice(0, samples.length).map((value) => value / size);
 }
+
+/** A second-order high-pass. */
+const highPass = (samples, cutoff) =>
+  filtered(samples, (hz) => 1 / Math.sqrt(1 + (cutoff / hz) ** 4));
+
+/** A second-order low-pass. */
+const lowPass = (samples, cutoff) =>
+  filtered(samples, (hz) => 1 / Math.sqrt(1 + (hz / cutoff) ** 4));
 
 function convolve(a, b) {
   const size = powerOfTwo(a.length + b.length - 1);
@@ -229,6 +236,9 @@ const struckCard =
     );
   };
 
+/** A struck card without its bright top, for a sound that plays at almost every move. */
+const softCard = (classic) => (parts) => lowPass(struckCard(classic)(parts), 1200);
+
 // --- Fused tunes: the Marimba gives each note its attack, the saxophone its body ----------------
 
 /** The saxophone with the attack at each of `starts` softened, so the strike leads it. */
@@ -344,7 +354,8 @@ const likeCategory =
 export const MIX_RECIPES = {
   tap: struckCard('click3'),
   draw: tunedDraw,
-  place: struckCard('card-place-3'),
+  place: softCard('card-place-3'),
+  'place-kalimba': softCard('card-place-3'),
   // [start, source, semitones, length] of each saxophone note, an octave under the marimba.
   'foundation-chord': likeCategory([
     [0, G4, 0, 0.21],

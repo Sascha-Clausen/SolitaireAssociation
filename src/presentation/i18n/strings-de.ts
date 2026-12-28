@@ -223,7 +223,7 @@ export const de: Strings = {
       hapticStrength: { off: 'Aus', light: 'Leicht', medium: 'Mittel', strong: 'Stark' },
       tapSound: SOUND_BANK_NAMES,
       drawSound: SOUND_BANK_NAMES,
-      placeSound: SOUND_BANK_NAMES,
+      placeSound: { ...SOUND_BANK_NAMES, mix: 'Duo', kalimba: 'Kalimba' },
       foundationSound: { chord: 'Akkord', hop: 'Hüpfer' },
       undoSound: SOUND_BANK_NAMES,
       thudSound: SOUND_BANK_NAMES,
