@@ -168,7 +168,7 @@ describe('soundPlayer after a playback error', () => {
     player.soundPlayer.play('place');
 
     expect(created.replace).toHaveBeenCalledTimes(1);
-    expect(created.replace).toHaveBeenCalledWith(SOUND_BANKS.classic.place);
+    expect(created.replace).toHaveBeenCalledWith(SOUND_BANKS.mix.place);
     expect(created.play).toHaveBeenCalledTimes(2);
     expect(created.replace.mock.invocationCallOrder[0]).toBeLessThan(
       created.play.mock.invocationCallOrder[1],
@@ -211,7 +211,7 @@ describe('soundPlayer with a silenced cue', () => {
       ...actual,
       SOUND_BANKS: { ...actual.SOUND_BANKS, classic: { ...classic, draw: null } },
     }));
-    return classic.tap;
+    return actual.SOUND_BANKS.mix.tap;
   }
 
   afterEach(() => {

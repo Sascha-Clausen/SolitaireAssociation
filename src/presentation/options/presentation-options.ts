@@ -16,53 +16,42 @@ export type CompleteAnimation = 'dip' | 'glow';
 /** How strong the game vibrates (`docs/game-rules.md` §12.4). */
 export type HapticStrength = 'off' | 'light' | 'medium' | 'strong';
 
-/** A full set of sounds: today's files, or the game's own (`docs/adr/0039-sounds-come-in-banks.md`). */
-export type SoundBank = 'classic' | 'marimba';
+/**
+ * A full set of sounds: the Classic files, the game's own on Marimba, or the Mix of both
+ * (`docs/adr/0039-sounds-come-in-banks.md`).
+ */
+export type SoundBank = 'classic' | 'marimba' | 'mix';
 
 /** The sound menu's options, one per sound, in the order its rows are listed. */
 export const SOUND_OPTION_KEYS = [
-  'soundTap',
-  'soundDraw',
-  'soundPlace',
-  'soundUndo',
-  'soundThud',
-  'soundRecycle',
-  'soundSendBack',
-  'soundRestart',
-  'soundDeal',
-  'soundError',
-  'soundUnlock',
-  'soundGrant',
-  'soundCategory',
-  'soundWin',
-  'soundLose',
+  'tapSound',
+  'drawSound',
+  'placeSound',
+  'undoSound',
+  'thudSound',
+  'recycleSound',
+  'sendBackSound',
+  'restartSound',
+  'dealSound',
+  'errorSound',
+  'unlockSound',
+  'grantSound',
+  'categorySound',
+  'winSound',
+  'loseSound',
 ] as const;
 
 export type SoundOptionKey = (typeof SOUND_OPTION_KEYS)[number];
 
-/** The bank each sound starts with (`docs/adr/0060-eight-sounds-start-with-marimba.md`). */
-const DEFAULT_SOUND_BANKS: Readonly<Record<SoundOptionKey, SoundBank>> = {
-  soundTap: 'marimba',
-  soundDraw: 'classic',
-  soundPlace: 'classic',
-  soundUndo: 'classic',
-  soundThud: 'marimba',
-  soundRecycle: 'classic',
-  soundSendBack: 'classic',
-  soundRestart: 'classic',
-  soundDeal: 'classic',
-  soundError: 'marimba',
-  soundUnlock: 'marimba',
-  soundGrant: 'marimba',
-  soundCategory: 'marimba',
-  soundWin: 'marimba',
-  soundLose: 'marimba',
-};
-
+/**
+ * Every sound but Draw starts on the Mix
+ * (`docs/adr/0062-every-sound-but-draw-starts-with-the-mix.md`). The fields are named `…Sound`, so
+ * that a `sound…` choice saved before the Mix existed is not read.
+ */
 const SOUND_OPTIONS = Object.fromEntries(
   SOUND_OPTION_KEYS.map((key) => [
     key,
-    choiceOption<SoundBank>(DEFAULT_SOUND_BANKS[key], ['classic', 'marimba']),
+    choiceOption<SoundBank>(key === 'drawSound' ? 'classic' : 'mix', ['classic', 'marimba', 'mix']),
   ]),
 ) as Readonly<Record<SoundOptionKey, ChoiceOption<SoundBank>>>;
 

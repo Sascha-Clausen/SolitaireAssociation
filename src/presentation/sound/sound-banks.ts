@@ -40,6 +40,23 @@ const MARIMBA_CATEGORY: AudioSource = require('../../../assets/sounds/marimba/ca
 const MARIMBA_WIN: AudioSource = require('../../../assets/sounds/marimba/win.m4a');
 const MARIMBA_LOSE: AudioSource = require('../../../assets/sounds/marimba/lose.m4a');
 
+// Rendered from the Classic files and `sound-sources/mix/` by `npm run render:sounds`, too.
+const MIX_TAP: AudioSource = require('../../../assets/sounds/mix/tap.m4a');
+const MIX_DRAW: AudioSource = require('../../../assets/sounds/mix/draw.m4a');
+const MIX_PLACE: AudioSource = require('../../../assets/sounds/mix/place.m4a');
+const MIX_UNDO: AudioSource = require('../../../assets/sounds/mix/undo.m4a');
+const MIX_THUD: AudioSource = require('../../../assets/sounds/mix/thud.m4a');
+const MIX_RECYCLE: AudioSource = require('../../../assets/sounds/mix/recycle.m4a');
+const MIX_SEND_BACK: AudioSource = require('../../../assets/sounds/mix/send-back.m4a');
+const MIX_RESTART: AudioSource = require('../../../assets/sounds/mix/restart.m4a');
+const MIX_DEAL: AudioSource = require('../../../assets/sounds/mix/deal.m4a');
+const MIX_ERROR: AudioSource = require('../../../assets/sounds/mix/error.m4a');
+const MIX_UNLOCK: AudioSource = require('../../../assets/sounds/mix/unlock.m4a');
+const MIX_GRANT: AudioSource = require('../../../assets/sounds/mix/grant.m4a');
+const MIX_CATEGORY: AudioSource = require('../../../assets/sounds/mix/category.m4a');
+const MIX_WIN: AudioSource = require('../../../assets/sounds/mix/win.m4a');
+const MIX_LOSE: AudioSource = require('../../../assets/sounds/mix/lose.m4a');
+
 /** An entry can be `null`: the cue plays nothing and no player is created for it. */
 export type SoundFiles = Readonly<Record<SoundCue, AudioSource | null>>;
 
@@ -80,6 +97,24 @@ export const SOUND_BANKS: Readonly<Record<SoundBank, SoundFiles>> = {
     unlock: MARIMBA_UNLOCK,
     tap: MARIMBA_TAP,
   },
+  mix: {
+    select: null,
+    place: MIX_PLACE,
+    draw: MIX_DRAW,
+    recycle: MIX_RECYCLE,
+    sendBack: MIX_SEND_BACK,
+    undo: MIX_UNDO,
+    restart: MIX_RESTART,
+    grant: MIX_GRANT,
+    thud: MIX_THUD,
+    error: MIX_ERROR,
+    category: MIX_CATEGORY,
+    win: MIX_WIN,
+    lose: MIX_LOSE,
+    deal: MIX_DEAL,
+    unlock: MIX_UNLOCK,
+    tap: MIX_TAP,
+  },
 };
 
 /** The bank of every cue. */
@@ -89,21 +124,21 @@ export type SoundChoices = Readonly<Record<SoundCue, SoundBank>>;
 export function soundBanksOf(options: PresentationOptions): SoundChoices {
   return {
     select: 'classic',
-    place: options.soundPlace,
-    draw: options.soundDraw,
-    recycle: options.soundRecycle,
-    sendBack: options.soundSendBack,
-    undo: options.soundUndo,
-    restart: options.soundRestart,
-    grant: options.soundGrant,
-    thud: options.soundThud,
-    error: options.soundError,
-    category: options.soundCategory,
-    win: options.soundWin,
-    lose: options.soundLose,
-    deal: options.soundDeal,
-    unlock: options.soundUnlock,
-    tap: options.soundTap,
+    place: options.placeSound,
+    draw: options.drawSound,
+    recycle: options.recycleSound,
+    sendBack: options.sendBackSound,
+    undo: options.undoSound,
+    restart: options.restartSound,
+    grant: options.grantSound,
+    thud: options.thudSound,
+    error: options.errorSound,
+    category: options.categorySound,
+    win: options.winSound,
+    lose: options.loseSound,
+    deal: options.dealSound,
+    unlock: options.unlockSound,
+    tap: options.tapSound,
   };
 }
 

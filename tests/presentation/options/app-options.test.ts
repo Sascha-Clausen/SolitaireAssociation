@@ -26,21 +26,21 @@ function isWithinRange(options: AppOptions): boolean {
 }
 
 const DEFAULT_SOUNDS = {
-  soundTap: 'marimba',
-  soundDraw: 'classic',
-  soundPlace: 'classic',
-  soundUndo: 'classic',
-  soundThud: 'marimba',
-  soundRecycle: 'classic',
-  soundSendBack: 'classic',
-  soundRestart: 'classic',
-  soundDeal: 'classic',
-  soundError: 'marimba',
-  soundUnlock: 'marimba',
-  soundGrant: 'marimba',
-  soundCategory: 'marimba',
-  soundWin: 'marimba',
-  soundLose: 'marimba',
+  tapSound: 'mix',
+  drawSound: 'classic',
+  placeSound: 'mix',
+  undoSound: 'mix',
+  thudSound: 'mix',
+  recycleSound: 'mix',
+  sendBackSound: 'mix',
+  restartSound: 'mix',
+  dealSound: 'mix',
+  errorSound: 'mix',
+  unlockSound: 'mix',
+  grantSound: 'mix',
+  categorySound: 'mix',
+  winSound: 'mix',
+  loseSound: 'mix',
 } as const;
 
 describe('app options', () => {
@@ -113,8 +113,8 @@ describe('app options', () => {
         completeAnimation: 'glow',
         hapticStrength: 'strong',
         ...DEFAULT_SOUNDS,
-        soundPlace: 'marimba',
-        soundLose: 'marimba',
+        placeSound: 'marimba',
+        loseSound: 'classic',
       };
       expect(readAppOptions(stored)).toEqual(stored);
     });
@@ -131,9 +131,9 @@ describe('app options', () => {
           joinAnimation: 'bounce',
           completeAnimation: 'burst',
           hapticStrength: 'max',
-          soundTap: 'kalimba',
-          soundDraw: true,
-          soundWin: 'classic',
+          tapSound: 'kalimba',
+          drawSound: true,
+          winSound: 'classic',
           unsolvedRanking: 'first',
           wordBank: 'german',
           extra: true,
@@ -142,7 +142,7 @@ describe('app options', () => {
         ...DEFAULT_APP_OPTIONS,
         candidateLimit: 4,
         unsolvedRanking: 'first',
-        soundWin: 'classic',
+        winSound: 'classic',
       });
     });
 
@@ -242,13 +242,15 @@ describe('app options', () => {
       expect(stepAppOption(off, 'hapticStrength', -1).hapticStrength).toBe('off');
     });
 
-    it('switches one sound between Classic and Marimba and leaves the others', () => {
+    it('walks one sound through Mix, Marimba and Classic, and leaves the others', () => {
       for (const key of SOUND_OPTION_KEYS) {
-        const classic: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'classic' };
-        const marimba = stepAppOption(classic, key, 1);
+        const mix: AppOptions = { ...DEFAULT_APP_OPTIONS, [key]: 'mix' };
+        const marimba = stepAppOption(mix, key, -1);
         expect(marimba).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'marimba' });
-        expect(stepAppOption(marimba, key, 1)).toEqual(marimba);
-        expect(stepAppOption(marimba, key, -1)).toEqual(classic);
+        const classic = stepAppOption(marimba, key, -1);
+        expect(classic).toEqual({ ...DEFAULT_APP_OPTIONS, [key]: 'classic' });
+        expect(stepAppOption(classic, key, -1)).toEqual(classic);
+        expect(stepAppOption(mix, key, 1)).toEqual(mix);
       }
     });
 
@@ -257,6 +259,12 @@ describe('app options', () => {
       stepAppOption(before, 'branchLimit', 1);
       expect(before).toEqual(DEFAULT_APP_OPTIONS);
     });
+  });
+
+  it('starts every sound on its default when the saved choices are from before the Mix', () => {
+    expect(readAppOptions({ soundTap: 'classic', soundWin: 'marimba' })).toEqual(
+      DEFAULT_APP_OPTIONS,
+    );
   });
 
   it('drops a stored boardStyle and keeps the other fields', () => {

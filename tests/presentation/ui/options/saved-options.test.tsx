@@ -32,21 +32,21 @@ const SAVED = {
   joinAnimation: 'glow',
   completeAnimation: 'glow',
   hapticStrength: 'strong',
-  soundTap: 'classic',
-  soundDraw: 'marimba',
-  soundPlace: 'marimba',
-  soundUndo: 'marimba',
-  soundThud: 'marimba',
-  soundRecycle: 'marimba',
-  soundSendBack: 'marimba',
-  soundRestart: 'marimba',
-  soundDeal: 'marimba',
-  soundError: 'marimba',
-  soundUnlock: 'marimba',
-  soundGrant: 'marimba',
-  soundCategory: 'marimba',
-  soundWin: 'classic',
-  soundLose: 'marimba',
+  tapSound: 'classic',
+  drawSound: 'marimba',
+  placeSound: 'marimba',
+  undoSound: 'marimba',
+  thudSound: 'marimba',
+  recycleSound: 'marimba',
+  sendBackSound: 'marimba',
+  restartSound: 'marimba',
+  dealSound: 'marimba',
+  errorSound: 'marimba',
+  unlockSound: 'marimba',
+  grantSound: 'marimba',
+  categorySound: 'marimba',
+  winSound: 'classic',
+  loseSound: 'marimba',
 };
 
 const { unsolvedRank: _renamed, ...KEPT } = SAVED;
@@ -91,9 +91,9 @@ describe('advanced settings saved by an earlier build', () => {
   });
 
   it('take the default for an invalid visual value and keep the others', async () => {
-    const { result } = await renderSaved({ ...SAVED, dragTiltDegrees: 99, soundWin: 'kalimba' });
+    const { result } = await renderSaved({ ...SAVED, dragTiltDegrees: 99, winSound: 'kalimba' });
 
-    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, soundWin: 'marimba' });
+    expect(result.current.options).toEqual({ ...READ, dragTiltDegrees: 10, winSound: 'mix' });
   });
 
   it('lose a removed setting at the next change', async () => {

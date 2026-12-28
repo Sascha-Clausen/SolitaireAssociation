@@ -2,7 +2,8 @@
 /**
  * Renders the game's own sounds: every `sound-sources/<bank>/<cue>.mid` becomes
  * `assets/sounds/<bank>/<cue>.m4a`. The MIDI files hold the notes, this script holds the
- * instruments and the loudness. The `.m4a` files are never edited by hand.
+ * instruments and the loudness. The `mix` bank also reads the Classic files, by the recipes of
+ * `sound-mix.mjs`. The `.m4a` files are never edited by hand.
  *
  *   npm run render:sounds [-- --cue place]
  *
@@ -14,6 +15,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { finishMix, MIX_PARTS, MIX_RECIPES } from './sound-mix.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = join(ROOT, 'sound-sources');
@@ -364,8 +366,14 @@ function loudnessOf(samples) {
 /** Sets the loudness, checks the limits and pads the sound to the shortest safe file length. */
 function master(samples, { limit, loudness }) {
   const gain = amplitude(loudness) / loudnessOf(samples);
-  const scaled = samples.map((value) => value * gain);
+  return pad(
+    samples.map((value) => value * gain),
+    limit,
+  );
+}
 
+/** Checks the peak and the length, and pads the sound to the shortest safe file length. */
+function pad(scaled, limit) {
   const peak = decibels(peakOf(scaled));
   if (peak > PEAK_LIMIT_DB) {
     throw new Error(`peaks at ${peak.toFixed(1)} dBFS, above ${PEAK_LIMIT_DB}`);
@@ -425,6 +433,52 @@ function encode(wavPath, outPath) {
   }
 }
 
+// --- Sources ------------------------------------------------------------------------------------
+
+const notesOf = (bank, name) => parseMidi(readFileSync(join(SOURCES, bank, `${name}.mid`)));
+
+function synthOf(bank, name) {
+  const seed = [...name].reduce((hash, char) => hash * 31 + char.charCodeAt(0), 7) >>> 0;
+  return fadeOut(synthesize(notesOf(bank, name), seed));
+}
+
+/** The mono samples of one of the Classic files. */
+function classicSamples(name) {
+  const path = join(OUTPUT, `${name}.m4a`);
+  const run = spawnSync(
+    'ffmpeg',
+    [
+      ...['-hide_banner', '-loglevel', 'error', '-i', path],
+      ...['-f', 'f32le', '-ac', '1', '-ar', String(SAMPLE_RATE), '-'],
+    ],
+    { stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 2 ** 26 },
+  );
+  if (run.status !== 0) {
+    throw new Error(`ffmpeg could not read ${name}.m4a`);
+  }
+  return Float64Array.from({ length: run.stdout.length / 4 }, (_, i) =>
+    run.stdout.readFloatLE(i * 4),
+  );
+}
+
+/** The finished sound of one cue of one bank. */
+function renderCue(bank, cue) {
+  if (bank !== 'mix') {
+    return master(synthOf(bank, cue), CUES[cue]);
+  }
+  const recipe = MIX_RECIPES[cue];
+  if (recipe === undefined) {
+    throw new Error('has no mix recipe');
+  }
+  const sound = recipe({
+    cue,
+    classic: classicSamples,
+    notes: (name) => notesOf(bank, name),
+    synth: (name) => synthOf(bank, name),
+  });
+  return pad(finishMix(sound, CUES[cue]), CUES[cue].limit);
+}
+
 // --- Command line -------------------------------------------------------------------------------
 
 function fail(message) {
@@ -454,7 +508,8 @@ try {
     }
     for (const file of readdirSync(join(SOURCES, bank.name)).sort()) {
       const cue = file.replace(/\.mid$/, '');
-      if (!file.endsWith('.mid') || (only !== undefined && cue !== only)) {
+      const isPart = bank.name === 'mix' && MIX_PARTS.includes(cue);
+      if (!file.endsWith('.mid') || isPart || (only !== undefined && cue !== only)) {
         continue;
       }
       const name = `${bank.name}/${cue}`;
@@ -462,9 +517,7 @@ try {
         if (!(cue in CUES)) {
           throw new Error('has no entry in the cue table');
         }
-        const notes = parseMidi(readFileSync(join(SOURCES, bank.name, file)));
-        const seed = [...cue].reduce((hash, char) => hash * 31 + char.charCodeAt(0), 7) >>> 0;
-        const sound = master(fadeOut(synthesize(notes, seed)), CUES[cue]);
+        const sound = renderCue(bank.name, cue);
         const wav = join(temp, `${cue}.wav`);
         writeFileSync(wav, toWav(sound.samples));
         mkdirSync(join(OUTPUT, bank.name), { recursive: true });
